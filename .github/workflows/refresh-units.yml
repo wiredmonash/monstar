@@ -66,7 +66,11 @@ jobs:
           title="Refresh unit data from the $year handbook"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -B "$BRANCH"
+          # The scrape takes a while, and main may have moved since checkout.
+          # GitHub refuses a push from this token if a workflow file differs
+          # from main's, so the data commit goes on top of the latest main.
+          git fetch --depth=1 origin main
+          git checkout -B "$BRANCH" FETCH_HEAD
           git commit -m "chore(data): refresh unit data from the $year handbook" -- "$DATA"
           git push --force origin "$BRANCH"
 
