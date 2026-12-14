@@ -190,7 +190,7 @@
 @else if (filteredUnits.length > 0) {
   <div class="unit-list-container">
     @for (unit of filteredUnits; track $index) {
-      <div class="unit-card-wrapper">
+      <div class="unit-card-wrapper" [attr.data-unit]="unit.unitCode">
         <app-unit-card [unit]="unit"></app-unit-card>
       </div>
     }

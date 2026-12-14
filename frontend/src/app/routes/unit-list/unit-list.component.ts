@@ -51,6 +51,9 @@ const URL_FILTER_KEYS = [
   'sort',
 ];
 
+// The unit the list was left for. Outlives the component, which the router destroys.
+let openedUnit: string | undefined;
+
 @Component({
   selector: 'app-unit-list',
   standalone: true,
@@ -134,7 +137,13 @@ export class UnitListComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private injector: Injector
-  ) {}
+  ) {
+    // Only a back or forward return scrolls to the card that was opened
+    if (this.router.getCurrentNavigation()?.trigger === 'popstate')
+      this.returnTo = openedUnit;
+  }
+
+  private returnTo?: string;
 
   /* ----------------------------- Lifecycle hooks ---------------------------- */
 
@@ -189,6 +198,8 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
     // A shared link's filters win over the ones saved on this device
     const url = this.route.snapshot.queryParamMap;
+    const page = parseInt(url.get('page') ?? '', 10) || 1;
+    this.filterData.offset = Math.max(page - 1, 0) * this.filterData.limit;
     if (URL_FILTER_KEYS.some((key) => url.has(key))) {
       this.filterData.selectedFaculties = url.getAll('faculty');
       this.filterData.selectedSemesters = url.getAll('semester');
@@ -207,6 +218,12 @@ export class UnitListComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.seo.clear();
 
+    // Read off the navigation: the list is gone before a card's click can bubble
+    openedUnit = this.router
+      .getCurrentNavigation()
+      ?.extractedUrl.toString()
+      .match(/^\/unit\/([^/?#]+)/)?.[1];
+
     // Unsubscribe from the debounced search
     this.$$debounchedSearch.complete();
   }
@@ -221,6 +238,8 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.filteredUnits = response.units;
         this.totalRecords = response.total;
         this.loading = false;
+        if (this.returnTo) this.showOpenedCard(this.returnTo);
+        this.returnTo = undefined;
       },
       error: (error) => {
         if (error.statusCode == 404) {
@@ -230,6 +249,25 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
     });
+  }
+
+  /** Scrolls to the card the student came back from and flashes it once. */
+  private showOpenedCard(unitCode: string) {
+    afterNextRender(
+      () => {
+        const card = document.querySelector(
+          `[data-unit="${CSS.escape(unitCode)}"]`
+        );
+        if (!card) return;
+        card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        card.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], {
+          duration: 900,
+          easing: 'ease-out',
+        });
+      },
+      { injector: this.injector }
+    );
   }
 
   onSearchInput() {
@@ -300,6 +338,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         reviews: f.showReviewed ? 'yes' : f.showUnreviewed ? 'no' : null,
         offered: f.hideNoOfferings ? 'yes' : null,
         sort: f.sort,
+        page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,
@@ -358,7 +397,14 @@ export class UnitListComponent implements OnInit, OnDestroy {
     if (event.rows) this.filterData.limit = event.rows;
     localStorage.setItem('rowsPerPage', JSON.stringify(this.filterData.limit));
     this.fetchPaginatedUnits();
-    afterNextRender(() => this.slideToTop(), { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.slideToTop();
+        // After the slide, so the router's own scroll to top can't cut it short
+        this.syncUrl();
+      },
+      { injector: this.injector }
+    );
   }
 
   /**

@@ -1,11 +1,13 @@
 import { ApplicationRef, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '@services/api/get-unit.service';
 import { of } from 'rxjs';
 import { UnitListComponent } from './unit-list.component';
 
 describe('UnitListComponent', () => {
   let unitService: jasmine.SpyObj<GetUnitService>;
+  let router: jasmine.SpyObj<Router>;
   let component: UnitListComponent;
 
   beforeEach(() => {
@@ -13,12 +15,20 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
+    router = jasmine.createSpyObj<Router>('Router', [
+      'navigate',
+      'getCurrentNavigation',
+    ]);
+    localStorage.clear();
     component = new UnitListComponent(
       unitService,
+      jasmine.createSpyObj('SeoService', ['set']),
       null!,
-      null!,
-      null!,
-      null!,
+      {
+        queryParams: of({}),
+        snapshot: { queryParamMap: convertToParamMap({ page: '3' }) },
+      } as unknown as ActivatedRoute,
+      router,
       TestBed.inject(Injector)
     );
   });
@@ -34,6 +44,23 @@ describe('UnitListComponent', () => {
     component.onPageChange({ first: 0, rows: 24 });
 
     expect(offsets).toEqual([24, 0]);
+  });
+
+  it('opens on the page named in the URL', () => {
+    component.ngOnInit();
+
+    expect(unitService.getUnitsFiltered).toHaveBeenCalledWith(
+      jasmine.objectContaining({ offset: 48, limit: 24 })
+    );
+  });
+
+  it('writes the page to the URL after a page change', () => {
+    component.onPageChange({ first: 48, rows: 24 });
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(router.navigate.calls.mostRecent().args[1]?.queryParams).toEqual(
+      jasmine.objectContaining({ page: 3 })
+    );
   });
 
   it('slides back to the top once the page change has rendered', () => {
