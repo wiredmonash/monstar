@@ -31,7 +31,9 @@ describe('clickBurst', () => {
   afterEach(() => dots().forEach((dot) => dot.remove()));
 
   it('spawns eight dots at the pointer', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    spyOn(window, 'matchMedia').and.returnValue({
+      matches: false,
+    } as MediaQueryList);
     clickBurst(click(1));
 
     expect(dots().length).toBe(8);
@@ -40,14 +42,18 @@ describe('clickBurst', () => {
   });
 
   it('skips keyboard clicks', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    spyOn(window, 'matchMedia').and.returnValue({
+      matches: false,
+    } as MediaQueryList);
     clickBurst(click(0));
 
     expect(dots().length).toBe(0);
   });
 
   it('skips visitors who prefer reduced motion', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    spyOn(window, 'matchMedia').and.returnValue({
+      matches: true,
+    } as MediaQueryList);
     clickBurst(click(1));
 
     expect(dots().length).toBe(0);
