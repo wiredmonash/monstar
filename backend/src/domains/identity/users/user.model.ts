@@ -35,6 +35,9 @@ const userSchema = new Schema({
   notifications: [
     { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
   ],
+
+  // Set when the account is deleted; the purge job removes it 7 days later
+  deletedAt: { type: Date, default: null },
 });
 
 // Middleware to set default username as authcate from email
@@ -97,34 +100,18 @@ async function handleUserDeletion(user: any) {
       // Delete reviews from units and update averages. One write at a time:
       // the driver doesn't support parallel operations in a transaction.
       for (const unitId of unitIds) {
-        // Get averages for the unit
-        const [averages] = await Review.aggregate([
-          { $match: { unit: unitId } },
-          {
-            $group: {
-              _id: '$unit',
-              avgOverallRating: { $avg: '$overallRating' },
-              avgContentRating: { $avg: '$contentRating' },
-              avgFacultyRating: { $avg: '$facultyRating' },
-              avgRelevancyRating: { $avg: '$relevancyRating' },
-            },
-          },
-        ]).session(session);
-
         // Update unit with new averages and remove reviews
         await Unit.updateOne(
           { _id: unitId },
           {
             $pull: { reviews: { $in: reviews.map((r) => r._id) } },
-            $set: {
-              avgOverallRating: averages?.avgOverallRating || 0,
-              avgContentRating: averages?.avgContentRating || 0,
-              avgFacultyRating: averages?.avgFacultyRating || 0,
-              avgRelevancyRating: averages?.avgRelevancyRating || 0,
-            },
+            $set: await unitAverages(unitId, session),
           }
         ).session(session);
       }
+
+      // Reviews hidden by the soft delete live in the archive
+      await deletedReviews().deleteMany({ author: user._id }, { session });
 
       // Decrement likes for reviews the user liked
       await Review.updateMany(
@@ -163,6 +150,106 @@ async function handleUserDeletion(user: any) {
   } finally {
     await session.endSession();
     console.log(`[User] Cleanup process completed for user: ${user._id}`);
+  }
+}
+
+/** Reviews of soft-deleted users, kept out of every review read until restore or purge */
+const deletedReviews = () => mongoose.connection.collection('deletedreviews');
+
+/** Rating averages of a unit's reviews, as a $set for the unit */
+async function unitAverages(unitId: unknown, session: mongoose.ClientSession) {
+  const [averages] = await Review.aggregate([
+    { $match: { unit: unitId } },
+    {
+      $group: {
+        _id: '$unit',
+        avgOverallRating: { $avg: '$overallRating' },
+        avgContentRating: { $avg: '$contentRating' },
+        avgFacultyRating: { $avg: '$facultyRating' },
+        avgRelevancyRating: { $avg: '$relevancyRating' },
+      },
+    },
+  ]).session(session);
+  return {
+    avgOverallRating: averages?.avgOverallRating || 0,
+    avgContentRating: averages?.avgContentRating || 0,
+    avgFacultyRating: averages?.avgFacultyRating || 0,
+    avgRelevancyRating: averages?.avgRelevancyRating || 0,
+  };
+}
+
+/**
+ * Soft-deletes a user: stamps deletedAt, ends their sessions, and moves their
+ * reviews to the archive so units, averages and review lists drop them.
+ * Votes, notifications and the avatar wait for the purge.
+ */
+export async function softDeleteUser(userId: mongoose.Types.ObjectId) {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const reviews = await Review.find({ author: userId })
+        .lean()
+        .session(session);
+      if (reviews.length) {
+        await deletedReviews().insertMany(reviews, { session });
+        await Review.deleteMany({ author: userId }).session(session);
+      }
+      for (const unitId of new Set(reviews.map((r) => String(r.unit)))) {
+        await Unit.updateOne(
+          { _id: unitId },
+          {
+            $pull: { reviews: { $in: reviews.map((r) => r._id) } },
+            $set: await unitAverages(
+              new mongoose.Types.ObjectId(unitId),
+              session
+            ),
+          }
+        ).session(session);
+      }
+      await User.updateOne(
+        { _id: userId },
+        {
+          $set: { deletedAt: new Date() },
+          $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+        }
+      ).session(session);
+    });
+  } finally {
+    await session.endSession();
+  }
+}
+
+/** Undoes softDeleteUser: brings the archived reviews back and clears deletedAt */
+export async function restoreUser(userId: mongoose.Types.ObjectId) {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const reviews = await deletedReviews()
+        .find({ author: userId }, { session })
+        .toArray();
+      if (reviews.length) {
+        await Review.collection.insertMany(reviews, { session });
+        await deletedReviews().deleteMany({ author: userId }, { session });
+      }
+      for (const unitId of new Set(reviews.map((r) => String(r.unit)))) {
+        const ids = reviews.filter((r) => String(r.unit) === unitId);
+        await Unit.updateOne(
+          { _id: unitId },
+          {
+            $addToSet: { reviews: { $each: ids.map((r) => r._id) } },
+            $set: await unitAverages(
+              new mongoose.Types.ObjectId(unitId),
+              session
+            ),
+          }
+        ).session(session);
+      }
+      await User.updateOne({ _id: userId }, { deletedAt: null }).session(
+        session
+      );
+    });
+  } finally {
+    await session.endSession();
   }
 }
 

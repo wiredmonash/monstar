@@ -1,20 +1,23 @@
+import type { Types } from 'mongoose';
+
 import type { Id } from '@shared/types';
 
-import User from './user.model';
+import User, { restoreUser, softDeleteUser } from './user.model';
 import type { IUser } from './user.types';
 
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
 
   /**
-   * Find a user by ID
+   * Find a user by ID (skips deleted accounts)
    */
   static async findById(userId: Id) {
-    return await User.findById(userId);
+    return await User.findOne({ _id: userId, deletedAt: null });
   }
 
   /**
-   * Find a user by email or google id
+   * Find a user by email or google id, deleted accounts included so signing
+   * in can restore them
    */
   static async findByEmailOrGoogleId(email: string, googleId: string) {
     return await User.findOne({
@@ -23,17 +26,35 @@ class UserRepository {
   }
 
   /**
-   * Find a user by username (public profile fields only)
+   * Find a user by username (public profile fields only; skips deleted accounts)
    */
   static async findByUsername(username: string) {
-    return await User.findOne({ username }, 'username profileImg');
+    return await User.findOne(
+      { username, deletedAt: null },
+      'username profileImg'
+    );
   }
 
   /**
-   * Find all users
+   * Whether any account holds the username, deleted ones included so a
+   * restore never meets a duplicate
+   */
+  static async usernameTakenByOther(username: string, userId: Id) {
+    return !!(await User.exists({ username, _id: { $ne: userId } }));
+  }
+
+  /**
+   * Find all users (skips deleted accounts)
    */
   static async findAll() {
-    return await User.find({});
+    return await User.find({ deletedAt: null });
+  }
+
+  /**
+   * Find accounts deleted at or before the given date
+   */
+  static async findDeletedBefore(date: Date) {
+    return await User.find({ deletedAt: { $ne: null, $lte: date } });
   }
 
   /* -------------------------------- Creation -------------------------------- */
@@ -86,6 +107,7 @@ class UserRepository {
     return await User.findOne({
       refreshToken: hashedRefreshToken,
       refreshTokenExpires: { $gt: Date.now() },
+      deletedAt: null,
     });
   }
 
@@ -99,6 +121,20 @@ class UserRepository {
   }
 
   /* --------------------------------- Removal -------------------------------- */
+
+  /**
+   * Soft-delete a user: hides the account and its reviews until restore or purge
+   */
+  static async softDeleteById(userId: Types.ObjectId) {
+    return await softDeleteUser(userId);
+  }
+
+  /**
+   * Restore a soft-deleted user and their reviews
+   */
+  static async restoreById(userId: Types.ObjectId) {
+    return await restoreUser(userId);
+  }
 
   /**
    * Delete a user by ID.

@@ -179,7 +179,7 @@ describe(UserService.name, () => {
 
       await UserService.deleteUser(user._id.toString(), user._id.toString());
 
-      expect(await User.findById(user._id)).toBeNull();
+      expect((await User.findById(user._id))!.deletedAt).toBeInstanceOf(Date);
     });
 
     it('lets an admin delete another user', async () => {
@@ -197,7 +197,7 @@ describe(UserService.name, () => {
 
       await UserService.deleteUser(admin._id.toString(), target._id.toString());
 
-      expect(await User.findById(target._id)).toBeNull();
+      expect((await User.findById(target._id))!.deletedAt).toBeInstanceOf(Date);
     });
 
     /**
@@ -266,7 +266,34 @@ describe(UserService.name, () => {
       return { author, unitA, unitB, likedA, dislikedB };
     };
 
-    it('deletes the reviews, notifications and votes along with the account', async () => {
+    const deletedReviews = () =>
+      mongoose.connection.collection('deletedreviews');
+
+    const averages = (rating: number) => ({
+      avgOverallRating: rating,
+      avgRelevancyRating: rating,
+      avgFacultyRating: rating,
+      avgContentRating: rating,
+    });
+
+    /**
+     * Helper: soft-deletes the author and backdates the deletion past the
+     * grace period so the purge picks it up
+     */
+    const deleteAndExpire = async (author: {
+      _id: mongoose.Types.ObjectId;
+    }) => {
+      await UserService.deleteUser(
+        author._id.toString(),
+        author._id.toString()
+      );
+      await User.updateOne(
+        { _id: author._id },
+        { deletedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) }
+      );
+    };
+
+    it('hides the reviews and recalculates unit averages, keeping votes until the purge', async () => {
       const { author, unitA, unitB, likedA, dislikedB } =
         await seedAuthorWithActivity();
 
@@ -275,17 +302,13 @@ describe(UserService.name, () => {
         author._id.toString()
       );
 
-      expect(await User.findById(author._id)).toBeNull();
+      expect((await User.findById(author._id))!.deletedAt).toBeInstanceOf(Date);
       expect(await Review.find({ author: author._id })).toHaveLength(0);
-      expect(await Notification.find({ user: author._id })).toHaveLength(0);
+      expect(
+        await deletedReviews().countDocuments({ author: author._id })
+      ).toBe(2);
 
-      // Each unit keeps only the other user's review, and its averages follow
-      const averages = (rating: number) => ({
-        avgOverallRating: rating,
-        avgRelevancyRating: rating,
-        avgFacultyRating: rating,
-        avgContentRating: rating,
-      });
+      // Each unit shows only the other user's review, and its averages follow
       const unitAAfter = (await Unit.findById(unitA._id))!;
       const unitBAfter = (await Unit.findById(unitB._id))!;
       expect(unitAAfter.reviews.map(String)).toEqual([likedA._id.toString()]);
@@ -295,23 +318,105 @@ describe(UserService.name, () => {
       ]);
       expect(unitBAfter.toObject()).toMatchObject(averages(3));
 
+      // Votes and notifications stay so a restore loses nothing
+      expect((await Review.findById(likedA._id))!.likes).toBe(1);
+      expect(await Notification.find({ user: author._id })).toHaveLength(1);
+    });
+
+    it('restores the account and its reviews when the user signs back in', async () => {
+      const { author, unitA } = await seedAuthorWithActivity();
+      await User.updateOne({ _id: author._id }, { isGoogleUser: true });
+      await UserService.deleteUser(
+        author._id.toString(),
+        author._id.toString()
+      );
+
+      mockVerifyIdToken.mockResolvedValue({
+        getPayload: () => ({ email: author.email, sub: 'restore-sub' }),
+      });
+      const { user } = await UserService.googleAuthenticate('token');
+
+      expect(user._id.toString()).toBe(author._id.toString());
+      expect((await User.findById(author._id))!.deletedAt).toBeNull();
+      expect(await Review.find({ author: author._id })).toHaveLength(2);
+      expect(
+        await deletedReviews().countDocuments({ author: author._id })
+      ).toBe(0);
+      const unitAAfter = (await Unit.findById(unitA._id))!;
+      expect(unitAAfter.reviews).toHaveLength(2);
+      expect(unitAAfter.toObject()).toMatchObject(averages(2.5));
+    });
+
+    it('hides a deleted account from lookups and keeps its username reserved', async () => {
+      const [gone, other] = await User.create([
+        { email: 'gone1234@student.monash.edu', username: 'gone' },
+        { email: 'othr5678@student.monash.edu', username: 'other' },
+      ]);
+      await UserService.deleteUser(gone._id.toString(), gone._id.toString());
+
+      await expect(UserService.getByUsername('gone')).rejects.toThrow(
+        Error404NotFound
+      );
+      expect(
+        (await UserService.getAllUsers()).map((u) => u.username)
+      ).not.toContain('gone');
+      await expect(
+        UserService.updateUser(
+          other._id.toString(),
+          other._id.toString(),
+          'gone'
+        )
+      ).rejects.toThrow(Error409Conflict);
+    });
+
+    it('purges accounts past the grace period with the full cascade', async () => {
+      const { author, likedA, dislikedB } = await seedAuthorWithActivity();
+      await deleteAndExpire(author);
+
+      expect(await UserService.purgeDeletedUsers()).toEqual({
+        purged: 1,
+        failed: 0,
+      });
+
+      expect(await User.findById(author._id)).toBeNull();
+      expect(
+        await deletedReviews().countDocuments({ author: author._id })
+      ).toBe(0);
+      expect(await Notification.find({ user: author._id })).toHaveLength(0);
       expect((await Review.findById(likedA._id))!.likes).toBe(0);
       expect((await Review.findById(dislikedB._id))!.dislikes).toBe(0);
     });
 
-    it('keeps the account and its reviews when the cleanup fails', async () => {
+    it('leaves accounts inside the grace period alone', async () => {
       const { author } = await seedAuthorWithActivity();
-      // Fail a write that runs after the reviews are already deleted
+      await UserService.deleteUser(
+        author._id.toString(),
+        author._id.toString()
+      );
+
+      expect(await UserService.purgeDeletedUsers()).toEqual({
+        purged: 0,
+        failed: 0,
+      });
+      expect(await User.findById(author._id)).not.toBeNull();
+    });
+
+    it('keeps the account and its archived reviews when the purge fails', async () => {
+      const { author } = await seedAuthorWithActivity();
+      await deleteAndExpire(author);
       vi.spyOn(Notification, 'deleteMany').mockReturnValueOnce({
         session: () => Promise.reject(new Error('simulated write failure')),
       } as never);
 
-      await expect(
-        UserService.deleteUser(author._id.toString(), author._id.toString())
-      ).rejects.toThrow('simulated write failure');
+      expect(await UserService.purgeDeletedUsers()).toEqual({
+        purged: 0,
+        failed: 1,
+      });
 
       expect(await User.findById(author._id)).not.toBeNull();
-      expect(await Review.find({ author: author._id })).toHaveLength(2);
+      expect(
+        await deletedReviews().countDocuments({ author: author._id })
+      ).toBe(2);
     });
 
     it('throws Error403Forbidden when a non-admin deletes another user', async () => {
