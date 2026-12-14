@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import {
   afterNextRender,
   Component,
-  ElementRef,
   HostListener,
   Injector,
   OnDestroy,
@@ -15,19 +14,16 @@ import { UnitCardComponent } from '@components/unit-card/unit-card.component';
 import { GetUnitService } from '@services/api/get-unit.service';
 import { SeoService } from '@services/seo.service';
 import { ViewportService } from '@services/viewport.service';
-import { CAMPUSES, FACULTIES, SEMESTERS } from 'app/shared/models/v2/enums';
+import { CAMPUSES, SEMESTERS } from 'app/shared/models/v2/enums';
 import { IUnit } from 'app/shared/models/v2/unit.schema';
 import { ButtonModule } from 'primeng/button';
 import { Dropdown, DropdownModule } from 'primeng/dropdown';
-import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
-import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -45,12 +41,21 @@ import {
   FilteredUnitsResponse,
 } from '../../shared/models/v2/unit.model';
 
+const URL_FILTER_KEYS = [
+  'faculty',
+  'semester',
+  'campus',
+  'level',
+  'reviews',
+  'offered',
+  'sort',
+];
+
 @Component({
   selector: 'app-unit-list',
   standalone: true,
   imports: [
     UnitCardComponent,
-    ToolbarModule,
     ButtonModule,
     TooltipModule,
     InputTextModule,
@@ -58,11 +63,9 @@ import {
     PaginatorModule,
     SkeletonModule,
     CommonModule,
-    OverlayPanelModule,
     InputSwitchModule,
     DropdownModule,
     MultiSelectModule,
-    FloatLabelModule,
     ScrollTopModule,
   ],
   templateUrl: './unit-list.component.html',
@@ -82,12 +85,26 @@ export class UnitListComponent implements OnInit, OnDestroy {
   // Sort options list for dropdown
   sortOptions = SORT_OPTIONS_LIST;
 
-  @ViewChild('op') overlayPanel!: OverlayPanel;
-  @ViewChild('filterButton', { read: ElementRef }) filterButton!: ElementRef;
-
-  allFaculties: string[] = [...FACULTIES];
   allSemesters: string[] = [...SEMESTERS];
   allCampuses: string[] = [...CAMPUSES];
+  // Shorter names and a pastel each, so the ten tiles fit one row
+  facultyTiles = [
+    ['Art, Design and Architecture', 'Art, Design & Architecture', '#ffd3c2'],
+    ['Arts', 'Arts', '#ffd6e7'],
+    ['Business and Economics', 'Business & Economics', '#fff0a3'],
+    ['Education', 'Education', '#c8eed9'],
+    ['Engineering', 'Engineering', '#ffc9a8'],
+    ['Information Technology', 'Information Technology', '#dad4ff'],
+    ['Law', 'Law', '#f0dcc0'],
+    [
+      'Medicine, Nursing and Health Sciences',
+      'Medicine, Nursing & Health',
+      '#ffc4cc',
+    ],
+    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', '#dfe8b8'],
+    ['Science', 'Science', '#c9e4ff'],
+  ].map(([value, label, tone]) => ({ value, label, tone }));
+  allLevels: string[] = ['1', '2', '3', '4', '5', '6'];
 
   get viewportType() {
     return this.viewportService.type();
@@ -107,6 +124,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
     selectedFaculties: [],
     selectedSemesters: [],
     selectedCampuses: [],
+    selectedLevels: [],
   };
 
   constructor(
@@ -168,6 +186,19 @@ export class UnitListComponent implements OnInit, OnDestroy {
     const savedCampuses = localStorage.getItem('selectedCampuses');
     if (savedCampuses)
       this.filterData.selectedCampuses = JSON.parse(savedCampuses);
+
+    // A shared link's filters win over the ones saved on this device
+    const url = this.route.snapshot.queryParamMap;
+    if (URL_FILTER_KEYS.some((key) => url.has(key))) {
+      this.filterData.selectedFaculties = url.getAll('faculty');
+      this.filterData.selectedSemesters = url.getAll('semester');
+      this.filterData.selectedCampuses = url.getAll('campus');
+      this.filterData.selectedLevels = url.getAll('level');
+      this.filterData.showReviewed = url.get('reviews') === 'yes';
+      this.filterData.showUnreviewed = url.get('reviews') === 'no';
+      this.filterData.hideNoOfferings = url.has('offered');
+      this.filterData.sort = url.get('sort') ?? this.filterData.sort;
+    }
 
     // Fetches the paginated units from the backend
     this.fetchPaginatedUnits();
@@ -252,7 +283,71 @@ export class UnitListComponent implements OnInit, OnDestroy {
       );
 
     this.filterData.offset = 0;
+    this.syncUrl();
     this.fetchPaginatedUnits();
+  }
+
+  /** Mirrors the filters into the query string so the list can be shared. */
+  private syncUrl() {
+    const f = this.filterData;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        faculty: f.selectedFaculties,
+        semester: f.selectedSemesters,
+        campus: f.selectedCampuses,
+        level: f.selectedLevels,
+        reviews: f.showReviewed ? 'yes' : f.showUnreviewed ? 'no' : null,
+        offered: f.hideNoOfferings ? 'yes' : null,
+        sort: f.sort,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** A picker's words in the sentence: the first pick, then how many more. */
+  phrase(picked: string[] | null, none: string) {
+    if (!picked?.length) return none;
+    return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
+  }
+
+  isPicked(list: 'selectedFaculties' | 'selectedLevels', value: string) {
+    return !!this.filterData[list]?.includes(value);
+  }
+
+  togglePick(list: 'selectedFaculties' | 'selectedLevels', value: string) {
+    const picked = this.filterData[list] ?? [];
+    this.filterData[list] = picked.includes(value)
+      ? picked.filter((v) => v !== value)
+      : [...picked, value];
+    this.filterUnits();
+  }
+
+  get hasFilters() {
+    const f = this.filterData;
+    return !!(
+      f.selectedFaculties?.length ||
+      f.selectedSemesters?.length ||
+      f.selectedCampuses?.length ||
+      f.selectedLevels?.length ||
+      f.showReviewed ||
+      f.showUnreviewed ||
+      f.hideNoOfferings
+    );
+  }
+
+  clearFilters() {
+    Object.assign(this.filterData, {
+      selectedFaculties: [],
+      selectedSemesters: [],
+      selectedCampuses: [],
+      selectedLevels: [],
+      showReviewed: false,
+      showUnreviewed: false,
+      hideNoOfferings: false,
+    });
+    this.filterUnits();
   }
 
   /**
@@ -292,6 +387,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
    */
   onSortByChange() {
     localStorage.setItem('sortBy', this.filterData.sort);
+    this.syncUrl();
     this.fetchPaginatedUnits(); // Refetch units
   }
 
@@ -321,7 +417,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
       if (searchInput) {
         searchInput.focus();
         this.sortByDropdown.hide();
-        this.overlayPanel.hide();
       }
     }
     // Focuses on sort by dropdown
@@ -336,14 +431,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
           this.sortByDropdown.hide();
           this.isSortByFocused = false;
         }
-      }
-    }
-    // Focuses on advanced filtering
-    if (event.ctrlKey && event.key === 'o') {
-      event.preventDefault();
-      if (this.overlayPanel && this.filterButton) {
-        this.overlayPanel.toggle(event, this.filterButton.nativeElement);
-        this.sortByDropdown.hide();
       }
     }
     // Unfocuses on all

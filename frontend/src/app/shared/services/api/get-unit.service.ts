@@ -129,6 +129,7 @@ export class GetUnitService {
     selectedFaculties = [],
     selectedSemesters = [],
     selectedCampuses = [],
+    selectedLevels = [],
   }: FilterData): Observable<FilteredUnitsResponse> {
     let params = new HttpParams()
       .set('offset', offset.toString())
@@ -147,6 +148,9 @@ export class GetUnitService {
     });
     selectedCampuses.forEach((c) => {
       params = params.append('campuses', c);
+    });
+    selectedLevels.forEach((l) => {
+      params = params.append('level', l);
     });
 
     return this.http.get<FilteredUnitsResponse>(`${this.urlV2}/units/filter`, {
