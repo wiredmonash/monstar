@@ -322,17 +322,6 @@
 
   margin: 3rem auto;
 
-  h2 {
-    margin-bottom: 2.5rem;
-    font-weight: 500;
-    color: white;
-
-    @media (max-width: 576px) {
-      font-size: 1.5rem;
-      margin-bottom: 2rem;
-    }
-  }
-
   .sponsors-row {
     --logo: 7rem;
 

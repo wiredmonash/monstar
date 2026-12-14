@@ -52,20 +52,13 @@
 
 <!-- Centered Content -->
 <div class="content container mb-5">
-  <!-- Divider -->
-  <p-divider
-    class="first-divider"
-    [style]="{ 'margin-bottom': '3rem' }"
-  ></p-divider>
-
   <!-- Sponsors -->
   <div
     class="sponsors-section"
     #sponsorsSection
     [class.in-view]="sponsorsInView"
   >
-    <h2 class="text-center prevent-select">Brought to you by</h2>
-    <ul class="sponsors-row">
+    <ul class="sponsors-row" aria-label="Brought to you by">
       @for (sponsor of sponsors; track sponsor.name) {
         <li [style.--tone]="sponsor.tone" [style.--deco]="sponsor.deco">
           <a
