@@ -317,8 +317,10 @@
 }
 
 .sponsors-section {
+  $ink: $bg-dark-color;
+  $ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
   margin: 3rem auto;
-  text-align: center;
 
   h2 {
     margin-bottom: 2.5rem;
@@ -332,150 +334,176 @@
   }
 
   .sponsors-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 2.5rem;
+    --logo: 7rem;
 
-    @media (max-width: 768px) {
-      gap: 2rem;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 58rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    font-family: $poppins;
+
+    // The container narrows here, so the two cards get tight: smaller logo, type and padding
+    @media (max-width: 991px) {
+      --logo: 5.25rem;
     }
 
-    @media (max-width: 576px) {
-      gap: 1.5rem;
+    @media (max-width: 767px) {
+      --logo: clamp(4.75rem, 23vw, 5.75rem);
+
+      flex-direction: column;
+      max-width: 27rem;
     }
   }
 
-  .sponsors-x {
-    font-family: $poppins;
-    font-size: 2rem;
-    font-weight: 300;
-    color: rgba(255, 255, 255, 0.45);
+  li {
+    flex: 1 1 0;
+    min-width: 0;
+    opacity: 0;
+    transform: translateY(40px);
+    transition:
+      opacity 0.7s $ease-out-expo,
+      transform 0.7s $ease-out-expo;
 
-    @media (max-width: 576px) {
+    &:nth-child(odd) {
+      --tilt: -1.5deg;
+      --lean: 6deg;
+      --radius: 2.75rem 2.75rem 8.75rem 2.75rem;
+    }
+
+    &:nth-child(even) {
+      --tilt: 1.5deg;
+      --lean: -6deg;
+      --radius: 2.75rem 8.75rem 2.75rem 2.75rem;
+
+      transition-delay: 0.08s;
+    }
+  }
+
+  &.in-view li {
+    opacity: 1;
+    transform: rotate(var(--tilt));
+  }
+
+  .sponsor-item {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100%;
+    min-height: 16rem;
+    padding: 2rem 2.25rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--tone);
+    color: $ink;
+    text-decoration: none;
+    transition: transform 0.45s $ease-out-expo;
+
+    @media (max-width: 991px) {
+      min-height: 14.5rem;
+      padding: 1.5rem;
+    }
+
+    // Orbit: a disc and one ring in the deeper tint, behind the logo
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: calc(var(--logo) * -0.2);
+      z-index: -1;
+      width: calc(var(--logo) * 1.5);
+      height: calc(var(--logo) * 1.5);
+      border-radius: 50%;
+      background: var(--deco);
+      box-shadow:
+        0 0 0 calc(var(--logo) * 0.21) var(--tone),
+        0 0 0 calc(var(--logo) * 0.28) var(--deco);
+      transform: translateY(-50%);
+    }
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-10px);
+
+      .sponsor-image {
+        transform: translateY(-50%) scale(1.06);
+      }
+
+      .pi {
+        transform: rotate(45deg);
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 4px;
+    }
+  }
+
+  .sponsor-role {
+    // 0.75 keeps the label above 4.5:1 on both tints, and where it crosses the ring
+    color: rgba($ink, 0.75);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .sponsor-name {
+    // As wide as its longest word, so the name stacks and stays clear of the logo
+    width: min-content;
+    margin: 0.5rem 0 1.25rem;
+    font-size: 2.1rem;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+
+    @media (max-width: 991px) {
       font-size: 1.5rem;
     }
   }
 
-  .sponsors-caption {
-    margin: 2rem 0 0;
-    padding: 0 1rem;
-    font-family: $poppins;
-    color: rgba(255, 255, 255, 0.7);
-
-    a {
-      text-underline-offset: 3px;
-
-      &:hover {
-        color: white;
-      }
-    }
-
-    // Lighter than the logo's #7e00ff so the text passes WCAG AA contrast
-    .wired-link {
-      color: #a366ff;
-    }
-
-    .msa-link {
-      color: #ff6601;
-    }
-  }
-
-  .sponsor-item {
-    display: flex;
+  .sponsor-site {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 0.5rem;
-    text-decoration: none;
-    transition: transform 0.3s ease;
-    flex-shrink: 0;
-
-    &:hover,
-    &:focus-visible {
-      transform: translateY(-6px);
-
-      .sponsor-image {
-        box-shadow: 0 20px 48px -10px
-          color-mix(in srgb, var(--brand-color) 90%, transparent);
-      }
-    }
-  }
-
-  .sponsor-text {
-    font-size: 1.5rem;
-    font-weight: 600;
+    gap: 0.625rem;
+    margin-top: auto;
+    padding: 0.5rem 0.5rem 0.5rem 1.15rem;
+    border-radius: 999px;
+    background: $ink;
     color: white;
-    white-space: nowrap;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    font-size: 0.875rem;
+    font-weight: 700;
 
-    @media (max-width: 768px) {
-      font-size: 1.25rem;
-    }
-
-    @media (max-width: 576px) {
-      font-size: 1rem;
-    }
-  }
-
-  :global(.sponsor-logo) {
-    fill: white;
-    max-width: 100%;
-    height: auto;
-    width: 140px;
-    height: 55px;
-
-    @media (max-width: 768px) {
-      width: 120px;
-      height: 47px;
-    }
-
-    @media (max-width: 576px) {
-      width: 100px;
-      height: 39px;
+    .pi {
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: var(--tone);
+      color: $ink;
+      font-size: 0.75rem;
+      // PrimeIcons has one weight: thicken the arrow to sit with the heavy type
+      -webkit-text-stroke: 0.6px;
+      transition: transform 0.5s $ease-out-expo;
     }
   }
 
   .sponsor-image {
-    max-width: 180px;
-    height: 120px;
-    width: auto;
-    object-fit: contain;
+    position: absolute;
+    top: 50%;
+    right: calc(var(--logo) * 0.3);
+    width: var(--logo);
+    height: var(--logo);
     border-radius: 24%;
-    box-shadow: 0 14px 40px -10px
-      color-mix(in srgb, var(--brand-color) 75%, transparent);
-    transition: box-shadow 0.3s ease;
-
-    @media (max-width: 768px) {
-      max-width: 150px;
-      height: 104px;
-    }
-
-    @media (max-width: 576px) {
-      max-width: 120px;
-      height: 88px;
-    }
-  }
-
-  .sponsors-row,
-  .sponsors-caption {
-    opacity: 0;
-    transform: translateY(24px);
-    transition:
-      opacity 0.7s ease,
-      transform 0.7s ease;
-  }
-
-  .sponsors-caption {
-    transition-delay: 0.15s;
-  }
-
-  &.in-view {
-    .sponsors-row,
-    .sponsors-caption {
-      opacity: 1;
-      transform: none;
-    }
+    box-shadow: 0 0 0 calc(var(--logo) * 0.045) white;
+    transform: translateY(-50%) rotate(var(--lean));
+    transition: transform 0.5s $ease-out-expo;
   }
 }
 
@@ -564,11 +592,18 @@ h2 {
     display: none;
   }
 
-  .sponsors-section .sponsors-row,
-  .sponsors-section .sponsors-caption {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  .sponsors-section {
+    li {
+      opacity: 1;
+      transform: rotate(var(--tilt));
+    }
+
+    li,
+    .sponsor-item,
+    .sponsor-image,
+    .sponsor-site .pi {
+      transition: none;
+    }
   }
 }
 

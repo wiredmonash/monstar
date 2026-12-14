@@ -65,47 +65,26 @@
     [class.in-view]="sponsorsInView"
   >
     <h2 class="text-center prevent-select">Brought to you by</h2>
-    <div class="sponsors-row">
+    <ul class="sponsors-row">
       @for (sponsor of sponsors; track sponsor.name) {
-        <a
-          [href]="sponsor.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.aria-label]="'Visit ' + sponsor.name + ' website'"
-          class="sponsor-item"
-          [style.--brand-color]="sponsor.color"
-        >
-          @if (sponsor.logoType === 'image') {
-            <img
-              [src]="sponsor.imagePath"
-              [alt]="sponsor.name + ' logo'"
-              class="sponsor-image"
-            />
-          }
-        </a>
-        @if (!$last) {
-          <span class="sponsors-x" aria-hidden="true">&times;</span>
-        }
+        <li [style.--tone]="sponsor.tone" [style.--deco]="sponsor.deco">
+          <a
+            [href]="sponsor.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="sponsor-item"
+          >
+            <span class="sponsor-role">{{ sponsor.role }}</span>
+            <span class="sponsor-name">{{ sponsor.name }}</span>
+            <span class="sponsor-site">
+              {{ sponsor.site }}
+              <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
+            </span>
+            <img [src]="sponsor.imagePath" alt="" class="sponsor-image" />
+          </a>
+        </li>
       }
-    </div>
-    <p class="sponsors-caption">
-      A
-      <a
-        href="https://wired.org.au/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="wired-link"
-        >WIRED Monash</a
-      >
-      project, in partnership with the
-      <a
-        href="https://msa.monash.edu/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="msa-link"
-        >Monash Student Association</a
-      >.
-    </p>
+    </ul>
   </div>
 
   <!-- Divider -->
