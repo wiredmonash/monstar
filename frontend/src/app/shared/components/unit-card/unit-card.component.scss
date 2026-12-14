@@ -10,9 +10,18 @@
   overflow: hidden;
 }
 
+:host ::ng-deep .p-chip {
+  max-width: 100%;
+}
+
 :host ::ng-deep .p-chip-text {
   // Make the chip smaller
   font-size: 0.75rem;
+  // A name with no short label truncates instead of wrapping out of the card
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-container {
@@ -129,6 +138,21 @@
         .chips-row {
           overflow: hidden;
           width: 100%;
+
+          // Once the periods overflow, keep the two visible chips and the
+          // "+N" chip on one line: only the second (longer) chip shrinks
+          &.single-line {
+            display: flex;
+
+            p-chip {
+              flex-shrink: 0;
+              min-width: 0;
+            }
+
+            p-chip:nth-child(2) {
+              flex-shrink: 1;
+            }
+          }
         }
       }
 

@@ -87,7 +87,11 @@
                 }
               </div>
 
-              <div #periodsRow class="chips-row mt-2">
+              <div
+                #periodsRow
+                class="chips-row mt-2"
+                [class.single-line]="periodChipsOverflow"
+              >
                 @for (
                   period of periodChipsOverflow
                     ? visiblePeriods
@@ -106,7 +110,7 @@
                     tooltipPosition="bottom"
                   />
                 }
-                @if (periodChipsOverflow) {
+                @if (periodChipsOverflow && teachingPeriods.length > 2) {
                   <p-chip
                     class="mr-1"
                     label="+{{ teachingPeriods.length - 2 }}"
