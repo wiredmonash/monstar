@@ -73,6 +73,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     'Second semester - alternate': 'Sem 2 Alt',
     'First semester (Northern)': 'Sem 1 North',
     'Second semester (Northern)': 'Sem 2 North',
+    'First semester (Northern) - alternate': 'Sem 1 North Alt',
 
     // Summer/Winter
     'Summer semester A': 'Summer A',
@@ -85,12 +86,14 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     // Terms/Trimesters
     'Term 1': 'Term 1',
     'Term 2': 'Term 2',
+    'Term 3': 'Term 3',
     'Term 4': 'Term 4',
     'Trimester 1': 'Tri 1',
     'Trimester 2': 'Tri 2',
     'Trimester 3': 'Tri 3',
 
     // Teaching periods
+    'Teaching period 1': 'TP 1',
     'Teaching period 2': 'TP 2',
     'Teaching period 3': 'TP 3',
     'Teaching period 4': 'TP 4',
@@ -104,12 +107,16 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     // Research
     'Research quarter 1': 'RQ 1',
     'Research quarter 2': 'RQ 2',
+    'Research quarter 3': 'RQ 3',
+    'Research quarter 4': 'RQ 4',
 
     // Monash Indonesia
     'Monash Indonesia term 1': 'MI Term 1',
     'Monash Indonesia term 2': 'MI Term 2',
     'Monash Indonesia term 3': 'MI Term 3',
     'Monash Indonesia term 4': 'MI Term 4',
+    'Monash Indonesia semester 1': 'MI Sem 1',
+    'Monash Indonesia semester 2': 'MI Sem 2',
 
     // Full year
     'Full year': 'Full Year',
