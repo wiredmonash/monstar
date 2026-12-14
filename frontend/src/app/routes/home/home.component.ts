@@ -147,21 +147,26 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   ];
 
-  // Sponsors data
+  // Sponsors data. tone and deco are the logo's colour mixed 22% and 38% into
+  // white, so each logo sits on a lighter shade of itself.
   sponsors = [
     {
       name: 'WIRED Monash',
+      role: 'Built by',
       url: 'https://wired.org.au/',
-      logoType: 'image' as const,
+      site: 'wired.org.au',
       imagePath: 'sponsors/wired.svg',
-      color: '#7e00ff',
+      tone: '#e3c7ff',
+      deco: '#ce9eff',
     },
     {
       name: 'Monash Student Association',
+      role: 'In partnership with',
       url: 'https://msa.monash.edu/',
-      logoType: 'image' as const,
+      site: 'msa.monash.edu',
       imagePath: 'sponsors/msa.png',
-      color: '#ff6601',
+      tone: '#ffddc7',
+      deco: '#ffc59e',
     },
   ];
 
