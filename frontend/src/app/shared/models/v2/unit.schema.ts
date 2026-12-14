@@ -50,8 +50,6 @@ interface BaseUnit {
   // none of these.
   handbookYear?: number;
   discontinued?: boolean;
-  replacedBy?: string[];
-  replaces?: string[];
 
   tags: IUnitCardEnum[];
 

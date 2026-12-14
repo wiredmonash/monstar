@@ -134,65 +134,6 @@ describe(UnitSyncService.name, () => {
       expect(listed.map((unit) => unit.unitCode)).not.toContain('fit1049');
     });
 
-    it('should link a unit to the new unit that prohibits it, once it has left the handbook', async () => {
-      // arrange
-      const database = await scrapeOfDatabase();
-      const { FIT1049: _old, ...withoutOld } = database;
-      const prohibiting = scrapedUnit({
-        requisites: { ...scrapedUnit().requisites!, prohibitions: ['FIT1049'] },
-      });
-      const links = async () => {
-        const old = (await Unit.findOne({ unitCode: 'fit1049' }).lean())!;
-        const successor = (await Unit.findOne({ unitCode: 'fit2115' }).lean())!;
-        return {
-          discontinued: old.discontinued,
-          replacedBy: old.replacedBy,
-          replaces: successor.replaces,
-        };
-      };
-      const sync = (scrape: Record<string, ScrapedUnit>) =>
-        UnitSyncService.sync(scrape, { write: true });
-
-      // act: FIT2115 arrives prohibiting FIT1049, which is taught out for a year
-      await sync({ ...database, FIT2115: prohibiting });
-      // assert: recorded, but FIT1049 is not replaced yet
-      expect(await links()).toEqual({
-        discontinued: false,
-        replacedBy: ['fit2115'],
-        replaces: [],
-      });
-
-      // act: FIT1049 leaves, and the handbook no longer lists the prohibition
-      const result = await sync({ ...withoutOld, FIT2115: scrapedUnit() });
-      // assert
-      expect(result.replaced).toBe(1);
-      expect(await links()).toEqual({
-        discontinued: true,
-        replacedBy: ['fit2115'],
-        replaces: ['fit1049'],
-      });
-
-      // act: FIT1049 comes back
-      await sync({ ...database, FIT2115: scrapedUnit() });
-      // assert
-      expect((await links()).discontinued).toBe(false);
-      expect((await links()).replaces).toEqual([]);
-    });
-
-    it('should not take a long-standing unit that prohibits a discontinued one for its replacement', async () => {
-      // arrange: ACB1120 has been in the catalogue all along
-      const { FIT1049: _gone, ...scrape } = await scrapeOfDatabase();
-      scrape.ACB1120 = scrapedUnit({
-        requisites: { ...scrapedUnit().requisites!, prohibitions: ['FIT1049'] },
-      });
-      // act
-      const result = await UnitSyncService.sync(scrape, { write: true });
-      // assert
-      expect(result).toMatchObject({ discontinued: 1, replaced: 0 });
-      const gone = (await Unit.findOne({ unitCode: 'fit1049' }).lean())!;
-      expect(gone.replacedBy).toEqual([]);
-    });
-
     it('should refuse a scrape far smaller than the catalogue', async () => {
       // act + assert
       await expect(
@@ -217,7 +158,6 @@ describe(UnitSyncService.name, () => {
         updated: 10,
         discontinued: 1,
         newlyDiscontinued: 1,
-        replaced: 0,
       });
       expect(await Unit.exists({ unitCode: 'fit2115' })).toBeNull();
       const untouched = (await Unit.findOne({ unitCode: 'fit1049' }).lean())!;
@@ -226,7 +166,7 @@ describe(UnitSyncService.name, () => {
   });
 
   describe(UnitSyncService.describeChanges.name, () => {
-    it('should count and list what a new scrape adds, drops, replaces and renames', () => {
+    it('should count and list what a new scrape adds, drops and renames', () => {
       // arrange
       // A scrape from before handbook years were recorded
       const old = (title: string) =>
@@ -253,11 +193,8 @@ describe(UnitSyncService.name, () => {
       );
       expect(summary).toContain('| Added | 1 |');
       expect(summary).toContain('| Gone from the handbook | 2 |');
-      expect(summary).toContain('| Gone and replaced by another unit | 1 |');
       expect(summary).toContain('| Renamed | 1 |');
-      expect(summary).toContain(
-        '- FIT1008 Fundamentals of algorithms, replaced by FIT2115'
-      );
+      expect(summary).toContain('- FIT1008 Fundamentals of algorithms');
       expect(summary).toContain('- FIT2081 Mobile application development');
       expect(summary).toContain('- FIT2115 Data structures and algorithms 1');
       expect(summary).toContain(

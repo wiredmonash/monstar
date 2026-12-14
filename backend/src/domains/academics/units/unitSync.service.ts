@@ -81,9 +81,7 @@ class UnitSyncService {
     }));
     const inHandbook = new Set(units.map(({ code }) => code));
 
-    const existing = await Unit.find({}, 'unitCode discontinued replacedBy')
-      .lean()
-      .exec();
+    const existing = await Unit.find({}, 'unitCode discontinued').lean().exec();
     const current = existing.filter((unit) => !unit.discontinued);
     if (units.length < current.length * MIN_SCRAPE_RATIO) {
       throw new Error(
@@ -94,28 +92,6 @@ class UnitSyncService {
     const known = new Set(existing.map((unit) => unit.unitCode));
     const gone = existing.filter((unit) => !inHandbook.has(unit.unitCode));
 
-    // A unit that is new to the handbook and prohibits an older one replaces
-    // it. One that has prohibited it for years is only a similar unit. The
-    // link is recorded when the new unit first appears and then kept: the old
-    // unit may stay for a teach-out year, and the handbook stops listing the
-    // prohibition some years after it has gone.
-    const replacedBy = new Map(
-      existing.map((unit) => [unit.unitCode, new Set(unit.replacedBy ?? [])])
-    );
-    for (const { code, unit } of units) {
-      if (known.has(code)) continue;
-      for (const prohibited of unit.requisites?.prohibitions ?? []) {
-        replacedBy.get(prohibited.toLowerCase())?.add(code);
-      }
-    }
-    // The same links from the replacement's side, once the old unit has gone
-    const replaces = new Map<string, string[]>();
-    for (const { unitCode } of gone) {
-      for (const successor of replacedBy.get(unitCode)!) {
-        replaces.set(successor, [...(replaces.get(successor) ?? []), unitCode]);
-      }
-    }
-
     const operations: AnyBulkWriteOperation[] = [
       ...units.map(({ code, unit }) => ({
         updateOne: {
@@ -124,8 +100,6 @@ class UnitSyncService {
             $set: {
               ...this.toHandbookFields(unit),
               discontinued: false,
-              replacedBy: [...(replacedBy.get(code) ?? [])],
-              replaces: replaces.get(code) ?? [],
             },
           },
           upsert: true,
@@ -134,14 +108,7 @@ class UnitSyncService {
       ...gone.map(({ unitCode }) => ({
         updateOne: {
           filter: { unitCode },
-          update: {
-            $set: {
-              offerings: null,
-              discontinued: true,
-              replacedBy: [...replacedBy.get(unitCode)!],
-              replaces: replaces.get(unitCode) ?? [],
-            },
-          },
+          update: { $set: { offerings: null, discontinued: true } },
         },
       })),
     ];
@@ -163,8 +130,6 @@ class UnitSyncService {
       updated: units.filter(({ code }) => known.has(code)).length,
       discontinued: gone.length,
       newlyDiscontinued: gone.filter((unit) => !unit.discontinued).length,
-      replaced: gone.filter((unit) => replacedBy.get(unit.unitCode)!.size > 0)
-        .length,
     };
   };
 
@@ -194,17 +159,6 @@ class UnitSyncService {
       (code) => title(before, code) !== title(after, code)
     );
 
-    // The same rule the sync applies: a new unit that prohibits a gone one
-    // replaces it
-    const replacements = new Map(gone.map((code) => [code, [] as string[]]));
-    for (const code of added) {
-      for (const prohibited of after[code].requisites?.prohibitions ?? []) {
-        replacements.get(prohibited)?.push(code);
-      }
-    }
-    const replaced = gone.filter((code) => replacements.get(code)!.length > 0);
-    const ended = gone.filter((code) => replacements.get(code)!.length === 0);
-
     const list = (title: string, lines: string[]) =>
       lines.length === 0
         ? []
@@ -230,21 +184,13 @@ class UnitSyncService {
       `| In this scrape | ${Object.keys(after).length} |`,
       `| Added | ${added.length} |`,
       `| Gone from the handbook | ${gone.length} |`,
-      `| Gone and replaced by another unit | ${replaced.length} |`,
       `| Renamed | ${renamed.length} |`,
       `| Offerings changed | ${changed('offerings').length} |`,
       `| Requisites changed | ${changed('requisites').length} |`,
       '',
       ...list(
-        'Replaced units',
-        replaced.map(
-          (code) =>
-            `${code} ${title(before, code)}, replaced by ${replacements.get(code)!.join(', ')}`
-        )
-      ),
-      ...list(
-        'Other units gone from the handbook',
-        ended.map((code) => `${code} ${title(before, code)}`)
+        'Units gone from the handbook',
+        gone.map((code) => `${code} ${title(before, code)}`)
       ),
       ...list(
         'Added units',

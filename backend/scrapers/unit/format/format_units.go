@@ -100,8 +100,7 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 // handbookRequisites reads the requisite blocks the handbook itself shows for
 // a unit. MonPlan stays the first source, but it has two gaps these fill:
 //   - It only confirms prohibitions between units that are both still in the
-//     handbook. A replaced unit is recognised by its successor prohibiting
-//     it, so those are the ones that matter.
+//     handbook, so one against a unit that has since gone is missing.
 //   - It knows nothing about a unit that is new in next year's handbook.
 func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} {
 	prohibitions := make([]string, 0)

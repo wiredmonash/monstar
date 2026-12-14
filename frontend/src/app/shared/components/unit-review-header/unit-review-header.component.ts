@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { UserService } from '@services/api/user.service';
 import { ICreateReview } from 'app/shared/models/v2/review.schema';
 import { IUnitDeeplyPopulated } from 'app/shared/models/v2/unit.schema';
@@ -47,7 +47,6 @@ import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit
     OverlayPanelModule,
     ListboxModule,
     SkeletonModule,
-    RouterLink,
   ],
   providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
