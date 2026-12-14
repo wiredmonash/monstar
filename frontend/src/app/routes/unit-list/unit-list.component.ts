@@ -259,7 +259,9 @@ export class UnitListComponent implements OnInit, OnDestroy {
           `[data-unit="${CSS.escape(unitCode)}"]`
         );
         if (!card) return;
-        card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        this.slide(() =>
+          card.scrollIntoView({ block: 'center', behavior: 'instant' })
+        );
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         card.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], {
           duration: 900,
@@ -399,7 +401,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.fetchPaginatedUnits();
     afterNextRender(
       () => {
-        this.slideToTop();
+        this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         // After the slide, so the router's own scroll to top can't cut it short
         this.syncUrl();
       },
@@ -408,21 +410,22 @@ export class UnitListComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Jump to the top, then slide the page down from where it was.
+   * Run an instant scroll, then slide the page in from where it was.
    *
    * Reads as a smooth scroll, but the scroll itself is instant, so user input
    * can't cancel it and Firefox can't drop it mid re-render.
    */
-  private slideToTop() {
+  private slide(scroll: () => void) {
     const from = window.scrollY;
-    if (!from) return;
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scroll();
+    const moved = window.scrollY - from;
+    if (!moved) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document
       .querySelectorAll('nav.navbar, .wrapper > main, .wrapper > footer')
       .forEach((el) =>
         el.animate(
-          [{ transform: `translateY(${-from}px)` }, { transform: 'none' }],
+          [{ transform: `translateY(${moved}px)` }, { transform: 'none' }],
           { duration: 400, easing: 'ease-out' }
         )
       );

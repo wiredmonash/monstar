@@ -67,7 +67,7 @@ describe('UnitListComponent', () => {
     const navbar = document.body.appendChild(document.createElement('nav'));
     navbar.className = 'navbar';
     const animate = spyOn(navbar, 'animate');
-    spyOnProperty(window, 'scrollY').and.returnValue(500);
+    spyOnProperty(window, 'scrollY').and.returnValues(500, 0);
     const scrollTo = spyOn<any>(window, 'scrollTo');
 
     component.onPageChange({ first: 24, rows: 24 });
