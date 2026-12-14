@@ -39,7 +39,7 @@ export const clickBurst = (event: MouseEvent): void => {
       [
         { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
         {
-          transform: `translate(calc(-50% + ${Math.cos(angle) * 28}px), calc(-50% + ${Math.sin(angle) * 28}px)) scale(0)`,
+          transform: `translate(calc(-50% + ${Math.cos(angle) * 44}px), calc(-50% + ${Math.sin(angle) * 44}px)) scale(0)`,
           // scale(0) already hides the dot; fading all the way made it too faint mid-flight
           opacity: 0.5,
         },
