@@ -64,3 +64,18 @@ jobs:
       - run: npm ci --ignore-scripts # prettier needs no install scripts
       - name: Check formatting of changed files
         run: git diff -z --name-only --relative --diff-filter=d HEAD^ HEAD | xargs -0r npx prettier --check --ignore-unknown
+
+  # The handbook scraper is Go, with no dependencies beyond the standard library
+  scraper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/scrapers/unit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/scrapers/unit/go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...

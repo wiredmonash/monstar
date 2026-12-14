@@ -1,0 +1,75 @@
+# Scrapes the current Monash handbook once a month. If the unit data changed,
+# it opens (or updates) a pull request that replaces the committed scrape.
+# Merging that pull request runs sync-units.yml, which writes the data to
+# production. Nothing here touches a database.
+name: Refresh unit data
+
+on:
+  schedule:
+    - cron: '0 16 1 * *' # the 1st of each month, about 3am in Melbourne
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: refresh-unit-data
+
+env:
+  DATA: backend/src/docs/sample-data/processed_units.json
+  BRANCH: refresh-unit-data
+
+jobs:
+  refresh:
+    # Forks have no reason to scrape the handbook as well
+    if: github.repository == 'wiredmonash/monstar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/scrapers/unit/go.mod
+          cache: false # the scraper has no dependencies to cache
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Every step exits non-zero if the scrape is incomplete, so a broken
+      # scrape never reaches a pull request.
+      - name: Scrape the handbook
+        working-directory: backend/scrapers/unit
+        run: |
+          go run main.go --choice scrape --content units
+          go run main.go --choice format --content units
+          go run main.go --choice scrape --content requisites
+          go run main.go --choice process
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$DATA" "$RUNNER_TEMP/before.json"
+          cp backend/scrapers/unit/data/processed_units.json "$DATA"
+          if git diff --quiet -- "$DATA"; then
+            echo "The handbook has not changed since the last refresh." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          npm ci --prefix backend
+          (cd backend && npx tsx src/scripts/describeUnitChanges.ts "$RUNNER_TEMP/before.json" "../$DATA") > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+
+          year=$(jq -r 'first(.[]).handbook_year' "$DATA")
+          title="Refresh unit data from the $year handbook"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$BRANCH"
+          git commit -m "chore(data): refresh unit data from the $year handbook" -- "$DATA"
+          git push --force origin "$BRANCH"
+
+          # One refresh pull request at a time: a later run updates the open one
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md" ||
+            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
