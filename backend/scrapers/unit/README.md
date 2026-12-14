@@ -14,7 +14,7 @@ go run main.go --choice scrape --content units &&
   go run main.go --choice process
 ```
 
-The output is `data/processed_units.json`. The "Refresh unit data" workflow runs these steps monthly and proposes the output as `backend/src/docs/sample-data/processed_units.json`. Merging that proposal runs `npm run sync:units`, which writes it to the database.
+The output is `data/processed_units.json`. The "Refresh unit data" workflow runs these steps every three months and proposes the output as `backend/src/docs/sample-data/processed_units.json`. Merging that proposal runs `npm run sync:units`, which writes it to the database.
 
 ## Sources
 

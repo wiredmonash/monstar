@@ -1,4 +1,4 @@
-# Scrapes the current Monash handbook once a month. If the unit data changed,
+# Scrapes the current Monash handbook every three months. If the unit data changed,
 # it opens (or updates) a pull request that replaces the committed scrape.
 # Merging that pull request runs sync-units.yml, which writes the data to
 # production. Nothing here touches a database.
@@ -6,7 +6,7 @@ name: Refresh unit data
 
 on:
   schedule:
-    - cron: '0 16 1 * *' # the 1st of each month, about 3am in Melbourne
+    - cron: '0 16 1 3,6,9,12 *' # 1 Mar, Jun, Sep and Dec (UTC), about 3am the next day in Melbourne
   workflow_dispatch:
 
 permissions:
