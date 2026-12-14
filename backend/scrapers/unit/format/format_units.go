@@ -3,8 +3,10 @@ package format
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -46,6 +48,88 @@ func pullHandbookRequisites(handbookDict map[string]interface{}) map[string]bool
 	}
 
 	return prohibitions
+}
+
+// containerUnits lists the unit codes in a requisite container, sorted. With
+// nested set it includes the containers inside it.
+func containerUnits(container map[string]interface{}, nested bool) []string {
+	units := make([]string, 0)
+	relationships, _ := container["relationships"].([]interface{})
+	for _, relationship := range relationships {
+		code, _ := relationship.(map[string]interface{})["academic_item_code"].(string)
+		if unitPattern.MatchString(code) {
+			units = append(units, code)
+		}
+	}
+	if nested {
+		inner, _ := container["containers"].([]interface{})
+		for _, container := range inner {
+			units = append(units, containerUnits(container.(map[string]interface{}), true)...)
+		}
+	}
+	sort.Strings(units)
+	return units
+}
+
+// requisiteGroups flattens a requisite container into the groups MonPlan's
+// messages produce: every group has to be met, each by NumReq of its units.
+// An OR over nested containers cannot be written that way, so it is loosened
+// to "one of all the units in it".
+func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
+	group := func(numReq int, units []string) []map[string]interface{} {
+		if len(units) == 0 {
+			return nil
+		}
+		return []map[string]interface{}{{"NumReq": numReq, "units": units}}
+	}
+
+	connector, _ := container["parent_connector"].(map[string]interface{})
+	if connector["value"] == "OR" {
+		return group(1, containerUnits(container, true))
+	}
+
+	own := containerUnits(container, false)
+	groups := group(len(own), own)
+	inner, _ := container["containers"].([]interface{})
+	for _, container := range inner {
+		groups = append(groups, requisiteGroups(container.(map[string]interface{}))...)
+	}
+	return groups
+}
+
+// handbookRequisites reads the requisite blocks the handbook itself shows for
+// a unit. MonPlan stays the first source, but it has two gaps these fill:
+//   - It only confirms prohibitions between units that are both still in the
+//     handbook. A replaced unit is recognised by its successor prohibiting
+//     it, so those are the ones that matter.
+//   - It knows nothing about a unit that is new in next year's handbook.
+func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} {
+	prohibitions := make([]string, 0)
+	prerequisites := make([]map[string]interface{}, 0)
+	corequisites := make([]map[string]interface{}, 0)
+
+	boxedRules, _ := raw_unit["requisites"].([]interface{})
+	for _, ruleBox := range boxedRules {
+		box := ruleBox.(map[string]interface{})
+		ruleType, _ := box["requisite_type"].(map[string]interface{})
+		containers, _ := box["container"].([]interface{})
+		for _, container := range containers {
+			switch container := container.(map[string]interface{}); ruleType["value"] {
+			case "prohibitions":
+				prohibitions = append(prohibitions, containerUnits(container, true)...)
+			case "prerequisite":
+				prerequisites = append(prerequisites, requisiteGroups(container)...)
+			case "corequisite":
+				corequisites = append(corequisites, requisiteGroups(container)...)
+			}
+		}
+	}
+
+	return map[string]interface{}{
+		"prohibitions":  prohibitions,
+		"prerequisites": prerequisites,
+		"corequisites":  corequisites,
+	}
 }
 
 func formatOffering(data interface{}) map[string]interface{} {
@@ -181,6 +265,8 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 		"school":       raw_unit["school"].(map[string]interface{})["value"],
 		"offerings":    getOfferings(raw_unit["unit_offering"].([]interface{})),
 		"assessments":  getAssessments((raw_unit["assessments"].([]interface{}))),
+		// Merged into the requisites by the process step
+		"handbook_requisites": handbookRequisites(raw_unit),
 	}
 	// Add in enrolment rules and requisites here
 }
@@ -194,7 +280,7 @@ func FormatUnits(raw_units []map[string]interface{}) (map[string]interface{}, st
 	var prohibition_candidates [][]string
 
 	// Extract implementation year from first unit with the field
-	var detectedYear string = "2024" // Default fallback
+	var detectedYear string
 	for _, unit := range raw_units {
 		if implYear, ok := unit["implementation_year"].(string); ok && implYear != "" {
 			detectedYear = implYear
@@ -202,13 +288,20 @@ func FormatUnits(raw_units []map[string]interface{}) (map[string]interface{}, st
 			break
 		}
 	}
+	// Every unit is stamped with this year, so there is no safe fallback.
+	handbookYear, err := strconv.Atoi(detectedYear)
+	if err != nil {
+		log.Fatalln("No unit in the scrape says which handbook year it is from")
+	}
 
 	for _, unit := range raw_units {
 		code, ok := unit["code"].(string)
 		if !ok {
 			continue
 		}
-		formatted_unit_data[code] = FormatUnit(unit)
+		formatted_unit := FormatUnit(unit)
+		formatted_unit["handbook_year"] = handbookYear
+		formatted_unit_data[code] = formatted_unit
 
 	}
 

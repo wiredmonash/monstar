@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // Processes the requisites
@@ -15,6 +18,7 @@ func RequisiteScrape(unitCodeList [][]string, fileName string, year int) {
 	numWorkers := 10
 
 	var wg sync.WaitGroup
+	var failed atomic.Int32
 	results := make(chan map[string]interface{}, len(unitCodeList))
 
 	for idx := 0; idx < numWorkers; idx++ {
@@ -26,8 +30,13 @@ func RequisiteScrape(unitCodeList [][]string, fileName string, year int) {
 			defer wg.Done()
 			for _, unitCode := range unitCodesSlice {
 				response, err := postRequest(unitCode, year)
+				for attempt := 2; err != nil && attempt <= 3; attempt++ {
+					time.Sleep(10 * time.Second)
+					response, err = postRequest(unitCode, year)
+				}
 				if err != nil {
 					fmt.Printf("Error for unit %s: %v\n", unitCode, err)
+					failed.Add(1)
 				} else {
 					results <- response
 				}
@@ -44,6 +53,12 @@ func RequisiteScrape(unitCodeList [][]string, fileName string, year int) {
 
 	for response := range results {
 		responses = append(responses, response)
+	}
+
+	// A unit MonPlan never answered for would come out with no requisites,
+	// and the next sync would wipe the ones it has.
+	if failed.Load() > 0 {
+		log.Fatalf("%d of %d MonPlan requests failed", failed.Load(), len(unitCodeList))
 	}
 
 	// refactor to save separately, have filter on top, have this return the responses instead
@@ -64,6 +79,9 @@ func postRequest(unitCodes []string, year int) (map[string]interface{}, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("MonPlan answered %s", resp.Status)
+	}
 
 	// Read the response
 	body, err := io.ReadAll(resp.Body)

@@ -14,7 +14,7 @@ graph TB
         READ_SPLITS --> SPLITS_READY[Content splits ready]
 
         subgraph "Index Fetching"
-            FETCH_INDEX[Fetch from CourseLoop API] --> API1[🌐 GET: api-ap-southeast-2.prod.courseloop.com]
+            FETCH_INDEX[Fetch handbook sitemap] --> API1[🌐 GET: handbook sitemap.xml]
             API1 --> PAGINATE{More pages?}
             PAGINATE -->|Yes| API1
             PAGINATE -->|No| PARSE_INDEX[Parse results by content type]

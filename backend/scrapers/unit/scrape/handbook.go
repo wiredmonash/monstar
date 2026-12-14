@@ -6,97 +6,156 @@ package scrape
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"log"
 	"net/http"
 	"os"
+	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 )
 
-// fetchMonashIndex fetches the Monash Index of Units, AOS, and Courses for the current year.
+const handbookURL = "https://handbook.monash.edu"
 
-func fetchMonashIndex() (map[string]interface{}, error) {
-	const baseURL = "https://api-ap-southeast-2.prod.courseloop.com/publisher/search-all"
-	const pageSize = 100
+var (
+	sitemapLoc = regexp.MustCompile(`<loc>([^<]+)</loc>`)
+	// e.g. https://handbook.monash.edu/2027/units/FIT3175
+	handbookItem = regexp.MustCompile(`^` + handbookURL + `/(\d{4})/(units|courses|aos)/([A-Za-z0-9_-]+)$`)
+	nextData     = regexp.MustCompile(`(?s)<script id="__NEXT_DATA__" type="application/json">(.*?)</script>`)
+)
 
-	data := make(map[string]interface{})
-	var results []interface{}
-	start := 0
-	session := &http.Client{}
+func init() {
+	// No request to the handbook or MonPlan may hang a worker forever.
+	http.DefaultClient.Timeout = time.Minute
+}
 
-	for {
-		url := fmt.Sprintf("%s?from=%d&query=&searchType=advanced&siteId=monash-prod-pres&siteYear=current&size=%d", baseURL, start, pageSize)
-		response, err := session.Get(url)
+// get fetches a URL and returns its body. Any status other than 200 is an error.
+func get(url string) ([]byte, error) {
+	response, err := http.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s answered %s", url, response.Status)
+	}
+	return io.ReadAll(response.Body)
+}
+
+// addSitemapItems files every handbook item listed in a sitemap page under
+// "year/category", e.g. "2027/units". The sitemap repeats some items, so the
+// codes are kept as sets.
+func addSitemapItems(page []byte, index map[string]map[string]bool) {
+	for _, loc := range sitemapLoc.FindAllSubmatch(page, -1) {
+		if item := handbookItem.FindStringSubmatch(string(loc[1])); item != nil {
+			key := item[1] + "/" + item[2]
+			if index[key] == nil {
+				index[key] = make(map[string]bool)
+			}
+			index[key][item[3]] = true
+		}
+	}
+}
+
+// fetchMonashIndex fetches the Monash Index of Units, AOS, and Courses for
+// every handbook year from the handbook sitemap, keyed "year/category". The
+// CourseLoop search API this used to page through now answers 403.
+func fetchMonashIndex() (map[string]map[string]bool, error) {
+	root, err := get(handbookURL + "/sitemap.xml")
+	if err != nil {
+		return nil, err
+	}
+
+	index := make(map[string]map[string]bool)
+	for _, page := range sitemapLoc.FindAllSubmatch(root, -1) {
+		items, err := get(string(page[1]))
 		if err != nil {
 			return nil, err
 		}
-		defer response.Body.Close()
+		addSitemapItems(items, index)
+	}
+	return index, nil
+}
 
-		var pageData map[string]interface{}
-		decoder := json.NewDecoder(response.Body)
-		if err := decoder.Decode(&pageData); err != nil {
-			return nil, err
-		}
-
-		// Extract "items" (or the relevant key where results are stored)
-		if items, exists := pageData["data"].(map[string]interface{})["results"].([]interface{}); exists {
-			results = append(results, items...)
-		}
-
-		// Check total count
-		total, ok := pageData["data"].(map[string]interface{})["total"].(float64)
-		if !ok {
-			return nil, fmt.Errorf("missing or invalid 'total' field")
-		}
-
-		start += pageSize
-		if start >= int(total) {
-			break
-		}
+// currentHandbook reads the year of the "current" handbook and the site's
+// Next.js build id from one unit page. The build id is part of every data URL
+// and changes whenever the handbook site is redeployed.
+func currentHandbook(unit string) (year string, buildID string, err error) {
+	page, err := get(handbookURL + "/current/units/" + unit)
+	if err != nil {
+		return "", "", err
+	}
+	embedded := nextData.FindSubmatch(page)
+	if embedded == nil {
+		return "", "", fmt.Errorf("no page data in the handbook page for %s", unit)
 	}
 
-	// Store all results in the data map
-	data["results"] = results
-	return data, nil
+	var data struct {
+		BuildID string `json:"buildId"`
+		Props   struct {
+			PageProps struct {
+				PageContent struct {
+					Year string `json:"implementation_year"`
+				} `json:"pageContent"`
+			} `json:"pageProps"`
+		} `json:"props"`
+	}
+	if err := json.Unmarshal(embedded[1], &data); err != nil {
+		return "", "", err
+	}
+	year = data.Props.PageProps.PageContent.Year
+	if year == "" || data.BuildID == "" {
+		return "", "", fmt.Errorf("the handbook page for %s has no year or build id", unit)
+	}
+	return year, data.BuildID, nil
 }
 
 // processMonashIndex processes the current Monash index into a map of lists.
-func processMonashIndex() map[string][]string {
-
-	monashData, err := fetchMonashIndex()
-	content_splits := make(map[string][]string)
-
+func processMonashIndex() (map[string][]string, error) {
+	index, err := fetchMonashIndex()
 	if err != nil {
-		fmt.Printf("Error fetching Monash data: %v\n", err)
-		return content_splits
-	}
-	results, ok := monashData["results"].([]interface{})
-	if !ok {
-		fmt.Println("Error extracting content list")
-		return content_splits
+		return nil, err
 	}
 
-	for _, result := range results {
-		content, ok := result.(map[string]interface{})
-
-		if !ok {
-			fmt.Println(("Error"))
-			continue
+	var years []string
+	for key := range index {
+		if year, isUnits := strings.CutSuffix(key, "/units"); isUnits {
+			years = append(years, year)
 		}
-
-		uri, _ := content["uri"].(string)
-		parts := strings.Split(uri, "/")
-		content_type := parts[2]
-		code, ok := content["code"].(string)
-
-		if !ok {
-			continue
-		}
-		content_splits[content_type] = append(content_splits[content_type], code)
 	}
+	if len(years) == 0 {
+		return nil, fmt.Errorf("the handbook sitemap lists no units")
+	}
+	sort.Strings(years)
 
-	return content_splits
+	// "current" is one of the two newest handbooks, so a unit listed in both
+	// has a page in it, and that page says which year "current" is.
+	latest, previous := years[len(years)-1], years[max(len(years)-2, 0)]
+	probe := ""
+	for code := range index[latest+"/units"] {
+		if index[previous+"/units"][code] && (probe == "" || code < probe) {
+			probe = code
+		}
+	}
+	year, _, err := currentHandbook(probe)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Printf("The current handbook is %s\n", year)
 
+	content_splits := make(map[string][]string)
+	for _, category := range []string{"units", "courses", "aos"} {
+		for code := range index[year+"/"+category] {
+			content_splits[category] = append(content_splits[category], code)
+		}
+		sort.Strings(content_splits[category])
+	}
+	if len(content_splits["units"]) == 0 {
+		return nil, fmt.Errorf("the handbook sitemap lists no units for %s", year)
+	}
+	return content_splits, nil
 }
 
 // loadContentSplits reads the content_splits from a JSON file.
@@ -129,15 +188,12 @@ func saveContentSplits(content_splits map[string][]string) error {
 	return nil
 }
 
-// https://handbook.monash.edu/_next/data/x72Bg6G_Gp9JqA01tHcsD/2024/units/FIT3175.json?year=2024&catchAll=2024&catchAll=units&catchAll=FIT3175
-// /_next/data/x72Bg6G_Gp9JqA01tHcsD/2025/units/FIT3175.json
-
-// https://handbook.monash.edu/_next/data/x72Bg6G_Gp9JqA01tHcsD/current/units/FIT3175.json?year=current&catchAll=current&catchAll=units&catchAll=FIT3175
+// https://handbook.monash.edu/_next/data/{buildID}/current/units/FIT3175.json?year=current&catchAll=current&catchAll=units&catchAll=FIT3175
 
 // getContent retrieves an item from a specific category and sends the JSON response to channels.
 // If the item fails to be scraped (Rate Limited typically), it will be added to a failure channel.
-func getContent(item string, category string, results chan map[string]interface{}, failures chan string, rate_limited chan string) {
-	response, err := http.Get("https://handbook.monash.edu/_next/data/x72Bg6G_Gp9JqA01tHcsD/current/" + category + "/" + item + ".json?year=current&catchAll=current&catchAll=" + category + "&catchAll=" + item)
+func getContent(item string, category string, buildID string, results chan map[string]interface{}, failures chan string, rate_limited chan string) {
+	response, err := http.Get(handbookURL + "/_next/data/" + buildID + "/current/" + category + "/" + item + ".json?year=current&catchAll=current&catchAll=" + category + "&catchAll=" + item)
 
 	if err != nil {
 		results <- nil
@@ -180,7 +236,7 @@ func loadFailedItems(itemType string) ([]string, error) {
 
 // parallelScrapeContent performs parallel scraping of items in a category,
 // stores results in JSON, and handles rate-limited items.
-func parallelScrapeContent(items []string, category string, numWorkers int) {
+func parallelScrapeContent(items []string, category string, numWorkers int, buildID string) {
 
 	var wg sync.WaitGroup
 	var existingData []map[string]interface{}
@@ -203,7 +259,7 @@ func parallelScrapeContent(items []string, category string, numWorkers int) {
 		go func(itemsSlice []string) {
 			defer wg.Done()
 			for _, item := range itemsSlice {
-				getContent(item, category, results, failures, rateLimited)
+				getContent(item, category, buildID, results, failures, rateLimited)
 			}
 		}(items[start:end])
 	}
@@ -280,7 +336,7 @@ func parallelScrapeContent(items []string, category string, numWorkers int) {
 	encoder.Encode(existingData)
 	fmt.Println("Data Written!")
 
-	// Store units that got rate limited for another attempt
+	// Store units that got rate limited or errored for another attempt
 	for fail := range rateLimited {
 		failedList = append(failedList, fail)
 	}
@@ -292,7 +348,7 @@ func parallelScrapeContent(items []string, category string, numWorkers int) {
 	}
 	defer failed_file.Close()
 
-	for failed := range rateLimited {
+	for failed := range failures {
 		failedList = append(failedList, failed)
 	}
 	fail_encoder := json.NewEncoder(failed_file)
@@ -306,11 +362,13 @@ func InitialiseContentSplits() map[string][]string {
 
 	if err != nil {
 		fmt.Println("Getting new index...")
-		contentSplits = processMonashIndex()
+		contentSplits, err = processMonashIndex()
+		if err != nil {
+			log.Fatalf("Could not get the handbook index: %v", err)
+		}
 
 		if err := saveContentSplits(contentSplits); err != nil {
-			fmt.Println("Failed to save content split")
-			return nil
+			log.Fatalf("Failed to save content split: %v", err)
 		}
 		fmt.Println("Got new index!")
 	}
@@ -329,42 +387,53 @@ func HandbookScrape(category string, fresh bool) {
 
 	if fresh {
 		// Remove the existing JSON file if a fresh scrape is requested.
-		if err := os.Remove(category + ".json"); err != nil && !os.IsNotExist(err) {
+		if err := os.Remove("data/raw_" + category + ".json"); err != nil && !os.IsNotExist(err) {
 			fmt.Printf("Error removing existing JSON file: %v\n", err)
 			return
 		}
 	}
 
+	// Read the build id before every pass, in case the handbook site was
+	// redeployed since the last one.
+	scrape := func(items []string) {
+		_, buildID, err := currentHandbook(contentSplits["units"][0])
+		if err != nil {
+			log.Fatalf("Could not read the handbook build id: %v", err)
+		}
+		parallelScrapeContent(items, category, numWorkers, buildID)
+	}
+
 	switch category {
 		case "units":
-			// Scrape units and retry on rate limiting.
-			parallelScrapeContent(contentSplits["units"], "units", numWorkers)
-			fmt.Println("Starting the 7-minute pause...")
-			time.Sleep(duration)
-			for idx := 2; idx <= 5; idx++ {
+			// Scrape units and retry whatever errored or got rate limited.
+			unitsFailed := contentSplits["units"]
+			for idx := 1; idx <= 5 && len(unitsFailed) > 0; idx++ {
+				if idx > 1 {
+					fmt.Printf("%d units failed. Starting the 7-minute pause...\n", len(unitsFailed))
+					time.Sleep(duration)
+				}
 				fmt.Printf("Scraping attempt %d...\n", idx)
-				unitsFailed, _ := loadFailedItems(category)
-				parallelScrapeContent(unitsFailed, "units", 10)
-
-				fmt.Println("Starting the 7-minute pause...")
-				time.Sleep(duration)
-				fmt.Println("Pause complete. Resuming the program.")
+				scrape(unitsFailed)
+				unitsFailed, _ = loadFailedItems(category)
+			}
+			if len(unitsFailed) > 0 {
+				log.Fatalf("%d units still failed after 5 attempts", len(unitsFailed))
 			}
 
 		case "aos":
-			parallelScrapeContent(contentSplits["aos"], "aos", numWorkers)
+			scrape(contentSplits["aos"])
 			itemsFailed, _ := loadFailedItems(category)
 			fmt.Println("Starting the 7-minute pause...")
 			time.Sleep(duration)
-			parallelScrapeContent(itemsFailed, "aos", numWorkers)
+			scrape(itemsFailed)
 
 		case "courses":
 
-			parallelScrapeContent(contentSplits["courses"], "courses", numWorkers)
+			scrape(contentSplits["courses"])
 			coursesFailed, _ := loadFailedItems(category)
 			fmt.Println("Starting the 7-minute pause...")
 			time.Sleep(duration)
-			parallelScrapeContent(coursesFailed, "courses", numWorkers)
+			scrape(coursesFailed)
 
 		default:
 			fmt.Println("Invalid category")

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -180,7 +181,7 @@ func ProcessRequisites() map[string]*RefinedRequisite {
 
 	for _, rule := range prohibition_rules { // have to filter here
 		for _, message := range rule.CourseErrors {
-			if message.Title == "Prohibited Unit" {
+			if message.Title == "Prohibited unit" {
 				rules.CourseErrors = append(rules.CourseErrors, message)
 			}
 		}
@@ -190,6 +191,56 @@ func ProcessRequisites() map[string]*RefinedRequisite {
 	rawRequisites := rulesToRequisites(rules)
 	return refineRequisites(rawRequisites)
 
+}
+
+// requisiteGroups reads requisite groups back from formatted_units.json
+func requisiteGroups(formatted interface{}) []map[string]interface{} {
+	groups := make([]map[string]interface{}, 0)
+	list, _ := formatted.([]interface{})
+	for _, group := range list {
+		groups = append(groups, group.(map[string]interface{}))
+	}
+	return groups
+}
+
+// mergeRequisites combines what MonPlan reports for a unit (nil if nothing)
+// with the requisite blocks from its handbook page.
+func mergeRequisites(unitCode string, requisites *RefinedRequisite, handbook map[string]interface{}) *RefinedRequisite {
+	// MonPlan reports nothing for a unit without requisites
+	if requisites == nil {
+		requisites = &RefinedRequisite{
+			Corequisites:  make([]map[string]interface{}, 0),
+			Prerequisites: make([]map[string]interface{}, 0),
+		}
+	}
+
+	// Prohibitions are the ones MonPlan confirmed plus the handbook's own
+	// blocks. MonPlan repeats them per request, so dedupe and sort.
+	prohibited := make(map[string]bool)
+	for _, code := range requisites.Prohibitions {
+		prohibited[code] = true
+	}
+	handbookProhibitions, _ := handbook["prohibitions"].([]interface{})
+	for _, code := range handbookProhibitions {
+		prohibited[code.(string)] = true
+	}
+	delete(prohibited, unitCode)
+
+	requisites.Prohibitions = make([]string, 0, len(prohibited))
+	for code := range prohibited {
+		requisites.Prohibitions = append(requisites.Prohibitions, code)
+	}
+	sort.Strings(requisites.Prohibitions)
+
+	// The handbook's own blocks stand in where MonPlan has nothing, which
+	// is the case for a unit that is new in next year's handbook
+	if len(requisites.Prerequisites) == 0 {
+		requisites.Prerequisites = requisiteGroups(handbook["prerequisites"])
+	}
+	if len(requisites.Corequisites) == 0 {
+		requisites.Corequisites = requisiteGroups(handbook["corequisites"])
+	}
+	return requisites
 }
 
 func ProcessHandbook() map[string]interface{} {
@@ -208,7 +259,16 @@ func ProcessHandbook() map[string]interface{} {
 	}
 
 	for unitCode := range processedHandbook {
-		processedHandbook[unitCode].(map[string]interface{})["requisites"] = processesdRequisites[unitCode]
+		unit := processedHandbook[unitCode].(map[string]interface{})
+
+		handbook, _ := unit["handbook_requisites"].(map[string]interface{})
+		delete(unit, "handbook_requisites")
+
+		unit["requisites"] = mergeRequisites(unitCode, processesdRequisites[unitCode], handbook)
+
+		// Only what MonSTAR stores goes into the output. The assessments stay
+		// in formatted_units.json.
+		delete(unit, "assessments")
 	}
 
 	return processedHandbook

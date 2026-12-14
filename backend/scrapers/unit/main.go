@@ -7,6 +7,7 @@ import (
 	"handbook-scraper/format"
 	"handbook-scraper/process"
 	"handbook-scraper/scrape"
+	"log"
 	"os"
 )
 
@@ -19,7 +20,7 @@ func main() {
 	flag.Parse()
 
 	if _, err := os.Stat("data"); os.IsNotExist(err) {
-		os.Mkdir("data", os.ModeDir)
+		os.Mkdir("data", 0755)
 	}
 	contentSplits := scrape.InitialiseContentSplits()
 	fmt.Print("Obtained content index\n")
@@ -33,7 +34,7 @@ func main() {
 			fmt.Print("Doing requisites\n")
 
 			// Load the detected year from the format step
-			var year int = 2024 // Default fallback
+			var year int
 			yearFile, err := os.Open("data/detected_year.json")
 			if err == nil {
 				var yearData map[string]string
@@ -46,8 +47,9 @@ func main() {
 					}
 				}
 				yearFile.Close()
-			} else {
-				fmt.Printf("Warning: Could not load detected year, using default: %d\n", year)
+			}
+			if year == 0 {
+				log.Fatalln("Could not load the detected year. Run the unit formatter first.")
 			}
 
 			var unitItems [][]string
@@ -60,8 +62,7 @@ func main() {
 
 			file, err := os.Open("data/prohibition_candidates.json")
 			if err != nil {
-				fmt.Println("Error opening file:", err)
-				return
+				log.Fatalln("Error opening file:", err)
 			}
 			defer file.Close()
 
@@ -69,8 +70,7 @@ func main() {
 
 			decoder := json.NewDecoder(file)
 			if err := decoder.Decode(&prohibitionCandidates); err != nil {
-				fmt.Println("Error decoding JSON:", err)
-				return
+				log.Fatalln("Error decoding JSON:", err)
 			}
 			scrape.RequisiteScrape(prohibitionCandidates, "prohibitions", year)
 
@@ -84,8 +84,7 @@ func main() {
 		fmt.Print("Formatting " + *contentFlag + "\n")
 		file, err := os.Open("data/raw_" + *contentFlag + ".json")
 		if err != nil {
-			fmt.Println("Could not find " + *contentFlag + ".json")
-			return
+			log.Fatalln("Could not find " + *contentFlag + ".json")
 		}
 		defer file.Close()
 		var raw_data []map[string]interface{}
@@ -93,18 +92,31 @@ func main() {
 		var detectedYear string
 		decoder := json.NewDecoder(file)
 		if err := decoder.Decode(&raw_data); err != nil {
-			fmt.Println("Error decoding JSON:", err)
-			return
+			log.Fatalln("Error decoding JSON:", err)
 		}
 
 		switch *contentFlag {
 		case "units":
 			formatted_data, detectedYear = format.FormatUnits(raw_data)
+
+			// The sync treats a unit that is absent from the output as gone
+			// from the handbook, so a scrape with holes must not get that far.
+			var missing []string
+			for _, code := range contentSplits["units"] {
+				if _, scraped := formatted_data[code]; !scraped {
+					missing = append(missing, code)
+				}
+			}
+			fmt.Printf("%d of %d indexed units have no handbook page: %v\n", len(missing), len(contentSplits["units"]), missing)
+			if len(missing)*100 > len(contentSplits["units"]) {
+				log.Fatalln("More than 1% of the indexed units are missing from the scrape")
+			}
+
 			// Save the detected year to a file for later use
 			yearData := map[string]string{"implementation_year": detectedYear}
 			yearJSON, _ := json.Marshal(yearData)
 			if err := os.WriteFile("data/detected_year.json", yearJSON, 0644); err != nil {
-				fmt.Println("Failed to write detected year:", err)
+				log.Fatalln("Failed to write detected year:", err)
 			} else {
 				fmt.Printf("Saved detected year: %s\n", detectedYear)
 			}
@@ -120,25 +132,26 @@ func main() {
 		data, err := json.Marshal(formatted_data)
 
 		if err != nil {
-			fmt.Println("Error marshalling JSON:", err)
+			log.Fatalln("Error marshalling JSON:", err)
 		}
 
 		if err := os.WriteFile("data/formatted_"+*contentFlag+".json", data, 0644); err != nil {
-			fmt.Println("Failed to write to file:", err)
+			log.Fatalln("Failed to write to file:", err)
 		}
 		fmt.Println("Succesfully formatted " + *contentFlag + "\n")
 	case "process":
 		fmt.Print("Processing units")
 		processed := process.ProcessHandbook()
 
-		data, err := json.Marshal(processed)
+		// Indented, with Go's sorted keys, so a refresh shows up in git as a line diff.
+		data, err := json.MarshalIndent(processed, "", "    ")
 
 		if err != nil {
-			fmt.Println("Error marshalling JSON:", err)
+			log.Fatalln("Error marshalling JSON:", err)
 		}
 
 		if err := os.WriteFile("data/processed_units.json", data, 0644); err != nil {
-			fmt.Println("Failed to write to file:", err)
+			log.Fatalln("Failed to write to file:", err)
 		}
 		fmt.Println("Succesfully processed " + *contentFlag)
 
