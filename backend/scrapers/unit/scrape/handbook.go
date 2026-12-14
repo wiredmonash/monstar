@@ -404,39 +404,39 @@ func HandbookScrape(category string, fresh bool) {
 	}
 
 	switch category {
-		case "units":
-			// Scrape units and retry whatever errored or got rate limited.
-			unitsFailed := contentSplits["units"]
-			for idx := 1; idx <= 5 && len(unitsFailed) > 0; idx++ {
-				if idx > 1 {
-					fmt.Printf("%d units failed. Starting the 7-minute pause...\n", len(unitsFailed))
-					time.Sleep(duration)
-				}
-				fmt.Printf("Scraping attempt %d...\n", idx)
-				scrape(unitsFailed)
-				unitsFailed, _ = loadFailedItems(category)
+	case "units":
+		// Scrape units and retry whatever errored or got rate limited.
+		unitsFailed := contentSplits["units"]
+		for idx := 1; idx <= 5 && len(unitsFailed) > 0; idx++ {
+			if idx > 1 {
+				fmt.Printf("%d units failed. Starting the 7-minute pause...\n", len(unitsFailed))
+				time.Sleep(duration)
 			}
-			if len(unitsFailed) > 0 {
-				log.Fatalf("%d units still failed after 5 attempts", len(unitsFailed))
-			}
+			fmt.Printf("Scraping attempt %d...\n", idx)
+			scrape(unitsFailed)
+			unitsFailed, _ = loadFailedItems(category)
+		}
+		if len(unitsFailed) > 0 {
+			log.Fatalf("%d units still failed after 5 attempts", len(unitsFailed))
+		}
 
-		case "aos":
-			scrape(contentSplits["aos"])
-			itemsFailed, _ := loadFailedItems(category)
-			fmt.Println("Starting the 7-minute pause...")
-			time.Sleep(duration)
-			scrape(itemsFailed)
+	case "aos":
+		scrape(contentSplits["aos"])
+		itemsFailed, _ := loadFailedItems(category)
+		fmt.Println("Starting the 7-minute pause...")
+		time.Sleep(duration)
+		scrape(itemsFailed)
 
-		case "courses":
+	case "courses":
 
-			scrape(contentSplits["courses"])
-			coursesFailed, _ := loadFailedItems(category)
-			fmt.Println("Starting the 7-minute pause...")
-			time.Sleep(duration)
-			scrape(coursesFailed)
+		scrape(contentSplits["courses"])
+		coursesFailed, _ := loadFailedItems(category)
+		fmt.Println("Starting the 7-minute pause...")
+		time.Sleep(duration)
+		scrape(coursesFailed)
 
-		default:
-			fmt.Println("Invalid category")
+	default:
+		fmt.Println("Invalid category")
 	}
 
 }
