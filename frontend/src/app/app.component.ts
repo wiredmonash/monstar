@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -6,6 +6,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
+import { ClickBurstComponent } from '@components/click-burst/click-burst.component';
 import { FooterComponent } from '@components/footer/footer.component';
 import { NavbarComponent } from '@components/navbar/navbar.component';
 import { filter } from 'rxjs';
@@ -21,37 +22,15 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   url: event.url.replace(/\/user\/[^/?#]+/g, '/user/[username]'),
 });
 
-// Eight pink dots fly out from the pointer and fade on every mouse or touch click.
-export const clickBurst = (event: MouseEvent): void => {
-  // detail is 0 for keyboard clicks, which have no pointer position
-  if (event.detail === 0) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * 2 * Math.PI;
-    const dot = document.createElement('span');
-    dot.className = 'click-burst-dot';
-    dot.style.left = `${event.clientX}px`;
-    dot.style.top = `${event.clientY}px`;
-    document.body.appendChild(dot);
-    dot.animate(
-      [
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        {
-          transform: `translate(calc(-50% + ${Math.cos(angle) * 44}px), calc(-50% + ${Math.sin(angle) * 44}px)) scale(0)`,
-          // scale(0) already hides the dot; fading all the way made it too faint mid-flight
-          opacity: 0.5,
-        },
-      ],
-      { duration: 450, easing: 'ease-out' }
-    ).onfinish = () => dot.remove();
-  }
-};
-
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, FooterComponent],
+  imports: [
+    RouterOutlet,
+    NavbarComponent,
+    FooterComponent,
+    ClickBurstComponent,
+  ],
   providers: [MessageService],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'
@@ -79,10 +58,5 @@ export class AppComponent implements OnInit {
 
     // Enable PrimeNG ripple effect globally
     this.primengConfig.ripple = true;
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    clickBurst(event);
   }
 }
