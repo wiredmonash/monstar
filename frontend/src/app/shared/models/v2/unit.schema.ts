@@ -46,6 +46,13 @@ interface BaseUnit {
   };
   offerings: IOffering[];
 
+  // Written by the backend's handbook sync. Units it has not reached yet have
+  // none of these.
+  handbookYear?: number;
+  discontinued?: boolean;
+  replacedBy?: string[];
+  replaces?: string[];
+
   tags: IUnitCardEnum[];
 
   aiOverview?: AiOverview;

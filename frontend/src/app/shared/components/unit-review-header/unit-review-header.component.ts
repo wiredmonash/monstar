@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UserService } from '@services/api/user.service';
 import { ICreateReview } from 'app/shared/models/v2/review.schema';
 import { IUnitDeeplyPopulated } from 'app/shared/models/v2/unit.schema';
@@ -47,6 +47,7 @@ import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit
     OverlayPanelModule,
     ListboxModule,
     SkeletonModule,
+    RouterLink,
   ],
   providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
@@ -248,12 +249,15 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
 
   /**
    * * Opens the unit handbook for this unit in a new tab
+   *
+   * Uses the handbook the unit's data came from, which for a discontinued
+   * unit is the last one that still has its page.
    */
   openHandbookNewTab() {
     return window.open(
-      `https://handbook.monash.edu/2025/units/${
-        this.unit?.unitCode
-      }?year=${new Date().getFullYear()}`,
+      `https://handbook.monash.edu/${
+        this.unit?.handbookYear ?? 'current'
+      }/units/${this.unit?.unitCode}`,
       '_blank'
     );
   }
