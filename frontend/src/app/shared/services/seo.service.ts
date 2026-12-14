@@ -4,6 +4,8 @@ import { Meta, Title } from '@angular/platform-browser';
 const selector = (key: string) =>
   key.startsWith('og:') ? `property='${key}'` : `name='${key}'`;
 
+const JSON_LD_ID = 'page-jsonld';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -39,9 +41,23 @@ export class SeoService {
   }
 
   /**
-   * Remove the meta tags the last `set` call wrote. Call when leaving the page.
+   * Write the page's schema.org structured data, replacing any already set.
+   */
+  setJsonLd(data: object) {
+    document.getElementById(JSON_LD_ID)?.remove();
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = JSON_LD_ID;
+    script.textContent = JSON.stringify(data);
+    document.head.appendChild(script);
+  }
+
+  /**
+   * Remove the meta tags and structured data this service wrote. Call when
+   * leaving the page.
    */
   clear() {
+    document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];
   }
