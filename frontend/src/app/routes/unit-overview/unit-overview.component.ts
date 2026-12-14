@@ -53,6 +53,7 @@ import {
   getMetaUnitOverviewTwitterDescription,
   getMetaUnitOverviewTwitterTitle,
 } from '../../shared/constants/constants';
+import { unitJsonLd } from './unit-json-ld';
 
 @Component({
   selector: 'app-unit-overview',
@@ -333,5 +334,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       // index.html) so Google indexes each unit page as its own page.
       pageUrl
     );
+    this.seo.setJsonLd(unitJsonLd(unit, pageUrl));
   }
 }
