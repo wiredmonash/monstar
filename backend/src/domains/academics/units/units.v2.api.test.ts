@@ -91,6 +91,32 @@ describe('GET /api/v2/units/filter', () => {
     expect(res.body.total).toBe(7);
   });
 
+  it('needs one offering to match both the semester and the campus', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/filter?semesters=First%20semester&campuses=Peninsula&hideNoOfferings=true&limit=100'
+    );
+
+    expect(res.status).toBe(200);
+    for (const unit of res.body.units) {
+      expect(unit.offerings).toContainEqual(
+        expect.objectContaining({
+          period: 'First semester',
+          location: 'Peninsula',
+        })
+      );
+    }
+  });
+
+  it('filters by year level', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/filter?level=2&level=3&limit=100'
+    );
+
+    expect(res.status).toBe(200);
+    const levels = new Set(res.body.units.map((u: any) => u.level));
+    expect([...levels].sort()).toEqual([2, 3]);
+  });
+
   it('matches search text literally and case-insensitively', async () => {
     const search = (text: string) =>
       request(global.app).get(

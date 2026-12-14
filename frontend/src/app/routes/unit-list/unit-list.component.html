@@ -1,9 +1,150 @@
-<!-- === Toolbar === -->
-<div class="toolbar-container">
-  <p-toolbar class="toolbar" styleClass="shadow-2">
-    <!-- ! Start group (Simple sorting order dropdown) -->
-    <div class="p-toolbar-group-start">
-      <!-- * Sortby dropdown  -->
+<!-- === Filters === -->
+<div class="filters">
+  <div class="top">
+    <h1>Units</h1>
+
+    <!-- * Search bar with icon that changes -->
+    <span class="p-input-icon-left search">
+      <i
+        class="pi"
+        [ngClass]="{ 'pi-search': !loading, 'pi-spinner pi-spin': loading }"
+      ></i>
+      <input
+        id="searchInput"
+        pInputText
+        placeholder="Search by unit code or name"
+        aria-label="Search by unit code or name"
+        variant="filled"
+        [(ngModel)]="filterData.search"
+        (input)="onSearchInput()"
+        (focus)="isSearchFocused = true"
+        (blur)="isSearchFocused = false"
+      />
+      <!-- Badge to show keyboard shortcut -->
+      @if (
+        !isSearchFocused &&
+        viewportType !== 'mobile' &&
+        viewportType !== 'tablet'
+      ) {
+        <span class="search-badge prevent-select">CTRL+K</span>
+      }
+    </span>
+  </div>
+
+  <!-- * Faculty tiles: tap to pick, tap again to drop -->
+  <div class="tiles" role="group" aria-label="Faculty">
+    @for (faculty of facultyTiles; track faculty.value) {
+      <button
+        type="button"
+        class="tile"
+        [class.on]="isPicked('selectedFaculties', faculty.value)"
+        [attr.aria-pressed]="isPicked('selectedFaculties', faculty.value)"
+        [style.--tone]="faculty.tone"
+        (click)="togglePick('selectedFaculties', faculty.value)"
+      >
+        <i aria-hidden="true"></i>{{ faculty.label }}
+      </button>
+    }
+  </div>
+
+  <div class="refine">
+    <div class="field">
+      Year level
+      <div class="segments" role="group" aria-label="Year level">
+        <button
+          type="button"
+          [class.on]="!filterData.selectedLevels?.length"
+          [attr.aria-pressed]="!filterData.selectedLevels?.length"
+          (click)="filterData.selectedLevels = []; filterUnits()"
+        >
+          Any
+        </button>
+        @for (level of allLevels; track level) {
+          <button
+            type="button"
+            [class.on]="isPicked('selectedLevels', level)"
+            [attr.aria-pressed]="isPicked('selectedLevels', level)"
+            (click)="togglePick('selectedLevels', level)"
+          >
+            {{ level }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <p-multiSelect
+      class="pill"
+      [class.set]="filterData.selectedSemesters.length"
+      [options]="allSemesters"
+      [(ngModel)]="filterData.selectedSemesters"
+      (onChange)="filterUnits()"
+      [showHeader]="false"
+      scrollHeight="40vh"
+      appendTo="body"
+      ariaLabel="Semester"
+    >
+      <ng-template pTemplate="selectedItems" let-value>{{
+        phrase(value, 'Any semester')
+      }}</ng-template>
+    </p-multiSelect>
+    <p-multiSelect
+      class="pill"
+      [class.set]="filterData.selectedCampuses.length"
+      [options]="allCampuses"
+      [(ngModel)]="filterData.selectedCampuses"
+      (onChange)="filterUnits()"
+      [showHeader]="false"
+      scrollHeight="40vh"
+      appendTo="body"
+      ariaLabel="Campus"
+    >
+      <ng-template pTemplate="selectedItems" let-value>{{
+        phrase(value, 'Any campus')
+      }}</ng-template>
+    </p-multiSelect>
+
+    <div class="toggles">
+      <div class="field">
+        <p-inputSwitch
+          inputId="hasReviews"
+          [(ngModel)]="filterData.showReviewed"
+          (onChange)="filterData.showUnreviewed = false; filterUnits()"
+        />
+        <label for="hasReviews">Has reviews</label>
+      </div>
+      <div class="field">
+        <p-inputSwitch
+          inputId="noReviews"
+          [(ngModel)]="filterData.showUnreviewed"
+          (onChange)="filterData.showReviewed = false; filterUnits()"
+        />
+        <label for="noReviews">No reviews yet</label>
+      </div>
+      <div class="field">
+        <p-inputSwitch
+          inputId="hasOfferings"
+          [(ngModel)]="filterData.hideNoOfferings"
+          (onChange)="filterUnits()"
+        />
+        <label for="hasOfferings">Has offerings</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="results">
+    <h2 aria-live="polite">
+      {{ loading ? '…' : (totalRecords | number) }}
+      {{ totalRecords === 1 && !loading ? 'unit' : 'units' }}
+    </h2>
+    @if (hasFilters) {
+      <button type="button" class="clear" (click)="clearFilters()">
+        Clear filters
+      </button>
+    }
+
+    <!-- * Sortby dropdown  -->
+    <div class="field sort">
+      Sort by
       <div class="dropdown-container">
         <p-dropdown
           #sortByDropdown
@@ -12,18 +153,11 @@
           [(ngModel)]="filterData.sort"
           [editable]="true"
           placeholder="Sort By"
+          ariaLabel="Sort units by"
           variant="filled"
-          [style]="{
-            'border-radius': '3rem',
-            width: '13rem',
-            height: '2.25rem',
-          }"
           (onChange)="onSortByChange()"
           (onFocus)="isSortByFocused = true"
           (onBlur)="isSortByFocused = false"
-          pTooltip="Sort units by"
-          tooltipPosition="bottom"
-          tooltipStyleClass="mt-2"
         />
         <!-- Badge to show keyboard shortcut -->
         @if (
@@ -35,204 +169,7 @@
         }
       </div>
     </div>
-
-    <!-- ! Center group (dynamic search bar)-->
-    <div class="p-toolbar-group-center">
-      <span class="p-input-icon-left">
-        <!-- * Search bar with icon that changes -->
-        <i
-          class="pi"
-          [ngClass]="{ 'pi-search': !loading, 'pi-spinner pi-spin': loading }"
-        ></i>
-        <input
-          id="searchInput"
-          pInputText
-          placeholder="Search"
-          variant="filled"
-          [style]="{
-            'border-radius': '3rem',
-            width: '18rem',
-            height: '2.5rem',
-            'font-size': '1rem',
-          }"
-          [(ngModel)]="filterData.search"
-          (input)="onSearchInput()"
-          (focus)="isSearchFocused = true"
-          (blur)="isSearchFocused = false"
-          pTooltip="Search for unitcode"
-          tooltipPosition="bottom"
-        />
-        <!-- Badge to show keyboard shortcut -->
-        @if (
-          !isSearchFocused &&
-          viewportType !== 'mobile' &&
-          viewportType !== 'tablet'
-        ) {
-          <span class="search-badge prevent-select">CTRL+K</span>
-        }
-      </span>
-    </div>
-
-    <!-- ! End group (Advanced filtering options) -->
-    <div class="p-toolbar-group-end">
-      <!-- Badge for keyboard shortcut -->
-      @if (
-        !op.overlayVisible &&
-        viewportType !== 'mobile' &&
-        viewportType !== 'tablet'
-      ) {
-        <span class="filter-badge prevent-select">CTRL+O</span>
-      }
-      <!-- * Advanced filtering button with overlay panel -->
-      <p-button
-        #filterButton
-        [icon]="loading ? 'pi pi-spinner pi-spin' : 'pi pi-filter'"
-        (onClick)="op.toggle($event)"
-        pTooltip="Advanced Filtering"
-        [label]="
-          viewportType === 'mobile' || viewportType === 'tablet'
-            ? 'Filters'
-            : ''
-        "
-        [rounded]="true"
-        tooltipPosition="bottom"
-        tooltipStyleClass="mt-2"
-      />
-      <p-overlayPanel
-        #op
-        id="advancedFiltering"
-        [dismissable]="true"
-        [style]="{
-          width:
-            viewportType === 'mobile'
-              ? '250px'
-              : viewportType === 'tablet'
-                ? '400px'
-                : '500px',
-          'margin-top': '1rem',
-        }"
-      >
-        <div class="filter-options">
-          <!-- Show only reviewed units -->
-          <div class="filter-option">
-            <p-inputSwitch
-              [(ngModel)]="filterData.showReviewed"
-              (onChange)="filterUnits()"
-              [style]="{ 'margin-right': '1rem' }"
-            />
-            <label
-              for="showOnlyReviewed"
-              class="p-mr-2"
-              [style]="{ transform: 'translateY(-6px)' }"
-              >Show only reviewed</label
-            >
-          </div>
-
-          <!-- Show only un-reviewed units -->
-          <div class="filter-option">
-            <p-inputSwitch
-              [(ngModel)]="filterData.showUnreviewed"
-              (onChange)="filterUnits()"
-              [style]="{ 'margin-right': '1rem' }"
-            />
-            <label
-              for="showOnlyUnreviewed"
-              class="p-mr-2"
-              [style]="{ transform: 'translateY(-6px)' }"
-              >Show only unreviewed</label
-            >
-          </div>
-
-          <!-- Hide no offerings -->
-          <div class="filter-option">
-            <p-inputSwitch
-              [(ngModel)]="filterData.hideNoOfferings"
-              (onChange)="filterUnits()"
-              [style]="{ 'margin-right': '1rem' }"
-            />
-            <label
-              for="hideNoOfferings"
-              class="p-mr-2"
-              [style]="{ transform: 'translateY(-6px)' }"
-              >Hide no offerings</label
-            >
-          </div>
-
-          <!-- Faculty -->
-          <div class="filter-option mt-4">
-            <p-floatLabel>
-              <p-multiSelect
-                id="faculty"
-                [options]="allFaculties"
-                [style]="{ width: '100%' }"
-                scrollHeight="25vh"
-                [showClear]="true"
-                [(ngModel)]="filterData.selectedFaculties"
-                (onChange)="filterUnits()"
-                (onClear)="filterUnits()"
-              />
-              <label for="faculty">Faculty</label>
-            </p-floatLabel>
-          </div>
-
-          <!-- Semester Offered -->
-          <div class="filter-option mt-4">
-            <p-floatLabel>
-              <p-multiSelect
-                id="semester"
-                [options]="allSemesters"
-                [style]="{ width: '100%' }"
-                scrollHeight="25vh"
-                [showClear]="true"
-                [(ngModel)]="filterData.selectedSemesters"
-                (onChange)="filterUnits()"
-                (onClear)="filterUnits()"
-              />
-              <label for="semester">Semester</label>
-            </p-floatLabel>
-          </div>
-
-          <!-- Campus -->
-          <div class="filter-option mt-4">
-            <p-floatLabel>
-              <p-multiSelect
-                id="campus"
-                [options]="allCampuses"
-                [style]="{ width: '100%' }"
-                scrollHeight="25vh"
-                [showClear]="true"
-                [(ngModel)]="filterData.selectedCampuses"
-                (onChange)="filterUnits()"
-                (onClear)="filterUnits()"
-              />
-              <label for="campus">Campus</label>
-            </p-floatLabel>
-          </div>
-
-          <!-- Button to clear filters -->
-          <p-button
-            *ngIf="
-              filterData.selectedFaculties ||
-              filterData.selectedSemesters ||
-              filterData.selectedCampuses
-            "
-            label="Clear Filters"
-            icon="pi pi-times"
-            styleClass="p-button-text p-button-rounded p-button-sm p-button-danger"
-            pTooltip="Clear all filters"
-            tooltipPosition="bottom"
-            [style]="{ 'margin-top': '1rem' }"
-            (onClick)="
-              filterData.selectedFaculties = [];
-              filterData.selectedSemesters = [];
-              filterData.selectedCampuses = [];
-              filterUnits()
-            "
-          />
-        </div>
-      </p-overlayPanel>
-    </div>
-  </p-toolbar>
+  </div>
 </div>
 
 <!-- === Skeletons for unit cards if loading === -->
@@ -299,8 +236,6 @@
       [totalRecords]="totalRecords"
       [rowsPerPageOptions]="[24, 48, 72]"
       [showFirstLastIcon]="true"
-      styleClass="shadow-2"
-      [style]="{ 'border-radius': '3rem' }"
     ></p-paginator>
   </div>
 </div>
