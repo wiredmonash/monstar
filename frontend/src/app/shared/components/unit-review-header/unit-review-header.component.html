@@ -23,11 +23,16 @@
           </div>
           <!-- Unit name -->
           <p class="unit-name">{{ unit.name }}</p>
+          @if (unit.discontinued) {
+            <p class="unit-status">No longer in the handbook.</p>
+          }
         </div>
 
         <!-- Overall Rating -->
         <div class="overall-rating prevent-select">
-          <h2>{{ unit.avgOverallRating | number: '1.1-1' }} <span>out of 5</span></h2>
+          <h2>
+            {{ unit.avgOverallRating | number: '1.1-1' }} <span>out of 5</span>
+          </h2>
           <div class="stars">
             <ng-container *ngFor="let star of [1, 2, 3, 4, 5]">
               <i

@@ -248,12 +248,15 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
 
   /**
    * * Opens the unit handbook for this unit in a new tab
+   *
+   * Uses the handbook the unit's data came from, which for a discontinued
+   * unit is the last one that still has its page.
    */
   openHandbookNewTab() {
     return window.open(
-      `https://handbook.monash.edu/2025/units/${
-        this.unit?.unitCode
-      }?year=${new Date().getFullYear()}`,
+      `https://handbook.monash.edu/${
+        this.unit?.handbookYear ?? 'current'
+      }/units/${this.unit?.unitCode}`,
       '_blank'
     );
   }

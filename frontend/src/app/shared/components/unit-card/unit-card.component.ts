@@ -47,6 +47,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
   offerings: IOffering[] = [];
   locations: string[] = [];
   teachingPeriods: string[] = [];
+  // The chip a unit without offerings shows in place of its teaching periods
+  noOfferingsLabel = '';
   // Chips container references for checking overflow
   @ViewChild('locationsRow') locationsRow!: ElementRef;
   @ViewChild('periodsRow') periodsRow!: ElementRef;
@@ -199,7 +201,11 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
   private async processUnitData(): Promise<void> {
     // Check if the unit has offerings
     if (!this.unit?.offerings || this.unit.offerings.length === 0) {
-      this.teachingPeriods = ['No Offerings in 2025'];
+      const year = this.unit?.handbookYear;
+      this.noOfferingsLabel = this.unit?.discontinued
+        ? 'Discontinued'
+        : `No Offerings${year ? ` in ${year}` : ''}`;
+      this.teachingPeriods = [this.noOfferingsLabel];
       this.locations = [];
       return;
     }

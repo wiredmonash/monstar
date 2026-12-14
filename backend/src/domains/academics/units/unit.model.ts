@@ -51,6 +51,12 @@ const UnitSchema = new Schema({
     },
   ],
 
+  // Written by the handbook sync (unitSync.service), never by the app.
+  // The handbook year the fields above were last read from
+  handbookYear: { type: Number },
+  // No longer in the current handbook
+  discontinued: { type: Boolean, default: false },
+
   tags: {
     type: [{ type: String, enum: Object.values(UnitTags) }],
     validate: {

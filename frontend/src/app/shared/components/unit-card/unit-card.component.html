@@ -99,9 +99,7 @@
                     label="{{ period }}"
                     [style]="{
                       'background-color':
-                        period === 'No Offerings in 2025'
-                          ? '#eb5055'
-                          : '#a88565',
+                        period === noOfferingsLabel ? '#eb5055' : '#a88565',
                     }"
                     [pTooltip]="getOriginalPeriodName(period)"
                     showDelay="500"

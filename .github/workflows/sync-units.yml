@@ -1,0 +1,44 @@
+# Writes the committed handbook scrape to the production database whenever it
+# changes on main, which is what merging a "Refresh unit data" pull request
+# does. Run it by hand to see what a sync would do: it only reports unless
+# "write" is ticked.
+#
+# Needs the UNITS_SYNC_MONGODB_CONN_STRING secret: a connection string for a
+# database user that can read and write the production units collection.
+name: Sync unit data
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/src/docs/sample-data/processed_units.json]
+  workflow_dispatch:
+    inputs:
+      write:
+        description: Write to the database (otherwise only report)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: sync-unit-data
+
+jobs:
+  sync:
+    if: github.repository == 'wiredmonash/monstar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run sync:units -- ${{ (github.event_name == 'push' || inputs.write) && '--write' || '' }}
+        env:
+          MONGODB_CONN_STRING: ${{ secrets.UNITS_SYNC_MONGODB_CONN_STRING }}

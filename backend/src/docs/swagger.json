@@ -1648,6 +1648,24 @@
                 }
               }
             },
+            "handbookYear": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "number"
+                }
+              }
+            },
+            "discontinued": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "boolean"
+                }
+              }
+            },
             "tags": {
               "type": "object",
               "properties": {
