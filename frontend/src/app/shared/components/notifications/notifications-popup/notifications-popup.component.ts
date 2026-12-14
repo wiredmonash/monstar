@@ -1,9 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
-import { BadgeModule } from 'primeng/badge';
-import { ButtonModule } from 'primeng/button';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
-import { Subscription } from 'rxjs';
+import { Component, ElementRef, HostListener, Input } from '@angular/core';
+import { forkJoin, Subscription } from 'rxjs';
 import { Notification } from '../../../models/notification.model';
 import { IUser } from '../../../models/v2/user.schema';
 import { NotificationService } from '../../../services/api/notification.service';
@@ -13,13 +9,7 @@ import { NotificationCardComponent } from '../notification-card/notification-car
 @Component({
   selector: 'app-notifications-popup',
   standalone: true,
-  imports: [
-    OverlayPanelModule,
-    ButtonModule,
-    NotificationCardComponent,
-    CommonModule,
-    BadgeModule,
-  ],
+  imports: [NotificationCardComponent],
   templateUrl: './notifications-popup.component.html',
   styleUrl: './notifications-popup.component.scss',
 })
@@ -30,6 +20,7 @@ export class NotificationsPopupComponent {
   // & |==== User Data ====|
   user: IUser | null = null;
   notifications: Notification[] = [];
+  open = false;
 
   // & |==== Subscriptions ====|
   private userSubscription: Subscription = new Subscription();
@@ -42,8 +33,20 @@ export class NotificationsPopupComponent {
    */
   constructor(
     private notificationService: NotificationService,
-    private userService: UserService
+    private userService: UserService,
+    private host: ElementRef<HTMLElement>
   ) {}
+
+  // A click outside the bell and panel, or Escape, closes the panel
+  @HostListener('document:click', ['$event.target'])
+  onDocumentClick(target: Node) {
+    if (!this.host.nativeElement.contains(target)) this.open = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.open = false;
+  }
 
   /**
    * * Runs on Init
@@ -104,6 +107,16 @@ export class NotificationsPopupComponent {
         );
       },
       error: () => {},
+    });
+  }
+
+  clearAll() {
+    forkJoin(
+      this.notifications.map((n) => this.notificationService.deleteById(n._id))
+    ).subscribe({
+      // Reload on failure so the list shows what is really left
+      next: () => (this.notifications = []),
+      error: () => this.user?._id && this.getUserNotifications(this.user._id),
     });
   }
 }

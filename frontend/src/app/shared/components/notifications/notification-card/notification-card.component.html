@@ -1,37 +1,35 @@
-<li class="flex align-items-center gap-2">
-  <!-- Profile image -->
-  <img
-    [src]="
-      notification.data.user.profileImg ||
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWwfGUCDwrZZK12xVpCOqngxSpn0BDpq6ewQ&s'
-    "
-    style="width: 32px; border-radius: 50%"
-    loading="lazy"
-    crossOrigin="anonymous"
-    referrerpolicy="no-referrer"
-    (error)="
-      ('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWwfGUCDwrZZK12xVpCOqngxSpn0BDpq6ewQ&s')
-    "
-  />
-  <!-- Text -->
-  <div
-    (click)="goToUnitPage()"
-    style="cursor: pointer"
-    pTooltip="Go to review"
-    tooltipPosition="top"
-  >
-    <div class="text-sm text-color-secondary">
-      {{ notification.data.message }}
-    </div>
-  </div>
+<li>
+  <button type="button" class="open" (click)="goToUnitPage()">
+    <!-- Profile image -->
+    <img
+      [src]="notification.data.user.profileImg || fallbackImg"
+      alt=""
+      loading="lazy"
+      crossOrigin="anonymous"
+      referrerpolicy="no-referrer"
+      (error)="$any($event.target).src = fallbackImg"
+    />
+    <!-- Text -->
+    <span class="text">
+      @if (parts.name) {
+        <b>{{ parts.name }}</b>
+      }
+      {{ parts.text }}
+      @if (parts.code) {
+        <span class="code">{{ parts.code }}</span>
+      }
+      @if (notification.timestamp) {
+        <span class="time">{{ timeAgo(notification.timestamp) }}</span>
+      }
+    </span>
+  </button>
   <!-- Remove X button -->
-  <div
-    class="flex align-items-center gap-2 text-color-secondary ml-auto text-sm"
+  <button
+    type="button"
+    class="dismiss"
+    aria-label="Dismiss notification"
+    (click)="removeNotification()"
   >
-    <i
-      class="pi pi-times"
-      style="color: rgb(246, 12, 101); cursor: pointer"
-      (click)="removeNotification()"
-    ></i>
-  </div>
+    <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
 </li>

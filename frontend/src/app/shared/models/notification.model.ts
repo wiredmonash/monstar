@@ -1,9 +1,9 @@
-
 export class Notification {
   _id: string;
   data: ReviewData;
   navigateTo: string;
   isRead: boolean;
+  timestamp?: string;
   constructor(
     _id: string,
     data: ReviewData,
