@@ -13,6 +13,7 @@
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "seed": "tsx src/scripts/seedDevDatabase.ts",
+    "sync:units": "tsx src/scripts/syncUnits.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write . && eslint . --fix",

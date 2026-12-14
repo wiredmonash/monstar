@@ -10,6 +10,7 @@ import mongoose from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
+import UnitSyncService from '@domains/academics/units/unitSync.service';
 import User from '@domains/identity/users/user.model';
 import { dbConnect } from '@infrastructure/database/mongodb';
 
@@ -138,21 +139,9 @@ async function seed() {
     )
   ) as Record<string, any>;
 
-  const unitDocs = Object.entries(unitsJson).map(([unitCode, unit]) => ({
-    unitCode: unitCode.toLowerCase(),
-    name: unit.title,
-    description: unit.description || '',
-    level: unit.level,
-    creditPoints: parseInt(unit.credit_points, 10),
-    school: unit.school,
-    academicOrg: unit.academic_org,
-    scaBand: unit.sca_band,
-    requisites: unit.requisites,
-    offerings: unit.offerings,
-  }));
-
-  await Unit.insertMany(unitDocs, { ordered: false });
-  console.log(`[Seed] Inserted ${unitDocs.length} units`);
+  // The same sync that refreshes production, run against an empty database
+  const { added } = await UnitSyncService.sync(unitsJson, { write: true });
+  console.log(`[Seed] Inserted ${added} units`);
 
   /* Users — fictional, pre-verified Google accounts. */
   const users = await User.insertMany(
