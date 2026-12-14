@@ -42,6 +42,12 @@
       "dest": "/frontend/index.html"
     }
   ],
+  "crons": [
+    {
+      "path": "/api/v2/users/purge-deleted",
+      "schedule": "0 17 * * *"
+    }
+  ],
   "env": {
     "PRODUCTION_MACHINE": "true"
   }
