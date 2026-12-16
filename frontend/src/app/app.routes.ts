@@ -1,35 +1,79 @@
 import { Routes } from '@angular/router';
 
-// Component Imports
-import { AuthComponent } from '@routes/auth/auth.component';
-import { UserProfileComponent } from '@routes/user-profile/user-profile.component';
-import { AboutComponent } from './routes/about/about.component';
-import { ChangelogComponent } from './routes/changelog/changelog.component';
+// Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from './routes/home/home.component';
 import { NotFoundComponent } from './routes/not-found/not-found.component';
-import { PrivacyComponent } from './routes/privacy/privacy.component';
-import { TermsAndCondsComponent } from './routes/terms-and-conds/terms-and-conds.component';
-import { UnitListComponent } from './routes/unit-list/unit-list.component';
-import { UnitMapComponent } from './routes/unit-map/unit-map.component';
-import { UnitOverviewComponent } from './routes/unit-overview/unit-overview.component';
-import { JobsBoardComponent } from './routes/jobs-board/jobs-board.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
-  { path: 'auth', component: AuthComponent },
-  { path: 'list', component: UnitListComponent },
-  { path: 'user/:username', component: UserProfileComponent },
+  {
+    path: 'auth',
+    loadComponent: () =>
+      import('@routes/auth/auth.component').then((m) => m.AuthComponent),
+  },
+  {
+    path: 'list',
+    loadComponent: () =>
+      import('@routes/unit-list/unit-list.component').then(
+        (m) => m.UnitListComponent
+      ),
+  },
+  {
+    path: 'user/:username',
+    loadComponent: () =>
+      import('@routes/user-profile/user-profile.component').then(
+        (m) => m.UserProfileComponent
+      ),
+  },
   {
     path: 'unit/:unitcode',
-    component: UnitOverviewComponent,
+    loadComponent: () =>
+      import('@routes/unit-overview/unit-overview.component').then(
+        (m) => m.UnitOverviewComponent
+      ),
     data: { hideFooter: true },
   },
-  { path: 'map/:unitcode', component: UnitMapComponent },
-  { path: 'terms-and-conditions', component: TermsAndCondsComponent },
-  { path: 'privacy', component: PrivacyComponent },
-  { path: 'jobs', component: JobsBoardComponent, data: { hideFooter: true } },
-  { path: 'about', component: AboutComponent },
-  { path: 'changelog', component: ChangelogComponent },
+  {
+    path: 'map/:unitcode',
+    loadComponent: () =>
+      import('@routes/unit-map/unit-map.component').then(
+        (m) => m.UnitMapComponent
+      ),
+  },
+  {
+    path: 'terms-and-conditions',
+    loadComponent: () =>
+      import('@routes/terms-and-conds/terms-and-conds.component').then(
+        (m) => m.TermsAndCondsComponent
+      ),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('@routes/privacy/privacy.component').then(
+        (m) => m.PrivacyComponent
+      ),
+  },
+  {
+    path: 'jobs',
+    loadComponent: () =>
+      import('@routes/jobs-board/jobs-board.component').then(
+        (m) => m.JobsBoardComponent
+      ),
+    data: { hideFooter: true },
+  },
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('@routes/about/about.component').then((m) => m.AboutComponent),
+  },
+  {
+    path: 'changelog',
+    loadComponent: () =>
+      import('@routes/changelog/changelog.component').then(
+        (m) => m.ChangelogComponent
+      ),
+  },
 
   // 404 Not Found for all other routes
   { path: '**', component: NotFoundComponent },
