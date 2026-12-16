@@ -1,0 +1,48 @@
+<!-- FAQ Title -->
+<h2 class="FAQ prevent-select">FAQ</h2>
+<p-accordion [multiple]="true">
+  <p-accordionTab header="What is MonSTAR?">
+    <p>
+      MonSTAR is an online platform designed for Monash University students to
+      browse, review, and share feedback on academic units, helping others make
+      informed decisions.
+    </p>
+    <div class="flex justify-content-center mt-3">
+      <p-button
+        label="Terms and Conditions"
+        icon="pi pi-shield"
+        [rounded]="true"
+        [raised]="true"
+        (click)="navigateTo('/terms-and-conditions')"
+      ></p-button>
+    </div>
+  </p-accordionTab>
+  <p-accordionTab header="How do I write a review for a unit?">
+    <p>
+      1. To be able to write a review you must first login with your Monash
+      Google Account<br />
+      2. Go to the explore page and find a unit you want to review. <br />
+      3. Click on the 'Review' button.
+    </p>
+  </p-accordionTab>
+  <p-accordionTab
+    header="How do I update or delete a review that I previously submitted?"
+  >
+    <p>
+      To update your review, go to your profile then go to the reviews tab, you
+      can update or delete it there.
+    </p>
+  </p-accordionTab>
+  <p-accordionTab header="Who made MonSTAR?">
+    <p>MonSTAR was developed by a team of students from WIRED Monash.</p>
+    <div class="flex justify-content-center mt-3">
+      <p-button
+        label="Meet the Team"
+        icon="pi pi-users"
+        [rounded]="true"
+        [raised]="true"
+        (click)="navigateTo('/about')"
+      ></p-button>
+    </div>
+  </p-accordionTab>
+</p-accordion>

@@ -1,0 +1,22 @@
+<div class="sponsors-section" #sponsorsSection [class.in-view]="sponsorsInView">
+  <ul class="sponsors-row" aria-label="Brought to you by">
+    @for (sponsor of sponsors; track sponsor.name) {
+      <li [style.--tone]="sponsor.tone" [style.--deco]="sponsor.deco">
+        <a
+          [href]="sponsor.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="sponsor-item"
+        >
+          <span class="sponsor-role">{{ sponsor.role }}</span>
+          <span class="sponsor-name">{{ sponsor.name }}</span>
+          <span class="sponsor-site">
+            {{ sponsor.site }}
+            <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
+          </span>
+          <img [src]="sponsor.imagePath" alt="" class="sponsor-image" />
+        </a>
+      </li>
+    }
+  </ul>
+</div>

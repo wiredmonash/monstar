@@ -1,0 +1,340 @@
+@import 'variables';
+
+:host {
+  display: block;
+}
+
+// * Hero Section
+.hero-section {
+  position: relative; // Establish positioning context for the stars
+  top: 0;
+  left: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(226, 136, 226, 1),
+    rgba(0, 0, 0, 0)
+  );
+  height: 50vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; // Ensures stars outside the hero are hidden
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  font-family: $poppins;
+
+  // Shimmer effect
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: shimmer 3s infinite;
+    will-change: opacity;
+  }
+
+  // Gradient effect for the hero section
+  @keyframes shimmer {
+    0% {
+      opacity: 0.1;
+    }
+    50% {
+      opacity: 0.3;
+    }
+    100% {
+      opacity: 0.1;
+    }
+  }
+
+  .hero-content {
+    max-width: 800px;
+    position: relative;
+    z-index: 10; // Ensures hero content is above the stars
+    padding: 2rem 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    // Subtle backdrop for improved readability
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      left: 50%;
+      width: 700px;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 3rem;
+      z-index: -1;
+
+      @media (max-width: 768px) {
+        width: 450px;
+      }
+      @media (max-width: 400px) {
+        width: 350px;
+      }
+    }
+
+    p {
+      font-size: 1.5rem;
+      margin: 0;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+
+      @media (max-width: 768px) {
+        font-size: 1.2rem;
+      }
+      @media (max-width: 400px) {
+        font-size: 1rem;
+      }
+    }
+
+    .subheader-container {
+      margin: 0;
+    }
+
+    p-button {
+      align-self: center;
+    }
+  }
+
+  // Shooting Stars styling (now using rotate(45deg) for bottom-right movement)
+  .shooting-star {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: white;
+    border-radius: 50%;
+    // Reduced from 4 shadows to 2 (less rasterization cost per layer)
+    box-shadow:
+      0 0 6px 2px rgba(255, 255, 255, 0.3),
+      0 0 20px rgba(255, 255, 255, 0.6);
+    animation: shooting-star 3s linear infinite;
+    // Promotes to own compositor layer — shadow is rasterized once,
+    // then only transform/opacity change per frame (GPU-only, no repaints)
+    will-change: transform, opacity;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 1px);
+      left: 50%;
+      width: 40px;
+      height: 2px;
+      transform-origin: left center;
+      transform: rotate(240deg);
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent);
+    }
+  }
+
+  // Position each star (starting off-screen at the top)
+  .shooting-star:nth-child(2) {
+    top: -15px;
+    left: 25%;
+    animation-delay: 0s;
+  }
+  .shooting-star:nth-child(3) {
+    top: -20px;
+    left: 40%;
+    animation-delay: 0.2s;
+  }
+  .shooting-star:nth-child(4) {
+    top: -10px;
+    left: 55%;
+    animation-delay: 0.4s;
+  }
+  .shooting-star:nth-child(5) {
+    top: -15px;
+    left: 70%;
+    animation-delay: 0.6s;
+  }
+  .shooting-star:nth-child(6) {
+    top: -10px;
+    left: 80%;
+    animation-delay: 0.8s;
+  }
+  .shooting-star:nth-child(7) {
+    top: -20px;
+    left: 95%;
+    animation-delay: 1s;
+  }
+  .shooting-star:nth-child(8) {
+    top: -15px;
+    left: 5%;
+    animation-delay: 1.2s;
+  }
+  .shooting-star:nth-child(9) {
+    top: -10px;
+    left: 35%;
+    animation-delay: 1.4s;
+  }
+  .shooting-star:nth-child(10) {
+    top: -20px;
+    left: 60%;
+    animation-delay: 1.6s;
+  }
+  .shooting-star:nth-child(11) {
+    top: -12px;
+    left: 90%;
+    animation-delay: 1.3s;
+  }
+  .shooting-star:nth-child(12) {
+    top: -30px;
+    left: 10%;
+    animation-delay: 2s;
+  }
+  .shooting-star:nth-child(13) {
+    top: -22px;
+    left: 15%;
+    animation-delay: 1s;
+  }
+  // (Adjust or add more nth-child selectors as needed.)
+
+  // New keyframes for the shooting star: move in the direction of 45deg (bottom right) and fade out before the hero section's bottom
+  @keyframes shooting-star {
+    0% {
+      transform: rotate(45deg) translate(0, 0);
+      opacity: 0; // Start off invisible to avoid a pop
+    }
+    5% {
+      opacity: 1; // Fade in quickly
+    }
+    80% {
+      opacity: 1; // Stay visible briefly
+    }
+    95% {
+      opacity: 0; // Fade out before reaching the bottom
+      transform: rotate(45deg) translate(200px, 40vh); // Longer travel distance
+    }
+    100% {
+      transform: rotate(45deg) translate(120px, 30vh);
+      opacity: 0; // Fully faded out
+    }
+  }
+}
+
+// Floating emotes
+.floating-emotes-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+// Single element approach using independent CSS properties:
+//   `translate` → horizontal movement (compositor, no layout)
+//   `transform` → vertical bobbing (compositor)
+//   `scale` → per-emote sizing (no conflict with transform or translate)
+// All three compose together on one element without overriding each other.
+.floating-emote {
+  position: absolute;
+  left: 0;
+  opacity: 0;
+  object-fit: contain;
+  will-change: translate, transform, opacity;
+  animation:
+    fade-in 0.5s forwards,
+    float-horizontal-right 25s linear infinite,
+    float-up-down 8s ease-in-out infinite;
+
+  &:nth-child(1) {
+    top: 15%;
+    animation-duration: 0.5s, 25s, 8s;
+  }
+  &:nth-child(2) {
+    top: 35%;
+    animation-duration: 0.5s, 22s, 6s;
+    scale: 0.8;
+  }
+  &:nth-child(3) {
+    top: 60%;
+    animation-duration: 0.5s, 28s, 9s;
+    scale: 1.2;
+  }
+  &:nth-child(4) {
+    top: 60%;
+    animation-name: fade-in, float-horizontal-left, float-up-down;
+    animation-duration: 0.5s, 24s, 7s;
+  }
+  &:nth-child(5) {
+    top: 35%;
+    animation-name: fade-in, float-horizontal-left, float-up-down;
+    animation-duration: 0.5s, 30s, 10s;
+    scale: 0.9;
+  }
+  &:nth-child(6) {
+    top: 15%;
+    animation-name: fade-in, float-horizontal-left, float-up-down;
+    animation-duration: 0.5s, 28s, 8s;
+    scale: 0.9;
+  }
+}
+
+// Fade-in for emote
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+// Horizontal movement using `translate` property (independent from `transform`)
+@keyframes float-horizontal-right {
+  0% {
+    translate: -5vw 0;
+  }
+  100% {
+    translate: 105vw 0;
+  }
+}
+
+@keyframes float-horizontal-left {
+  0% {
+    translate: 105vw 0;
+  }
+  100% {
+    translate: -5vw 0;
+  }
+}
+
+// Vertical bobbing using `transform` property (independent from `translate`)
+@keyframes float-up-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(20px);
+  }
+}
+
+// === Reduced Motion ===
+@media (prefers-reduced-motion: reduce) {
+  .hero-section {
+    &::before {
+      animation: none;
+      opacity: 0.2;
+    }
+
+    .shooting-star {
+      animation: none;
+      display: none;
+    }
+  }
+
+  .floating-emotes-container {
+    display: none;
+  }
+}
