@@ -24,11 +24,9 @@
     "typeRoots": ["node_modules/@types", "src/types"],
     "baseUrl": "./src/",
     "paths": {
-      "@routes/*": ["app/routes/*"],
-      "@components/*": ["app/shared/components/*"],
-      "@services/*": ["app/shared/services/*"],
-      "@models/*": ["app/shared/models/v2/*"],
-      "@pipes/*": ["app/shared/pipes/*"],
+      "@features/*": ["app/features/*"],
+      "@layout/*": ["app/layout/*"],
+      "@shared/*": ["app/shared/*"]
     }
   },
   "angularCompilerOptions": {

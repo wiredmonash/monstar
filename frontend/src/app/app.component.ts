@@ -6,9 +6,9 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
-import { ClickBurstComponent } from '@components/click-burst/click-burst.component';
-import { FooterComponent } from '@components/footer/footer.component';
-import { NavbarComponent } from '@components/navbar/navbar.component';
+import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
+import { FooterComponent } from '@layout/footer/footer.component';
+import { NavbarComponent } from '@layout/navbar/navbar.component';
 import { filter } from 'rxjs';
 
 // Vercel Analytics
