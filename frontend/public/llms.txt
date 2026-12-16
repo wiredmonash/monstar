@@ -1,18 +1,19 @@
-# llms.txt for monstar.wired.org.au
-# This file declares pages that LLMs may crawl and use.
+# MonSTAR
 
-# Static pages
-Allow: https://monstar.wired.org.au/
-Allow: https://monstar.wired.org.au/list
-Allow: https://monstar.wired.org.au/about
-Allow: https://monstar.wired.org.au/terms-and-conditions
-Allow: https://monstar.wired.org.au/map
+> MonSTAR is a website where Monash University students browse, rate and review academic units. It covers units from the Monash handbook and helps students choose units for their degree.
 
-# Units (all subject/unit pages)
-Allow: https://monstar.wired.org.au/unit/*
+Ratings and reviews come from students. The Monash University handbook is the official source for unit information.
 
-# Sitemap references (for completeness)
-Sitemap: https://monstar.wired.org.au/sitemap-static.xml
-Sitemap: https://monstar.wired.org.au/sitemap-units-a-f.xml
-Sitemap: https://monstar.wired.org.au/sitemap-units-g-m.xml
-Sitemap: https://monstar.wired.org.au/sitemap-units-n-z.xml
+## Main pages
+
+- [Home](https://monstar.wired.org.au/): Introduction to MonSTAR and a selection of popular units.
+- [Unit list](https://monstar.wired.org.au/list): Search and filter all units. Each unit card shows its teaching periods and locations.
+- [Jobs](https://monstar.wired.org.au/jobs): Roles for student teams, clubs and societies at Monash University.
+- [About](https://monstar.wired.org.au/about): The project's contributors and a link to its source code.
+
+## Unit pages
+
+Every unit has its own pages, addressed by its unit code in lowercase. Replace `<unitcode>` with a code such as `fit2014`.
+
+- [Unit page, `/unit/<unitcode>`](https://monstar.wired.org.au/unit/fit2014): The unit's name, average ratings out of 5 (overall, enjoyment, simplicity and usefulness) and student reviews. Some units also have an AI-generated overview. Units that have left the handbook stay listed and are marked "No longer in the handbook".
+- [Unit map, `/map/<unitcode>`](https://monstar.wired.org.au/map/fit2014): A graph of the unit's prerequisites and the units that require it, with its credit points.
