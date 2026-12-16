@@ -14,16 +14,14 @@ import { IJob } from './job.schema';
 import { JobService } from './jobs.api.service';
 import { UserService } from '@features/users/user.service';
 import { SeoService } from '@shared/seo.service';
+import { BASE_URL, META_AUTHOR, META_SITENAME } from '@shared/constants';
 import {
-  BASE_URL,
-  META_AUTHOR,
   META_JOBS_DESCRIPTION,
   META_JOBS_KEYWORDS,
   META_JOBS_OPEN_GRAPH_DESCRIPTION,
   META_JOBS_TITLE,
   META_JOBS_TWITTER_DESCRIPTION,
-  META_SITENAME,
-} from '@shared/constants';
+} from './jobs-board.seo';
 import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 import { DropdownModule } from 'primeng/dropdown';
