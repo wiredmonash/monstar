@@ -204,7 +204,8 @@
       <h2 class="subsection-heading">5. How Long We Keep It</h2>
       <p>
         We keep your account, reviews, votes and notifications until you delete
-        them or your account. Only sessions expire on their own: access tokens
+        them or your account. A deleted account stays hidden for 7 days before
+        MonSTAR erases it. Only sessions expire on their own: access tokens
         after 15 minutes and refresh tokens after 180 days.
       </p>
       <p>Some copies outlast the original:</p>
@@ -233,13 +234,15 @@
       </p>
       <p>
         <b>Deleting your account.</b> Use the <i>Delete account</i> button on
-        your profile page, then confirm. MonSTAR then:
+        your profile page, then confirm. MonSTAR signs you out, hides your
+        profile and reviews at once, and recalculates the average ratings of the
+        units you reviewed. Sign in again within 7 days and your account and
+        reviews come back as they were. Until then your likes and dislikes still
+        count on other people's reviews, and nobody else can take your username.
       </p>
+      <p>After 7 days, a daily job erases the account. It:</p>
       <ol class="list-items" style="list-style-type: decimal">
-        <li class="list-item">
-          deletes all your reviews and recalculates the average ratings of the
-          units you reviewed;
-        </li>
+        <li class="list-item">deletes all your reviews;</li>
         <li class="list-item">deletes the notifications addressed to you;</li>
         <li class="list-item">
           removes your likes and dislikes from other people's reviews;
@@ -251,9 +254,9 @@
       </ol>
       <p>
         Steps 1 to 3 run in one database transaction, so if any of them fails,
-        MonSTAR deletes nothing and keeps your account. Notifications you caused
-        by liking other people's reviews survive the deletion. They stay in
-        those people's inboxes, with your username and picture link.
+        MonSTAR deletes nothing and tries again the next day. Notifications you
+        caused by liking other people's reviews survive the deletion. They stay
+        in those people's inboxes, with your username and picture link.
       </p>
     </div>
 

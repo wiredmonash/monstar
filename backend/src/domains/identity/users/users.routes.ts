@@ -80,6 +80,13 @@ router.delete(
 );
 
 router.get(
+  '/purge-deleted',
+  // #swagger.tags = ['User']
+  // #swagger.summary = 'Hard-delete accounts deleted over 7 days ago (Vercel cron, needs CRON_SECRET)'
+  UserController.purgeDeletedUsers
+);
+
+router.get(
   '/:username',
   // #swagger.tags = ['User']
   // #swagger.summary = 'Get user by username'

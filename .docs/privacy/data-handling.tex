@@ -132,8 +132,9 @@ regions, come from the running services instead.
     Sydney.  Cloudinary stores uploaded profile pictures in the United
     States (Section~\ref{sec:where}).
   \item Users can delete their account from their profile page.  MonSTAR
-    deletes their reviews, notifications, votes and uploaded picture in the
-    same step (Section~\ref{sec:retention}).
+    hides the account and its reviews at once, and 7 days later erases them
+    along with the user's notifications, votes and uploaded picture.  Signing
+    in within those 7 days restores the account (Section~\ref{sec:retention}).
   \item Section~\ref{sec:gaps} lists the gaps we found while writing this
     statement.
 \end{itemize}
@@ -444,7 +445,8 @@ and email affected users as soon as we know who they are.
 % =========================================================================== %
 
 MonSTAR keeps account data, reviews, votes and notifications until the user
-deletes them or their account.  Only sessions expire on their own: access
+deletes them or their account.  A deleted account stays hidden for 7 days
+before MonSTAR erases it.  Only sessions expire on their own: access
 tokens after 15 minutes and refresh tokens after 180 days.
 
 Some copies outlast the original:
@@ -468,10 +470,18 @@ cannot be restored (Section~\ref{sec:gaps}).
 % =========================================================================== %
 
 Users delete their account with the \emph{Delete account} button on their
-profile page, then confirm.  MonSTAR then:
+profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
+account as deleted, and moves their reviews to a separate archive collection,
+so their profile and reviews disappear from the site at once.  It recalculates
+the average ratings of the units they reviewed.  If the user signs in again
+within 7 days, MonSTAR moves the reviews back and the account returns as it
+was.  Until then their likes and dislikes still count on other people's
+reviews, and their username stays reserved.
+
+A daily Vercel cron job erases accounts deleted more than 7 days earlier.  For
+each one it:
 \begin{enumerate}
-  \item deletes all of the user's reviews and recalculates the average
-    ratings of the units they reviewed;
+  \item deletes all of the user's reviews, archived ones included;
   \item deletes the notifications addressed to the user;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
@@ -479,7 +489,7 @@ profile page, then confirm.  MonSTAR then:
   \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
-MonSTAR deletes nothing and keeps the account.  Notifications the user caused
+MonSTAR deletes nothing and the next day's run tries again.  Notifications the user caused
 by liking other people's reviews survive the deletion.  They stay in those
 people's inboxes, with the user's username and picture link
 (Section~\ref{sec:gaps}).

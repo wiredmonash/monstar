@@ -1,3 +1,6 @@
+import crypto from 'node:crypto';
+
+import { Error403Forbidden } from '@shared/errors/errors';
 import asyncHandler from '@shared/utilities/asyncHandler';
 
 import TokenProvider from './token.service';
@@ -59,6 +62,24 @@ class UserController {
     }
     await UserService.deleteUser(req.user.id, req.params.userId);
     return res.status(200).json({ message: 'User successfully deleted' });
+  });
+
+  /**
+   * Purge accounts past the deletion grace period (Vercel cron only)
+   */
+  static purgeDeletedUsers = asyncHandler(async (req, res) => {
+    // Vercel cron sends `Authorization: Bearer $CRON_SECRET`
+    const secret = process.env.CRON_SECRET;
+    const sent = req.headers.authorization ?? '';
+    const hash = (v: string) => crypto.createHash('sha256').update(v).digest();
+    if (
+      !secret ||
+      !crypto.timingSafeEqual(hash(sent), hash(`Bearer ${secret}`))
+    )
+      throw new Error403Forbidden('Invalid cron secret');
+
+    const result = await UserService.purgeDeletedUsers();
+    return res.status(200).json(result);
   });
 
   /**

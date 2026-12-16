@@ -560,6 +560,20 @@
         }
       }
     },
+    "/api/v2/users/purge-deleted": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Hard-delete accounts deleted over 7 days ago (Vercel cron, needs CRON_SECRET)",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/users/{username}": {
       "get": {
         "tags": [
@@ -1204,6 +1218,19 @@
                       "example": "schemaobjectid"
                     }
                   }
+                }
+              }
+            },
+            "deletedAt": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "string"
+                },
+                "format": {
+                  "type": "string",
+                  "example": "date-time"
                 }
               }
             },
