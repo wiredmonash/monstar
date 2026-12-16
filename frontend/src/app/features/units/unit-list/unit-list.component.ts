@@ -28,13 +28,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
 import { debounceTime, filter } from 'rxjs/operators';
 import {
-  BASE_URL,
   META_BASIC_DESCRIPTION,
   META_BASIC_KEYWORDS,
   META_BASIC_OPEN_GRAPH_DESCRIPTION,
-  META_BASIC_TWITTER_TITLE,
   META_UNIT_LIST_TITLE,
-} from '@shared/constants';
+} from './unit-list.seo';
+import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
 

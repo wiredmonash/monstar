@@ -43,8 +43,8 @@ import {
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
+import { BASE_URL } from '@shared/constants';
 import {
-  BASE_URL,
   getMetaUnitOverviewDescription,
   getMetaUnitOverviewKeywords,
   getMetaUnitOverviewOpenGraphDescription,
@@ -52,7 +52,7 @@ import {
   getMetaUnitOverviewTitle,
   getMetaUnitOverviewTwitterDescription,
   getMetaUnitOverviewTwitterTitle,
-} from '@shared/constants';
+} from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
 
 @Component({

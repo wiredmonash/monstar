@@ -20,14 +20,16 @@ import { Router } from '@angular/router';
 import {
   BASE_URL,
   META_AUTHOR,
-  META_BASIC_TITLE,
   META_BASIC_TWITTER_TITLE,
+  META_SITENAME,
+} from '@shared/constants';
+import {
+  META_BASIC_TITLE,
   META_HOME_DESCRIPTION,
   META_HOME_KEYWORDS,
   META_HOME_OPEN_GRAPH_DESCRIPTION,
   META_HOME_TWITTER_DESCRIPTION,
-  META_SITENAME,
-} from '@shared/constants';
+} from './home.seo';
 
 // Models
 import { IUnit } from '@features/units/unit.schema';
