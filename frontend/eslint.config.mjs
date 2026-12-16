@@ -69,6 +69,43 @@ export default [
     },
   },
   {
+    files: ['src/app/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@features/**',
+                '**/features/**',
+                '@layout/**',
+                '**/layout/**',
+              ],
+              message: 'shared/ cannot import from features/ or layout/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/features/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@layout/**', '**/layout/**'],
+              message: 'features/ cannot import from layout/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       'dist/',
       'node_modules/',
