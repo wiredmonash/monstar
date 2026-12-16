@@ -1,34 +1,36 @@
 import { Routes } from '@angular/router';
 
 // Home and the 404 page load with the app. Every other page is its own download.
-import { HomeComponent } from './routes/home/home.component';
-import { NotFoundComponent } from './routes/not-found/not-found.component';
+import { HomeComponent } from '@features/home/home.component';
+import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   {
     path: 'auth',
     loadComponent: () =>
-      import('@routes/auth/auth.component').then((m) => m.AuthComponent),
+      import('@features/users/auth/auth.component').then(
+        (m) => m.AuthComponent
+      ),
   },
   {
     path: 'list',
     loadComponent: () =>
-      import('@routes/unit-list/unit-list.component').then(
+      import('@features/units/unit-list/unit-list.component').then(
         (m) => m.UnitListComponent
       ),
   },
   {
     path: 'user/:username',
     loadComponent: () =>
-      import('@routes/user-profile/user-profile.component').then(
+      import('@features/users/user-profile/user-profile.component').then(
         (m) => m.UserProfileComponent
       ),
   },
   {
     path: 'unit/:unitcode',
     loadComponent: () =>
-      import('@routes/unit-overview/unit-overview.component').then(
+      import('@features/units/unit-overview/unit-overview.component').then(
         (m) => m.UnitOverviewComponent
       ),
     data: { hideFooter: true },
@@ -36,28 +38,28 @@ export const routes: Routes = [
   {
     path: 'map/:unitcode',
     loadComponent: () =>
-      import('@routes/unit-map/unit-map.component').then(
+      import('@features/units/unit-map/unit-map.component').then(
         (m) => m.UnitMapComponent
       ),
   },
   {
     path: 'terms-and-conditions',
     loadComponent: () =>
-      import('@routes/terms-and-conds/terms-and-conds.component').then(
+      import('@features/info/terms-and-conds/terms-and-conds.component').then(
         (m) => m.TermsAndCondsComponent
       ),
   },
   {
     path: 'privacy',
     loadComponent: () =>
-      import('@routes/privacy/privacy.component').then(
+      import('@features/info/privacy/privacy.component').then(
         (m) => m.PrivacyComponent
       ),
   },
   {
     path: 'jobs',
     loadComponent: () =>
-      import('@routes/jobs-board/jobs-board.component').then(
+      import('@features/jobs/jobs-board.component').then(
         (m) => m.JobsBoardComponent
       ),
     data: { hideFooter: true },
@@ -65,12 +67,14 @@ export const routes: Routes = [
   {
     path: 'about',
     loadComponent: () =>
-      import('@routes/about/about.component').then((m) => m.AboutComponent),
+      import('@features/info/about/about.component').then(
+        (m) => m.AboutComponent
+      ),
   },
   {
     path: 'changelog',
     loadComponent: () =>
-      import('@routes/changelog/changelog.component').then(
+      import('@features/info/changelog/changelog.component').then(
         (m) => m.ChangelogComponent
       ),
   },

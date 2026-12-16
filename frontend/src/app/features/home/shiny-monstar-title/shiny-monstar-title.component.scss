@@ -1,0 +1,75 @@
+@import 'variables';
+
+:host {
+  display: block;
+}
+
+h1 {
+  font-family: $ryzes;
+  font-size: var(--title-font-size, 12rem);
+  font-weight: bold;
+  text-shadow: 8px 4px 0px rgb(0, 0, 0, 0.25);
+  position: relative;
+  margin: 0;
+  line-height: 1;
+
+  @media (max-width: 768px) {
+    font-size: 7rem;
+  }
+
+  .star-gradient {
+    position: relative;
+    background: linear-gradient(
+      110deg,
+      #a020a0 0%,
+      #d066d0 20%,
+      #e288e2 40%,
+      #ffffff 50%,
+      #e288e2 60%,
+      #d066d0 80%,
+      #a020a0 100%
+    );
+    background-size: 200% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation:
+      shimmer-slide 3s linear infinite,
+      breathing 2s ease-in-out infinite;
+    // Static drop-shadow (rendered once, not re-calculated per frame)
+    filter: drop-shadow(0 0 20px rgba(226, 136, 226, 0.6))
+      drop-shadow(0 0 40px rgba(226, 136, 226, 0.4))
+      drop-shadow(0 0 60px rgba(226, 136, 226, 0.2));
+    will-change: background-position, opacity;
+
+    // Enhance contrast and sharpness
+    text-shadow: 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+}
+
+// Shimmer effect - light sweeps across
+@keyframes shimmer-slide {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  h1 .star-gradient {
+    animation: none;
+  }
+}
+
+// Breathing glow via opacity (GPU-composited, replaces expensive per-frame filter recalculation)
+@keyframes breathing {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}

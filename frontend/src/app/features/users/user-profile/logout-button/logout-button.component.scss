@@ -1,0 +1,18 @@
+@import 'mixins';
+@import 'variables';
+
+.logout-button-container {
+  display: flex;
+  justify-content: center;
+  background-color: $bg-dark-color;
+  border-radius: 1rem;
+  padding: 1rem;
+
+  &:hover {
+    cursor: pointer;
+    @include button-hover;
+  }
+
+  .text-container {
+  }
+}

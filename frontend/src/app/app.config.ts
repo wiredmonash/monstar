@@ -16,9 +16,9 @@ import {
 import { catchError, of } from 'rxjs';
 import { routes } from './app.routes';
 import { reloadOnMissingScript } from './reload-on-missing-script';
-import { authInterceptor } from './shared/interceptors/auth.interceptor';
-import { csrfInterceptor } from './shared/interceptors/csrf.interceptor';
-import { UserService } from './shared/services/api/user.service';
+import { authInterceptor } from '@features/users/auth.interceptor';
+import { csrfInterceptor } from '@shared/csrf.interceptor';
+import { UserService } from '@features/users/user.service';
 
 function initializeAuth(userService: UserService) {
   return () =>
