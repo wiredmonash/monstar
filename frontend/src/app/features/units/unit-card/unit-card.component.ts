@@ -4,7 +4,6 @@ import {
   Component,
   ElementRef,
   Input,
-  OnDestroy,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -16,6 +15,7 @@ import { ChipModule } from 'primeng/chip';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { IOffering, IUnit } from '../unit.schema';
+import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
 
 @Component({
@@ -33,7 +33,7 @@ import { TruncatePipe } from './truncate.pipe';
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
 })
-export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
+export class UnitCardComponent implements OnInit, AfterViewInit {
   Math = Math;
 
   // The approximate height of a single row in the chips rows
@@ -61,81 +61,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
   visibleLocations: string[] = [];
   visiblePeriods: string[] = [];
 
-  // Teaching periods
-  private reversePeriodsMap: Record<string, string> = {};
-  private periodNames: Record<string, string> = {
-    // Regular semesters
-    'First semester': 'Sem 1',
-    'Second semester': 'Sem 2',
-    'First semester (extended)': 'Sem 1 Ext',
-    'Second semester (extended)': 'Sem 2 Ext',
-    'First semester - alternate': 'Sem 1 Alt',
-    'Second semester - alternate': 'Sem 2 Alt',
-    'First semester (Northern)': 'Sem 1 North',
-    'Second semester (Northern)': 'Sem 2 North',
-    'First semester (Northern) - alternate': 'Sem 1 North Alt',
-
-    // Summer/Winter
-    'Summer semester A': 'Summer A',
-    'Summer semester B': 'Summer B',
-    'Summer semester A - alternate': 'Summer A Alt',
-    'Summer semester B - alternate': 'Summer B Alt',
-    'Winter semester': 'Winter',
-    'Winter semester - alternate': 'Winter Alt',
-
-    // Terms/Trimesters
-    'Term 1': 'Term 1',
-    'Term 2': 'Term 2',
-    'Term 3': 'Term 3',
-    'Term 4': 'Term 4',
-    'Trimester 1': 'Tri 1',
-    'Trimester 2': 'Tri 2',
-    'Trimester 3': 'Tri 3',
-
-    // Teaching periods
-    'Teaching period 1': 'TP 1',
-    'Teaching period 2': 'TP 2',
-    'Teaching period 3': 'TP 3',
-    'Teaching period 4': 'TP 4',
-    'Teaching period 5': 'TP 5',
-    'Teaching period 6': 'TP 6',
-
-    // MBA
-    'MBA teaching period 1': 'MBA 1',
-    'MBA teaching period 2': 'MBA 2',
-
-    // Research
-    'Research quarter 1': 'RQ 1',
-    'Research quarter 2': 'RQ 2',
-    'Research quarter 3': 'RQ 3',
-    'Research quarter 4': 'RQ 4',
-
-    // Monash Indonesia
-    'Monash Indonesia term 1': 'MI Term 1',
-    'Monash Indonesia term 2': 'MI Term 2',
-    'Monash Indonesia term 3': 'MI Term 3',
-    'Monash Indonesia term 4': 'MI Term 4',
-    'Monash Indonesia semester 1': 'MI Sem 1',
-    'Monash Indonesia semester 2': 'MI Sem 2',
-
-    // Full year
-    'Full year': 'Full Year',
-    'Full year extended': 'Full Year Ext',
-
-    // Combined periods
-    'Summer semester A to First semester': 'Summer A-Sem 1',
-    'Second semester to Summer semester A': 'Sem 2-Summer A',
-    'Second semester to First semester': 'Sem 2-Sem 1',
-
-    // Special cases
-    'October intake teaching period, Malaysia campus': 'Oct MY',
-  };
-  private periodOrderMap: Map<string, number>;
-  private shortNameCache: Map<string, string>;
-
-  // Memoized original period names for performance
-  private memoizedOriginalPeriodNames = new Map<string, string[]>();
-
   tagMapping: Record<
     IUnitCardEnum,
     { name: string; severity: PrimeNgSeverity; icon: string }
@@ -153,20 +78,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   };
 
-  constructor(private router: Router) {
-    // Initalise period order map
-    this.periodOrderMap = new Map(
-      Object.values(this.periodNames).map((name, index) => [name, index])
-    );
-
-    // Precompute shortened names
-    this.shortNameCache = new Map(
-      Object.entries(this.periodNames).map(([original, short]) => [
-        original,
-        short,
-      ])
-    );
-  }
+  constructor(private router: Router) {}
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -181,10 +93,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.memoizedOriginalPeriodNames.clear();
-  }
-
   /* -------------------------- Unit data processing -------------------------- */
 
   /**
@@ -193,13 +101,10 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
    * Processes the unit data to extract the offerings, locations, and teaching
    * periods.
    *
-   * Also creates a reverse mapping for the period names mapping.
-   *
-   * Time Complexity: O(n + mlog(m) + klog(k) + p) where
+   * Time Complexity: O(n + mlog(m) + klog(k)) where
    * - n = number of offerings
    * - m = number of unique periods
    * - k = number of unique locations
-   * - p = size of periodNames object
    *
    * @async
    * @private
@@ -221,22 +126,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.offerings = this.unit!.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
-    this.teachingPeriods = [
-      ...new Set(this.offerings.map((offering) => offering.period)),
-    ]
-      // Use cache lookup to get shortened names for better performance
-      .map((period) => this.shortNameCache.get(period) || period)
-      // Sort by length first, then by order in periodNames
-      .sort((a, b) => {
-        // First sort by length
-        const lengthDiff = a.length - b.length;
-        if (lengthDiff !== 0) return lengthDiff;
-
-        // Use period order map to sort by order in periodNames
-        const indexA = this.periodOrderMap.get(a) ?? Infinity;
-        const indexB = this.periodOrderMap.get(b) ?? Infinity;
-        return indexA - indexB;
-      });
+    this.teachingPeriods = shortPeriodNames(this.offerings);
 
     // & Get the locations of the offerings (no duplicates)
     this.locations = [
@@ -247,15 +137,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
         const lengthDiff = a.length - b.length;
         return lengthDiff !== 0 ? lengthDiff : a.localeCompare(b);
       });
-
-    // & Create reverse mappings for period names
-    this.reversePeriodsMap = Object.entries(this.periodNames).reduce(
-      (acc, [original, short]) => ({
-        ...acc,
-        [short]: original,
-      }),
-      {}
-    );
   }
 
   /* -------------- Teaching periods and locations helper methods ------------- */
@@ -264,7 +145,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
    * Get original teaching period name given short name
    */
   getOriginalPeriodName(shortName: string): string {
-    return this.getMemoizedOriginalPeriodNames([shortName])[0];
+    return fullPeriodName(shortName);
   }
 
   /**
@@ -278,29 +159,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit, OnDestroy {
     const hiddenPeriods = this.teachingPeriods.filter(
       (p) => !this.visiblePeriods.includes(p)
     );
-    return this.getMemoizedOriginalPeriodNames(hiddenPeriods).join('\n');
-  }
-
-  /**
-   * Get Original Teaching Periods Names with Memoization
-   *
-   * Gets the original teaching period names with caching for better performance.
-   *
-   * @param {string[]} shortNames The list of shortened names of the teaching periods
-   * @returns {string[]} The list of original names of the teaching periods
-   */
-  private getMemoizedOriginalPeriodNames(shortNames: string[]): string[] {
-    // Create a key from teh sorted short anmes to ensure consistent caching
-    const key = shortNames.sort().join('|');
-
-    if (!this.memoizedOriginalPeriodNames.has(key)) {
-      this.memoizedOriginalPeriodNames.set(
-        key,
-        shortNames.map((short) => this.reversePeriodsMap[short] || short)
-      );
-    }
-
-    return this.memoizedOriginalPeriodNames.get(key)!;
+    return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
   /**
