@@ -1,21 +1,35 @@
 # App structure
 
-Angular 18, standalone components only (no NgModules).
+Angular 18, standalone components only (no NgModules). Code is grouped by feature, and each page lives inside its feature.
 
-- [routes/](routes/): one folder per page, registered in [app.routes.ts](app.routes.ts).
-- [shared/components/](shared/components/): reusable UI (navbar, footer, cards, rating, notifications).
-- [shared/services/](shared/services/): injectable singletons. [api/](shared/services/api/) wraps backend endpoints, [ui/](shared/services/ui/) holds UI-only services, the root holds app-wide ones (auth, csrf, viewport).
-- [shared/models/](shared/models/): legacy v1 model classes at the root; [v2/](shared/models/v2/) holds the Zod schemas and inferred types the `@models` alias points at.
-- [shared/interceptors/](shared/interceptors/): HTTP interceptors for auth refresh and CSRF tokens.
-- [shared/pipes/](shared/pipes/), [shared/constants/](shared/constants/), [shared/utils/](shared/utils/): what the names say.
+- [features/](features/): one folder per topic, holding its pages, components, services, models and pipes.
+  - [units/](features/units/): the unit list, unit page, unit map and unit card.
+  - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
+  - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
+  - [notifications/](features/notifications/): the popup in the navbar and its cards.
+  - [jobs/](features/jobs/): the student roles board.
+  - [home/](features/home/): the landing page.
+  - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
+- [layout/](layout/): what surrounds every page: navbar, footer and click burst.
+- [shared/](shared/): code that knows nothing about any feature, such as SEO, viewport size, CSRF tokens and site constants.
+- [styles/](styles/): SCSS variables and mixins, imported by name (`@import 'variables'`).
+- [app.routes.ts](app.routes.ts): which page each URL opens.
 
-## Path aliases
+## Where a file goes
 
-From [tsconfig.json](../../tsconfig.json): `@routes`, `@components`, `@services`, `@pipes`, and `@models` (which resolves to [shared/models/v2](shared/models/v2/), not the legacy root).
+- One component uses it: next to that component.
+- Several parts of one feature use it: at the top of that feature's folder.
+- It knows nothing about any feature: [shared/](shared/).
+
+## Imports
+
+- Use `@features`, `@layout` or `@shared` (from [tsconfig.json](../../tsconfig.json)) to reach another folder, and a relative path inside your own feature.
+- `shared/` cannot import from `features/` or `layout/`, and `features/` cannot import from `layout/`. ESLint enforces both.
+- A feature can use another feature's components, services and models, but never its pages. Each page is its own download, so importing one pulls its code into another page's. Nothing enforces this, so check it in review.
 
 ## Conventions
 
-- New page: add a folder under [routes/](routes/) and register it in [app.routes.ts](app.routes.ts) with `loadComponent`, so its code stays out of the first download.
+- New page: add a folder to its feature and register it in [app.routes.ts](app.routes.ts) with `loadComponent`, so its code stays out of the first download.
 - Set `standalone: true` explicitly on components, directives, and pipes. Implicit standalone starts in Angular 19 and omitting it here breaks the build.
 - Take API URLs from the [environments/](../environments/) constants (`apiUrl`, `apiV2Url`); don't hardcode `/api/v1` in services.
 - The Angular 18 rules in [AGENTS.md](../../../AGENTS.md) cover which newer-Angular APIs don't exist here.
