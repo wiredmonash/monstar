@@ -152,22 +152,9 @@
                   <!-- Category header -->
                   <h6 class="category-header">Overall</h6>
                   <!-- Stars for overall rating -->
-                  <div class="circles">
-                    @for (circle of [1, 2, 3, 4, 5]; track $index) {
-                      <i
-                        class="circle"
-                        [ngClass]="{
-                          'full-circle':
-                            Math.floor(review.overallRating) >= circle,
-                          'half-circle':
-                            Math.floor(review.overallRating) < circle &&
-                            Math.ceil(review.overallRating) >= circle,
-                          'empty-circle':
-                            Math.ceil(review.overallRating) < circle,
-                        }"
-                      ></i>
-                    }
-                  </div>
+                  <app-rating-circles
+                    [rating]="review.overallRating"
+                  ></app-rating-circles>
                 </div>
               </div>
             }
@@ -178,22 +165,9 @@
               <h6 class="category-header">Enjoyment</h6>
               <!-- Circles for Content Rating -->
               <div>
-                <div class="circles">
-                  @for (circle of [1, 2, 3, 4, 5]; track $index) {
-                    <i
-                      class="circle"
-                      [ngClass]="{
-                        'full-circle':
-                          Math.floor(review.contentRating) >= circle,
-                        'half-circle':
-                          Math.floor(review.contentRating) < circle &&
-                          Math.ceil(review.contentRating) >= circle,
-                        'empty-circle':
-                          Math.ceil(review.contentRating) < circle,
-                      }"
-                    ></i>
-                  }
-                </div>
+                <app-rating-circles
+                  [rating]="review.contentRating"
+                ></app-rating-circles>
               </div>
             </div>
 
@@ -202,20 +176,9 @@
               <!-- Category header -->
               <h6 class="category-header">Simplicity</h6>
               <!-- Circles for faculty rating -->
-              <div class="circles">
-                @for (circle of [1, 2, 3, 4, 5]; track $index) {
-                  <i
-                    class="circle"
-                    [ngClass]="{
-                      'full-circle': Math.floor(review.facultyRating) >= circle,
-                      'half-circle':
-                        Math.floor(review.facultyRating) < circle &&
-                        Math.ceil(review.facultyRating) >= circle,
-                      'empty-circle': Math.ceil(review.facultyRating) < circle,
-                    }"
-                  ></i>
-                }
-              </div>
+              <app-rating-circles
+                [rating]="review.facultyRating"
+              ></app-rating-circles>
             </div>
 
             <!-- Relevancy Category -->
@@ -223,22 +186,9 @@
               <!-- Category header -->
               <h6 class="category-header">Usefulness</h6>
               <!-- Circles for relevancy rating -->
-              <div class="circles">
-                @for (circle of [1, 2, 3, 4, 5]; track $index) {
-                  <i
-                    class="circle"
-                    [ngClass]="{
-                      'full-circle':
-                        Math.floor(review.relevancyRating) >= circle,
-                      'half-circle':
-                        Math.floor(review.relevancyRating) < circle &&
-                        Math.ceil(review.relevancyRating) >= circle,
-                      'empty-circle':
-                        Math.ceil(review.relevancyRating) < circle,
-                    }"
-                  ></i>
-                }
-              </div>
+              <app-rating-circles
+                [rating]="review.relevancyRating"
+              ></app-rating-circles>
             </div>
 
             @if (variant !== 'compact') {

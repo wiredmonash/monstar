@@ -157,30 +157,6 @@
           }
         }
 
-        .circles {
-          display: flex;
-          gap: 4px;
-
-          .circle {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            display: inline-block;
-          }
-
-          .full-circle {
-            background-color: $primary-color;
-          }
-
-          .half-circle {
-            background-color: $primary-color-hover;
-          }
-
-          .empty-circle {
-            background-color: rgb(96, 96, 96);
-          }
-        }
-
         // Rating stars
         .stars {
           display: flex;
@@ -452,14 +428,11 @@ h6 {
             font-size: 16px;
           }
 
-          .circles {
-            justify-content: center;
-            gap: 6px;
+          app-rating-circles {
+            --circle-size: 16px;
+            --circle-gap: 6px;
 
-            .circle {
-              width: 16px;
-              height: 16px;
-            }
+            justify-content: center;
           }
         }
       }
@@ -481,11 +454,6 @@ h6 {
       // Decreased font size for category header
       .category-header {
         font-size: 16px;
-      }
-
-      .circle {
-        width: 12px;
-        height: 12px;
       }
     }
   }
@@ -575,14 +543,11 @@ h6 {
             font-size: 14px;
           }
 
-          .circles {
-            justify-content: center;
-            gap: 7px;
+          app-rating-circles {
+            --circle-size: 14px;
+            --circle-gap: 7px;
 
-            .circle {
-              width: 14px;
-              height: 14px;
-            }
+            justify-content: center;
           }
         }
       }
@@ -590,7 +555,7 @@ h6 {
       .category {
         text-align: center;
 
-        .circles {
+        app-rating-circles {
           justify-content: center;
         }
       }
@@ -728,13 +693,9 @@ h6 {
           margin-bottom: 0.25rem;
         }
 
-        .circles {
-          gap: 3px;
-
-          .circle {
-            width: 10px;
-            height: 10px;
-          }
+        app-rating-circles {
+          --circle-size: 10px;
+          --circle-gap: 3px;
         }
       }
     }

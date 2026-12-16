@@ -34,6 +34,7 @@ import { MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { HighlightUnitPipe } from '../highlight-unit.pipe';
+import { RatingCirclesComponent } from '../rating-circles/rating-circles.component';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit.component';
 
@@ -48,6 +49,7 @@ import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit
     TooltipModule,
     BadgeModule,
     WriteReviewUnitComponent,
+    RatingCirclesComponent,
     HighlightUnitPipe,
     RouterLink,
   ],
