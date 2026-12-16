@@ -1,5 +1,13 @@
 User-Agent: *
 Allow: /
 
+# AI search crawlers, allowed by name so a later change to the rules above
+# does not block them
+User-Agent: OAI-SearchBot
+User-Agent: ChatGPT-User
+User-Agent: PerplexityBot
+User-Agent: Claude-SearchBot
+Allow: /
+
 # Main sitemap index (main entry point for all sitemaps)
 Sitemap: https://monstar.wired.org.au/sitemap-index.xml
