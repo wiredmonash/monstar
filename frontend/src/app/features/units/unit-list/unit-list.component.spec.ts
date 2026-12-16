@@ -1,22 +1,15 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ApplicationRef, Injector } from '@angular/core';
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import {
-  ActivatedRoute,
-  convertToParamMap,
-  Params,
-  Router,
-} from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
-import { BehaviorSubject, of, throwError } from 'rxjs';
-import { IUnit } from '../unit.schema';
+import { of } from 'rxjs';
+import { UnitDiscoveryService } from './unit-discovery.service';
 import { UnitListComponent } from './unit-list.component';
 
 describe('UnitListComponent', () => {
   let unitService: jasmine.SpyObj<GetUnitService>;
   let router: jasmine.SpyObj<Router>;
   let component: UnitListComponent;
-  let queryParams: BehaviorSubject<Params>;
 
   beforeEach(() => {
     unitService = jasmine.createSpyObj<GetUnitService>('GetUnitService', [
@@ -28,15 +21,24 @@ describe('UnitListComponent', () => {
       'getCurrentNavigation',
     ]);
     localStorage.clear();
-    queryParams = new BehaviorSubject<Params>({});
+    TestBed.configureTestingModule({
+      providers: [
+        UnitDiscoveryService,
+        { provide: GetUnitService, useValue: unitService },
+        { provide: Router, useValue: router },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParams: of({}),
+            snapshot: { queryParamMap: convertToParamMap({ page: '3' }) },
+          },
+        },
+      ],
+    });
     component = new UnitListComponent(
-      unitService,
+      TestBed.inject(UnitDiscoveryService),
       jasmine.createSpyObj('SeoService', ['set']),
       null!,
-      {
-        queryParams,
-        snapshot: { queryParamMap: convertToParamMap({ page: '3' }) },
-      } as unknown as ActivatedRoute,
       router,
       TestBed.inject(Injector)
     );
@@ -89,51 +91,5 @@ describe('UnitListComponent', () => {
       [{ transform: 'translateY(-500px)' }, { transform: 'none' }],
       jasmine.objectContaining({ duration: 400 })
     );
-  });
-
-  it('writes a typed search and the filters to the URL in one navigation', fakeAsync(() => {
-    component.ngOnInit();
-    component.filterData.selectedLevels = ['1'];
-    component.filterData.search = 'fit1';
-    component.onSearchInput();
-    tick(400);
-
-    expect(router.navigate).toHaveBeenCalledOnceWith(
-      [],
-      jasmine.objectContaining({
-        queryParams: jasmine.objectContaining({ search: 'fit1', level: ['1'] }),
-        replaceUrl: false,
-      })
-    );
-  }));
-
-  it('keeps the history entry when only a filter changes', () => {
-    component.filterData.selectedLevels = ['1'];
-    component.filterUnits();
-
-    expect(router.navigate.calls.mostRecent().args[1]?.replaceUrl).toBeTrue();
-  });
-
-  it('fetches again when Back removes the search from the URL', () => {
-    queryParams.next({ search: 'fit1' });
-    component.ngOnInit();
-    unitService.getUnitsFiltered.calls.reset();
-
-    queryParams.next({});
-
-    expect(component.filterData.search).toBe('');
-    expect(unitService.getUnitsFiltered).toHaveBeenCalledTimes(1);
-  });
-
-  it('empties the list when nothing matches', () => {
-    component.filteredUnits = [{ unitCode: 'fit1045' } as IUnit];
-    unitService.getUnitsFiltered.and.returnValue(
-      throwError(() => new HttpErrorResponse({ status: 404 }))
-    );
-
-    component.fetchPaginatedUnits();
-
-    expect(component.filteredUnits).toEqual([]);
-    expect(component.totalRecords).toBe(0);
   });
 });

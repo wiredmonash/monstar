@@ -1,0 +1,265 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PaginatorState } from 'primeng/paginator';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  Subject,
+  Subscription,
+} from 'rxjs';
+import { GetUnitService } from '../get-unit.service';
+import { FilterData, FilteredUnitsResponse } from '../unit.model';
+import { IUnit } from '../unit.schema';
+
+const URL_FILTER_KEYS = [
+  'faculty',
+  'semester',
+  'campus',
+  'level',
+  'reviews',
+  'offered',
+  'sort',
+];
+
+/**
+ * The unit list's search, filters, sort and page, and the units they match.
+ * Keeps them in step with the URL and the choices saved on this device.
+ *
+ * The page provides it, so its state dies with the page.
+ */
+@Injectable()
+export class UnitDiscoveryService {
+  private unitService = inject(GetUnitService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  filteredUnits: IUnit[] = [];
+  totalRecords: number = 0;
+  loading: boolean = true;
+
+  /** Emits each time units arrive, once the fields above hold them. */
+  loaded$ = new Subject<void>();
+
+  filterData: FilterData = {
+    offset: 0,
+    limit: 24,
+    search: '',
+    sort: 'Most Reviews',
+    showReviewed: false,
+    showUnreviewed: false,
+    hideNoOfferings: false,
+    selectedFaculties: [],
+    selectedSemesters: [],
+    selectedCampuses: [],
+    selectedLevels: [],
+  };
+
+  private typed$ = new Subject<void>();
+  private request?: Subscription;
+
+  private get urlSearch() {
+    return this.route.snapshot.queryParamMap.get('search') ?? '';
+  }
+
+  /** Opens on the choices saved on this device, then follows the URL. */
+  start() {
+    const savedSortBy = localStorage.getItem('sortBy');
+    if (savedSortBy) this.filterData.sort = savedSortBy;
+
+    const savedRowsPerPage = localStorage.getItem('rowsPerPage');
+    if (savedRowsPerPage) this.filterData.limit = JSON.parse(savedRowsPerPage);
+
+    const savedFaculty = localStorage.getItem('selectedFaculty');
+    if (savedFaculty)
+      this.filterData.selectedFaculties = JSON.parse(savedFaculty);
+
+    const savedSemesters = localStorage.getItem('selectedSemesters');
+    if (savedSemesters)
+      this.filterData.selectedSemesters = JSON.parse(savedSemesters);
+
+    const savedCampuses = localStorage.getItem('selectedCampuses');
+    if (savedCampuses)
+      this.filterData.selectedCampuses = JSON.parse(savedCampuses);
+
+    this.fetchFromUrl();
+
+    this.typed$
+      .pipe(
+        debounceTime(400), // Wait 400ms after the user stops typing
+        filter(() => this.filterData.search !== this.urlSearch),
+        // Searching would cancel a card's click while its page downloads
+        filter(() => !this.router.getCurrentNavigation()),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.filterUnits());
+
+    // Back, forward and links change the search without typing
+    this.route.queryParams
+      .pipe(
+        map(() => this.urlSearch),
+        // Other params change too, which must not undo a half-typed search
+        distinctUntilChanged(),
+        filter((search) => search !== this.filterData.search),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.fetchFromUrl());
+  }
+
+  /** Fetches the search, page and filters named in the URL. */
+  private fetchFromUrl() {
+    const url = this.route.snapshot.queryParamMap;
+    const page = parseInt(url.get('page') ?? '', 10) || 1;
+    this.filterData.search = this.urlSearch;
+    this.filterData.offset = Math.max(page - 1, 0) * this.filterData.limit;
+    // A shared link's filters win over the ones saved on this device
+    if (URL_FILTER_KEYS.some((key) => url.has(key))) {
+      this.filterData.selectedFaculties = url.getAll('faculty');
+      this.filterData.selectedSemesters = url.getAll('semester');
+      this.filterData.selectedCampuses = url.getAll('campus');
+      this.filterData.selectedLevels = url.getAll('level');
+      this.filterData.showReviewed = url.get('reviews') === 'yes';
+      this.filterData.showUnreviewed = url.get('reviews') === 'no';
+      this.filterData.hideNoOfferings = url.has('offered');
+      this.filterData.sort = url.get('sort') ?? this.filterData.sort;
+    }
+
+    this.fetchPaginatedUnits();
+  }
+
+  private fetchPaginatedUnits() {
+    this.loading = true;
+
+    // Only the latest request may win
+    this.request?.unsubscribe();
+    this.request = this.unitService
+      .getUnitsFiltered(this.filterData)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response: FilteredUnitsResponse) => {
+          this.filteredUnits = response.units;
+          this.totalRecords = response.total;
+          this.loading = false;
+          this.loaded$.next();
+        },
+        error: (error: HttpErrorResponse) => {
+          // How the backend says that no unit matches
+          if (error.status === 404) {
+            this.filteredUnits = [];
+            this.totalRecords = 0;
+          }
+          this.loading = false;
+        },
+      });
+  }
+
+  onSearchInput() {
+    this.typed$.next();
+  }
+
+  /** Saves the filters and fetches the first page of the new search or filters. */
+  filterUnits() {
+    localStorage.removeItem('selectedFaculty');
+    localStorage.removeItem('selectedSemesters');
+    localStorage.removeItem('selectedCampuses');
+    if (this.filterData.selectedFaculties)
+      localStorage.setItem(
+        'selectedFaculty',
+        JSON.stringify(this.filterData.selectedFaculties)
+      );
+    if (this.filterData.selectedSemesters)
+      localStorage.setItem(
+        'selectedSemesters',
+        JSON.stringify(this.filterData.selectedSemesters)
+      );
+    if (this.filterData.selectedCampuses)
+      localStorage.setItem(
+        'selectedCampuses',
+        JSON.stringify(this.filterData.selectedCampuses)
+      );
+
+    this.filterData.offset = 0;
+    this.syncUrl(this.filterData.search);
+    this.fetchPaginatedUnits();
+  }
+
+  /**
+   * Mirrors the filters into the query string so the list can be shared.
+   * A new search gets its own history entry, anything else replaces this one.
+   */
+  syncUrl(search = this.urlSearch) {
+    const f = this.filterData;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        search: search || null,
+        faculty: f.selectedFaculties,
+        semester: f.selectedSemesters,
+        campus: f.selectedCampuses,
+        level: f.selectedLevels,
+        reviews: f.showReviewed ? 'yes' : f.showUnreviewed ? 'no' : null,
+        offered: f.hideNoOfferings ? 'yes' : null,
+        sort: f.sort,
+        page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: search === this.urlSearch,
+    });
+  }
+
+  isPicked(list: 'selectedFaculties' | 'selectedLevels', value: string) {
+    return !!this.filterData[list]?.includes(value);
+  }
+
+  togglePick(list: 'selectedFaculties' | 'selectedLevels', value: string) {
+    const picked = this.filterData[list] ?? [];
+    this.filterData[list] = picked.includes(value)
+      ? picked.filter((v) => v !== value)
+      : [...picked, value];
+    this.filterUnits();
+  }
+
+  get hasFilters() {
+    const f = this.filterData;
+    return !!(
+      f.selectedFaculties?.length ||
+      f.selectedSemesters?.length ||
+      f.selectedCampuses?.length ||
+      f.selectedLevels?.length ||
+      f.showReviewed ||
+      f.showUnreviewed ||
+      f.hideNoOfferings
+    );
+  }
+
+  clearFilters() {
+    Object.assign(this.filterData, {
+      selectedFaculties: [],
+      selectedSemesters: [],
+      selectedCampuses: [],
+      selectedLevels: [],
+      showReviewed: false,
+      showUnreviewed: false,
+      hideNoOfferings: false,
+    });
+    this.filterUnits();
+  }
+
+  onSortByChange() {
+    localStorage.setItem('sortBy', this.filterData.sort);
+    this.syncUrl();
+    this.fetchPaginatedUnits();
+  }
+
+  /** Leaves the URL to the caller, who calls `syncUrl` once it has scrolled. */
+  changePage(event: PaginatorState) {
+    this.filterData.offset = event.first ?? 0;
+    if (event.rows) this.filterData.limit = event.rows;
+    localStorage.setItem('rowsPerPage', JSON.stringify(this.filterData.limit));
+    this.fetchPaginatedUnits();
+  }
+}
