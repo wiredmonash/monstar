@@ -5,9 +5,17 @@ import {
   provideZoneChangeDetection,
 } from '@angular/core';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import {
+  PreloadAllModules,
+  provideRouter,
+  withEnabledBlockingInitialNavigation,
+  withInMemoryScrolling,
+  withNavigationErrorHandler,
+  withPreloading,
+} from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { routes } from './app.routes';
+import { reloadOnMissingScript } from './reload-on-missing-script';
 import { authInterceptor } from './shared/interceptors/auth.interceptor';
 import { csrfInterceptor } from './shared/interceptors/csrf.interceptor';
 import { UserService } from './shared/services/api/user.service';
@@ -27,7 +35,12 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({
         scrollPositionRestoration: 'top',
         anchorScrolling: 'enabled',
-      })
+      }),
+      withNavigationErrorHandler(reloadOnMissingScript),
+      // Downloads the page alongside the sign-in check, not after it
+      withEnabledBlockingInitialNavigation(),
+      // Then downloads the other pages, so the next click doesn't wait
+      withPreloading(PreloadAllModules)
     ),
     provideHttpClient(withInterceptors([csrfInterceptor, authInterceptor])),
     provideAnimations(),
