@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { NavigationError, Router } from '@angular/router';
-import { reloadOnMissingScript } from './reload-on-missing-script';
+import { navigationErrorHandler } from './navigation-error.handler';
 
-describe('reloadOnMissingScript', () => {
+describe('navigationErrorHandler', () => {
   const fail = (message: string, navigated = true) => {
     const assign = jasmine.createSpy('assign');
     TestBed.configureTestingModule({
@@ -13,7 +13,7 @@ describe('reloadOnMissingScript', () => {
       ],
     });
     TestBed.runInInjectionContext(() =>
-      reloadOnMissingScript(
+      navigationErrorHandler(
         new NavigationError(1, '/unit/fit1045', new TypeError(message))
       )
     );

@@ -15,9 +15,9 @@ import {
 } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { routes } from './app.routes';
-import { reloadOnMissingScript } from './reload-on-missing-script';
 import { authInterceptor } from '@features/users/auth.interceptor';
 import { csrfInterceptor } from '@shared/csrf.interceptor';
+import { navigationErrorHandler } from '@shared/navigation-error.handler';
 import { UserService } from '@features/users/user.service';
 
 function initializeAuth(userService: UserService) {
@@ -36,7 +36,7 @@ export const appConfig: ApplicationConfig = {
         scrollPositionRestoration: 'top',
         anchorScrolling: 'enabled',
       }),
-      withNavigationErrorHandler(reloadOnMissingScript),
+      withNavigationErrorHandler(navigationErrorHandler),
       // Downloads the page alongside the sign-in check, not after it
       withEnabledBlockingInitialNavigation(),
       // Then downloads the other pages, so the next click doesn't wait

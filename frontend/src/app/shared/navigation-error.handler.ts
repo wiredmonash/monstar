@@ -12,7 +12,7 @@ const MISSING_SCRIPT =
  * A deploy removes the old build's files, so a tab opened before it can't
  * download a page it hasn't visited yet.
  */
-export function reloadOnMissingScript({ error, url }: NavigationError) {
+export function navigationErrorHandler({ error, url }: NavigationError) {
   // A fresh load that fails too would reload forever
   if (!inject(Router).navigated) return;
   if (MISSING_SCRIPT.test(String(error))) inject(DOCUMENT).location.assign(url);
