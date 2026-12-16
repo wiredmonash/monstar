@@ -26,7 +26,7 @@ import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { debounceTime, filter } from 'rxjs/operators';
 import {
   BASE_URL,
   META_BASIC_DESCRIPTION,
@@ -154,23 +154,16 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.$$debounchedSearch
       .pipe(
         debounceTime(400), // Wait 400ms after the user stops typing
-        distinctUntilChanged() // Only emit if the search string changed
+        filter((search) => search !== this.urlSearch)
       )
-      .subscribe((searchTerm) => {
-        this.updateSearchQueryParams(searchTerm);
-        this.filterUnits();
-      });
+      .subscribe(() => this.filterUnits());
 
-    // Subscribe to route parameter changes
+    // Back, forward and links change the search without typing
     this.route.queryParams.subscribe((params) => {
-      if (params['search']) {
-        if (this.filterData.search !== params['search']) {
-          this.filterData.search = params['search'];
-          this.fetchPaginatedUnits();
-        }
-      } else if (this.filterData.search) {
-        this.filterData.search = '';
-      }
+      const search = params['search'] ?? '';
+      if (this.filterData.search === search) return;
+      this.filterData.search = search;
+      this.fetchPaginatedUnits();
     });
 
     // Retrieve the sortBy state from local storage
@@ -242,7 +235,8 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.returnTo = undefined;
       },
       error: (error) => {
-        if (error.statusCode == 404) {
+        // How the backend says that no unit matches
+        if (error.status == 404) {
           this.filteredUnits = [];
           this.totalRecords = 0;
         }
@@ -272,24 +266,12 @@ export class UnitListComponent implements OnInit, OnDestroy {
     );
   }
 
-  onSearchInput() {
-    this.$$debounchedSearch.next(this.filterData.search);
+  private get urlSearch() {
+    return this.route.snapshot.queryParamMap.get('search') ?? '';
   }
 
-  updateSearchQueryParams(searchTerm: string) {
-    if (searchTerm) {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { search: searchTerm },
-        queryParamsHandling: 'merge',
-      });
-    } else {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { search: null },
-        queryParamsHandling: 'merge',
-      });
-    }
+  onSearchInput() {
+    this.$$debounchedSearch.next(this.filterData.search);
   }
 
   /**
@@ -327,12 +309,17 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.fetchPaginatedUnits();
   }
 
-  /** Mirrors the filters into the query string so the list can be shared. */
+  /**
+   * Mirrors the search and filters into the query string so the list can be
+   * shared. One navigation writes both, because a second one in the same tick
+   * would cancel the first. A new search gets its own history entry.
+   */
   private syncUrl() {
     const f = this.filterData;
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
+        search: f.search || null,
         faculty: f.selectedFaculties,
         semester: f.selectedSemesters,
         campus: f.selectedCampuses,
@@ -343,7 +330,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
       },
       queryParamsHandling: 'merge',
-      replaceUrl: true,
+      replaceUrl: f.search === this.urlSearch,
     });
   }
 
