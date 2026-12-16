@@ -1,84 +1,8 @@
-<!-- Hero Section -->
-<div class="hero-section">
-  <div class="hero-content">
-    <!-- BIG Title -->
-    <app-shiny-monstar-title></app-shiny-monstar-title>
-
-    <!-- Description -->
-    <div class="subheader-container">
-      <p
-        class="prevent-select"
-        [@fadeInOut]="subheaderState"
-        [innerHTML]="getSafeHtml(subheaders[subheaderCurrentIndex])"
-      >
-        {{ subheaders[subheaderCurrentIndex] }}
-      </p>
-    </div>
-
-    <!-- Explore Units -->
-    <p-button
-      label="Explore Units"
-      [rounded]="true"
-      [raised]="true"
-      icon="pi pi-compass"
-      (onClick)="navigateTo('/list')"
-    ></p-button>
-  </div>
-
-  <!-- Shooting Stars -->
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
-
-  <!-- Floating Emotes -->
-  <div class="floating-emotes-container">
-    @if (emoteLoadingComplete) {
-      @for (emote of emotes; track $index) {
-        <img [src]="emote" class="floating-emote" loading="lazy" />
-      }
-    }
-  </div>
-</div>
+<app-hero></app-hero>
 
 <!-- Centered Content -->
 <div class="content container mb-5">
-  <!-- Sponsors -->
-  <div
-    class="sponsors-section"
-    #sponsorsSection
-    [class.in-view]="sponsorsInView"
-  >
-    <ul class="sponsors-row" aria-label="Brought to you by">
-      @for (sponsor of sponsors; track sponsor.name) {
-        <li [style.--tone]="sponsor.tone" [style.--deco]="sponsor.deco">
-          <a
-            [href]="sponsor.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="sponsor-item"
-          >
-            <span class="sponsor-role">{{ sponsor.role }}</span>
-            <span class="sponsor-name">{{ sponsor.name }}</span>
-            <span class="sponsor-site">
-              {{ sponsor.site }}
-              <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
-            </span>
-            <img [src]="sponsor.imagePath" alt="" class="sponsor-image" />
-          </a>
-        </li>
-      }
-    </ul>
-  </div>
+  <app-sponsors></app-sponsors>
 
   <!-- Divider -->
   <p-divider
@@ -148,52 +72,5 @@
   <!-- Divider -->
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
 
-  <!-- FAQ Title -->
-  <h2 class="FAQ prevent-select">FAQ</h2>
-  <p-accordion [multiple]="true">
-    <p-accordionTab header="What is MonSTAR?">
-      <p>
-        MonSTAR is an online platform designed for Monash University students to
-        browse, review, and share feedback on academic units, helping others
-        make informed decisions.
-      </p>
-      <div class="flex justify-content-center mt-3">
-        <p-button
-          label="Terms and Conditions"
-          icon="pi pi-shield"
-          [rounded]="true"
-          [raised]="true"
-          (click)="navigateTo('/terms-and-conditions')"
-        ></p-button>
-      </div>
-    </p-accordionTab>
-    <p-accordionTab header="How do I write a review for a unit?">
-      <p>
-        1. To be able to write a review you must first login with your Monash
-        Google Account<br />
-        2. Go to the explore page and find a unit you want to review. <br />
-        3. Click on the 'Review' button.
-      </p>
-    </p-accordionTab>
-    <p-accordionTab
-      header="How do I update or delete a review that I previously submitted?"
-    >
-      <p>
-        To update your review, go to your profile then go to the reviews tab,
-        you can update or delete it there.
-      </p>
-    </p-accordionTab>
-    <p-accordionTab header="Who made MonSTAR?">
-      <p>MonSTAR was developed by a team of students from WIRED Monash.</p>
-      <div class="flex justify-content-center mt-3">
-        <p-button
-          label="Meet the Team"
-          icon="pi pi-users"
-          [rounded]="true"
-          [raised]="true"
-          (click)="navigateTo('/about')"
-        ></p-button>
-      </div>
-    </p-accordionTab>
-  </p-accordion>
+  <app-faq></app-faq>
 </div>

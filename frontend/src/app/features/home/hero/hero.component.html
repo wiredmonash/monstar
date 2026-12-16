@@ -1,0 +1,46 @@
+<div class="hero-section">
+  <div class="hero-content">
+    <!-- BIG Title -->
+    <app-shiny-monstar-title></app-shiny-monstar-title>
+
+    <!-- Description -->
+    <div class="subheader-container">
+      <p class="prevent-select" [@fadeInOut]="subheaderState">
+        {{ subheaders[subheaderCurrentIndex] }}
+      </p>
+    </div>
+
+    <!-- Explore Units -->
+    <p-button
+      label="Explore Units"
+      [rounded]="true"
+      [raised]="true"
+      icon="pi pi-compass"
+      (onClick)="navigateTo('/list')"
+    ></p-button>
+  </div>
+
+  <!-- Shooting Stars -->
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+
+  <!-- Floating Emotes -->
+  <div class="floating-emotes-container">
+    @if (emoteLoadingComplete) {
+      @for (emote of emotes; track $index) {
+        <img [src]="emote" class="floating-emote" loading="lazy" />
+      }
+    }
+  </div>
+</div>
