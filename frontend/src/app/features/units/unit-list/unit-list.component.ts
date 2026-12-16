@@ -9,13 +9,11 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
-import { GetUnitService } from '../get-unit.service';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
 import { CAMPUSES, SEMESTERS } from '../enums';
-import { IUnit } from '../unit.schema';
 import { ButtonModule } from 'primeng/button';
 import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
@@ -25,8 +23,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subject } from 'rxjs';
-import { debounceTime, filter } from 'rxjs/operators';
+import { take } from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
   META_BASIC_KEYWORDS,
@@ -35,17 +32,7 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
-import { FilterData, FilteredUnitsResponse } from '../unit.model';
-
-const URL_FILTER_KEYS = [
-  'faculty',
-  'semester',
-  'campus',
-  'level',
-  'reviews',
-  'offered',
-  'sort',
-];
+import { UnitDiscoveryService } from './unit-discovery.service';
 
 // The unit the list was left for. Outlives the component, which the router destroys.
 let openedUnit: string | undefined;
@@ -67,16 +54,11 @@ let openedUnit: string | undefined;
     MultiSelectModule,
     ScrollTopModule,
   ],
+  providers: [UnitDiscoveryService],
   templateUrl: './unit-list.component.html',
   styleUrl: './unit-list.component.scss',
 })
 export class UnitListComponent implements OnInit, OnDestroy {
-  filteredUnits: IUnit[] = [];
-  totalRecords: number = 0;
-
-  // Loading state of unit cards
-  loading: boolean = true;
-
   @ViewChild('sortByDropdown') sortByDropdown!: Dropdown;
   isSortByFocused: boolean = false;
   isSearchFocused: boolean = false;
@@ -109,28 +91,14 @@ export class UnitListComponent implements OnInit, OnDestroy {
     return this.viewportService.type();
   }
 
-  // Debouncing search
-  private $$debounchedSearch = new Subject<string>();
-
-  filterData: FilterData = {
-    offset: 0,
-    limit: 24,
-    search: '',
-    sort: 'Most Reviews',
-    showReviewed: false,
-    showUnreviewed: false,
-    hideNoOfferings: false,
-    selectedFaculties: [],
-    selectedSemesters: [],
-    selectedCampuses: [],
-    selectedLevels: [],
-  };
+  get filterData() {
+    return this.discovery.filterData;
+  }
 
   constructor(
-    private unitService: GetUnitService,
+    public discovery: UnitDiscoveryService,
     private seo: SeoService,
     private viewportService: ViewportService,
-    private route: ActivatedRoute,
     private router: Router,
     private injector: Injector
   ) {
@@ -146,62 +114,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.updateMetaTags();
 
-    // Setup debounced search
-    this.$$debounchedSearch
-      .pipe(
-        debounceTime(400), // Wait 400ms after the user stops typing
-        filter((search) => search !== this.urlSearch)
-      )
-      .subscribe(() => this.filterUnits());
-
-    // Back, forward and links change the search without typing
-    this.route.queryParams.subscribe((params) => {
-      const search = params['search'] ?? '';
-      if (this.filterData.search === search) return;
-      this.filterData.search = search;
-      this.fetchPaginatedUnits();
+    this.discovery.loaded$.pipe(take(1)).subscribe(() => {
+      if (this.returnTo) this.showOpenedCard(this.returnTo);
     });
-
-    // Retrieve the sortBy state from local storage
-    const savedSortBy = localStorage.getItem('sortBy');
-    if (savedSortBy) this.filterData.sort = savedSortBy;
-
-    // Retrieve the rows per page state from local storage
-    const savedRowsPerPage = localStorage.getItem('rowsPerPage');
-    if (savedRowsPerPage) this.filterData.limit = JSON.parse(savedRowsPerPage);
-
-    // Retrieve the selected faculty from local storage
-    const savedFaculty = localStorage.getItem('selectedFaculty');
-    if (savedFaculty)
-      this.filterData.selectedFaculties = JSON.parse(savedFaculty);
-
-    // Retrieve the selected semesters from local storage
-    const savedSemesters = localStorage.getItem('selectedSemesters');
-    if (savedSemesters)
-      this.filterData.selectedSemesters = JSON.parse(savedSemesters);
-
-    // Retrieve the selected campuses from local storage
-    const savedCampuses = localStorage.getItem('selectedCampuses');
-    if (savedCampuses)
-      this.filterData.selectedCampuses = JSON.parse(savedCampuses);
-
-    // A shared link's filters win over the ones saved on this device
-    const url = this.route.snapshot.queryParamMap;
-    const page = parseInt(url.get('page') ?? '', 10) || 1;
-    this.filterData.offset = Math.max(page - 1, 0) * this.filterData.limit;
-    if (URL_FILTER_KEYS.some((key) => url.has(key))) {
-      this.filterData.selectedFaculties = url.getAll('faculty');
-      this.filterData.selectedSemesters = url.getAll('semester');
-      this.filterData.selectedCampuses = url.getAll('campus');
-      this.filterData.selectedLevels = url.getAll('level');
-      this.filterData.showReviewed = url.get('reviews') === 'yes';
-      this.filterData.showUnreviewed = url.get('reviews') === 'no';
-      this.filterData.hideNoOfferings = url.has('offered');
-      this.filterData.sort = url.get('sort') ?? this.filterData.sort;
-    }
-
-    // Fetches the paginated units from the backend
-    this.fetchPaginatedUnits();
+    this.discovery.start();
   }
 
   ngOnDestroy(): void {
@@ -212,34 +128,9 @@ export class UnitListComponent implements OnInit, OnDestroy {
       .getCurrentNavigation()
       ?.extractedUrl.toString()
       .match(/^\/unit\/([^/?#]+)/)?.[1];
-
-    // Unsubscribe from the debounced search
-    this.$$debounchedSearch.complete();
   }
 
-  /* --------------------- Paginations and units retrieval -------------------- */
-
-  fetchPaginatedUnits() {
-    this.loading = true;
-
-    this.unitService.getUnitsFiltered(this.filterData).subscribe({
-      next: (response: FilteredUnitsResponse) => {
-        this.filteredUnits = response.units;
-        this.totalRecords = response.total;
-        this.loading = false;
-        if (this.returnTo) this.showOpenedCard(this.returnTo);
-        this.returnTo = undefined;
-      },
-      error: (error) => {
-        // How the backend says that no unit matches
-        if (error.status == 404) {
-          this.filteredUnits = [];
-          this.totalRecords = 0;
-        }
-        this.loading = false;
-      },
-    });
-  }
+  /* -------------------------- Paging and scrolling -------------------------- */
 
   /** Scrolls to the card the student came back from and flashes it once. */
   private showOpenedCard(unitCode: string) {
@@ -262,131 +153,22 @@ export class UnitListComponent implements OnInit, OnDestroy {
     );
   }
 
-  private get urlSearch() {
-    return this.route.snapshot.queryParamMap.get('search') ?? '';
-  }
-
-  onSearchInput() {
-    this.$$debounchedSearch.next(this.filterData.search);
-  }
-
-  /**
-   * * Updates the filteredUnits array based on the current search query
-   *
-   * - Updates the URL with the current search
-   * - Removes old local storage items
-   * - Saves current filters to local storage
-   * - Fetches the units
-   */
-  filterUnits() {
-    // Remove old local storage items
-    localStorage.removeItem('selectedFaculty');
-    localStorage.removeItem('selectedSemesters');
-    localStorage.removeItem('selectedCampuses');
-    // Save filters to local storage
-    if (this.filterData.selectedFaculties)
-      localStorage.setItem(
-        'selectedFaculty',
-        JSON.stringify(this.filterData.selectedFaculties)
-      );
-    if (this.filterData.selectedSemesters)
-      localStorage.setItem(
-        'selectedSemesters',
-        JSON.stringify(this.filterData.selectedSemesters)
-      );
-    if (this.filterData.selectedCampuses)
-      localStorage.setItem(
-        'selectedCampuses',
-        JSON.stringify(this.filterData.selectedCampuses)
-      );
-
-    this.filterData.offset = 0;
-    this.syncUrl();
-    this.fetchPaginatedUnits();
-  }
-
-  /**
-   * Mirrors the search and filters into the query string so the list can be
-   * shared. One navigation writes both, because a second one in the same tick
-   * would cancel the first. A new search gets its own history entry.
-   */
-  private syncUrl() {
-    const f = this.filterData;
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {
-        search: f.search || null,
-        faculty: f.selectedFaculties,
-        semester: f.selectedSemesters,
-        campus: f.selectedCampuses,
-        level: f.selectedLevels,
-        reviews: f.showReviewed ? 'yes' : f.showUnreviewed ? 'no' : null,
-        offered: f.hideNoOfferings ? 'yes' : null,
-        sort: f.sort,
-        page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
-      },
-      queryParamsHandling: 'merge',
-      replaceUrl: f.search === this.urlSearch,
-    });
-  }
-
   /** A picker's words in the sentence: the first pick, then how many more. */
   phrase(picked: string[] | null, none: string) {
     if (!picked?.length) return none;
     return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
   }
 
-  isPicked(list: 'selectedFaculties' | 'selectedLevels', value: string) {
-    return !!this.filterData[list]?.includes(value);
-  }
-
-  togglePick(list: 'selectedFaculties' | 'selectedLevels', value: string) {
-    const picked = this.filterData[list] ?? [];
-    this.filterData[list] = picked.includes(value)
-      ? picked.filter((v) => v !== value)
-      : [...picked, value];
-    this.filterUnits();
-  }
-
-  get hasFilters() {
-    const f = this.filterData;
-    return !!(
-      f.selectedFaculties?.length ||
-      f.selectedSemesters?.length ||
-      f.selectedCampuses?.length ||
-      f.selectedLevels?.length ||
-      f.showReviewed ||
-      f.showUnreviewed ||
-      f.hideNoOfferings
-    );
-  }
-
-  clearFilters() {
-    Object.assign(this.filterData, {
-      selectedFaculties: [],
-      selectedSemesters: [],
-      selectedCampuses: [],
-      selectedLevels: [],
-      showReviewed: false,
-      showUnreviewed: false,
-      hideNoOfferings: false,
-    });
-    this.filterUnits();
-  }
-
   /**
    * Handle paginator page change.
    */
   onPageChange(event: PaginatorState) {
-    this.filterData.offset = event.first ?? 0;
-    if (event.rows) this.filterData.limit = event.rows;
-    localStorage.setItem('rowsPerPage', JSON.stringify(this.filterData.limit));
-    this.fetchPaginatedUnits();
+    this.discovery.changePage(event);
     afterNextRender(
       () => {
         this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         // After the slide, so the router's own scroll to top can't cut it short
-        this.syncUrl();
+        this.discovery.syncUrl();
       },
       { injector: this.injector }
     );
@@ -412,15 +194,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
           { duration: 400, easing: 'ease-out' }
         )
       );
-  }
-
-  /**
-   * Save the sortBy dropdown option
-   */
-  onSortByChange() {
-    localStorage.setItem('sortBy', this.filterData.sort);
-    this.syncUrl();
-    this.fetchPaginatedUnits(); // Refetch units
   }
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
@@ -473,7 +246,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
     }
     if (event.key == 'Enter') {
       if (this.isSearchFocused && this.filterData.search) {
-        this.filterUnits();
+        this.discovery.filterUnits();
       }
     }
   }

@@ -7,7 +7,10 @@
     <span class="p-input-icon-left search">
       <i
         class="pi"
-        [ngClass]="{ 'pi-search': !loading, 'pi-spinner pi-spin': loading }"
+        [ngClass]="{
+          'pi-search': !discovery.loading,
+          'pi-spinner pi-spin': discovery.loading,
+        }"
       ></i>
       <input
         id="searchInput"
@@ -16,7 +19,7 @@
         aria-label="Search by unit code or name"
         variant="filled"
         [(ngModel)]="filterData.search"
-        (input)="onSearchInput()"
+        (input)="discovery.onSearchInput()"
         (focus)="isSearchFocused = true"
         (blur)="isSearchFocused = false"
       />
@@ -37,10 +40,12 @@
       <button
         type="button"
         class="tile"
-        [class.on]="isPicked('selectedFaculties', faculty.value)"
-        [attr.aria-pressed]="isPicked('selectedFaculties', faculty.value)"
+        [class.on]="discovery.isPicked('selectedFaculties', faculty.value)"
+        [attr.aria-pressed]="
+          discovery.isPicked('selectedFaculties', faculty.value)
+        "
         [style.--tone]="faculty.tone"
-        (click)="togglePick('selectedFaculties', faculty.value)"
+        (click)="discovery.togglePick('selectedFaculties', faculty.value)"
       >
         <i aria-hidden="true"></i>{{ faculty.label }}
       </button>
@@ -55,16 +60,16 @@
           type="button"
           [class.on]="!filterData.selectedLevels?.length"
           [attr.aria-pressed]="!filterData.selectedLevels?.length"
-          (click)="filterData.selectedLevels = []; filterUnits()"
+          (click)="filterData.selectedLevels = []; discovery.filterUnits()"
         >
           Any
         </button>
         @for (level of allLevels; track level) {
           <button
             type="button"
-            [class.on]="isPicked('selectedLevels', level)"
-            [attr.aria-pressed]="isPicked('selectedLevels', level)"
-            (click)="togglePick('selectedLevels', level)"
+            [class.on]="discovery.isPicked('selectedLevels', level)"
+            [attr.aria-pressed]="discovery.isPicked('selectedLevels', level)"
+            (click)="discovery.togglePick('selectedLevels', level)"
           >
             {{ level }}
           </button>
@@ -77,7 +82,7 @@
       [class.set]="filterData.selectedSemesters.length"
       [options]="allSemesters"
       [(ngModel)]="filterData.selectedSemesters"
-      (onChange)="filterUnits()"
+      (onChange)="discovery.filterUnits()"
       [showHeader]="false"
       scrollHeight="40vh"
       appendTo="body"
@@ -92,7 +97,7 @@
       [class.set]="filterData.selectedCampuses.length"
       [options]="allCampuses"
       [(ngModel)]="filterData.selectedCampuses"
-      (onChange)="filterUnits()"
+      (onChange)="discovery.filterUnits()"
       [showHeader]="false"
       scrollHeight="40vh"
       appendTo="body"
@@ -108,7 +113,9 @@
         <p-inputSwitch
           inputId="hasReviews"
           [(ngModel)]="filterData.showReviewed"
-          (onChange)="filterData.showUnreviewed = false; filterUnits()"
+          (onChange)="
+            filterData.showUnreviewed = false; discovery.filterUnits()
+          "
         />
         <label for="hasReviews">Has reviews</label>
       </div>
@@ -116,7 +123,7 @@
         <p-inputSwitch
           inputId="noReviews"
           [(ngModel)]="filterData.showUnreviewed"
-          (onChange)="filterData.showReviewed = false; filterUnits()"
+          (onChange)="filterData.showReviewed = false; discovery.filterUnits()"
         />
         <label for="noReviews">No reviews yet</label>
       </div>
@@ -124,7 +131,7 @@
         <p-inputSwitch
           inputId="hasOfferings"
           [(ngModel)]="filterData.hideNoOfferings"
-          (onChange)="filterUnits()"
+          (onChange)="discovery.filterUnits()"
         />
         <label for="hasOfferings">Has offerings</label>
       </div>
@@ -133,11 +140,13 @@
 
   <div class="results">
     <h2 aria-live="polite">
-      {{ loading ? '…' : (totalRecords | number) }}
-      {{ totalRecords === 1 && !loading ? 'unit' : 'units' }}
+      {{ discovery.loading ? '…' : (discovery.totalRecords | number) }}
+      {{
+        discovery.totalRecords === 1 && !discovery.loading ? 'unit' : 'units'
+      }}
     </h2>
-    @if (hasFilters) {
-      <button type="button" class="clear" (click)="clearFilters()">
+    @if (discovery.hasFilters) {
+      <button type="button" class="clear" (click)="discovery.clearFilters()">
         Clear filters
       </button>
     }
@@ -155,7 +164,7 @@
           placeholder="Sort By"
           ariaLabel="Sort units by"
           variant="filled"
-          (onChange)="onSortByChange()"
+          (onChange)="discovery.onSortByChange()"
           (onFocus)="isSortByFocused = true"
           (onBlur)="isSortByFocused = false"
         />
@@ -173,7 +182,7 @@
 </div>
 
 <!-- === Skeletons for unit cards if loading === -->
-@if (loading) {
+@if (discovery.loading) {
   <div class="unit-list-container">
     <ng-container class="unit-card-wrapper">
       <ng-container *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]">
@@ -187,9 +196,9 @@
   </div>
 }
 <!-- === The list of units shown in grid format === -->
-@else if (filteredUnits.length > 0) {
+@else if (discovery.filteredUnits.length > 0) {
   <div class="unit-list-container">
-    @for (unit of filteredUnits; track $index) {
+    @for (unit of discovery.filteredUnits; track $index) {
       <div class="unit-card-wrapper" [attr.data-unit]="unit.unitCode">
         <app-unit-card [unit]="unit"></app-unit-card>
       </div>
@@ -233,7 +242,7 @@
       (onPageChange)="onPageChange($event)"
       [first]="filterData.offset"
       [rows]="filterData.limit"
-      [totalRecords]="totalRecords"
+      [totalRecords]="discovery.totalRecords"
       [rowsPerPageOptions]="[24, 48, 72]"
       [showFirstLastIcon]="true"
     ></p-paginator>
