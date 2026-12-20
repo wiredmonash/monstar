@@ -3,6 +3,7 @@
 # Usage: preview-up.sh <worktree-path>
 #   Slot X in 1..9 -> frontend 4200+X, backend 8080+X (main owns 4200/8080).
 #   State lives in <worktree>/.preview/ (proxy.json, pids, logs, slot).
+#   Refuses to start while another worktree's preview is running.
 set -euo pipefail
 
 wt="${1:?usage: preview-up.sh <worktree-path>}"
@@ -16,17 +17,34 @@ pv="$wt/.preview"
 
 port_taken() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
-alive() { kill -0 "$1" 2>/dev/null; }
+# True when any server recorded in a pids file is still running.
+# shortcut: any live pid counts, so a recycled pid in stale state reads as a
+# running preview; match the process name if that ever bites.
+any_alive() {
+  while read -r pid; do
+    kill -0 "$pid" 2>/dev/null && return 0
+  done < "$1"
+  return 1
+}
 
 # Reuse a running preview for this worktree.
 if [ -f "$pv/slot" ] && [ -f "$pv/pids" ]; then
   slot="$(cat "$pv/slot")"
-  if while read -r pid; do alive "$pid" || exit 1; done < "$pv/pids"; then
+  if any_alive "$pv/pids"; then
     echo "preview already running: http://localhost:$((4200 + slot))"
     exit 0
   fi
   rm -rf "$pv"
 fi
+
+# One preview per machine: two Angular dev servers at once can stall it.
+while read -r other; do
+  if [ "$other" != "$wt" ] && [ -f "$other/.preview/pids" ] && any_alive "$other/.preview/pids"; then
+    echo "error: a preview is already running for $other" >&2
+    echo "  one at a time: stop it with preview-down.sh, or use the PR's Vercel preview" >&2
+    exit 1
+  fi
+done < <(git -C "$wt" worktree list --porcelain | sed -n 's/^worktree //p')
 
 slot=""
 for x in 1 2 3 4 5 6 7 8 9; do

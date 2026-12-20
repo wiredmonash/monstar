@@ -1,15 +1,19 @@
 ---
 name: preview-worktree
-description: Spin up live preview servers (frontend + backend) for an offshoot worktree on its own port slot (localhost:4201-4209), and tear them down after checking. Use when the user wants to preview a worktree's changes in the UI, see a branch running live, or stop a running preview.
+description: Run a worktree's frontend and backend locally (localhost:4201-4209) for what the PR's Vercel preview cannot show (a flow that writes data, backend debugging, a change held back from the PR), and tear them down after checking. Use when one of those applies, when the user asks for a local preview, or to stop a running preview. One preview per machine at a time.
 ---
 
 # Preview Worktree
+
+The PR's Vercel preview is the normal way to look at a change (see AGENTS.md). Start a local preview only for what it cannot show: a flow that writes data, backend debugging, a change held back from the PR, or when the user asks for one.
 
 Run a worktree's frontend and backend on their own ports so its changes can be checked in the browser without touching the main checkout's servers (4200/8080 stay reserved for main).
 
 ## Port slots
 
 Slot X (1-9) maps to frontend `4200+X` and backend `8080+X`. The scripts pick the lowest slot where both ports are free. One slot per worktree; re-running `preview-up.sh` on a worktree with a live preview reuses its slot.
+
+Only one preview runs per machine. `preview-up.sh` refuses to start while another worktree's preview is up, because two Angular dev servers at once can stall the machine. Stop that one first or wait for it.
 
 ## Start
 
