@@ -1,7 +1,7 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Fraction } from '../fraction';
-import { BANDS, Need, unitProgress } from '../grade-math';
+import { Fraction } from '../engine/fraction';
+import { BANDS, Need, unitProgress } from '../engine/grade-math';
 import {
   finalResult,
   nextId,
@@ -13,9 +13,9 @@ import {
   UNCOUNTED,
   unitNeeds,
   whatIfResult,
-} from '../grade-record';
-import { readNumber } from '../number-input';
-import { whatIfTrack } from '../what-if-track';
+} from '../engine/grade-record';
+import { readNumber } from '../read-number';
+import { whatIfTrack } from './what-if-track';
 
 const UNIT_TRACK = whatIfTrack(
   BANDS.filter((band) => band.from > 0)

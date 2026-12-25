@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { BehaviorSubject } from 'rxjs';
-import { EMPTY_RECORD } from './grade-record';
+import { EMPTY_RECORD } from './engine/grade-record';
 import { GradeStore } from './grade.store';
 
 const KEY = 'gradeRecord';

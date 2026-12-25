@@ -12,7 +12,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './grade-math';
+import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './engine/grade-math';
 import {
   finalResult,
   isSized,
@@ -23,7 +23,7 @@ import {
   tasksWhatIf,
   wamNeed,
   whatIfResult,
-} from './grade-record';
+} from './engine/grade-record';
 import { GradeStore } from './grade.store';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
@@ -31,7 +31,7 @@ import {
   META_GRADES_KEYWORDS,
   META_GRADES_TITLE,
 } from './grades.seo';
-import { readNumber } from './number-input';
+import { readNumber } from './read-number';
 import {
   FoundUnit,
   UnitSearchComponent,

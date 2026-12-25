@@ -9,7 +9,7 @@ import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
 import { of, throwError } from 'rxjs';
-import { EMPTY_RECORD, parseRecord } from './grade-record';
+import { EMPTY_RECORD, parseRecord } from './engine/grade-record';
 import { GradeStore } from './grade.store';
 import { GradesComponent } from './grades.component';
 

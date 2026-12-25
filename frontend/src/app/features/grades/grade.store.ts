@@ -7,7 +7,7 @@ import {
   nextId,
   parseRecord,
   RecordUnit,
-} from './grade-record';
+} from './engine/grade-record';
 
 // The record made signed out. An account's own record adds the user's id.
 const KEY = 'gradeRecord';
