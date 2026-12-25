@@ -1,5 +1,4 @@
 import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 // Constants
@@ -76,8 +75,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private router: Router,
     private getUnitService: GetUnitService,
-    private seo: SeoService,
-    private titleService: Title
+    private seo: SeoService
   ) {}
 
   ngOnInit() {
@@ -92,11 +90,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     // Remove meta tags when navigating away from home
     this.seo.clear();
-
-    // Reset title to default
-    this.titleService.setTitle(
-      'MonSTAR | Browse and Review Monash University Units'
-    );
   }
 
   getPopularUnits() {
@@ -105,6 +98,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (units) => {
         this.popularUnits = units;
 
+        this.loading = false;
+      },
+      error: () => {
         this.loading = false;
       },
     });

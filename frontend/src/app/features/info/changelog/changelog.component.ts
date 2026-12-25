@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { useCanonical } from '@shared/seo.service';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ChangelogData, ChangelogEntry } from './changelog';
 
@@ -15,7 +16,9 @@ export class ChangelogComponent implements OnInit {
   loading: boolean = false;
   error: string = '';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    useCanonical('/changelog');
+  }
 
   ngOnInit(): void {
     this.loadChangelog();

@@ -1,5 +1,6 @@
 import { ApplicationRef, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { of } from 'rxjs';
@@ -23,6 +24,7 @@ describe('UnitListComponent', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
+        provideNoopAnimations(),
         UnitDiscoveryService,
         { provide: GetUnitService, useValue: unitService },
         { provide: Router, useValue: router },
@@ -42,6 +44,37 @@ describe('UnitListComponent', () => {
       router,
       TestBed.inject(Injector)
     );
+  });
+
+  it('offers sorts to pick from, with nowhere to type one', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const sortBox: HTMLElement =
+      page.nativeElement.querySelector('#sortByDropdown');
+
+    expect(sortBox.querySelector('[role="combobox"]')).not.toBeNull();
+    expect(sortBox.querySelector('input')).toBeNull();
+  });
+
+  it('lists each period once under a heading, the usual semesters first', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    page.nativeElement
+      .querySelector('p-multiselect[arialabel="Semester"] .p-multiselect')
+      .click();
+    page.detectChanges();
+    const names = (selector: string) =>
+      Array.from(
+        document.querySelectorAll(`.p-multiselect-panel ${selector}`)
+      ).map((el) => el.textContent!.trim());
+    const periods = names('.p-multiselect-item');
+    const headings = names('.p-multiselect-item-group');
+    page.destroy();
+
+    expect(headings.slice(0, 2)).toEqual(['Common', 'Research']);
+    expect(periods.slice(0, 2)).toEqual(['First semester', 'Second semester']);
+    expect(periods).toContain('Monash Indonesia term 1');
+    expect(new Set(periods).size).toBe(periods.length);
   });
 
   it('fetches the first page again after visiting page 2', () => {

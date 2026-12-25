@@ -33,12 +33,11 @@
   <span class="shooting-star"></span>
   <span class="shooting-star"></span>
   <span class="shooting-star"></span>
-  <span class="shooting-star"></span>
 
   <!-- Floating Emotes -->
   <div class="floating-emotes-container">
     @for (emote of emotes; track $index) {
-      <img [src]="emote" class="floating-emote" loading="lazy" />
+      <img [src]="emote" alt="" class="floating-emote" loading="lazy" />
     }
   </div>
 </div>
