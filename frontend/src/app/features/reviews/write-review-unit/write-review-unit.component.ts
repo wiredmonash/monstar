@@ -10,9 +10,14 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { SEMESTERS } from '@features/units/enums';
-import { emptyReview, ICreateReview, IUpdateReview } from '../review.schema';
+import {
+  emptyReview,
+  ICreateReview,
+  IUpdateReview,
+  REVIEW_MAX_LENGTHS,
+} from '../review.schema';
 import { IUnit } from '@features/units/unit.schema';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -62,6 +67,9 @@ export class WriteReviewUnitComponent {
   @ViewChild('contentRatingInput') contentRatingInput!: ElementRef;
   @ViewChild('submitReviewButton') submitReviewButton?: ElementRef;
 
+  // The title, description, semester or year field, when its step is showing
+  @ViewChild(NgModel) private field?: NgModel;
+
   @Input({ required: true }) unit: IUnit | undefined;
 
   @Input() review: IUpdateReview | undefined = emptyReview();
@@ -94,6 +102,8 @@ export class WriteReviewUnitComponent {
   // Stores the last key pressed, used for resetting the rating
   lastKeyPressed: string = '';
 
+  maxLengths = REVIEW_MAX_LENGTHS;
+
   // List of rating types
   ratingTypes = ['relevancyRating', 'facultyRating', 'contentRating'];
 
@@ -106,6 +116,11 @@ export class WriteReviewUnitComponent {
 
   private messageService = inject(MessageService);
   private viewportService = inject(ViewportService);
+
+  // Text from before the limits may be longer, but only while it's unchanged
+  private get isTooLong() {
+    return !!this.field?.dirty && this.field.hasError('maxlength');
+  }
 
   constructor() {
     this.initialiseYearOptions();
@@ -153,6 +168,7 @@ export class WriteReviewUnitComponent {
    * - Sets isAnimating to false.
    */
   nextState() {
+    if (this.isTooLong) return;
     if (this.stateIndex < this.stateList.length - 1 && !this.isAnimating) {
       this.isAnimating = true;
       const content = document.querySelector('.dialog-content > div');
@@ -183,6 +199,7 @@ export class WriteReviewUnitComponent {
    * - Sets isAnimating to false.
    */
   prevState() {
+    if (this.isTooLong) return;
     if (this.stateIndex > 0 && !this.isAnimating) {
       this.isAnimating = true;
       const content = document.querySelector('.dialog-content > div');
