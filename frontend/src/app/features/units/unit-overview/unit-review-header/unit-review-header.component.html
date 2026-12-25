@@ -172,13 +172,17 @@
 
         <!-- Dropdown Menu -->
         <p-overlayPanel #sortMenu appendTo="body">
-          <p-listbox
-            [options]="sortOptions"
-            [(ngModel)]="selectedSort"
-            optionLabel="name"
-            (onChange)="onSort($event.value)"
-          >
-          </p-listbox>
+          <!-- In a template, so each opening starts from selectedSort -->
+          <ng-template pTemplate="content">
+            <p-listbox
+              [options]="sortOptions"
+              [ngModel]="selectedSort"
+              optionLabel="name"
+              optionValue="value"
+              (onChange)="onSort($event.value)"
+            >
+            </p-listbox>
+          </ng-template>
         </p-overlayPanel>
 
         <!-- Unit Map Button -->
