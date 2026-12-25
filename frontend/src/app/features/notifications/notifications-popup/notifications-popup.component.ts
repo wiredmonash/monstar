@@ -1,6 +1,14 @@
 import { Component, ElementRef, HostListener, Input } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
-import { distinctUntilChanged, forkJoin, Subscription } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  forkJoin,
+  of,
+  Subscription,
+  throwError,
+} from 'rxjs';
 import { Notification } from '../notification.model';
 import { IUser } from '@features/users/user.schema';
 import { NotificationService } from '../notification.service';
@@ -66,6 +74,7 @@ export class NotificationsPopupComponent {
       .subscribe({
         next: (currentUser: IUser | null) => {
           this.user = currentUser;
+          this.notifications = [];
 
           // Gets user notifications if user not null
           if (this.user?._id) {
@@ -110,7 +119,7 @@ export class NotificationsPopupComponent {
 
   removeNotification(notification: Notification) {
     // call the api service to mark the notification as read, and then remove it from notifications[]
-    this.notificationService.deleteById(notification._id).subscribe({
+    this.deleteById(notification._id).subscribe({
       next: () => {
         this.notifications = this.notifications.filter(
           (n) => n._id !== notification._id
@@ -121,12 +130,19 @@ export class NotificationsPopupComponent {
   }
 
   clearAll() {
-    forkJoin(
-      this.notifications.map((n) => this.notificationService.deleteById(n._id))
-    ).subscribe({
+    forkJoin(this.notifications.map((n) => this.deleteById(n._id))).subscribe({
       next: () => (this.notifications = []),
       error: () => this.onRemoveFailed(),
     });
+  }
+
+  private deleteById(id: string) {
+    return this.notificationService.deleteById(id).pipe(
+      // Already gone, such as after an un-like, is as good as deleted
+      catchError((error: HttpErrorResponse) =>
+        error.status === 404 ? of(null) : throwError(() => error)
+      )
+    );
   }
 
   private onRemoveFailed() {
