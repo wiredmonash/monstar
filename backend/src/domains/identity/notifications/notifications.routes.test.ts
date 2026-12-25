@@ -11,13 +11,24 @@ import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 describe('GET /api/v2/notifications/user/:userId', () => {
   it('returns the notifications array for the authenticated user (200)', async () => {
     const userId = new mongoose.Types.ObjectId().toString();
+    const mine = {
+      data: { message: 'someone liked your review on ACB2420' },
+      navigateTo: '/unit/acb2420',
+      isRead: false,
+    };
+    await mongoose.connection.collection('notifications').insertMany([
+      { ...mine, user: new mongoose.Types.ObjectId(userId) },
+      { ...mine, user: new mongoose.Types.ObjectId() },
+    ]);
 
     const res = await request(global.app)
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toEqual([
+      expect.objectContaining({ ...mine, user: userId }),
+    ]);
   });
 
   it("returns 403 when requesting another user's notifications", async () => {
