@@ -6,7 +6,7 @@ describe('SeoService', () => {
   let link: HTMLLinkElement;
 
   const canonicals = () =>
-    [...document.querySelectorAll('link[rel="canonical"]')].map((l) =>
+    Array.from(document.querySelectorAll('link[rel="canonical"]'), (l) =>
       l.getAttribute('href')
     );
 
