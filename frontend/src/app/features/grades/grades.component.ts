@@ -15,6 +15,7 @@ import { SeoService } from '@shared/seo.service';
 import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './grade-math';
 import {
   finalResult,
+  isSized,
   MOST_ITEMS,
   parseRecord,
   RecordUnit,
@@ -73,10 +74,11 @@ export class GradesComponent implements OnDestroy {
   private readonly hasWhatIf = computed(() => this.split().guessed.length > 0);
   /** A slider has moved, even if its unit has no result yet. */
   protected readonly hasGuess = computed(() =>
-    this.split().open.some(
+    this.record().units.some(
       (unit) =>
-        (unit.guess !== null && !tasksWhatIf(unit)) ||
-        unit.tasks.some((task) => task.mark === null && task.guess !== null)
+        finalResult(unit) === null &&
+        ((unit.guess !== null && !tasksWhatIf(unit)) ||
+          unit.tasks.some((task) => task.mark === null && task.guess !== null))
     )
   );
   private readonly imagined = computed(() => {
@@ -100,7 +102,7 @@ export class GradesComponent implements OnDestroy {
     this.record()
       .units.map((unit): ChartUnit | null => {
         const final = finalResult(unit);
-        if (final === 'uncounted') return null;
+        if (final === 'uncounted' || !isSized(unit)) return null;
         const result = final ?? whatIfResult(unit);
         return (
           result && {

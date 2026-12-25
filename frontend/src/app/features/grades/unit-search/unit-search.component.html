@@ -38,7 +38,9 @@
         >
           <b>{{ unit.code }}</b>
           <span>{{ unit.name || 'Add without a name' }}</span>
-          <small>{{ unit.creditPoints }} cp</small>
+          @if (unit.creditPoints !== null) {
+            <small>{{ unit.creditPoints }} cp</small>
+          }
         </li>
       }
     </ul>

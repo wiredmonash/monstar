@@ -1,12 +1,17 @@
 /**
  * The number typed into an input, held inside its min and max, and whole when
- * its step is 1. Null when it is
- * empty, or the fallback if there is one. Writes the number back, so the box
- * shows what was saved.
+ * its step is 1. When it is empty, the fallback, or null without one. Writes the
+ * number back, so the box shows what was saved.
  */
-export function readNumber(event: Event): number | null;
 export function readNumber(event: Event, fallback: number): number;
-export function readNumber(event: Event, fallback?: number): number | null {
+export function readNumber(
+  event: Event,
+  fallback?: number | null
+): number | null;
+export function readNumber(
+  event: Event,
+  fallback?: number | null
+): number | null {
   const input = event.target as HTMLInputElement;
   if (input.value === '' || Number.isNaN(input.valueAsNumber)) {
     input.value = String(fallback ?? '');

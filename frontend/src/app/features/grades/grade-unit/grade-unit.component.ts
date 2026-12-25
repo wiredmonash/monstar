@@ -50,6 +50,18 @@ export class GradeUnitComponent {
     return { text: shown.grade, kind: shown.grade.toLowerCase() };
   });
 
+  /** What to fill in before the unit can count. */
+  protected readonly missing = computed(() => {
+    const { level, creditPoints } = this.unit();
+    if (this.result() === 'uncounted') return '';
+    return [
+      level === null ? 'level' : '',
+      creditPoints === null ? 'credit points' : '',
+    ]
+      .filter(Boolean)
+      .join(' and ');
+  });
+
   protected readonly progress = computed(() => unitProgress(this.unit().tasks));
   protected readonly weights = computed(() => this.progress().weights.round(2));
   /** The mark the tasks add up to, shown until a released mark is typed. */

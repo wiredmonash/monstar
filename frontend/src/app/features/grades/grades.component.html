@@ -40,6 +40,12 @@
         browser is not saving this. Export a file to keep it.
       </p>
     }
+    @if (store.damaged()) {
+      <p>
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Part of
+        your saved record could not be read. Fill in what is blank.
+      </p>
+    }
     @if (importFailed()) {
       <p>
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> That is

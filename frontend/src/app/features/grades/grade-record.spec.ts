@@ -292,6 +292,70 @@ describe('parseRecord', () => {
     expect(() => parseRecord('not json')).toThrow();
   });
 
+  const damage = (change: object, taskChange: object = {}) =>
+    JSON.stringify({
+      ...full,
+      units: [
+        { ...unit({ mark: 70 }), id: 1 },
+        {
+          ...unit({ tasks: [task({ mark: 90 })] }),
+          ...change,
+          tasks: [{ ...task({ mark: 90 }), ...taskChange }],
+        },
+      ],
+    });
+  // JSON.stringify drops an undefined value, so the field goes missing
+  const senseless = [undefined, null, 'six', '6', {}, -1, 1e9];
+
+  it('counts nothing for a unit whose size is lost', () => {
+    for (const field of ['level', 'creditPoints'] as const) {
+      for (const value of senseless) {
+        const read = parseRecord(damage({ [field]: value }), true);
+        expect(read.units[1][field]).withContext(String(value)).toBeNull();
+        const { done, open, guessed } = splitUnits(read.units);
+        expect(done.map((u) => u.result.mark)).toEqual([70]);
+        expect([...open, ...guessed]).toEqual([]);
+        // It can be exported and imported again as it is
+        expect(parseRecord(JSON.stringify(read))).toEqual(read);
+      }
+    }
+  });
+
+  it('leaves a task open when one of its numbers is lost', () => {
+    for (const field of ['weight', 'outOf', 'mark', 'hurdle'] as const) {
+      for (const value of senseless) {
+        if (field === 'hurdle' && value === null) continue;
+        const read = parseRecord(damage({}, { [field]: value }), true);
+        expect(read.units[1].tasks[0].mark)
+          .withContext(`${field} ${value}`)
+          .toBeNull();
+        expect(finalResult(read.units[1])).toBeNull();
+        expect(() => wamNeed(read)).not.toThrow();
+      }
+    }
+  });
+
+  it('keeps everything else of a damaged record', () => {
+    const json = damage({ mark: 'x', guess: 'x' }, { guess: 'x' });
+    expect(() => parseRecord(json)).toThrow();
+    const read = parseRecord(json, true);
+    expect(read.units[0].mark).toBe(70);
+    expect(read.units[1].mark).toBeNull();
+    expect(read.units[1].guess).toBeNull();
+    expect(read.units[1].tasks[0]).toEqual(task({ mark: 90 }));
+
+    const settings = JSON.stringify({
+      ...full,
+      targetWam: 'x',
+      laterUnits: {},
+    });
+    expect(parseRecord(settings, true)).toEqual({
+      ...full,
+      targetWam: 70,
+      laterUnits: 0,
+    });
+  });
+
   it('turns a scored hurdle with no weight into met or missed', () => {
     const read = (mark: number | null) =>
       parseRecord(

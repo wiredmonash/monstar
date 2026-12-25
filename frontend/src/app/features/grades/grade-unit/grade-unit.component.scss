@@ -169,6 +169,12 @@ input[type='number'] {
   white-space: nowrap;
 }
 
+.missing {
+  display: block;
+  color: $primary-color;
+  font-size: 0.85rem;
+}
+
 .entry {
   display: flex;
   align-items: center;
@@ -472,6 +478,10 @@ input[type='number'] {
 
   input {
     width: 3.5rem;
+
+    &[aria-invalid] {
+      border-color: $primary-color;
+    }
   }
 
   select {

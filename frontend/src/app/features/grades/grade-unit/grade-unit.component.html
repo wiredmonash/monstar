@@ -26,6 +26,9 @@
           }
         </span>
         <span class="name">{{ u.name }}</span>
+        @if (missing(); as fields) {
+          <span class="missing">Not counted: add {{ fields }}</span>
+        }
       </span>
       <i class="pi pi-chevron-down" aria-hidden="true"></i>
     </button>
@@ -314,6 +317,8 @@
             max="9"
             step="1"
             inputmode="numeric"
+            placeholder="?"
+            [attr.aria-invalid]="u.level === null || null"
             [value]="u.level"
             (change)="set({ level: readNumber($event, u.level) })"
           />
@@ -326,6 +331,8 @@
             max="96"
             step="any"
             inputmode="decimal"
+            placeholder="?"
+            [attr.aria-invalid]="u.creditPoints === null || null"
             [value]="u.creditPoints"
             (change)="set({ creditPoints: readNumber($event, u.creditPoints) })"
           />
