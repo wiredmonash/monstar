@@ -14,6 +14,7 @@ import {
 import { GetUnitService } from '../get-unit.service';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
 import { UnitCardData } from '../unit.schema';
+import { SORT_OPTIONS_LIST } from './sort-options';
 
 const URL_FILTER_KEYS = [
   'faculty',
@@ -68,8 +69,7 @@ export class UnitDiscoveryService {
 
   /** Opens on the choices saved on this device, then follows the URL. */
   start() {
-    const savedSortBy = localStorage.getItem('sortBy');
-    if (savedSortBy) this.filterData.sort = savedSortBy;
+    this.useSort(localStorage.getItem('sortBy'));
 
     const savedRowsPerPage = localStorage.getItem('rowsPerPage');
     if (savedRowsPerPage) this.filterData.limit = JSON.parse(savedRowsPerPage);
@@ -110,6 +110,11 @@ export class UnitDiscoveryService {
       .subscribe(() => this.fetchFromUrl());
   }
 
+  /** Keeps the current sort if this one is unknown, which the backend rejects. */
+  private useSort(sort: string | null) {
+    if (sort && SORT_OPTIONS_LIST.includes(sort)) this.filterData.sort = sort;
+  }
+
   /** Fetches the search, page and filters named in the URL. */
   private fetchFromUrl() {
     const url = this.route.snapshot.queryParamMap;
@@ -125,7 +130,7 @@ export class UnitDiscoveryService {
       this.filterData.showReviewed = url.get('reviews') === 'yes';
       this.filterData.showUnreviewed = url.get('reviews') === 'no';
       this.filterData.hideNoOfferings = url.has('offered');
-      this.filterData.sort = url.get('sort') ?? this.filterData.sort;
+      this.useSort(url.get('sort'));
     }
 
     this.fetchPaginatedUnits();

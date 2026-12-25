@@ -36,7 +36,6 @@ const STATIC_URLS: SitemapUrl[] = [
     changefreq: 'monthly',
     priority: 0.5,
   },
-  { url: `${BASE_URL}/map`, changefreq: 'weekly', priority: 0.7 },
 ];
 
 // Unit pages are split across sitemaps by the first letter of the unit code
@@ -111,6 +110,7 @@ async function generateSitemaps() {
     console.log('All sitemaps generated successfully');
   } catch (error) {
     console.error('Error generating sitemap:', error);
+    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
   }
