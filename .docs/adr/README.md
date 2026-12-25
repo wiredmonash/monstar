@@ -20,5 +20,6 @@ MonSTAR's architectural decisions, reconstructed from git history (September 202
 | [0014](0014-backend-typescript-conversion.md) | 2026-07 | Backend TypeScript conversion | accepted |
 | [0015](0015-ddd-bounded-contexts.md) | 2026-07 | DDD bounded-context restructure | accepted |
 | [0016](0016-frontend-feature-folders.md) | 2026-12 | Organise the frontend by feature | accepted |
+| [0017](0017-unit-pages-in-html.md) | 2026-12 | Ship unit pages with their content in the HTML | accepted |
 
 Adding a new ADR: copy the frontmatter of any file here, take the next number, and when a decision reverses an old one set `supersedes`/`superseded-by` on both files.
