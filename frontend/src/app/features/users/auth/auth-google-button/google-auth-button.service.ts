@@ -28,7 +28,7 @@ export class GoogleAuthButtonService {
     };
 
     script.onerror = () => {
-      console.error('Could not load google script for sign in button');
+      this._isLoaded.error('Could not load google script for sign in button');
     };
 
     document.head.appendChild(script);

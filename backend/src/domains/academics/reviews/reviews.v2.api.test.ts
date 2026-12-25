@@ -61,6 +61,26 @@ describe('GET /api/v2/reviews/popular', () => {
   });
 });
 
+describe('the unit on a listed review', () => {
+  it.each(['popular', 'user'])(
+    '/%s sends only its code and name',
+    async (list) => {
+      const { userId } = await seedUserWithReview();
+      const res = await request(global.app).get(
+        `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
+      );
+
+      expect(res.status).toBe(200);
+      const units = res.body
+        .map((review: { unit?: unknown }) => review.unit)
+        .filter(Boolean);
+      expect(units.length).toBeGreaterThan(0);
+      for (const unit of units)
+        expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
+    }
+  );
+});
+
 // Send a mutating request as userId, with the CSRF token the app requires
 const sendAs = async (
   userId: string,
@@ -120,6 +140,22 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     });
   });
 
+  it('collapses extra blank lines, as creating a review does', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      { description: 'First\n\n\n\n\nSecond\n\nThird' }
+    );
+
+    expect(res.status).toBe(200);
+    expect((await Review.findById(reviewId))!.description).toBe(
+      'First\n\nSecond\n\nThird'
+    );
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -137,6 +173,30 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
 });
 
 describe('POST /api/v2/reviews/:unit/create', () => {
+  it('returns 404 for a deleted account whose token is still valid', async () => {
+    const { userId } = await seedUserWithReview();
+    const { token, cookies } = await getCsrf(global.app);
+    const deletion = await request(global.app)
+      .delete(`/api/v2/users/delete/${userId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+      .set('x-csrf-token', token);
+    expect(deletion.status).toBe(200);
+
+    const res = await sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', {
+      title: 'Posted after deletion',
+      semester: 'First semester',
+      year: 2025,
+      overallRating: 4,
+      relevancyRating: 4,
+      facultyRating: 4,
+      contentRating: 4,
+      description: 'The author is gone',
+    });
+
+    expect(res.status).toBe(404);
+    expect(await Review.countDocuments({ author: userId })).toBe(0);
+  });
+
   it('creates the review as the logged-in user, ignoring likes in the body', async () => {
     const { userId } = await seedUserWithReview();
 
