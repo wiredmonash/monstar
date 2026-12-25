@@ -174,6 +174,8 @@ class ReviewService {
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
     await this._recalculateUnitAverages(unitId);
+    await UserRepository.removeReviewReactions(reviewId);
+    await NotificationService.deleteForReview(review);
     await TagManager.updateMostReviewsTag(1);
   };
 
