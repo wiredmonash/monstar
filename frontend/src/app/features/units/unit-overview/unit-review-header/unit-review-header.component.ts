@@ -113,20 +113,14 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
       const state: {
         user: IUser | null;
         hasReviewed: boolean;
-        isLoading: boolean;
       } = {
         user: null,
         hasReviewed: false,
-        isLoading: true,
       };
       if (!user) return state;
-      if (!unit) return state;
 
-      state.hasReviewed = user
-        ? !!unit.reviews.find((r) => r.author?._id === user._id)
-        : false;
+      state.hasReviewed = unit.reviews.some((r) => r.author?._id === user._id);
       state.user = user;
-      state.isLoading = false;
 
       return state;
     })

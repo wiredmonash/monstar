@@ -50,7 +50,6 @@ import { buildOrgLogoMap } from './string-similarity';
   styleUrl: './jobs-board.component.scss',
 })
 export class JobsBoardComponent implements OnInit, OnDestroy {
-  @ViewChild('jobsBoardContainer') jobsBoardContainer!: ElementRef;
   @ViewChild('logoFileInput') logoFileInput!: ElementRef<HTMLInputElement>;
 
   private destroyRef = inject(DestroyRef);

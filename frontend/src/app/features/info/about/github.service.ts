@@ -9,7 +9,6 @@ export interface GitHubContributor {
   avatar_url: string;
   contributions: number;
   html_url: string;
-  type: string;
 }
 
 // A contributor as the GitHub REST API returns it
@@ -47,7 +46,6 @@ export class GitHubService {
             avatar_url: c.avatar_url,
             contributions: c.contributions,
             html_url: c.html_url,
-            type: c.type,
           }));
       }),
       catchError((error) => {
@@ -65,7 +63,6 @@ export class GitHubService {
         avatar_url: 'https://avatars.githubusercontent.com/u/jenul-ferdinand',
         contributions: 150,
         html_url: 'https://github.com/jenul-ferdinand',
-        type: 'User',
       },
       {
         username: 'Rikidink',
@@ -73,7 +70,6 @@ export class GitHubService {
         avatar_url: 'https://avatars.githubusercontent.com/u/Rikidink',
         contributions: 45,
         html_url: 'https://github.com/Rikidink',
-        type: 'User',
       },
       {
         username: 'dlnphng',
@@ -81,7 +77,6 @@ export class GitHubService {
         avatar_url: 'https://avatars.githubusercontent.com/u/dlnphng',
         contributions: 32,
         html_url: 'https://github.com/dlnphng',
-        type: 'User',
       },
       {
         username: 'neviskawatra',
@@ -89,7 +84,6 @@ export class GitHubService {
         avatar_url: 'https://avatars.githubusercontent.com/u/neviskawatra',
         contributions: 28,
         html_url: 'https://github.com/neviskawatra',
-        type: 'User',
       },
     ];
   }

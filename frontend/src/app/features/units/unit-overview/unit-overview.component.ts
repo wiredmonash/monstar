@@ -72,7 +72,6 @@ import { unitJsonLd } from './unit-json-ld';
   styleUrl: './unit-overview.component.scss',
 })
 export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
 
   isSplitView: boolean = false;
