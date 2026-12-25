@@ -71,8 +71,12 @@ def record(url, out, width=1280, height=720):
 
         def mark(selector, label, seconds=4):
             """Box the one element that matches, with a label, for some seconds."""
-            page.locator(selector).evaluate(SHOW_BOX, label)
+            page.locator(selector).wait_for()
+            element = page.locator(selector).element_handle()
+            element.evaluate(SHOW_BOX, label)
             page.wait_for_timeout(seconds * 1000)
+            if not element.is_visible():
+                sys.exit(f"error: {selector} went away while its box was on screen")
             frames.append(time.monotonic() - started - 0.5)
             page.evaluate(HIDE_BOX)
             page.wait_for_timeout(500)
