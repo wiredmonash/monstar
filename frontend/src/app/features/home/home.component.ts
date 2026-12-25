@@ -23,6 +23,7 @@ import { IUnit } from '@features/units/unit.schema';
 import { FaqComponent } from './faq/faq.component';
 import { HeroComponent } from './hero/hero.component';
 import { SponsorsComponent } from './sponsors/sponsors.component';
+import { VisibleSlidesDirective } from './visible-slides.directive';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 
 // Modules
@@ -40,6 +41,7 @@ import { SeoService } from '@shared/seo.service';
   standalone: true,
   imports: [
     CarouselModule,
+    VisibleSlidesDirective,
     UnitCardComponent,
     DividerModule,
     ButtonModule,

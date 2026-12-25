@@ -2,14 +2,22 @@ import { CommonModule } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  ElementRef,
   HostListener,
   Injector,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import {
+  Event,
+  NavigationEnd,
+  NavigationStart,
+  Router,
+  Scroll,
+} from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
@@ -19,11 +27,19 @@ import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { take } from 'rxjs';
+import {
+  EMPTY,
+  filter,
+  map,
+  of,
+  Subscription,
+  switchMap,
+  take,
+  takeUntil,
+} from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
   META_BASIC_KEYWORDS,
@@ -32,10 +48,18 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
-import { UnitDiscoveryService } from './unit-discovery.service';
+import { pathOf, UnitDiscoveryService } from './unit-discovery.service';
 
-// The unit the list was left for. Outlives the component, which the router destroys.
-let openedUnit: string | undefined;
+// Where the list was left. Kept with its entry in the tab's history, so that
+// back, forward and a reload each find their own.
+interface Place {
+  /** How many units to load */
+  shown: number;
+  /** The unit to scroll to and how far down the window it was */
+  unit?: string;
+  top: number;
+  opened: boolean;
+}
 
 @Component({
   selector: 'app-unit-list',
@@ -46,7 +70,6 @@ let openedUnit: string | undefined;
     TooltipModule,
     InputTextModule,
     FormsModule,
-    PaginatorModule,
     SkeletonModule,
     CommonModule,
     InputSwitchModule,
@@ -100,49 +123,162 @@ export class UnitListComponent implements OnInit, OnDestroy {
     private seo: SeoService,
     private viewportService: ViewportService,
     private router: Router,
-    private injector: Injector
+    private injector: Injector,
+    private zone: NgZone
   ) {
-    // Only a back or forward return scrolls to the card that was opened
-    if (this.router.getCurrentNavigation()?.trigger === 'popstate')
-      this.returnTo = openedUnit;
+    this.place = this.router.getCurrentNavigation()?.extras.state?.['place'];
   }
 
-  private returnTo?: string;
+  private place?: Place;
+  private untilDestroyed = new Subscription();
+  private scrollPause?: number;
+  @ViewChild('end') end?: ElementRef<HTMLElement>;
+  // Starts the next load two screens or so before the student gets there
+  private nearEnd = new IntersectionObserver(
+    // One call can bring several changes, the newest last
+    (changes) => {
+      if (changes.at(-1)!.isIntersecting)
+        this.zone.run(() => this.discovery.loadMore());
+    },
+    { rootMargin: '0px 0px 1200px' }
+  );
 
   /* ----------------------------- Lifecycle hooks ---------------------------- */
 
   ngOnInit(): void {
     this.updateMetaTags();
 
-    this.discovery.loaded$.pipe(take(1)).subscribe(() => {
-      if (this.returnTo) this.showOpenedCard(this.returnTo);
-    });
-    this.discovery.start();
+    // The router scrolls each new page to its top, after the list is drawn
+    const arrived = this.router.events
+      .pipe(
+        filter((event: Event) => event instanceof Scroll),
+        // A link to the page it is on only scrolls up
+        filter(({ routerEvent }) => routerEvent instanceof NavigationEnd),
+        map((): Place | undefined => history.state?.place),
+        switchMap((place) => {
+          if (!place?.unit) return EMPTY;
+          if (!this.discovery.loading) return of(place);
+          return this.discovery.loaded$.pipe(
+            take(1),
+            map(() => place),
+            takeUntil(this.discovery.restarted$)
+          );
+        })
+      )
+      .subscribe((place) => this.showCard(place));
+    this.untilDestroyed.add(arrived);
+    this.discovery.loaded$.subscribe(() => this.watchEnd());
+    this.discovery.restarted$.subscribe(() => this.backToTop());
+    this.discovery.start(this.place?.shown);
+
+    this.zone.runOutsideAngular(() =>
+      window.addEventListener('scroll', this.onScroll, { passive: true })
+    );
+    const leaving = this.router.events
+      .pipe(filter((event: Event) => event instanceof NavigationStart))
+      .subscribe(({ url, navigationTrigger }) => {
+        clearTimeout(this.scrollPause);
+        // Back and forward have moved on to the other page's entry already
+        if (navigationTrigger === 'popstate') return;
+        if (pathOf(url) !== pathOf(this.router.url))
+          this.savePlace(url.match(/^\/unit\/([^/?#]+)/)?.[1]);
+      });
+    this.untilDestroyed.add(leaving);
   }
 
   ngOnDestroy(): void {
     this.seo.clear();
-
-    // Read off the navigation: the list is gone before a card's click can bubble
-    openedUnit = this.router
-      .getCurrentNavigation()
-      ?.extractedUrl.toString()
-      .match(/^\/unit\/([^/?#]+)/)?.[1];
+    this.nearEnd.disconnect();
+    window.removeEventListener('scroll', this.onScroll);
+    clearTimeout(this.scrollPause);
+    this.untilDestroyed.unsubscribe();
   }
 
-  /* -------------------------- Paging and scrolling -------------------------- */
+  private onScroll = () => {
+    clearTimeout(this.scrollPause);
+    this.scrollPause = window.setTimeout(() => {
+      if (!this.router.getCurrentNavigation()) this.savePlace();
+    }, 400);
+  };
 
-  /** Scrolls to the card the student came back from and flashes it once. */
-  private showOpenedCard(unitCode: string) {
+  /** Saves the card that was opened, or else the first one in view. */
+  private savePlace(opened?: string) {
+    // Nothing to see yet, and the place to return to must survive that
+    if (this.discovery.loading) return;
+    const cards = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-unit]')
+    );
+    const card =
+      cards.find(({ dataset }) => opened && dataset['unit'] === opened) ??
+      cards.find((el) => el.getBoundingClientRect().top > 0) ??
+      cards.at(-1);
+    const atTop = !opened && !window.scrollY;
+    const place: Place = {
+      shown: cards.length,
+      unit: atTop ? undefined : card?.dataset['unit'],
+      top: card?.getBoundingClientRect().top ?? 0,
+      opened: !!opened,
+    };
+    try {
+      history.replaceState({ ...history.state, place }, '');
+    } catch {
+      // Safari allows 100 of these in 30 seconds
+    }
+  }
+
+  /* -------------------------- Loading and scrolling ------------------------- */
+
+  /** Loads the next units if the end of the list is still near after a load. */
+  private watchEnd() {
+    afterNextRender(
+      () => {
+        // Observing anew reports where the end is, moved or not
+        this.nearEnd.disconnect();
+        if (this.end) this.nearEnd.observe(this.end.nativeElement);
+      },
+      { injector: this.injector }
+    );
+  }
+
+  /** Loads more and moves on to the first new card, as the button goes away. */
+  showMore() {
+    const shown = this.discovery.filteredUnits.length;
+    this.discovery.loaded$
+      .pipe(take(1))
+      .subscribe(() =>
+        afterNextRender(
+          () =>
+            document
+              .querySelectorAll<HTMLElement>('[data-unit] a')
+              [shown]?.focus({ preventScroll: true }),
+          { injector: this.injector }
+        )
+      );
+    this.discovery.loadMore({ pressed: true });
+  }
+
+  /** Shows the start of a list that was filtered or sorted from further down. */
+  private backToTop() {
+    const results = document.querySelector('.results');
+    if (results && results.getBoundingClientRect().bottom < 0)
+      this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  }
+
+  /** Scrolls to where the list was left. An opened card flashes once. */
+  private showCard({ unit, top, opened }: Place) {
     afterNextRender(
       () => {
         const card = document.querySelector(
-          `[data-unit="${CSS.escape(unitCode)}"]`
+          `[data-unit="${CSS.escape(unit!)}"]`
         );
         if (!card) return;
         this.slide(() =>
-          card.scrollIntoView({ block: 'center', behavior: 'instant' })
+          window.scrollBy({
+            top: card.getBoundingClientRect().top - top,
+            behavior: 'instant',
+          })
         );
+        if (!opened) return;
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         card.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], {
           duration: 900,
@@ -157,21 +293,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
   phrase(picked: string[] | null, none: string) {
     if (!picked?.length) return none;
     return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
-  }
-
-  /**
-   * Handle paginator page change.
-   */
-  onPageChange(event: PaginatorState) {
-    this.discovery.changePage(event);
-    afterNextRender(
-      () => {
-        this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-        // After the slide, so the router's own scroll to top can't cut it short
-        this.discovery.syncUrl();
-      },
-      { injector: this.injector }
-    );
   }
 
   /**
