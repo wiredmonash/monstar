@@ -74,6 +74,20 @@ describe(UserService.name, () => {
       expect(await User.countDocuments({ email })).toBe(1);
     });
 
+    it('should find the account that an overlapping sign-in just created', async () => {
+      const email = 'jdoe1234@student.monash.edu';
+      const first = await UserService.googleAuthenticate(email);
+      // The second sign-in looked for the account before the first saved it
+      vi.spyOn(UserRepository, 'findByEmailOrGoogleId').mockResolvedValueOnce(
+        null
+      );
+
+      const second = await UserService.googleAuthenticate(email);
+
+      expect(second.user.id).toBe(first.user.id);
+      expect(await User.countDocuments({ email })).toBe(1);
+    });
+
     it('should refuse the second of two users who take a username at once', async () => {
       const users = await User.create([
         { email: 'a@student.monash.edu', username: 'first' },

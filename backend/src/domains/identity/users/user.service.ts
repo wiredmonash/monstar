@@ -46,21 +46,25 @@ class UserService {
 
     let user = await UserRepository.findByEmailOrGoogleId(email, sub);
 
-    // The database refuses a username that an overlapping sign-in just took.
-    // Look again then, because that sign-in may have been for this account.
+    // When an overlapping sign-in took the username first, look for the account
+    // again, because that sign-in may have been for this same person.
     while (!user) {
       // An authcate, or the first name of a staff member
       const defaultUsername = email.split(isStudentEmail ? '@' : '.')[0];
 
-      user = await UserRepository.create({
+      const username = await this.findFreeUsername(defaultUsername);
+      if (username !== defaultUsername)
+        user = await UserRepository.findByEmailOrGoogleId(email, sub);
+
+      user ??= await UserRepository.create({
         email: email,
-        username: await this.findFreeUsername(defaultUsername),
+        username,
         profileImg: picture,
         isGoogleUser: true,
         googleID: sub,
         verified: true,
       }).catch((error) => {
-        if (error.code !== 11000) throw error;
+        if (!error.keyPattern?.username) throw error;
         return UserRepository.findByEmailOrGoogleId(email, sub);
       });
     }
