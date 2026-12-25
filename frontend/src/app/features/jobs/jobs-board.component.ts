@@ -182,6 +182,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   closeDetail(): void {
     this.mobileDetailOpen = false;
     document.body.style.overflow = '';
+    if (this.isSplitView) return;
     // The list is back on the page only after the next render
     afterNextRender(
       () => window.scrollTo({ top: this.listScrollY, behavior: 'instant' }),
