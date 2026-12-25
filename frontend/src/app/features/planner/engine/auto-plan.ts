@@ -728,6 +728,9 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
 type Model = ReturnType<typeof build>;
 
+/** Milliseconds kept for moving units with lost prerequisites back */
+const EARLY_BUDGET = 500;
+
 /**
  * Fewest checks, then fewest extra credit points, no unit with lost
  * prerequisites too early, soonest finish, evenest load
@@ -754,15 +757,16 @@ const improve = (model: Model, limit: number, deadline: number) => {
   let result = minimise(solver, checks, deadline);
   let proven = result.proven;
   let best = result.best;
-  const then = (cost: Term[]) => {
-    if (!best || !cost.length) return;
-    result = minimise(solver, cost, deadline);
+  const then = (cost: Term[], until = deadline) => {
+    if (!cost.length) return;
+    result = minimise(solver, cost, until);
     proven &&= result.proven;
     best = result.best ?? best;
   };
 
   then(extras);
-  then(early);
+  // Worth a wait: without it a third-year unit can end up in the first semester
+  then(early, Math.max(deadline, performance.now() + EARLY_BUDGET));
 
   // running[i]: something still runs in term i or later
   const running = indexes.map(() => solver.newVariable());
