@@ -32,6 +32,7 @@
 
   // * Hamburger Menu Button
   .hamburger-menu {
+    background: none;
     border: none; // Removes the default border of the button
     padding: 0rem; // Minimal padding for the button
     display: none; // Hidden on desktop; the sidebar rail has its own toggle
@@ -74,6 +75,7 @@
 
   // * Profile Button
   .profile {
+    background: none;
     border: none;
     padding: 0rem;
     display: block;
@@ -149,9 +151,16 @@ $rail-expanded-width: 260px;
   // slides it in expanded
   @media (max-width: 768px) {
     transform: translateX(-100%);
+    // Keeps the keyboard out of the closed rail, once it has slid away
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
 
     &.expanded {
       transform: translateX(0);
+      visibility: visible;
+      transition: transform 0.2s ease;
     }
   }
 
@@ -162,6 +171,10 @@ $rail-expanded-width: 260px;
     flex-shrink: 0;
     height: 48px;
     margin: 2px 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: start;
     border-radius: 8px;
     cursor: pointer;
     text-decoration: none;

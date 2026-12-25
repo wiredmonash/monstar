@@ -1,5 +1,15 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { IUser } from '@features/users/user.schema';
@@ -43,6 +53,9 @@ interface RailLink {
 })
 export class NavbarComponent implements OnInit {
   sidebarExpanded = signal(false);
+  private hamburger = viewChild.required<ElementRef<HTMLElement>>('hamburger');
+  private railToggle =
+    viewChild.required<ElementRef<HTMLElement>>('railToggle');
 
   readonly railLinks: RailLink[] = [
     { label: 'Home', icon: 'pi pi-home', route: '/' },
@@ -63,6 +76,7 @@ export class NavbarComponent implements OnInit {
   private messageService = inject(MessageService);
   private userService = inject(UserService);
   private router = inject(Router);
+  private injector = inject(Injector);
 
   state$: Observable<State> = this.userService.currentUser$.pipe(
     map((user: IUser | null) => {
@@ -115,11 +129,31 @@ export class NavbarComponent implements OnInit {
   @HostListener('document:keydown.control.s', ['$event'])
   handleKeyboardEvent(event: Event) {
     event.preventDefault();
-    this.toggleSidebar();
+    if (this.sidebarExpanded()) this.closeSidebar();
+    else this.sidebarExpanded.set(true); // Leaves the focus where someone types
+  }
+
+  @HostListener('document:keydown.escape')
+  closeSidebar(): void {
+    if (!this.sidebarExpanded()) return;
+    this.sidebarExpanded.set(false);
+    // Phones hide the closed rail, and the focus with it
+    this.afterRender(() => {
+      const focused = document.activeElement;
+      if (focused === document.body || focused?.closest('.sidebar-rail'))
+        // Does nothing on desktop, where the hamburger is hidden
+        this.hamburger().nativeElement.focus();
+    });
   }
 
   toggleSidebar(): void {
-    this.sidebarExpanded.update((expanded) => !expanded);
+    if (this.sidebarExpanded()) return this.closeSidebar();
+    this.sidebarExpanded.set(true);
+    this.afterRender(() => this.railToggle().nativeElement.focus());
+  }
+
+  private afterRender(callback: () => void) {
+    afterNextRender(callback, { injector: this.injector });
   }
 
   /**
@@ -143,11 +177,10 @@ export class NavbarComponent implements OnInit {
   }
 
   /**
-   * Navigates to a page from the rail (collapses it, scrolls to top)
+   * Collapses the rail and scrolls to top when a page is picked from it
    */
-  navigateTo(route: string) {
-    this.sidebarExpanded.set(false);
-    this.router.navigate([route]);
+  leaveRail() {
+    this.closeSidebar();
     // The router only resets scroll when the URL changes
     window.scrollTo(0, 0);
   }
