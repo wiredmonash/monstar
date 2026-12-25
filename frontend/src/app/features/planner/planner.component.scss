@@ -199,6 +199,8 @@ h3 {
     display: grid;
     gap: 0.35rem;
     min-width: 0;
+    // PrimeFlex has a .field too
+    margin: 0;
     color: #b8b8b8;
     font-size: 0.8rem;
   }
@@ -223,13 +225,8 @@ h3 {
   }
 }
 
-.campus {
-  display: block;
-}
-
 .campus ::ng-deep {
   .p-multiselect {
-    display: flex;
     height: 2.6rem;
     align-items: center;
     border: 0;
@@ -292,11 +289,11 @@ h3 {
   margin-top: 0.9rem;
 
   // "Add units to plan" goes next to "Add", or below the first passed unit
-  &:has(.slim):not(:has(.unit)) .shelf {
+  &:not(.filled):has(.slim) .shelf {
     flex: 0 1 auto;
   }
 
-  &:has(.unit) .slim {
+  &.filled .slim {
     padding-left: calc(#{$label} + 1rem);
   }
 }
@@ -733,7 +730,7 @@ footer {
     padding: 0 0.95rem;
   }
 
-  .shelves:has(.unit) .slim {
+  .shelves.filled .slim {
     padding-left: 0.6rem;
   }
 

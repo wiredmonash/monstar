@@ -45,6 +45,7 @@ import {
   META_PLANNER_KEYWORDS,
   META_PLANNER_TITLE,
 } from './planner.seo';
+import { MOST_PLANS } from './planner.save';
 import { PlannerStore } from './planner.store';
 import {
   Card,
@@ -118,6 +119,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private injector = inject(Injector);
 
   readonly ELECTIVE = ELECTIVE;
+  readonly MOST_PLANS = MOST_PLANS;
   readonly nameOf = nameOf;
   readonly fixText = fixText;
   readonly slotName = slotName;
@@ -606,6 +608,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.focus('.plan');
   }
 
+  /** The button is off after the last step */
+  undo() {
+    this.store.undo();
+    if (!this.store.canUndo()) this.focus('.plan:enabled');
+  }
+
   autoPlan() {
     this.adding.set(undefined);
     this.selected.set(undefined);
@@ -631,7 +639,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   private announceOld({ code }: Item) {
-    this.announce(`${code} is no longer taught, so it stays in Passed`);
+    this.announce(`${code} is no longer taught, so it can only be in Passed`);
   }
 
   /** Space picks a card up, arrows carry it, space puts it down */
@@ -723,13 +731,17 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.focus(`[data-place="${place}"] [data-code="${code}"]`);
   }
 
-  /** Focus the last of these once it is on the page */
-  focus(selector: string) {
+  /** Focus the last match of the first selector that has any, or the title */
+  focus(...selectors: string[]) {
     afterNextRender(
       () => {
-        const found =
-          this.host.nativeElement.querySelectorAll<HTMLElement>(selector);
-        found[found.length - 1]?.focus();
+        for (const selector of [...selectors, 'h1']) {
+          const found =
+            this.host.nativeElement.querySelectorAll<HTMLElement>(selector);
+          if (!found.length) continue;
+          found[found.length - 1].focus();
+          return;
+        }
       },
       { injector: this.injector }
     );
@@ -774,7 +786,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   /** The first free place, as the others are skipped by the tab key */
   private focusGap(place: Place) {
-    this.focus(`[data-place="${place}"] :is(.gap:not([tabindex="-1"]), .add)`);
+    this.focus(
+      `[data-place="${place}"] :is(.gap:not([tabindex="-1"]), .add, input)`,
+      `[data-place="${place}"] .unit`
+    );
   }
 
   /** Units stay selected when they move, an elective cannot be followed */
