@@ -21,6 +21,7 @@ The output is `data/processed_units.json`. The "Refresh unit data" workflow runs
 - **Unit list:** `handbook.monash.edu/sitemap.xml`, current year only.
 - **Unit pages:** the handbook's Next.js data URLs. Their build id changes on every handbook deploy, so each pass reads it from a live page.
 - **Requisites:** MonPlan (`mscv.apps.monash.edu`) first. The handbook page's own requisite blocks add prohibitions, and stand in for prerequisites and corequisites when MonPlan has none, as for a unit new in next year's handbook.
+- **Written rules:** what no other field can hold goes into `requisites.written` as text: the handbook's enrolment rules, and MonPlan messages of a kind the scraper does not know. A group marked `loosened` asks for less than the handbook does.
 
 ## When it fails
 
