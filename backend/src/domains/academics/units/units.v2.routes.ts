@@ -1,6 +1,10 @@
 import express from 'express';
 
 import UnitController from './unit.controller';
+import {
+  getPlannerCatalogue,
+  getWrittenRules,
+} from './plannerCatalogue.controller';
 import { adminMiddleware } from '@domains/identity/users';
 
 const router = express.Router();
@@ -25,6 +29,20 @@ router.get(
   // #swagger.tags = ['Units V2']
   // #swagger.summary = 'Get paginated and filtered units'
   UnitController.getPaginated
+);
+
+router.get(
+  '/planner',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get every unit with the rules the course planner checks'
+  getPlannerCatalogue
+);
+
+router.get(
+  '/planner/:unitCode/written-rules',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get the rules of a unit that are only text'
+  getWrittenRules
 );
 
 router.get(

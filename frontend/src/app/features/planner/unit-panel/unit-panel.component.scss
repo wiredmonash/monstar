@@ -1,0 +1,251 @@
+@import 'variables';
+@import '../planner';
+
+:host {
+  display: block;
+  padding: 1.25rem;
+  color: #ddd;
+  font-family: $poppins;
+  font-size: 0.85rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+
+  h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    outline: 0;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: #b0b0b0;
+  }
+}
+
+.actions,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.actions {
+  margin-top: 0.9rem;
+}
+
+.rating i {
+  color: $primary-color;
+  font-size: 0.75rem;
+}
+
+.rating b {
+  color: #fff;
+}
+
+.action {
+  margin-top: 1rem;
+}
+
+.why {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: #fff;
+  font-weight: 600;
+
+  i {
+    color: $primary-color;
+    font-size: 0.8rem;
+  }
+}
+
+.swaps ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0.6rem 0 0;
+  color: #b0b0b0;
+  font-size: 0.75rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  i {
+    font-size: 0.7rem;
+  }
+
+  .ok i {
+    color: $ok;
+  }
+
+  .check i {
+    color: $check;
+  }
+
+  .error i {
+    color: $error;
+  }
+}
+
+.old {
+  margin: 0.5rem 0 0;
+  color: #b0b0b0;
+}
+
+section {
+  margin-top: 1.25rem;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    color: #b0b0b0;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  h3 a {
+    color: inherit;
+  }
+
+  h3 .pi-external-link {
+    font-size: 0.7rem;
+  }
+
+  .pi-check-circle {
+    color: $ok;
+  }
+
+  .pi-question-circle {
+    color: $check;
+  }
+
+  .written {
+    margin: 0 0 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+
+.issues {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  .error {
+    color: $error;
+  }
+
+  .check {
+    color: $check;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid #4a4a4a;
+  border-radius: 999px;
+  background: none;
+  color: #ddd;
+  font-size: 0.78rem;
+  text-decoration: none;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  &.on {
+    border-color: #fff;
+    background: #fff;
+    color: #1b1b1b;
+  }
+
+  &.met,
+  &.unlocked {
+    border-color: $ok;
+    color: $ok;
+  }
+
+  &.error {
+    border-color: $error;
+    color: $error;
+  }
+
+  &.partly {
+    border-style: dashed;
+    color: #b0b0b0;
+  }
+}
+
+button.chip:not(:disabled):hover,
+a.chip:hover {
+  border-color: #fff;
+}
+
+.place {
+  // How well it fits, explained below the list
+  i {
+    color: $ok;
+  }
+
+  &.check i {
+    color: $check;
+  }
+
+  &.error {
+    border-color: #4a4a4a;
+    color: #a0a0a0;
+
+    i {
+      color: $error;
+    }
+  }
+
+  &.on i {
+    color: inherit;
+  }
+}
+
+.more {
+  color: #a0a0a0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+
+  dt {
+    color: #fff;
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    color: #b0b0b0;
+  }
+}

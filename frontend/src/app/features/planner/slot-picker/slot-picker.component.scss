@@ -1,0 +1,78 @@
+@import 'variables';
+@import '../planner';
+
+:host {
+  display: block;
+  padding: 1.25rem;
+  color: #ddd;
+  font-family: $poppins;
+  font-size: 0.85rem;
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  outline: 0;
+}
+
+h3 {
+  margin: 1.1rem 0 0;
+  color: #b0b0b0;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+p {
+  margin: 0.2rem 0 0;
+  color: #b8b8b8;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.6rem;
+  margin: 0.9rem 0 0.4rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: $bg-dark-color;
+  box-shadow: 0 0 0 1px #474747;
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+
+  ::placeholder {
+    color: #b0b0b0;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more {
+  display: block;
+}

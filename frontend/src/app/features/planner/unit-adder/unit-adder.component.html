@@ -1,0 +1,26 @@
+<p-autoComplete
+  [(ngModel)]="query"
+  [suggestions]="suggestions()"
+  (completeMethod)="suggest($event)"
+  (onSelect)="choose($event)"
+  (paste)="paste($event)"
+  (keydown.escape)="escape()"
+  optionLabel="code"
+  placeholder="Search, or paste a list"
+  [ariaLabel]="label()"
+  emptyMessage="No unit found"
+  [autoOptionFocus]="true"
+  [delay]="80"
+  appendTo="body"
+  scrollHeight="50vh"
+>
+  <ng-template pTemplate="item" let-unit>
+    <span class="option">
+      <b>{{ unit.code }}</b> {{ unit.name }}
+      @if (unit.gone) {
+        <em>No longer taught</em>
+      }
+    </span>
+  </ng-template>
+</p-autoComplete>
+<button type="button" class="link" (click)="close.emit()">Done</button>

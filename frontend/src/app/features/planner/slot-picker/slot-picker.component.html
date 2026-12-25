@@ -1,0 +1,76 @@
+<header>
+  <h2 tabindex="-1">{{ slotName(slot()) }}</h2>
+  <button
+    type="button"
+    class="round"
+    aria-label="Close the unit list"
+    (click)="close.emit()"
+  >
+    <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
+</header>
+<p>
+  {{
+    instead()
+      ? 'These units can replace the elective.'
+      : 'These units fit your free slot.'
+  }}
+</p>
+
+<label class="search">
+  <i class="pi pi-search" aria-hidden="true"></i>
+  <input
+    #box
+    type="search"
+    placeholder="Search all units that fit"
+    aria-label="Search all units that fit"
+    autocomplete="off"
+    (input)="search(box.value)"
+  />
+</label>
+
+<ul>
+  @for (row of rows(); track row.unit.code) {
+    <li>
+      <app-unit-row
+        [unit]="row.unit"
+        [note]="row.note"
+        [warn]="row.warn"
+        (pick)="pick.emit($event)"
+        (show)="show.emit($event)"
+      />
+    </li>
+  }
+</ul>
+@if (more() > 0) {
+  <button type="button" class="link more" (click)="shown.set(shown() + 10)">
+    Show more
+  </button>
+}
+
+@if (misfits().length) {
+  <h3>Does not fit here</h3>
+  <ul>
+    @for (row of misfits(); track row.unit.code) {
+      <li>
+        <app-unit-row
+          [unit]="row.unit"
+          [note]="row.note"
+          [warn]="!row.taken"
+          [quiet]="true"
+          [action]="row.taken ? 'Show' : 'Add'"
+          (pick)="row.taken ? show.emit($event) : pick.emit($event)"
+          (show)="show.emit($event)"
+        />
+      </li>
+    }
+  </ul>
+} @else if (!rows().length) {
+  <p>No unit found</p>
+}
+
+@if (!instead()) {
+  <button type="button" class="link" (click)="leave.emit()">
+    Leave this slot for an elective
+  </button>
+}

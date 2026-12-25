@@ -1,0 +1,90 @@
+@import 'variables';
+@import '../planner';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 7.75rem;
+  padding: 0.75rem 0.8rem 0.7rem;
+  border-radius: 16px;
+  background: $level-2;
+  color: #1b1b1b;
+  font-family: $poppins;
+  text-align: left;
+
+  &.level-1 {
+    background: $level-1;
+  }
+
+  &.level-3 {
+    background: $level-3;
+  }
+
+  &.level-4 {
+    background: $level-4;
+  }
+
+  &.elective {
+    outline: 1.5px dashed #6a6a6a;
+    outline-offset: -1.5px;
+    background: $fg-dark-color;
+    color: #eee;
+  }
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  .status {
+    margin-left: auto;
+    font-size: 0.95rem;
+  }
+}
+
+.title {
+  display: -webkit-box;
+  flex: none;
+  margin-bottom: auto;
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.foot {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+// Dark enough to read on every level colour
+.error {
+  color: #a30d2d;
+}
+
+.check {
+  color: #7a3a00;
+}
+
+:host(.elective) {
+  .error {
+    color: $error;
+  }
+
+  .check {
+    color: $check;
+  }
+}
