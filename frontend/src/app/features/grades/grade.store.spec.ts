@@ -89,6 +89,25 @@ describe('GradeStore', () => {
     );
   });
 
+  it('keeps the rest of a record with a damaged number, and a copy of it', () => {
+    const before = load();
+    before.addUnit(FIT2004);
+    before.addUnit(FIT2004);
+    const saved = JSON.parse(localStorage.getItem(KEY)!);
+    delete saved.units[0].creditPoints;
+    const json = JSON.stringify(saved);
+    localStorage.setItem(KEY, json);
+
+    const store = load();
+    expect(store.record().units.map((u) => u.creditPoints)).toEqual([null, 6]);
+    expect(store.damaged()).toBeTrue();
+    expect(localStorage.getItem('gradeRecord.unreadable')).toBe(json);
+    store.updateUnit({ ...store.record().units[0], creditPoints: 12 });
+    const again = load();
+    expect(again.record().units.map((u) => u.creditPoints)).toEqual([12, 6]);
+    expect(again.damaged()).toBeFalse();
+  });
+
   it('says so when the browser will not save', () => {
     const store = load();
     const setItem = spyOn(Storage.prototype, 'setItem').and.throwError('full');

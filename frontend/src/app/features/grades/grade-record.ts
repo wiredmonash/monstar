@@ -38,8 +38,9 @@ export interface RecordUnit {
   id: number;
   code: string;
   name: string;
-  level: number;
-  creditPoints: number;
+  /** Null while not known. The unit is not counted until both are filled in. */
+  level: number | null;
+  creditPoints: number | null;
   tasks: RecordTask[];
   /** The released unit mark. It wins over the tasks. */
   mark: number | null;
@@ -100,14 +101,23 @@ export const tasksWhatIf = (unit: RecordUnit): Result | null =>
 export const whatIfResult = (unit: RecordUnit): Result | null =>
   tasksWhatIf(unit) ?? (unit.guess === null ? null : resultFor(unit.guess));
 
-/** Splits the record into what counts, what is open, and the what-ifs. */
+export type SizedUnit = RecordUnit & { level: number; creditPoints: number };
+
+/** Whether it is known how much the unit counts for. */
+export const isSized = (unit: RecordUnit): unit is SizedUnit =>
+  unit.level !== null && unit.creditPoints !== null;
+
+/**
+ * Splits the record into what counts, what is open, and the what-ifs. A unit
+ * of unknown size is in none of them, since any size would be made up.
+ */
 export function splitUnits(units: RecordUnit[]) {
   const done: CountedUnit[] = [];
-  const open: RecordUnit[] = [];
+  const open: SizedUnit[] = [];
   const guessed: CountedUnit[] = [];
   for (const unit of units) {
     const result = finalResult(unit);
-    if (result === 'uncounted') continue;
+    if (result === 'uncounted' || !isSized(unit)) continue;
     if (result) {
       done.push({ ...unit, result });
       continue;
@@ -203,8 +213,15 @@ export const MOST_ITEMS = 200;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const isIn = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && value >= min && value <= max;
+
+/** The number, or null when it is missing or makes no sense. */
+export const knownNumber = (value: unknown, min: number, max: number) =>
+  isIn(value, min, max) ? value : null;
+
 function numberIn(value: unknown, min: number, max: number): number {
-  if (typeof value !== 'number' || !(value >= min && value <= max)) {
+  if (!isIn(value, min, max)) {
     throw new Error(`Expected a number from ${min} to ${max}`);
   }
   return value;
@@ -229,16 +246,40 @@ function list(value: unknown): Record<string, unknown>[] {
   return value;
 }
 
-function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
+/** What a task becomes when its numbers are lost: open, so it counts nothing. */
+const blankTask = (id: number, name: string): RecordTask => ({
+  id,
+  name,
+  weight: 0,
+  mark: null,
+  outOf: 100,
+  hurdle: null,
+  guess: null,
+});
+
+function parseTask(
+  raw: Record<string, unknown>,
+  id: number,
+  repair: boolean
+): RecordTask {
+  const name = text(raw['name']);
+  const optional = repair ? knownNumber : numberOrNull;
+  // Without one of these the mark says nothing, or counts for the wrong amount
+  const readable =
+    isIn(raw['outOf'], 0.01, 10000) &&
+    isIn(raw['weight'], 0, 100) &&
+    (raw['hurdle'] === null || isIn(raw['hurdle'], 0, 100));
+  if (repair && !readable) return blankTask(id, name);
+
   const outOf = numberIn(raw['outOf'], 0.01, 10000);
   const task: RecordTask = {
     id,
-    name: text(raw['name']),
+    name,
     weight: numberIn(raw['weight'], 0, 100),
-    mark: numberOrNull(raw['mark'], 0, outOf),
+    mark: optional(raw['mark'], 0, outOf),
     outOf,
     hurdle: numberOrNull(raw['hurdle'], 0, 100),
-    guess: numberOrNull(raw['guess'], 0, 100),
+    guess: optional(raw['guess'], 0, 100),
   };
   if (!isPassFail(task)) return task;
   // The page only knows met and missed here, whatever the file scored it out of
@@ -252,38 +293,49 @@ function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
   };
 }
 
-function parseUnit(raw: Record<string, unknown>, id: number): RecordUnit {
+function parseUnit(
+  raw: Record<string, unknown>,
+  id: number,
+  repair: boolean
+): RecordUnit {
+  const optional = repair ? knownNumber : numberOrNull;
   const outcome = [
     ...SET_FAILS.map((row) => row.grade),
     ...UNCOUNTED.map((row) => row.value),
   ].find((value) => value === raw['outcome']);
   if (!outcome && raw['outcome'] !== null) throw new Error('Unknown outcome');
-  const mark = numberOrNull(raw['mark'], 0, 100);
-  const guess = numberOrNull(raw['guess'], 0, 100);
+  const mark = optional(raw['mark'], 0, 100);
+  const guess = optional(raw['guess'], 0, 100);
   return {
     id,
     code: text(raw['code']),
     name: text(raw['name']),
-    level: numberIn(raw['level'], 0, 9),
-    creditPoints: numberIn(raw['creditPoints'], 0, 96),
-    tasks: list(raw['tasks']).map((task, i) => parseTask(task, i + 1)),
+    level: optional(raw['level'], 0, 9),
+    creditPoints: optional(raw['creditPoints'], 0, 96),
+    tasks: list(raw['tasks']).map((task, i) => parseTask(task, i + 1, repair)),
     mark: mark === null ? null : Math.round(mark),
     outcome: outcome ?? null,
     guess: guess === null ? null : Math.round(guess),
   };
 }
 
-/** Reads a saved or imported record. Throws when it is not one. */
-export function parseRecord(json: string): GradeRecord {
+/**
+ * Reads a saved or imported record. Throws when it is not one. With `repair`,
+ * a missing or senseless number is left blank instead, never guessed.
+ */
+export function parseRecord(json: string, repair = false): GradeRecord {
   const raw: unknown = JSON.parse(json);
   if (!isObject(raw) || raw['version'] !== 1) {
     throw new Error('Not a grade record');
   }
+  const { targetWam, laterUnits } = EMPTY_RECORD;
+  const setting = (value: unknown, max: number, usual: number) =>
+    repair ? (knownNumber(value, 0, max) ?? usual) : numberIn(value, 0, max);
   return {
     version: 1,
-    units: list(raw['units']).map((unit, i) => parseUnit(unit, i + 1)),
-    targetWam: numberIn(raw['targetWam'], 0, 100),
-    laterUnits: Math.round(numberIn(raw['laterUnits'], 0, 48)),
+    units: list(raw['units']).map((unit, i) => parseUnit(unit, i + 1, repair)),
+    targetWam: setting(raw['targetWam'], 100, targetWam),
+    laterUnits: Math.round(setting(raw['laterUnits'], 48, laterUnits)),
     malaysia: raw['malaysia'] === true,
   };
 }

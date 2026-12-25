@@ -134,6 +134,36 @@ describe('GradesComponent', () => {
     await add('fit1008');
     expect(text('.code')).toContain('FIT1008');
     expect(text('.code')).toContain('½');
+    expect(text('.missing')).toBe('Not counted: add credit points');
+  });
+
+  it('asks for credit points the search did not give, and counts nothing until then', async () => {
+    await add('FIT2099');
+    enter('[aria-label="Final mark, FIT2099"]', '50');
+    for (const creditPoints of [undefined, null, NaN, '6']) {
+      units.getUnitsFiltered.and.returnValue(
+        of({
+          total: 1,
+          units: [
+            { unitCode: 'fit2004', name: 'A unit', level: 2, creditPoints },
+          ] as unknown as IUnit[],
+        })
+      );
+      await add('FIT2004');
+      enter('[aria-label="Final mark, FIT2004"]', '90');
+      expect(text('.wam dd')).toBe('50.000');
+      expect(text('.gpa dd')).toBe('1.000');
+      expect(text('.missing')).toBe('Not counted: add credit points');
+
+      const field = '.settings label:nth-of-type(3) input';
+      expect(find(field).value).toBe('');
+      expect(find(field).getAttribute('aria-invalid')).toBe('true');
+      enter(field, '6');
+      expect(text('.wam dd')).toBe('70.000');
+      expect(find('.missing')).toBeNull();
+      find('.remove').click();
+      fixture.detectChanges();
+    }
   });
 
   it('tells no match apart from a search that is down', async () => {

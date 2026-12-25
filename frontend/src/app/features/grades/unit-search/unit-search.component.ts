@@ -11,7 +11,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
-import { RecordUnit } from '../grade-record';
+import { knownNumber, RecordUnit } from '../grade-record';
 
 export type FoundUnit = Pick<
   RecordUnit,
@@ -59,8 +59,8 @@ export class UnitSearchComponent {
     }
     if (units.some((unit) => unit.code === code)) return units;
     // The first digit of a Monash unit code is its level
-    const typed = { code, name: '', level: Number(code[3]), creditPoints: 6 };
-    return [typed, ...units];
+    const level = Number(code[3]);
+    return [{ code, name: '', level, creditPoints: null }, ...units];
   });
 
   protected readonly expanded = computed(
@@ -116,8 +116,8 @@ export class UnitSearchComponent {
           units: units.map(({ unitCode, name, level, creditPoints }) => ({
             code: unitCode.toUpperCase(),
             name,
-            level,
-            creditPoints,
+            level: knownNumber(level, 0, 9),
+            creditPoints: knownNumber(creditPoints, 0, 96),
           })),
         })
       ),
