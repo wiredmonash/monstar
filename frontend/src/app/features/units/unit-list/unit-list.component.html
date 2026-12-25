@@ -143,7 +143,11 @@
     <h2 aria-live="polite">
       {{ discovery.loading ? '…' : (discovery.totalRecords | number) }}
       {{
-        discovery.totalRecords === 1 && !discovery.loading ? 'unit' : 'units'
+        discovery.close
+          ? 'close ' + (discovery.totalRecords === 1 ? 'match' : 'matches')
+          : discovery.totalRecords === 1 && !discovery.loading
+            ? 'unit'
+            : 'units'
       }}
     </h2>
     @if (discovery.hasFilters) {
@@ -198,7 +202,7 @@
 <!-- === The list of units shown in grid format === -->
 @else if (discovery.filteredUnits.length > 0) {
   <div class="unit-list-container">
-    @for (unit of discovery.filteredUnits; track $index) {
+    @for (unit of discovery.filteredUnits; track unit.unitCode) {
       <div class="unit-card-wrapper" [attr.data-unit]="unit.unitCode">
         <app-unit-card [unit]="unit"></app-unit-card>
       </div>

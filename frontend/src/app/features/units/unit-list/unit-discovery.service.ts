@@ -1,20 +1,33 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  Event,
+  NavigationStart,
+  Router,
+  UrlCreationOptions,
+} from '@angular/router';
 import { PaginatorState } from 'primeng/paginator';
 import {
   debounceTime,
   distinctUntilChanged,
   filter,
+  from,
   map,
+  of,
+  race,
   Subject,
   Subscription,
+  tap,
+  timer,
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
-import { IUnit } from '../unit.schema';
+import { UnitCardData } from '../unit.schema';
 import { SORT_OPTIONS_LIST } from './sort-options';
+import { UnitIndexService } from './unit-index.service';
 
 const URL_FILTER_KEYS = [
   'faculty',
@@ -26,6 +39,11 @@ const URL_FILTER_KEYS = [
   'sort',
 ];
 
+// How long the first units may wait for the copy on this device
+const LONGEST_WAIT_MS = 500;
+
+const pathOf = (url: string) => url.split(/[?#]/)[0];
+
 /**
  * The unit list's search, filters, sort and page, and the units they match.
  * Keeps them in step with the URL and the choices saved on this device.
@@ -35,12 +53,16 @@ const URL_FILTER_KEYS = [
 @Injectable()
 export class UnitDiscoveryService {
   private unitService = inject(GetUnitService);
+  private index = inject(UnitIndexService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private location = inject(Location);
   private destroyRef = inject(DestroyRef);
 
-  filteredUnits: IUnit[] = [];
+  filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
+  /** The units only come close to the search. */
+  close = false;
   loading: boolean = true;
 
   /** Emits each time units arrive, once the fields above hold them. */
@@ -86,7 +108,24 @@ export class UnitDiscoveryService {
     if (savedCampuses)
       this.filterData.selectedCampuses = JSON.parse(savedCampuses);
 
-    this.fetchFromUrl();
+    this.index.changed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.fetchTyped());
+    this.readUrl();
+    // Only waits where an earlier visit left a copy, which beats the network.
+    // Not for long: opening it needs a script the network may be slow to send
+    const opened = this.index.isCached
+      ? from(this.index.open())
+      : of<void>(undefined);
+    let late = false;
+    race(opened, timer(LONGEST_WAIT_MS).pipe(tap(() => (late = true))))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.fetchTyped());
+    opened.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // Its answer may still beat the backend's
+      if (late && this.index.isReady) this.index.changed$.next();
+      this.index.refresh();
+    });
 
     this.typed$
       .pipe(
@@ -107,7 +146,31 @@ export class UnitDiscoveryService {
         filter((search) => search !== this.filterData.search),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => this.fetchFromUrl());
+      .subscribe(() => {
+        this.readUrl();
+        this.fetchPaginatedUnits();
+      });
+
+    // A card clicked while the URL still waits for a pause in the typing:
+    // going back must find the search that showed the card
+    this.router.events
+      .pipe(
+        filter((event: Event) => event instanceof NavigationStart),
+        filter(({ navigationTrigger }) => navigationTrigger !== 'popstate'),
+        filter(({ url }) => pathOf(url) !== pathOf(this.router.url)),
+        filter(() => this.filterData.search !== this.urlSearch),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.filterData.offset = 0;
+        this.location.replaceState(
+          this.router.serializeUrl(
+            this.router.createUrlTree([], this.urlWith(this.filterData.search))
+          ),
+          '',
+          this.location.getState()
+        );
+      });
   }
 
   /** Keeps the current sort if this one is unknown, which the backend rejects. */
@@ -115,8 +178,8 @@ export class UnitDiscoveryService {
     if (sort && SORT_OPTIONS_LIST.includes(sort)) this.filterData.sort = sort;
   }
 
-  /** Fetches the search, page and filters named in the URL. */
-  private fetchFromUrl() {
+  /** Takes the search, page and filters named in the URL. */
+  private readUrl() {
     const url = this.route.snapshot.queryParamMap;
     const page = parseInt(url.get('page') ?? '', 10) || 1;
     this.filterData.search = this.urlSearch;
@@ -132,15 +195,29 @@ export class UnitDiscoveryService {
       this.filterData.hideNoOfferings = url.has('offered');
       this.useSort(url.get('sort'));
     }
+  }
 
+  /** Fetches the search as typed so far. One not in the URL has no page yet. */
+  private fetchTyped() {
+    if (this.filterData.search !== this.urlSearch) this.filterData.offset = 0;
     this.fetchPaginatedUnits();
   }
 
   private fetchPaginatedUnits() {
-    this.loading = true;
-
     // Only the latest request may win
     this.request?.unsubscribe();
+
+    const found = this.index.find(this.filterData);
+    if (found) {
+      this.filteredUnits = found.units;
+      this.totalRecords = found.total;
+      this.close = found.close;
+      this.loading = false;
+      this.loaded$.next();
+      return;
+    }
+
+    this.loading = true;
     this.request = this.unitService
       .getUnitsFiltered(this.filterData)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -148,6 +225,7 @@ export class UnitDiscoveryService {
         next: (response: FilteredUnitsResponse) => {
           this.filteredUnits = response.units;
           this.totalRecords = response.total;
+          this.close = false;
           this.loading = false;
           this.loaded$.next();
         },
@@ -156,6 +234,7 @@ export class UnitDiscoveryService {
           if (error.status === 404) {
             this.filteredUnits = [];
             this.totalRecords = 0;
+            this.close = false;
           }
           this.loading = false;
         },
@@ -163,6 +242,8 @@ export class UnitDiscoveryService {
   }
 
   onSearchInput() {
+    // The index answers each key. The URL and the backend wait for a pause
+    if (this.index.isReady) this.fetchTyped();
     this.typed$.next();
   }
 
@@ -197,8 +278,15 @@ export class UnitDiscoveryService {
    * A new search gets its own history entry, anything else replaces this one.
    */
   syncUrl(search = this.urlSearch) {
-    const f = this.filterData;
     this.router.navigate([], {
+      ...this.urlWith(search),
+      replaceUrl: search === this.urlSearch,
+    });
+  }
+
+  private urlWith(search: string): UrlCreationOptions {
+    const f = this.filterData;
+    return {
       relativeTo: this.route,
       queryParams: {
         search: search || null,
@@ -212,8 +300,7 @@ export class UnitDiscoveryService {
         page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
       },
       queryParamsHandling: 'merge',
-      replaceUrl: search === this.urlSearch,
-    });
+    };
   }
 
   isPicked(list: 'selectedFaculties' | 'selectedLevels', value: string) {
