@@ -28,6 +28,13 @@ class NotificationRepository {
   }
 
   /**
+   * Find all notifications about a review
+   */
+  static async findByReview(reviewId: Id) {
+    return await Notification.find({ review: reviewId });
+  }
+
+  /**
    * Find a notification by ID
    */
   static async findById(notificationId: Id) {
@@ -60,6 +67,13 @@ class NotificationRepository {
    */
   static async deleteById(notificationId: Id) {
     return await Notification.findByIdAndDelete(notificationId);
+  }
+
+  /**
+   * Delete several notifications by ID
+   */
+  static async deleteByIds(notificationIds: Id[]) {
+    return await Notification.deleteMany({ _id: { $in: notificationIds } });
   }
 }
 

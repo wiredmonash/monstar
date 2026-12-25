@@ -168,6 +168,8 @@ class ReviewService {
     await ReviewRepository.deleteById(reviewId);
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
+    await UserRepository.removeReviewReactions(reviewId);
+    await NotificationService.deleteForReview(review);
     await this._recalculateUnitAverages(unitId);
   };
 
