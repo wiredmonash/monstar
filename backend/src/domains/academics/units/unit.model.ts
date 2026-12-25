@@ -44,7 +44,7 @@ const UnitSchema = new Schema({
     cpRequired: { type: Number, default: 0 },
     // Rules only the handbook's text has. Left out of every query that does not
     // name it, as it can be longer than the rest of the unit. An aggregate has
-    // to drop it itself.
+    // to leave it out itself.
     written: { type: [String], default: undefined, select: false },
   },
 
