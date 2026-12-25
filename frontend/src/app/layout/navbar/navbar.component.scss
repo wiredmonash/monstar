@@ -39,11 +39,6 @@
     i {
       transition: transform 0.3s ease-in-out;
 
-      &:focus {
-        outline: none;
-        box-shadow: none;
-      }
-
       &:hover {
         transform: scale(1.05);
       }

@@ -131,8 +131,6 @@
   transition: all 0.3s;
 
   rect {
-    fill: white;
-    stroke: #ccc;
     stroke-width: 2px;
   }
 
@@ -175,7 +173,6 @@
 // === Edge Styles ===
 .edge {
   .line {
-    stroke: #999;
     stroke-width: 1px;
   }
 
