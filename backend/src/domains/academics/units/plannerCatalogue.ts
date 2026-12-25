@@ -1,3 +1,5 @@
+import { InferSchemaType } from 'mongoose';
+
 import Unit from './unit.model';
 
 interface RequisiteGroup {
@@ -18,6 +20,9 @@ export interface PlannerUnit {
   cpRequired?: number;
   permission?: true;
   discontinued?: true;
+  /** Average of the students' ratings. Left out when there are no reviews. */
+  rating?: number;
+  reviews?: number;
 }
 
 export interface PlannerCatalogue {
@@ -26,10 +31,31 @@ export interface PlannerCatalogue {
   units: PlannerUnit[];
 }
 
-// Only what the planner's rules read. The rest is most of a unit's size.
-const FIELDS =
-  'unitCode name creditPoints handbookYear discontinued requisites ' +
-  'offerings.period offerings.location';
+// Only what the planner reads. The rest is most of a unit's size.
+const FIELDS = {
+  unitCode: 1,
+  name: 1,
+  creditPoints: 1,
+  handbookYear: 1,
+  discontinued: 1,
+  requisites: 1,
+  'offerings.period': 1,
+  'offerings.location': 1,
+  avgOverallRating: 1,
+  reviewCount: { $size: { $ifNull: ['$reviews', []] } },
+} as const;
+
+type PlannerFields = Pick<
+  InferSchemaType<typeof Unit.schema>,
+  | 'unitCode'
+  | 'name'
+  | 'creditPoints'
+  | 'handbookYear'
+  | 'discontinued'
+  | 'requisites'
+  | 'offerings'
+  | 'avgOverallRating'
+> & { reviewCount: number };
 
 const toGroups = (
   groups?: { NumReq?: number | null; units?: string[] | null }[] | null
@@ -58,7 +84,10 @@ const toCampusesByPeriod = (
  * whole, so plans are checked in the browser and never leave it.
  */
 export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
-  const units = await Unit.find({}, FIELDS).sort({ unitCode: 1 }).lean().exec();
+  const units = await Unit.aggregate<PlannerFields>([
+    { $sort: { unitCode: 1 } },
+    { $project: FIELDS },
+  ]);
 
   return {
     year: units.reduce<number | undefined>(
@@ -79,6 +108,11 @@ export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
       cpRequired: unit.requisites?.cpRequired || undefined,
       permission: unit.requisites?.permission || undefined,
       discontinued: unit.discontinued || undefined,
+      ...(unit.reviewCount &&
+        unit.avgOverallRating && {
+          rating: Math.round(unit.avgOverallRating * 10) / 10,
+          reviews: unit.reviewCount,
+        }),
     })),
   };
 };
