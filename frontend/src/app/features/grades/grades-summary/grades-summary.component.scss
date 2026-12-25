@@ -13,7 +13,7 @@
   }
 }
 
-a {
+.card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -25,14 +25,29 @@ a {
   color: rgba(255, 255, 255, 0.75);
   text-decoration: none;
 
-  &:hover {
-    box-shadow: 0 0 12px rgba($primary-color, 0.25);
+  a {
+    color: $primary-color;
   }
 
-  &:focus-visible {
-    outline: 2px solid $primary-color;
-    outline-offset: 2px;
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $primary-color;
+    color: black;
+    font: inherit;
+    font-weight: 500;
   }
+}
+
+a.card:hover {
+  box-shadow: 0 0 12px rgba($primary-color, 0.25);
+}
+
+:is(a, button):focus-visible {
+  outline: 2px solid $primary-color;
+  outline-offset: 2px;
 }
 
 b {

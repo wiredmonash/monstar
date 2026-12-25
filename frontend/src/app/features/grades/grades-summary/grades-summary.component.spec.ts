@@ -8,6 +8,7 @@ import { GradesSummaryComponent } from './grades-summary.component';
 describe('GradesSummaryComponent', () => {
   const data = signal<GradeRecord | null>(null);
   const moved = signal(false);
+  let undoMove: jasmine.Spy;
 
   const unit = {
     id: 1,
@@ -36,12 +37,13 @@ describe('GradesSummaryComponent', () => {
   beforeEach(() => {
     data.set(null);
     moved.set(false);
+    undoMove = jasmine.createSpy('undoMove');
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
           provide: StudentSaves,
-          useValue: { open: () => ({ data, moved }) },
+          useValue: { open: () => ({ data, moved, undoMove }) },
         },
       ],
     });
@@ -59,11 +61,15 @@ describe('GradesSummaryComponent', () => {
     expect(text).toContain('Only you can see this');
   });
 
-  it('asks first about marks that came from this browser', () => {
+  it('shows no score of marks that came from this browser, but an undo', () => {
     save([unit]);
     moved.set(true);
-    const { text } = render();
-    expect(text).toContain('Are they yours?');
-    expect(text).not.toContain('71');
+    const fixture = TestBed.createComponent(GradesSummaryComponent);
+    fixture.detectChanges();
+    const card = fixture.nativeElement as HTMLElement;
+    expect(card.textContent).toContain('Not yours?');
+    expect(card.textContent).not.toContain('71');
+    card.querySelector('button')!.click();
+    expect(undoMove).toHaveBeenCalledTimes(1);
   });
 });
