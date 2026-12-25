@@ -5,6 +5,7 @@ import { NotificationService } from '@domains/identity/notifications';
 import { UserRepository } from '@domains/identity/users';
 import type { Id } from '@shared/types';
 import {
+  Error400BadRequest,
   Error404NotFound,
   Error409Conflict,
   Error401NotAuthorized,
@@ -13,6 +14,31 @@ import {
 
 import ReviewRepository from './review.repository';
 import type { IReview } from './review.types';
+
+// Longest text a review may hold, in characters as a browser's maxlength counts
+// them. The write-review form has the same title and description limits.
+const MAX_LENGTHS = { title: 100, description: 5000, semester: 50 };
+
+/**
+ * Reject text over its limit. The schema has no maxlength on purpose: it would
+ * also refuse any later save() of a longer review from before the limits.
+ */
+const checkLengths = (
+  data: Record<string, unknown>,
+  stored?: Pick<IReview, keyof typeof MAX_LENGTHS>
+) => {
+  for (const [field, max] of Object.entries(MAX_LENGTHS)) {
+    const value = data[field];
+    // The edit form sends every field, so an old review keeps its longer text
+    if (value == null || value === stored?.[field as keyof typeof MAX_LENGTHS])
+      continue;
+    // Mongoose would turn some objects into text, so only a string can pass
+    if (typeof value !== 'string' || value.length > max)
+      throw new Error400BadRequest(
+        `The review ${field} must be at most ${max} characters of text`
+      );
+  }
+};
 
 class ReviewService {
   /**
@@ -57,6 +83,8 @@ class ReviewService {
     unitCode: string,
     reviewData: Partial<IReview> & Pick<IReview, 'author'>
   ) => {
+    checkLengths({ ...reviewData });
+
     const unit = await UnitRepository.findOneByUnitcode(unitCode);
     if (!unit)
       throw new Error404NotFound(`Unit with code ${unitCode} not found in DB`);
@@ -121,6 +149,8 @@ class ReviewService {
     if (!isAuthor && !requestingUser.admin) {
       throw new Error401NotAuthorized('Unauthorized to update review');
     }
+
+    checkLengths({ ...updateData }, review);
 
     // Update the review
     const updatedReview = await ReviewRepository.updateById(
