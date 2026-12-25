@@ -55,6 +55,33 @@ describe('units for the unit cards', () => {
   it.each(['/api/v2/units/popular', '/api/v2/units/filter?limit=100'])(
     '%s sends what a card shows and leaves out the rest',
     async (url) => {
+      const badges = {
+        tags: ['most-reviews'],
+        handbookYear: 2025,
+        discontinued: true,
+      };
+      const averages = {
+        avgContentRating: 4,
+        avgFacultyRating: 4,
+        avgRelevancyRating: 4,
+      };
+      await mongoose.connection.collection('units').updateMany(
+        {},
+        {
+          $set: {
+            ...badges,
+            ...averages,
+            description: 'long',
+            requisites: { permission: true },
+            aiOverview: { summary: 'long' },
+            school: 'a school',
+            academicOrg: 'an org',
+            scaBand: '1',
+            creditPoints: 6,
+          },
+        }
+      );
+
       const res = await request(global.app).get(url);
 
       expect(res.status).toBe(200);
@@ -66,13 +93,23 @@ describe('units for the unit cards', () => {
         unitCode: expect.any(String),
         name: expect.any(String),
         avgOverallRating: expect.any(Number),
+        ...badges,
       });
       expect(unit.reviews[0]).toEqual(expect.any(String));
       expect(Object.keys(unit.offerings[0]).sort()).toEqual([
         'location',
         'period',
       ]);
-      for (const field of ['description', 'requisites', 'aiOverview'])
+      for (const field of [
+        ...Object.keys(averages),
+        'description',
+        'requisites',
+        'aiOverview',
+        'school',
+        'academicOrg',
+        'scaBand',
+        'creditPoints',
+      ])
         expect(unit).not.toHaveProperty(field);
     }
   );
