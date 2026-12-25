@@ -1,10 +1,12 @@
 # Writes the committed handbook scrape to the production database whenever it
 # changes on main, which is what merging a "Refresh unit data" pull request
 # does. Run it by hand to see what a sync would do: it only reports unless
-# "write" is ticked.
+# "write" is ticked. After a sync that wrote, it opens (or updates) a pull
+# request with new unit sitemaps, whose dates come from the database.
 #
 # Needs the UNITS_SYNC_MONGODB_CONN_STRING secret: a connection string for a
-# database user that can read and write the production units collection.
+# database user that can read and write the production units collection, and
+# read the reviews collection for the sitemaps.
 name: Sync unit data
 
 on:
@@ -42,3 +44,49 @@ jobs:
       - run: npm run sync:units -- ${{ (github.event_name == 'push' || inputs.write) && '--write' || '' }}
         env:
           MONGODB_CONN_STRING: ${{ secrets.UNITS_SYNC_MONGODB_CONN_STRING }}
+
+  sitemaps:
+    needs: sync
+    if: github.event_name == 'push' || inputs.write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: refresh-sitemaps
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+      - name: Write the sitemaps
+        run: npx tsx src/scripts/generateSitemap.ts
+        working-directory: backend
+        env:
+          MONGODB_CONN_STRING: ${{ secrets.UNITS_SYNC_MONGODB_CONN_STRING }}
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- frontend/public; then
+            echo "The sitemaps have not changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          title="Refresh the unit sitemaps"
+          body="New units and new dates from the database, written by \`generateSitemap.ts\` after the unit data sync."
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$BRANCH"
+          git commit -m "chore(sitemap): refresh the unit sitemaps after a data sync" -- frontend/public
+          git push --force origin "$BRANCH"
+
+          # One sitemap pull request at a time: a later run updates the open one
+          gh pr create --base main --head "$BRANCH" --title "$title" --body "$body" ||
+            gh pr edit "$BRANCH" --title "$title" --body "$body"
