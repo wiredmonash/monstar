@@ -38,10 +38,6 @@ const setupSwagger = async (app: Express) => {
         description: 'Reviews for units V2',
       },
       {
-        name: 'Auth',
-        description: 'Authentication and user management',
-      },
-      {
         name: 'User V2',
         description: 'Authentication and user management V2',
       },
@@ -62,18 +58,6 @@ const setupSwagger = async (app: Express) => {
         description: 'Helper endpoints for developers',
       },
     ],
-    securityDefinitions: {
-      bearerAuth: {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-      },
-      cookieAuth: {
-        type: 'apiKey',
-        in: 'cookie',
-        name: 'token',
-      },
-    },
     definitions: {
       User: m2s(User),
       Unit: m2s(Unit),
