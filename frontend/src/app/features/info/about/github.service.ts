@@ -7,7 +7,7 @@ export interface GitHubContributor {
   username: string;
   name: string;
   avatar_url: string;
-  contributions: number;
+  contributions?: number; // Unknown when GitHub does not answer
   html_url: string;
   type: string;
 }
