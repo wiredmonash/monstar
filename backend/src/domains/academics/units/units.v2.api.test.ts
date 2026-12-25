@@ -167,6 +167,21 @@ describe('GET /api/v2/units/:unitCode/required-by', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 
+  it('sends the code and name of each unit and nothing else', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/acb1120/required-by'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((u: any) => u.unitCode).sort()).toEqual([
+      'acb2120',
+      'acb2220',
+      'acb2420',
+    ]);
+    for (const unit of res.body)
+      expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
+  });
+
   it('returns 404 for an unknown unit code', async () => {
     const res = await request(global.app).get(
       '/api/v2/units/zzz9999/required-by'
