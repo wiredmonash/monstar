@@ -102,10 +102,24 @@ describe('GradeStore', () => {
     expect(store.record().units.map((u) => u.creditPoints)).toEqual([null, 6]);
     expect(store.damaged()).toBeTrue();
     expect(localStorage.getItem('gradeRecord.unreadable')).toBe(json);
+    // Another account's own record is fine
+    localStorage.setItem(`${KEY}.a`, JSON.stringify(EMPTY_RECORD));
+    signIn('a');
+    expect(store.damaged()).toBeFalse();
+    signIn(null);
+    expect(store.damaged()).toBeTrue();
     store.updateUnit({ ...store.record().units[0], creditPoints: 12 });
     const again = load();
     expect(again.record().units.map((u) => u.creditPoints)).toEqual([12, 6]);
     expect(again.damaged()).toBeFalse();
+
+    // What is blank stays blank after a removal, but not after a clear
+    localStorage.setItem(KEY, json);
+    const third = load();
+    third.removeUnit(third.record().units[1].id);
+    expect(third.damaged()).toBeTrue();
+    third.clear();
+    expect(third.damaged()).toBeFalse();
   });
 
   it('says so when the browser will not save', () => {

@@ -230,9 +230,10 @@ function numberIn(value: unknown, min: number, max: number): number {
 const numberOrNull = (value: unknown, min: number, max: number) =>
   value === null ? null : numberIn(value, min, max);
 
-function text(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Expected text');
-  return value.slice(0, 200);
+function text(value: unknown, repair: boolean): string {
+  if (typeof value === 'string') return value.slice(0, 200);
+  if (repair) return '';
+  throw new Error('Expected text');
 }
 
 function list(value: unknown): Record<string, unknown>[] {
@@ -246,30 +247,29 @@ function list(value: unknown): Record<string, unknown>[] {
   return value;
 }
 
-/** What a task becomes when its numbers are lost: open, so it counts nothing. */
-const blankTask = (id: number, name: string): RecordTask => ({
-  id,
-  name,
-  weight: 0,
-  mark: null,
-  outOf: 100,
-  hurdle: null,
-  guess: null,
-});
-
 function parseTask(
   raw: Record<string, unknown>,
   id: number,
   repair: boolean
 ): RecordTask {
-  const name = text(raw['name']);
+  const name = text(raw['name'], repair);
   const optional = repair ? knownNumber : numberOrNull;
   // Without one of these the mark says nothing, or counts for the wrong amount
   const readable =
     isIn(raw['outOf'], 0.01, 10000) &&
     isIn(raw['weight'], 0, 100) &&
     (raw['hurdle'] === null || isIn(raw['hurdle'], 0, 100));
-  if (repair && !readable) return blankTask(id, name);
+  if (repair && !readable) {
+    return {
+      id,
+      name,
+      weight: knownNumber(raw['weight'], 0, 100) ?? 0,
+      mark: null,
+      outOf: knownNumber(raw['outOf'], 0.01, 10000) ?? 100,
+      hurdle: null,
+      guess: null,
+    };
+  }
 
   const outOf = numberIn(raw['outOf'], 0.01, 10000);
   const task: RecordTask = {
@@ -303,16 +303,25 @@ function parseUnit(
     ...SET_FAILS.map((row) => row.grade),
     ...UNCOUNTED.map((row) => row.value),
   ].find((value) => value === raw['outcome']);
-  if (!outcome && raw['outcome'] !== null) throw new Error('Unknown outcome');
+  if (!repair && !outcome && raw['outcome'] !== null) {
+    throw new Error('Unknown outcome');
+  }
+  // Without its real result the unit must not count for another one, such as
+  // the total of its tasks. Asking for its size again keeps it out until then.
+  const resultLost =
+    (!outcome && raw['outcome'] !== null) ||
+    (raw['mark'] !== null && !isIn(raw['mark'], 0, 100));
+  const tasks =
+    repair && !Array.isArray(raw['tasks']) ? [] : list(raw['tasks']);
   const mark = optional(raw['mark'], 0, 100);
   const guess = optional(raw['guess'], 0, 100);
   return {
     id,
-    code: text(raw['code']),
-    name: text(raw['name']),
+    code: text(raw['code'], repair),
+    name: text(raw['name'], repair),
     level: optional(raw['level'], 0, 9),
-    creditPoints: optional(raw['creditPoints'], 0, 96),
-    tasks: list(raw['tasks']).map((task, i) => parseTask(task, i + 1, repair)),
+    creditPoints: resultLost ? null : optional(raw['creditPoints'], 0, 96),
+    tasks: tasks.map((task, i) => parseTask(task, i + 1, repair)),
     mark: mark === null ? null : Math.round(mark),
     outcome: outcome ?? null,
     guess: guess === null ? null : Math.round(guess),
@@ -321,7 +330,7 @@ function parseUnit(
 
 /**
  * Reads a saved or imported record. Throws when it is not one. With `repair`,
- * a missing or senseless number is left blank instead, never guessed.
+ * a missing or senseless value is left blank instead, never guessed.
  */
 export function parseRecord(json: string, repair = false): GradeRecord {
   const raw: unknown = JSON.parse(json);

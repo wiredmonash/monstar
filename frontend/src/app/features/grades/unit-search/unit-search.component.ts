@@ -115,7 +115,7 @@ export class UnitSearchComponent {
           status: 'done',
           units: units.map(({ unitCode, name, level, creditPoints }) => ({
             code: unitCode.toUpperCase(),
-            name,
+            name: name ?? '',
             level: knownNumber(level, 0, 9),
             creditPoints: knownNumber(creditPoints, 0, 96),
           })),

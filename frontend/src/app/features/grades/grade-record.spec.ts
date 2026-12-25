@@ -306,6 +306,7 @@ describe('parseRecord', () => {
     });
   // JSON.stringify drops an undefined value, so the field goes missing
   const senseless = [undefined, null, 'six', '6', {}, -1, 1e9];
+  const second = (json: string) => parseRecord(json, true).units[1];
 
   it('counts nothing for a unit whose size is lost', () => {
     for (const field of ['level', 'creditPoints'] as const) {
@@ -343,6 +344,10 @@ describe('parseRecord', () => {
     expect(read.units[1].mark).toBeNull();
     expect(read.units[1].guess).toBeNull();
     expect(read.units[1].tasks[0]).toEqual(task({ mark: 90 }));
+    expect(second(damage({}, { outOf: 60, hurdle: 'x' })).tasks[0]).toEqual(
+      task({ outOf: 60 })
+    );
+    expect(second(damage({}, { mark: 150 })).tasks[0].mark).toBeNull();
 
     const settings = JSON.stringify({
       ...full,
@@ -354,6 +359,26 @@ describe('parseRecord', () => {
       targetWam: 70,
       laterUnits: 0,
     });
+  });
+
+  it('does not count the tasks in place of a lost result', () => {
+    for (const change of [{ mark: '71' }, { outcome: 'XX' }, { outcome: 0 }]) {
+      const { units } = parseRecord(damage(change), true);
+      expect(units[1].creditPoints).toBeNull();
+      expect(splitUnits(units).done.length).toBe(1);
+    }
+    expect(second(damage({})).creditPoints).toBe(6);
+  });
+
+  it('reads past lost text and a lost task list', () => {
+    const named = second(damage({ name: null }, { name: undefined }));
+    expect([named.name, named.tasks[0].name]).toEqual(['', '']);
+    expect(named.tasks[0].mark).toBe(90);
+
+    const units = [unit({ mark: 70 }), { ...unit(), tasks: 'x' }];
+    const read = parseRecord(JSON.stringify({ ...full, units }), true);
+    expect(read.units[0].mark).toBe(70);
+    expect(read.units[1].tasks).toEqual([]);
   });
 
   it('turns a scored hurdle with no weight into met or missed', () => {
