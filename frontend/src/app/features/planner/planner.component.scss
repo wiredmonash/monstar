@@ -210,6 +210,12 @@ h3 {
     font-size: 0.8rem;
   }
 
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
   select,
   input {
     max-width: 100%;
@@ -599,6 +605,11 @@ footer {
   margin-top: 1.5rem;
   color: #b8b8b8;
   font-size: 0.82rem;
+
+  i {
+    margin-right: 0.3rem;
+    font-size: 0.8rem;
+  }
 
   a {
     color: #fff;

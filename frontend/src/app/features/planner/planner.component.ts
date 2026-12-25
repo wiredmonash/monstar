@@ -14,6 +14,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BASE_URL } from '@shared/constants';
@@ -47,6 +48,7 @@ import {
   levelOf,
   PlannedUnitComponent,
 } from './planned-unit/planned-unit.component';
+import { SaveStatusComponent } from './save-status/save-status.component';
 import { SlotPickerComponent } from './slot-picker/slot-picker.component';
 import { UnitAdderComponent } from './unit-adder/unit-adder.component';
 import { UnitPanelComponent } from './unit-panel/unit-panel.component';
@@ -90,6 +92,7 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
     MultiSelectModule,
     NgTemplateOutlet,
     PlannedUnitComponent,
+    SaveStatusComponent,
     SlotPickerComponent,
     UnitAdderComponent,
     UnitPanelComponent,
@@ -298,7 +301,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const plan = this.store.plan();
     if (!catalogue) return [];
     const seen = new Set<unknown>();
-    return plan.placements.flatMap(({ code, slot, added }, index) => {
+    const choices = plan.placements.flatMap(({ code, slot, added }, index) => {
       if (!added || code === ELECTIVE) return [];
       const found = swapsFor(plan, index, catalogue);
       if (!found?.swaps.length || seen.has(found.reason.group)) return [];
@@ -319,6 +322,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
         },
       ];
     });
+    // Those with the most to choose from first
+    return choices.sort((a, b) => b.count - a.count);
   });
 
   /** What there is, and what is left to do */
@@ -432,6 +437,13 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.wideQuery.addEventListener('change', this.onWide);
+    // A link can only be opened once the student's own plans are here
+    effect(
+      () => {
+        if (this.store.save.ready()) untracked(() => this.openLink());
+      },
+      { allowSignalWrites: true }
+    );
     // The panel starts at the row it is about
     effect(() => {
       this.panelPlace();
@@ -470,7 +482,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
       },
       `${BASE_URL}/planner`
     );
-    this.openLink();
   }
 
   ngOnDestroy() {
@@ -917,8 +928,11 @@ export class PlannerComponent implements OnInit, OnDestroy {
   @HostListener('window:hashchange')
   openLink() {
     const { hash } = window.location;
-    if (hash.length > 1 && this.store.openShared(hash.slice(1)))
+    if (hash.length < 2) return;
+    if (this.store.openShared(hash.slice(1)))
       this.location.replaceState('/planner');
+    // Shows that there are too many plans
+    else if (this.store.full()) this.menu.set('plans');
   }
 
   problemCount = computed(() => this.store.report()?.errors ?? 0);

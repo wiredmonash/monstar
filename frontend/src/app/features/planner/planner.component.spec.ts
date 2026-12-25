@@ -1,6 +1,14 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { UserService } from '@features/users/user.service';
+import { environment } from 'environments/environment';
 import { ELECTIVE } from './engine/catalogue';
 import { addUnit, emptyPlan } from './engine/edit';
 import { SavedPlan } from './engine/share';
@@ -11,12 +19,21 @@ describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
 
   beforeEach(() => {
-    localStorage.removeItem('monstar.planner');
+    localStorage.clear();
     spyOn(window, 'fetch').and.returnValue(new Promise(() => undefined));
     TestBed.configureTestingModule({
       imports: [PlannerComponent, NoopAnimationsModule],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
+    // Signed out, so plans are saved in the browser
+    TestBed.inject(UserService).validateSession().subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiV2Url}/users/validate`)
+      .flush({ message: '', data: null });
     fixture = TestBed.createComponent(PlannerComponent);
     fixture.componentInstance.store.catalogue.set(
       catalogueOf(
@@ -33,7 +50,7 @@ describe('PlannerComponent', () => {
     );
   });
 
-  afterEach(() => localStorage.removeItem('monstar.planner'));
+  afterEach(() => localStorage.clear());
 
   const page = () => fixture.nativeElement as HTMLElement;
   const textOf = (selector: string, from: Element = page()) =>
@@ -82,6 +99,23 @@ describe('PlannerComponent', () => {
     expect(text).toContain('Fits the rules we have');
     expect(text).toContain('Not checked: course requirements');
     expect(textOf('footer')[0]).toContain('minimum WAM');
+  });
+
+  it('says where plans are saved, and offers the way back after a move', () => {
+    show(addUnit(emptyPlan(2027), 'AAA1001'));
+    expect(textOf('app-save-status')[0]).toBe(
+      'Saved in this browser only. Sign in to keep it.'
+    );
+
+    const { save } = fixture.componentInstance.store;
+    const undo = spyOn(save, 'undoMove');
+    (save as unknown as { hasMoved: WritableSignal<boolean> }).hasMoved.set(
+      true
+    );
+    fixture.detectChanges();
+    expect(textOf('app-save-status .note p')[0]).toContain('Not yours?');
+    click('app-save-status .note .action');
+    expect(undo).toHaveBeenCalled();
   });
 
   it('says what the page is for until there are units', () => {
