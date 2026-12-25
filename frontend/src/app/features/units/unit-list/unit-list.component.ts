@@ -159,13 +159,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** A tile's full name, and what the number in its corner means. */
-  tileName(faculty: string) {
-    const units = this.discovery.reviewedIn(faculty);
-    if (units === undefined) return faculty;
-    return `${faculty}, ${units} ${units === 1 ? 'unit' : 'units'} with reviews`;
-  }
-
   /** A picker's words in the sentence: the first pick, then how many more. */
   phrase(picked: string[] | null, none: string) {
     if (!picked?.length) return none;

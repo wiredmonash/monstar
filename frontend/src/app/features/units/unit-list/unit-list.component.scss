@@ -178,8 +178,13 @@ $padding: 40px;
   }
 
   .tile {
+    // Out of sight, but still read out before the code
     .name {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
 
     .code {
