@@ -1,6 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
+import { Unit } from '@domains/academics/units';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -115,6 +116,41 @@ describe('GET /api/v2/units/filter', () => {
     expect(res.status).toBe(200);
     const levels = new Set(res.body.units.map((u: any) => u.level));
     expect([...levels].sort()).toEqual([2, 3]);
+  });
+
+  it.each([
+    'limit=0',
+    'limit=-1',
+    'limit=abc',
+    'limit=1.5',
+    'limit=5&limit=6',
+    'offset=-1',
+    'offset=abc',
+    'offset=1e300',
+  ])('rejects %s with 400', async (query) => {
+    const res = await request(global.app).get(`/api/v2/units/filter?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('error');
+  });
+
+  it('returns at most 100 units, however many are asked for', async () => {
+    const template = await Unit.findOne({ unitCode: 'fit2095' }).lean();
+    await Unit.collection.insertMany(
+      Array.from({ length: 100 }, (_, i) => ({
+        ...template!,
+        _id: new mongoose.Types.ObjectId(),
+        unitCode: `tst${1000 + i}`,
+      }))
+    );
+
+    const res = await request(global.app).get(
+      '/api/v2/units/filter?limit=1000000'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.units).toHaveLength(100);
+    expect(res.body.total).toBe(111);
   });
 
   it('matches search text literally and case-insensitively', async () => {
