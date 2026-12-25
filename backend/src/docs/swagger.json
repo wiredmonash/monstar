@@ -132,6 +132,34 @@
         }
       }
     },
+    "/api/v2/units/index": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get the handbook fields the unit list searches, for all units",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v2/units/live": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get the review count, average rating and tags of units that have any",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [
