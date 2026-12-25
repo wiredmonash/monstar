@@ -189,12 +189,18 @@ describe('renderUnitPage', () => {
 
     it('renders only a few that turn out too big, and still the small ones', async () => {
       const { page } = await render({
-        reviews: [...many('FIT1045 '.repeat(12_500)), review()],
+        reviews: [
+          ...many('FIT1045 '.repeat(12_500)),
+          // Half the size, and still too big once rendered
+          ...many('FIT1045 '.repeat(7_500)),
+          review({ description: 'a'.repeat(30_000) }),
+          review(),
+        ],
       });
 
       expect(rendered).toBe(5);
-      expect(page.querySelector('.review')?.textContent).toBe('Loved it');
-      expect(page.body.textContent).toContain('And 40 more...');
+      expect(page.querySelectorAll('app-review-card').length).toBe(2);
+      expect(page.body.textContent).toContain('And 80 more...');
     });
   });
 

@@ -357,6 +357,7 @@ const MAX_REVIEW_BYTES = 2_000_000;
 // renders only reviews that fit however much they grow.
 const MAX_REJECTED_CARDS = 5;
 const MAX_GROWTH = 35;
+const EMPTY_CARD_BYTES = 3_500; // A little over what it is
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
@@ -374,8 +375,11 @@ function reviewsThatFit(unit: IUnitDeeplyPopulated) {
     // only gets longer
     const json = 2 * byteLength(scriptJson(review).html);
     const text = byteLength(review.title + review.description);
-    const growth = rejected < MAX_REJECTED_CARDS ? 1 : MAX_GROWTH;
-    if (json + text * growth > room) continue;
+    const cardEstimate =
+      rejected < MAX_REJECTED_CARDS
+        ? text
+        : text * MAX_GROWTH + EMPTY_CARD_BYTES;
+    if (json + cardEstimate > room) continue;
 
     const card = reviewCard(review);
     const size = json + byteLength(card.html);
