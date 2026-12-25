@@ -117,29 +117,22 @@ export class HeroComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Starts the subheader rotation animation
-   */
   private startSubheaderRotation() {
     this.intervalId = setInterval(() => {
       this.subheaderState = 'out';
 
       // Update text and fade in after animation
       setTimeout(() => {
-        // Store previous index
         const prevIndex = this.subheaderCurrentIndex;
 
-        // Generate array of all possible indices except current
         const availableIndices = Array.from(
           { length: this.subheaders.length },
           (_, i) => i
         ).filter((i) => i !== prevIndex);
 
-        // Get a random index
         const randomIndex = Math.floor(Math.random() * availableIndices.length);
         this.subheaderCurrentIndex = availableIndices[randomIndex];
 
-        // Fade in the new subheader
         this.subheaderState = 'in';
       }, this.subheaderChangeSecondsBuffer * 1000);
     }, this.subheaderChangeSeconds * 1000);

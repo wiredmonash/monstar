@@ -95,23 +95,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Unit data processing -------------------------- */
 
-  /**
-   * * Process Unit Data
-   *
-   * Processes the unit data to extract the offerings, locations, and teaching
-   * periods.
-   *
-   * Time Complexity: O(n + mlog(m) + klog(k)) where
-   * - n = number of offerings
-   * - m = number of unique periods
-   * - k = number of unique locations
-   *
-   * @async
-   * @private
-   * @returns {Promise<void>} A promise that resolves when the data has been processed.
-   */
   private async processUnitData(): Promise<void> {
-    // Check if the unit has offerings
     if (!this.unit?.offerings || this.unit.offerings.length === 0) {
       const year = this.unit?.handbookYear;
       this.noOfferingsLabel = this.unit?.discontinued
@@ -122,7 +106,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    // If the unit has offerings get them
     this.offerings = this.unit!.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
@@ -190,12 +173,10 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  // Navigates to the unit overview page for the selected unit.
   onCardClick(): void {
     this.router.navigate(['/unit', this.unit?.unitCode]);
   }
 
-  // Returns the string to display for the number of reviews.
   getReviewsText(): string {
     return this.unit!.reviews.length > 1
       ? this.unit!.reviews.length + ' reviews'

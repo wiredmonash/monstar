@@ -142,16 +142,6 @@ export class WriteReviewUnitComponent {
     this.messageService.clear('helper-toast');
   }
 
-  /**
-   * Moves to the next state in the dialog
-   *
-   * - Checks if the current state is not the last state in the stateList array.
-   * - Adds the slide-next-leave class to the content div.
-   * - Waits for 300ms and increments the stateIndex.
-   * - Removes the slide-next-leave class and adds the slide-next-enter class.
-   * - Waits for 300ms and removes the slide-next-enter class.
-   * - Sets isAnimating to false.
-   */
   nextState() {
     if (this.stateIndex < this.stateList.length - 1 && !this.isAnimating) {
       this.isAnimating = true;
@@ -172,16 +162,6 @@ export class WriteReviewUnitComponent {
     }
   }
 
-  /**
-   * Moves to the previous state in the dialog
-   *
-   * - Checks if the current state is not the first state in the stateList array.
-   * - Adds the slide-prev-leave class to the content div.
-   * - Waits for 300ms and decrements the stateIndex.
-   * - Removes the slide-prev-leave class and adds the slide-prev-enter class.
-   * - Waits for 300ms and removes the slide-prev-enter class.
-   * - Sets isAnimating to false.
-   */
   prevState() {
     if (this.stateIndex > 0 && !this.isAnimating) {
       this.isAnimating = true;
