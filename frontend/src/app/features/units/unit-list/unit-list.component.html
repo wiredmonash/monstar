@@ -141,9 +141,17 @@
 
   <div class="results">
     <h2 aria-live="polite">
-      {{ discovery.loading ? '…' : (discovery.totalRecords | number) }}
       {{
-        discovery.totalRecords === 1 && !discovery.loading ? 'unit' : 'units'
+        discovery.loading || discovery.failed
+          ? '…'
+          : (discovery.totalRecords | number)
+      }}
+      {{
+        discovery.close
+          ? 'close ' + (discovery.totalRecords === 1 ? 'match' : 'matches')
+          : discovery.totalRecords === 1 && !discovery.loading
+            ? 'unit'
+            : 'units'
       }}
     </h2>
     @if (discovery.hasFilters) {
@@ -198,11 +206,21 @@
 <!-- === The list of units shown in grid format === -->
 @else if (discovery.filteredUnits.length > 0) {
   <div class="unit-list-container">
-    @for (unit of discovery.filteredUnits; track $index) {
+    @for (unit of discovery.filteredUnits; track unit.unitCode) {
       <div class="unit-card-wrapper" [attr.data-unit]="unit.unitCode">
         <app-unit-card [unit]="unit"></app-unit-card>
       </div>
     }
+  </div>
+}
+<!-- === The units could not be loaded === -->
+@else if (discovery.failed) {
+  <div class="no-results-container">
+    <i class="pi pi-exclamation-circle failed" aria-hidden="true"></i>
+    <h4 class="mt-3 mb-4 text-white">Could not load the units.</h4>
+    <button type="button" class="more" (click)="discovery.retry()">
+      Try again
+    </button>
   </div>
 }
 <!-- === No units match search query === -->
@@ -235,18 +253,15 @@
   </div>
 }
 
-<!-- === Bottom paginator === -->
-<div class="flex align-items-center justify-content-center paginator-container">
-  <div class="flex-1">
-    <p-paginator
-      (onPageChange)="onPageChange($event)"
-      [first]="filterData.offset"
-      [rows]="filterData.limit"
-      [totalRecords]="discovery.totalRecords"
-      [rowsPerPageOptions]="[24, 48, 72]"
-      [showFirstLastIcon]="true"
-    ></p-paginator>
+<!-- === End of the units loaded so far === -->
+@if (discovery.hasMore) {
+  <div #end class="end">
+    @if (discovery.loadingMore) {
+      <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+    } @else if (!discovery.scrollLoads) {
+      <button type="button" class="more" (click)="showMore()">Show more</button>
+    }
   </div>
-</div>
+}
 
 <p-scrollTop />

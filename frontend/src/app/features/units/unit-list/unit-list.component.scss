@@ -296,60 +296,33 @@ $padding: 40px;
   text-overflow: ellipsis;
 }
 
-// Pagination: a pill of page numbers, the current page filled like a picked year level
-.paginator-container {
-  max-width: $max-width;
-  margin: 0 auto;
+// End of the units loaded so far
+.end {
+  min-height: 4rem;
   padding: 0 2rem 2.5rem;
+  color: #a0a0a0;
   font-family: $poppins;
+  text-align: center;
+}
 
-  ::ng-deep {
-    .p-paginator {
-      gap: 2px;
-      width: fit-content;
-      max-width: 100%;
-      margin: 0 auto;
-      padding: 5px;
-      border-radius: 999px;
-      background: $bg-dark-color;
-      box-shadow: 0 0 0 1px #3d3d3d;
-    }
+.more {
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: $bg-dark-color;
+  box-shadow: 0 0 0 1px #3d3d3d;
+  color: #ccc;
+  font-size: 0.85rem;
+  font-weight: 500;
 
-    .p-paginator-element {
-      min-width: 2.4rem;
-      height: 2.4rem;
-      margin: 0;
-      border-radius: 999px;
-      color: #ccc;
-      font-size: 0.85rem;
-      font-weight: 500;
+  &:hover {
+    background: #333;
+    color: #fff;
+  }
 
-      &:not(.p-disabled):not(.p-highlight):hover {
-        background: #333;
-        color: #fff;
-      }
-
-      &.p-highlight {
-        background: #fff;
-        color: #1b1b1b;
-        font-weight: 600;
-      }
-
-      &:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 2px;
-      }
-    }
-
-    // Rows per page
-    .p-dropdown {
-      height: 2.4rem;
-      margin-left: 0.5rem;
-      align-items: center;
-      border: 0;
-      border-radius: 999px;
-      background: #2c2c2c;
-    }
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
 }
 
@@ -363,6 +336,12 @@ $padding: 40px;
   text-align: center;
   padding-top: 20px;
   padding-bottom: 20rem;
+
+  .failed {
+    margin-top: 10vh;
+    color: #a0a0a0;
+    font-size: 4rem;
+  }
 
   // Emoji styles
   .emoji {
@@ -405,27 +384,5 @@ $padding: 40px;
   .results .sort {
     width: 100%;
     margin-left: 0;
-  }
-
-  // Keep the page pill on one row: no first/last jumps, tighter buttons
-  .paginator-container {
-    padding: 0 1.25rem 2rem;
-
-    ::ng-deep {
-      .p-paginator-first,
-      .p-paginator-last {
-        display: none;
-      }
-
-      .p-paginator-element {
-        min-width: 2.1rem;
-        height: 2.1rem;
-      }
-
-      .p-dropdown {
-        height: 2.1rem;
-        margin-left: 0.25rem;
-      }
-    }
   }
 }

@@ -1,10 +1,26 @@
+import type { Response } from 'express';
+
 import asyncHandler from '@shared/utilities/asyncHandler';
 
 import UnitService from './unit.service';
+import UnitIndexService from './unitIndex.service';
 
 import { isValidSortOption } from './unit.sortOptions';
 
-// The unit list page asks for at most 72
+/**
+ * Lets Vercel's CDN answer for `fresh` seconds, then for `stale` more while it
+ * asks for a new copy. It never stores a response that sets a cookie, and csurf
+ * sets one on a first request.
+ */
+const cacheOnCdn = (res: Response, fresh: number, stale: number) => {
+  res.removeHeader('Set-Cookie');
+  res.set(
+    'Cache-Control',
+    `public, max-age=0, s-maxage=${fresh}, stale-while-revalidate=${stale}`
+  );
+};
+
+// The unit list page asks for at most 96
 const MAX_UNITS_PER_REQUEST = 100;
 
 class UnitController {
@@ -58,6 +74,27 @@ class UnitController {
   static getMostReviewed = asyncHandler(async (req, res) => {
     const mostReviewedUnits = await UnitService.fetchMostReviewed(10);
     return res.status(200).json(mostReviewedUnits);
+  });
+
+  /**
+   * The handbook fields of every unit, for searching in the browser
+   */
+  static getIndex = asyncHandler(async (req, res) => {
+    const index = await UnitIndexService.fetchIndex();
+    cacheOnCdn(res, 3600, 86400);
+    return res.status(200).json(index);
+  });
+
+  /**
+   * Review counts, averages and tags to lay over the index
+   *
+   * At most five minutes old. The unit list relies on that to know when its
+   * reader's own review must be in it (unit-index.service.ts in the frontend).
+   */
+  static getLive = asyncHandler(async (req, res) => {
+    const live = await UnitIndexService.fetchLive();
+    cacheOnCdn(res, 60, 240);
+    return res.status(200).json(live);
   });
 
   /**
