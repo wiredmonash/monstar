@@ -109,6 +109,25 @@ describe('authInterceptor', () => {
     expect(userService.currentUserValue).toEqual(user);
   });
 
+  it('signs in only after the startup check set its own cookies', () => {
+    const [user, previous] = [{ _id: 'u1' }, { _id: 'u2' }] as IUser[];
+    const signIn = `${v2}/users/google/authenticate`;
+    userService.checkSession();
+    userService.googleAuthenticate('token').subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne(`${v2}/users/refresh`).flush({});
+    httpMock.expectNone(signIn);
+
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: '', data: previous });
+    httpMock.expectOne(signIn).flush({ message: '', data: user });
+
+    expect(userService.currentUserValue).toEqual(user);
+  });
+
   it('does not attempt a refresh for the refresh endpoint itself', () => {
     userService.refreshToken().subscribe({ error: () => undefined });
 
