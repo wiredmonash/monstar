@@ -134,6 +134,34 @@ describe('UserService with other tabs', () => {
     expect(shown).toEqual([null]);
   });
 
+  it('notes that nobody is signed in when the cookies are gone', () => {
+    localStorage.setItem(KEY, 'u1');
+    httpMock.expectOne(validate).flush({ message: '', data: null });
+    expect(localStorage.getItem(KEY)).toBe('');
+    document.dispatchEvent(new Event('visibilitychange'));
+    httpMock.expectNone(validate);
+    expect(shown).toEqual([null]);
+  });
+
+  it('shows nobody and stops asking after another tab signed out', fakeAsync(() => {
+    answer(first);
+    otherTab('');
+    httpMock.expectOne(validate).flush({ message: '', data: null });
+    expect(shown).toEqual([null, first, null]);
+    expect(localStorage.getItem(KEY)).toBe('');
+    tick(60_000);
+    httpMock.expectNone(validate);
+  }));
+
+  it('does not hide a sign-in elsewhere behind a startup answer of nobody', () => {
+    const startup = httpMock.expectOne(validate);
+    otherTab('u2');
+    startup.flush({ message: '', data: null });
+    expect(localStorage.getItem(KEY)).toBe('u2');
+    answer(second);
+    expect(service.currentUserValue).toEqual(second);
+  });
+
   it('asks again after the startup check if another tab signed in', () => {
     const startup = httpMock.expectOne(validate);
     otherTab('u2');

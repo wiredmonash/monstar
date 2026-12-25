@@ -30,6 +30,11 @@ interface UserResponse {
   data: IUser;
 }
 
+interface SessionResponse {
+  message: string;
+  data: IUser | null;
+}
+
 /**
  * Local storage key for the id of the account signed in on this browser, empty
  * once signed out. Other tabs only learn of either through it: each has its own
@@ -153,15 +158,16 @@ export class UserService {
   private followAccount(): Observable<unknown> {
     const session = ++this.sessionNumber; // Ignore answers about the old account
     return this.http
-      .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
+      .get<SessionResponse>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
         timeout(MAX_ANSWER_WAIT),
         map((response) => response.data),
         tap((user) => {
           if (session !== this.sessionNumber) return;
           this.accountInDoubt = false;
-          if (user._id !== this.getId()) this._currentUser.next(user);
-          this.noteAccount(user._id);
+          // No user: the browser has no session cookies any more
+          if (user?._id !== this.getId()) this._currentUser.next(user);
+          this.noteAccount(user?._id ?? '');
         }),
         catchError((error: HttpErrorResponse) => {
           const signedOut = [401, 403, 404].includes(error.status);
@@ -196,10 +202,15 @@ export class UserService {
   clearSession(): void {
     const session = this.refreshingSession ?? this.sessionNumber;
     if (session !== this.sessionNumber) return;
+    this.endSession();
+    this._authState.next('logged out');
+  }
+
+  /** Drops the user after the server said that the session is over. */
+  private endSession(): void {
     if (!this.accountInDoubt) this.changeSession(null);
     // The question about the new account is still open, and tells the other tabs
     else if (this.getId()) this._currentUser.next(null);
-    this._authState.next('logged out');
   }
 
   /** Sets the user after a sign-in or sign-out. */
@@ -221,7 +232,9 @@ export class UserService {
       const session = this.sessionNumber;
       return request.pipe(
         tap((user) => {
-          if (session === this.sessionNumber) this._currentUser.next(user);
+          if (session !== this.sessionNumber) return;
+          if (user) this._currentUser.next(user);
+          else this.endSession();
         })
       );
     });
@@ -359,10 +372,7 @@ export class UserService {
   validateSession(): Observable<IUser | null> {
     return this.readSession(
       this.http
-        .get<{
-          message: string;
-          data: IUser | null;
-        }>(`${this.url}/validate`, { withCredentials: true })
+        .get<SessionResponse>(`${this.url}/validate`, { withCredentials: true })
         .pipe(map((response) => response.data))
     );
   }
