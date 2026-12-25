@@ -2,7 +2,18 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, finalize, map, Observable, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  defer,
+  finalize,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 interface UserResponse {
   message: string;
@@ -25,6 +36,12 @@ export class UserService {
 
   // Until the startup session check answers, no user can mean not known yet
   readonly sessionChecked = signal(false);
+  private sessionCheck$: Observable<unknown> = of(null);
+
+  // Goes up on every sign-in and sign-out, so that late answers can be ignored
+  private sessionNumber = 0;
+  // The session that the token refresh in flight was sent for, if any
+  private refreshingSession: number | null = null;
 
   private _authState = new BehaviorSubject<AuthState>('logged out');
   authState$: Observable<AuthState> = this._authState.asObservable();
@@ -44,10 +61,31 @@ export class UserService {
    * Used by the auth interceptor when a token refresh fails: the cookies are
    * already invalid, so there is no authenticated /logout call to make — we
    * just drop the in-memory user so every caller observes a logged-out state.
+   * Does nothing if someone signed in or out after that refresh was sent.
    */
   clearSession(): void {
-    this._currentUser.next(null);
+    const session = this.refreshingSession ?? this.sessionNumber;
+    if (session !== this.sessionNumber) return;
+    this.changeSession(null);
     this._authState.next('logged out');
+  }
+
+  /** Sets the user after a sign-in or sign-out. */
+  private changeSession(user: IUser | null): void {
+    this.sessionNumber++;
+    this._currentUser.next(user);
+  }
+
+  /** Sets the user from a read, unless someone signed in or out meanwhile. */
+  private readSession(request: Observable<IUser>): Observable<IUser> {
+    return defer(() => {
+      const session = this.sessionNumber;
+      return request.pipe(
+        tap((user) => {
+          if (session === this.sessionNumber) this._currentUser.next(user);
+        })
+      );
+    });
   }
 
   /* --------------------- Business logic state management -------------------- */
@@ -122,9 +160,7 @@ export class UserService {
   /* -------------------------------- API calls ------------------------------- */
 
   me(): Observable<IUser> {
-    return this.http
-      .get<IUser>(`${this.url}/me`)
-      .pipe(tap((user) => this._currentUser.next(user)));
+    return this.readSession(this.http.get<IUser>(`${this.url}/me`));
   }
 
   getByUsername(username: string): Observable<IUser> {
@@ -141,46 +177,57 @@ export class UserService {
         map((res) => res.username),
         tap((newUsername) => {
           const user = this._currentUser.value;
-          if (user) this._currentUser.next({ ...user, username: newUsername });
+          if (user && user._id === userId)
+            this._currentUser.next({ ...user, username: newUsername });
         })
       );
   }
 
+  /**
+   * Waits for the startup check first. If the check refreshed the tokens after
+   * the sign-in, its cookies would replace the new user's.
+   */
   googleAuthenticate(idToken: string): Observable<IUser> {
-    return this.http
-      .post<UserResponse>(
-        `${this.url}/google/authenticate`,
-        { idToken },
-        { withCredentials: true }
-      )
-      .pipe(
-        map((response) => response.data),
-        tap((user) => {
-          this._currentUser.next(user);
-        })
-      );
+    return this.sessionCheck$.pipe(
+      switchMap(() =>
+        this.http.post<UserResponse>(
+          `${this.url}/google/authenticate`,
+          { idToken },
+          { withCredentials: true }
+        )
+      ),
+      map((response) => response.data),
+      tap((user) => this.changeSession(user))
+    );
   }
 
   refreshToken() {
-    return this.http.post(`${this.url}/refresh`, {}, { withCredentials: true });
+    return defer(() => {
+      this.refreshingSession = this.sessionNumber;
+      return this.http.post(
+        `${this.url}/refresh`,
+        {},
+        { withCredentials: true }
+      );
+    }).pipe(finalize(() => (this.refreshingSession = null)));
   }
 
   validateSession(): Observable<IUser> {
-    return this.http
-      .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
-      .pipe(
-        map((response) => response.data),
-        tap((user) => {
-          this._currentUser.next(user);
-        })
-      );
+    return this.readSession(
+      this.http
+        .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
+        .pipe(map((response) => response.data))
+    );
   }
 
   /** Restores the session on startup, without making the page wait for it. */
   checkSession(): void {
-    this.validateSession()
-      .pipe(finalize(() => this.sessionChecked.set(true)))
-      .subscribe({ error: () => undefined }); // Not logged in
+    this.sessionCheck$ = this.validateSession().pipe(
+      catchError(() => of(null)), // Not logged in
+      finalize(() => this.sessionChecked.set(true)),
+      shareReplay(1)
+    );
+    this.sessionCheck$.subscribe();
   }
 
   deleteAccount(userId: string): Observable<{ message: string }> {
@@ -188,11 +235,7 @@ export class UserService {
       .delete<{
         message: string;
       }>(`${this.url}/delete/${userId}`, { withCredentials: true })
-      .pipe(
-        tap(() => {
-          this._currentUser.next(null);
-        })
-      );
+      .pipe(tap(() => this.changeSession(null)));
   }
 
   logout(): Observable<{ message: string }> {
@@ -200,10 +243,6 @@ export class UserService {
       .post<{
         message: string;
       }>(`${this.url}/logout`, {}, { withCredentials: true })
-      .pipe(
-        tap(() => {
-          this._currentUser.next(null);
-        })
-      );
+      .pipe(tap(() => this.changeSession(null)));
   }
 }
