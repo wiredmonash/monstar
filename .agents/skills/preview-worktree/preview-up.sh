@@ -21,9 +21,16 @@ alive() { kill -0 "$1" 2>/dev/null; }
 # Reuse a running preview for this worktree.
 if [ -f "$pv/slot" ] && [ -f "$pv/pids" ]; then
   slot="$(cat "$pv/slot")"
-  if while read -r pid; do alive "$pid" || exit 1; done < "$pv/pids"; then
+  live=0; dead=0
+  while read -r pid; do
+    if alive "$pid"; then live=1; else dead=1; fi
+  done < "$pv/pids"
+  if [ "$dead" = 0 ]; then
     echo "preview already running: http://localhost:$((4200 + slot))"
     exit 0
+  elif [ "$live" = 1 ]; then
+    echo "error: one preview server crashed; see logs in $pv, then run preview-down.sh $wt" >&2
+    exit 1
   fi
   rm -rf "$pv"
 fi

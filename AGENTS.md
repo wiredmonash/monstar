@@ -73,6 +73,10 @@ The compose environment (compose.yaml) exists for human development. Agents run 
 
 compose.yaml hardcodes ports 4200/8080, so an agent-launched compose project collides with the developer's own running stack, and image builds burn minutes per worktree that the host method does not. Touch Docker only when the task is about the Docker setup itself or the user asks for it.
 
+## Vercel Previews Use Production Secrets
+
+Every pushed branch can get a Vercel preview, and previews run with production secrets. Do not push a backend change that writes or deletes data, migrations and scheduled jobs included, until the user has read the diff.
+
 ## Frontend Is Angular 18
 
 Rules for `frontend/` (don't apply newer-Angular idioms):
