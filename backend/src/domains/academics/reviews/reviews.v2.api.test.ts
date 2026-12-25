@@ -120,6 +120,22 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     });
   });
 
+  it('collapses extra blank lines, as creating a review does', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      { description: 'First\n\n\n\n\nSecond\n\nThird' }
+    );
+
+    expect(res.status).toBe(200);
+    expect((await Review.findById(reviewId))!.description).toBe(
+      'First\n\nSecond\n\nThird'
+    );
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
