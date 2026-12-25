@@ -1,68 +1,154 @@
 import { keepForOffline } from './offline';
 
 const CACHE = 'app-1';
-const FONT = '/media/icons-ABC.woff2?v=3.19';
+const FONT = '/media/icons-AAAAAAAA.woff2?v=3.19';
 
 describe('keepForOffline', () => {
-  let loaded: string[];
-  let asked: Request[];
+  /** What the server has. */
+  let site: Record<string, string>;
+  let hasFont: boolean;
+  let asked: { file: string; cache: string }[];
+  let tags: HTMLElement[];
+
+  /** Puts a version on the server. */
+  function deploy(main: string, styles: string, search: string) {
+    site = {
+      // The build copies the first styles into the document, fonts included
+      '/': `<style>url("./media/icons-AAAAAAAA.woff2?v=3.19")</style><link href="styles-${styles}.css"><script src="main-${main}.js"></script>`,
+      [`/main-${main}.js`]: `import("./chunk-LIST0000.js")`,
+      '/chunk-LIST0000.js': `import("./chunk-${search}.js")`,
+      [`/chunk-${search}.js`]: 'find',
+      [`/styles-${styles}.css`]: `url("./media/icons-AAAAAAAA.woff2?v=3.19")`,
+      [FONT]: 'font',
+    };
+  }
+
+  /** Opens the version that is on the server. */
+  function load() {
+    tags.forEach((tag) => tag.remove());
+    tags = site['/'].match(/[\w-]+\.(js|css)/g)!.map((file) => {
+      const tag = document.createElement('link');
+      tag.setAttribute('href', file);
+      document.head.append(tag);
+      return tag;
+    });
+  }
 
   beforeEach(async () => {
     await caches.delete(CACHE);
-    loaded = ['/main-1.js', FONT];
     asked = [];
-    spyOn(performance, 'getEntriesByType').and.callFake(() =>
-      loaded.map(
-        (file) => ({ name: location.origin + file }) as PerformanceEntry
-      )
-    );
-    spyOn(window, 'fetch').and.callFake(
-      async () => new Response(`<script src="${loaded[0].slice(1)}">`)
-    );
-    // Stores what the real one would download
-    spyOn(Cache.prototype, 'addAll').and.callFake(async function (
-      this: Cache,
-      files: Iterable<RequestInfo>
-    ) {
-      for (const file of files) {
-        asked.push(file as Request);
-        await this.put(file, new Response('file'));
-      }
-    });
+    tags = [];
+    hasFont = true;
+    deploy('MAIN0001', 'STYLE001', 'SEARCH01');
+    load();
+    const answer = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const file = request.url.slice(location.origin.length);
+      asked.push({ file, cache: request.cache });
+      if (request.cache === 'only-if-cached' && !hasFont)
+        throw new TypeError('Failed to fetch');
+      return new Response(site[file], { status: file in site ? 200 : 404 });
+    };
+    spyOn(window, 'fetch').and.callFake(answer);
     spyOn(navigator.serviceWorker, 'register');
   });
 
-  afterEach(() => caches.delete(CACHE));
+  afterEach(async () => {
+    tags.forEach((tag) => tag.remove());
+    await caches.delete(CACHE);
+  });
 
-  const addresses = () =>
-    asked.map(({ url }) => url.slice(location.origin.length));
+  const kept = async () => {
+    const cache = await caches.open(CACHE);
+    return (await cache.keys())
+      .map(({ url }) => url.slice(location.origin.length))
+      .sort();
+  };
+  const files = () => Object.keys(site).sort();
 
-  it('keeps a file under the exact address the page asks for', async () => {
+  it('keeps every file the document leads to, used yet or not', async () => {
     await keepForOffline();
 
-    expect(addresses()).toEqual(['/main-1.js', FONT]);
-    const cache = await caches.open(CACHE);
-    expect(await cache.match(FONT)).toBeDefined();
-    expect(await cache.match(FONT.split('?')[0])).toBeUndefined();
+    expect(await kept()).toEqual(files());
     expect(navigator.serviceWorker.register).toHaveBeenCalled();
   });
 
-  it('takes the copy the browser has, and only once', async () => {
+  it('takes the copies the browser has, and only once', async () => {
     await keepForOffline();
-    expect(asked.every((file) => file.cache === 'force-cache')).toBeTrue();
+    const copies = asked.filter(({ file }) => file !== '/');
+    expect(copies.length).toBe(5);
+    expect(
+      copies.every(({ file, cache }) =>
+        file === FONT ? cache === 'only-if-cached' : cache === 'force-cache'
+      )
+    ).toBeTrue();
 
     await keepForOffline();
-    expect(asked.length).toBe(2);
+    expect(asked.length).toBe(7);
+    expect(asked.at(-1)!.file).toBe('/');
   });
 
-  it('drops the files of an older version', async () => {
-    await keepForOffline();
-    loaded = ['/main-2.js', FONT];
+  it('never downloads a font the page did not use', async () => {
+    hasFont = false;
     await keepForOffline();
 
-    expect(addresses()).toEqual(['/main-1.js', FONT, '/main-2.js']);
+    expect(await kept()).toEqual(files().filter((file) => file !== FONT));
+  });
+
+  it('waits for the next visit when a deploy changed only the styles', async () => {
+    await keepForOffline();
+    const before = await kept();
+    deploy('MAIN0001', 'STYLE002', 'SEARCH01');
+    await keepForOffline();
+
+    expect(await kept()).toEqual(before);
+    const page = await (await caches.open(CACHE)).match('/');
+    expect(await page!.text()).toContain('styles-STYLE001.css');
+  });
+
+  it('replaces an older version, files and all', async () => {
+    await keepForOffline();
+    deploy('MAIN0002', 'STYLE002', 'SEARCH02');
+    load();
+    await keepForOffline();
+
+    expect(await kept()).toEqual(files());
+  });
+
+  it('keeps the older version when a file of the new one is missing', async () => {
+    await keepForOffline();
+    deploy('MAIN0002', 'STYLE002', 'SEARCH02');
+    load();
+    delete site['/chunk-SEARCH02.js'];
+    await keepForOffline();
+
     const cache = await caches.open(CACHE);
-    expect(await cache.match('/main-1.js')).toBeUndefined();
-    expect(await cache.match(FONT)).toBeDefined();
+    expect(await (await cache.match('/'))!.text()).toContain('MAIN0001');
+    expect(await cache.match('/chunk-SEARCH01.js')).toBeDefined();
+  });
+
+  it('dates the document, so that the worker can tell its age', async () => {
+    const start = Date.now();
+    await keepForOffline();
+
+    const page = await (await caches.open(CACHE)).match('/');
+    const date = Number(page!.headers.get('kept-at'));
+    expect(date).toBeGreaterThanOrEqual(start);
+    expect(date).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('keeps nothing where no worker can serve it', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      await keepForOffline();
+    } finally {
+      delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+    }
+
+    expect(asked).toEqual([]);
+    expect(await caches.has(CACHE)).toBeFalse();
   });
 });
