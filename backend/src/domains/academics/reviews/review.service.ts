@@ -1,4 +1,4 @@
-import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
+import type { Types, UpdateQuery } from 'mongoose';
 
 import { TagManager, UnitRepository } from '@domains/academics/units';
 import { NotificationService } from '@domains/identity/notifications';
@@ -25,10 +25,10 @@ const logFailure = async (task: Promise<unknown>) => {
 
 class ReviewService {
   /**
-   * Fetch all reviews with optional filter
+   * Fetch all reviews
    */
-  static fetchAll = async (filter: FilterQuery<IReview> = {}) => {
-    return await ReviewRepository.findAll(filter);
+  static fetchAll = async () => {
+    return await ReviewRepository.findAll();
   };
 
   /**

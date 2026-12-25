@@ -3,10 +3,10 @@ import ReviewService from './review.service';
 
 class ReviewController {
   /**
-   * Get all reviews (with optional filter from body)
+   * Get all reviews
    */
-  static getAll = asyncHandler(async (req, res) => {
-    const reviews = await ReviewService.fetchAll(req.body);
+  static getAll = asyncHandler(async (_req, res) => {
+    const reviews = await ReviewService.fetchAll();
     return res.status(200).json(reviews);
   });
 

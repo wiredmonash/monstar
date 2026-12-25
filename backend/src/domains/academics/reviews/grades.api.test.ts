@@ -149,6 +149,17 @@ describe('the grade of one review', () => {
     }
   );
 
+  it('is not something an admin can search by', async () => {
+    const { authorId } = await seedGrades('N', 'HD');
+    const all = () =>
+      request(global.app)
+        .get('/api/v2/reviews')
+        .set('Cookie', accessTokenCookie(authorId, true));
+
+    const filtered = await all().send({ grade: 'N' });
+    expect(filtered.body).toHaveLength((await all()).body.length);
+  });
+
   it('is not in the answer to a vote or in the notification of it', async () => {
     const { authorId, otherId, reviewId } = await seedGrades('N', 'P');
     const vote = await sendAs(
