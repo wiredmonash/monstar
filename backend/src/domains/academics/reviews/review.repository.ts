@@ -136,45 +136,16 @@ class ReviewRepository {
   /* -------------------------------- Reactions ------------------------------- */
 
   /**
-   * Increment likes count for a review
+   * Add to a review's like and dislike counts, returning the updated review
    */
-  static async incrementLikes(reviewId: Id) {
+  static async changeReactionCounts(
+    reviewId: Id,
+    likes: number,
+    dislikes: number
+  ) {
     return await Review.findByIdAndUpdate(
       reviewId,
-      { $inc: { likes: 1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Decrement likes count for a review
-   */
-  static async decrementLikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { likes: -1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Increment dislikes count for a review
-   */
-  static async incrementDislikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { dislikes: 1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Decrement dislikes count for a review
-   */
-  static async decrementDislikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { dislikes: -1 } },
+      { $inc: { likes, dislikes } },
       { new: true }
     );
   }

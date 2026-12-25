@@ -1,7 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { UnitService } from '@domains/academics/units';
+import { Unit, UnitService } from '@domains/academics/units';
 import { TokenProvider } from '@domains/identity/users';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
@@ -48,8 +48,13 @@ describe('GET /api/v2/units/popular', () => {
     const res = await request(global.app).get('/api/v2/units/popular');
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeLessThanOrEqual(10);
+    // 10 of the 11 fixture units. Only the first three have distinct counts
+    expect(res.body).toHaveLength(10);
+    expect(res.body.slice(0, 3).map((u: any) => u.unitCode)).toEqual([
+      'acb1120',
+      'acb2420',
+      'fit2095',
+    ]);
   });
 
   // The CDN hands one stored response to every visitor
@@ -231,6 +236,41 @@ describe('GET /api/v2/units/filter', () => {
     expect(res.status).toBe(200);
     const levels = new Set(res.body.units.map((u: any) => u.level));
     expect([...levels].sort()).toEqual([2, 3]);
+  });
+
+  it.each([
+    'limit=0',
+    'limit=-1',
+    'limit=abc',
+    'limit=1.5',
+    'limit=5&limit=6',
+    'offset=-1',
+    'offset=abc',
+    'offset=1e300',
+  ])('rejects %s with 400', async (query) => {
+    const res = await request(global.app).get(`/api/v2/units/filter?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('error');
+  });
+
+  it('returns at most 100 units, however many are asked for', async () => {
+    const template = await Unit.findOne({ unitCode: 'fit2095' }).lean();
+    await Unit.collection.insertMany(
+      Array.from({ length: 100 }, (_, i) => ({
+        ...template!,
+        _id: new mongoose.Types.ObjectId(),
+        unitCode: `tst${1000 + i}`,
+      }))
+    );
+
+    const res = await request(global.app).get(
+      '/api/v2/units/filter?limit=1000000'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.units).toHaveLength(100);
+    expect(res.body.total).toBe(111);
   });
 
   it('matches search text literally and case-insensitively', async () => {

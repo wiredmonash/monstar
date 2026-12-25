@@ -72,7 +72,12 @@ class UnitRepository {
     skip: number,
     limit: number
   ) {
-    const pipeline: PipelineStage[] = [
+    const countPipeline: PipelineStage[] = [
+      { $match: query },
+      { $count: 'total' },
+    ];
+
+    const paginatedPipeline: PipelineStage[] = [
       { $match: query },
       {
         $addFields: {
@@ -80,12 +85,6 @@ class UnitRepository {
           hasReviews: { $cond: [{ $gt: [{ $size: '$reviews' }, 0] }, 1, 0] },
         },
       },
-    ];
-
-    const countPipeline: PipelineStage[] = [...pipeline, { $count: 'total' }];
-
-    const paginatedPipeline: PipelineStage[] = [
-      ...pipeline,
       { $sort: { ...sortCriteria, _id: 1 } },
       { $skip: Number(skip) },
       { $limit: Number(limit) },
