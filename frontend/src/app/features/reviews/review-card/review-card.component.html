@@ -40,7 +40,9 @@
 @if (review && review.author) {
   <!-- Container for the whole review card -->
   <div
+    #card
     class="container review-card-container"
+    tabindex="-1"
     [class.mt-5]="variant !== 'profile'"
     [class.compact]="variant === 'compact'"
     [class.profile]="variant === 'profile'"
@@ -272,12 +274,4 @@
       </div>
     </div>
   </div>
-
-  <!-- === Child component: Edit Review -->
-  <app-write-review-unit
-    [unit]="unit"
-    [review]="reviewEdit"
-    [editMode]="true"
-    (reviewUpdate)="submitEdit($event)"
-  ></app-write-review-unit>
 }
