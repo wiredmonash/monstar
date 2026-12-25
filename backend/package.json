@@ -8,7 +8,7 @@
     "test": "vitest run --project services --project integration",
     "test:integration": "vitest run --project integration",
     "build": "tsc -p tsconfig.build.json && tsc-alias",
-    "vercel-build": "npm run build",
+    "vercel-build": "npm run build && node -e \"fs.copyFileSync('../frontend/dist/unit-page.js', 'dist/unit-page.js')\"",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",

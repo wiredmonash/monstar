@@ -37,6 +37,31 @@ class UnitRepository {
   }
 
   /**
+   * Find what a unit page shows. Its reviews come without their authors, and
+   * like on the page, without the ones whose author is gone.
+   */
+  static async findForPage(unitcode: string) {
+    const unit = await Unit.findOne({ unitCode: unitcode.toLowerCase() })
+      .select(
+        'unitCode name description avgOverallRating avgRelevancyRating avgFacultyRating avgContentRating handbookYear discontinued requisites.prerequisites aiOverview.summary aiOverview.generatedAt aiOverview.model reviews'
+      )
+      .populate<{ reviews: { author: unknown; toObject(): object }[] }>({
+        path: 'reviews',
+        select:
+          'title description year overallRating relevancyRating facultyRating contentRating likes dislikes createdAt author',
+        populate: { path: 'author', select: '_id' },
+      });
+    if (!unit) return null;
+
+    return {
+      ...unit.toObject(),
+      reviews: unit.reviews
+        .filter((review) => review.author)
+        .map((review) => ({ ...review.toObject(), author: undefined })),
+    };
+  }
+
+  /**
    * Find unit by id
    */
   static async findById(unitId: Id) {
