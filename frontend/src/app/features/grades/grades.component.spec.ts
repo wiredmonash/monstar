@@ -257,7 +257,10 @@ describe('GradesComponent', () => {
       const input = find('input[type="file"]');
       input.files = files.files;
       input.dispatchEvent(new Event('change'));
-      await new Promise((done) => setTimeout(done, 50));
+      // The page empties the input once it has read the file
+      while (input.files?.length) {
+        await new Promise((done) => setTimeout(done, 5));
+      }
       fixture.detectChanges();
     };
     await importFile('{}');
