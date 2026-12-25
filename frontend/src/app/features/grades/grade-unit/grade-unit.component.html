@@ -50,16 +50,17 @@
         <button type="button" class="pill" (click)="addTask()">
           <i class="pi pi-plus" aria-hidden="true"></i> Add assessments
         </button>
-      } @else if (shown(); as result) {
+      } @else if (shown()) {
+        @let final = shown()!;
         <span
           class="stem"
           aria-hidden="true"
-          [style.--at]="placeOf(result.mark)"
+          [style.--at]="placeOf(final.mark)"
         ></span>
         <span
-          [class]="'dot ' + result.grade.toLowerCase()"
+          [class]="'dot ' + final.grade.toLowerCase()"
           aria-hidden="true"
-          [style.--at]="placeOf(result.mark)"
+          [style.--at]="placeOf(final.mark)"
           [style.--size.px]="dot()"
         ></span>
       }
