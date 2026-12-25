@@ -1,6 +1,6 @@
 @let u = unit();
 <article [id]="'grade-unit-' + u.id" [class.open]="open()">
-  <div class="row">
+  <div class="line">
     <button
       type="button"
       class="summary"
@@ -355,12 +355,14 @@
                   Then you finish on
                 }
                 <b>{{ then.mark }}</b
-                >, {{ article(then.grade) }} {{ then.grade }}
+                >, {{ article(then.grade) }}
                 @if (!missing() && whatIfWam() !== null) {
-                  , and your WAM becomes
-                  <b>{{ whatIfWam() | number: '1.3-3' }}</b>
+                  {{ then.grade }}, and your WAM becomes
+                  <b>{{ whatIfWam() | number: '1.3-3' }}</b
+                  >.
+                } @else {
+                  {{ then.grade }}.
                 }
-                .
               </p>
             }
           </div>

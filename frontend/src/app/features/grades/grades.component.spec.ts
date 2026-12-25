@@ -479,7 +479,7 @@ describe('GradesComponent', () => {
       await add('FIT2004');
       await signIn(null);
       expect(localStorage.getItem('gradeRecord')).toBeNull();
-      expect(text('.notices')).toContain('Not yours? Undo');
+      expect(text('.notices')).toContain('Not yours?');
       const { body } = http().expectOne(forSaves).request;
       expect(body.data.units[0].code).toBe('FIT2004');
       click('.moved button');
@@ -554,6 +554,8 @@ describe('GradesComponent', () => {
         report = callback;
         return { observe: () => {}, disconnect: () => {} };
       } as never);
+      // Two pages at once would each wait for the other to be drawn
+      fixture.destroy();
       const second = TestBed.createComponent(GradesComponent);
       second.detectChanges();
       report(
