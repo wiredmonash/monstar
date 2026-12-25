@@ -54,8 +54,11 @@ $bold: 'Arial Bold', 'Liberation Sans Bold', 'Roboto Bold';
   font-family: 'primeicons', 'PrimeIcons Fallback';
 }
 
-.bi::before {
-  font-family: 'bootstrap-icons', 'Bootstrap Icons Fallback' !important;
+// In the layer of the !important rule it replaces, which beats any outside it
+@layer bootstrap {
+  .bi::before {
+    font-family: 'bootstrap-icons', 'Bootstrap Icons Fallback' !important;
+  }
 }
 
 .pi::before,
