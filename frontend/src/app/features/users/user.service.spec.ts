@@ -9,6 +9,7 @@ import { environment } from 'environments/environment';
 import { UserService } from './user.service';
 
 const user = { _id: 'u1', email: 'a@student.monash.edu' } as IUser;
+const other = { _id: 'u2', email: 'b@student.monash.edu' } as IUser;
 
 describe('UserService session state', () => {
   let service: UserService;
@@ -65,6 +66,75 @@ describe('UserService session state', () => {
 
     expect(service.sessionChecked()).toBeTrue();
     expect(service.currentUserValue).toBeNull();
+  });
+
+  describe('when someone signs in or out while a check is running', () => {
+    const validate = `${v2}/users/validate`;
+    const signIn = `${v2}/users/google/authenticate`;
+
+    it('signs in only after the startup check found another account', () => {
+      service.checkSession();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectNone(signIn);
+
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('signs in only after the startup check failed', () => {
+      service.checkSession();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectNone(signIn);
+
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a sign-in', () => {
+      service.validateSession().subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a logout', () => {
+      service.validateSession().subscribe();
+      service.logout().subscribe();
+      httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('ignores an answer that arrives after the account is deleted', () => {
+      service.validateSession().subscribe();
+      service.deleteAccount(user._id).subscribe();
+      httpMock
+        .expectOne(`${v2}/users/delete/${user._id}`)
+        .flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('does not give a new username to another account', () => {
+      service.updateUsername(user._id, 'renamed').subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: other });
+      httpMock
+        .expectOne(`${v2}/users/update/${user._id}`)
+        .flush({ message: '', username: 'renamed' });
+
+      expect(service.currentUserValue).toEqual(other);
+    });
   });
 
   it('clears current user on logout', () => {

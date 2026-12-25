@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from 'environments/environment';
+import { IUser } from './user.schema';
 import { UserService } from './user.service';
 import { authInterceptor } from './auth.interceptor';
 
@@ -71,6 +72,41 @@ describe('authInterceptor', () => {
     expect(clearSpy).toHaveBeenCalled();
     expect(errored).toBeTrue();
     expect(userService.currentUserValue).toBeNull();
+  });
+
+  it('keeps a user who signed in before an older refresh failed', () => {
+    const user = { _id: 'u1' } as IUser;
+    http.get(`${v2}/units/popular`).subscribe({ error: () => undefined });
+    httpMock
+      .expectOne(`${v2}/units/popular`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    const refresh = httpMock.expectOne(`${v2}/users/refresh`);
+
+    userService.googleAuthenticate('token').subscribe();
+    httpMock
+      .expectOne(`${v2}/users/google/authenticate`)
+      .flush({ message: '', data: user });
+    refresh.flush(null, { status: 403, statusText: 'Forbidden' });
+
+    expect(userService.currentUserValue).toEqual(user);
+  });
+
+  it('waits for the startup refresh before it signs in', () => {
+    const user = { _id: 'u1' } as IUser;
+    userService.checkSession();
+    userService.googleAuthenticate('token').subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    const refresh = httpMock.expectOne(`${v2}/users/refresh`);
+    httpMock.expectNone(`${v2}/users/google/authenticate`);
+
+    refresh.flush(null, { status: 403, statusText: 'Forbidden' });
+    httpMock
+      .expectOne(`${v2}/users/google/authenticate`)
+      .flush({ message: '', data: user });
+
+    expect(userService.currentUserValue).toEqual(user);
   });
 
   it('does not attempt a refresh for the refresh endpoint itself', () => {
