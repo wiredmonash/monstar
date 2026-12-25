@@ -35,6 +35,11 @@ const userSchema = new Schema({
   notifications: [
     { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
   ],
+
+  // The student's marks and course plans, for their eyes only. Read and written
+  // by StudentSaveRepository alone, as { version, data, savedAt }
+  savedGrades: { type: Schema.Types.Mixed, select: false },
+  savedPlans: { type: Schema.Types.Mixed, select: false },
 });
 
 // Middleware to set default username as authcate from email
