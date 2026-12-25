@@ -111,6 +111,39 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     expect(cards[1]).toBe(card!);
   });
 
+  it('holds the review being read, but not the visitor who scrolls on', async () => {
+    const root = document.documentElement;
+    root.style.scrollBehavior = 'smooth'; // As on the site
+    const answer = new Subject<object>();
+    const long = unit('From HTML');
+    const [review] = long.reviews;
+    long.reviews = Array.from({ length: 30 }, (_, i) => ({
+      ...review,
+      _id: `r${i}`,
+    }));
+    const harness = await open(long, answer);
+    const cards = () =>
+      Array.from<HTMLElement>(
+        harness.fixture.nativeElement.querySelectorAll('.review-card')
+      );
+    const read = cards()[15];
+    const top = () => read.getBoundingClientRect().top;
+    read.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const before = top();
+
+    const added = { ...review, _id: 'new', title: 'New', likes: 5 };
+    answer.next({ ...long, reviews: [...long.reviews, added] });
+    // The browser can scroll between the answer and the next render
+    read.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const scrolled = top();
+    harness.detectChanges();
+    root.style.scrollBehavior = '';
+
+    expect(cards()[0].textContent).toContain('New');
+    expect(scrolled).toBeLessThan(before - 50);
+    expect(top()).toBeCloseTo(scrolled, 0);
+  });
+
   it('keeps the page when the API fails', async () => {
     const answer = new Subject<object>();
     const harness = await open(unit('From HTML'), answer);
@@ -214,6 +247,32 @@ describe('holdReview', () => {
     putBack();
 
     expect(top(next)).toBeCloseTo(before, 0);
+  });
+
+  it('shows the next review if the one being read was long and is gone', () => {
+    const read = middleCard() as HTMLElement;
+    const next = read.nextElementSibling!;
+    read.style.height = '3000px';
+    reviews.scrollTop += 2000;
+    const putBack = holdReview(page, true);
+    read.remove();
+    putBack();
+
+    expect(next.getBoundingClientRect().bottom).toBeCloseTo(
+      window.innerHeight / 2,
+      0
+    );
+  });
+
+  it('leaves someone alone who has not reached the reviews', () => {
+    const column = page.querySelector<HTMLElement>('.right-column')!;
+    column.style.marginTop = '60vh';
+    const before = reviews.scrollTop;
+    const putBack = holdReview(page, true);
+    reviews.prepend(card());
+    putBack();
+
+    expect(reviews.scrollTop).toBe(before);
   });
 
   it('shows new reviews to someone at the top', () => {

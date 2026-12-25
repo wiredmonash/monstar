@@ -5,6 +5,7 @@ import {
   AfterViewInit,
   Component,
   DestroyRef,
+  DoCheck,
   ElementRef,
   inject,
   Injector,
@@ -74,7 +75,9 @@ import {
   templateUrl: './unit-overview.component.html',
   styleUrl: './unit-overview.component.scss',
 })
-export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
+export class UnitOverviewComponent
+  implements OnInit, DoCheck, AfterViewInit, OnDestroy
+{
   @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
 
@@ -100,6 +103,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Whether this page arrived with the unit already in its HTML
   private isPrerendered = false;
+  // Whether the API's answer is about to replace that unit on the page
+  private isReplacing = false;
 
   loadFailed = false;
 
@@ -133,11 +138,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           tap((unit) => {
             this.updateMetaTags(unit);
             // The visitor may have started reading the prerendered page
-            if (prerendered) {
-              const page = this.unitOverviewContainer.nativeElement;
-              const putBack = holdReview(page, this.isSplitView);
-              afterNextRender(putBack, { injector: this.injector });
-            } else this.resetScrollPosition();
+            if (prerendered) this.isReplacing = true;
+            else this.resetScrollPosition();
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
@@ -175,6 +177,16 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
+  }
+
+  ngDoCheck(): void {
+    if (!this.isReplacing) return;
+    this.isReplacing = false;
+    // Measured here, right before the change is drawn: any earlier and what the
+    // visitor scrolls in between would be undone
+    const page = this.unitOverviewContainer.nativeElement;
+    const putBack = holdReview(page, this.isSplitView);
+    afterNextRender(putBack, { injector: this.injector });
   }
 
   ngAfterViewInit(): void {

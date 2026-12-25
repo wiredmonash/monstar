@@ -99,9 +99,14 @@ export function holdReview(page: HTMLElement, isSplitView: boolean) {
   const top = topOf(held[0]);
 
   return () => {
-    // The one below takes the place of a review that is gone
     const card = held.find((c) => c.isConnected);
-    if (card)
-      scroller.scrollBy({ top: topOf(card) - top, behavior: 'instant' });
+    if (!card) return;
+
+    let moved = topOf(card) - top;
+    // The one below takes the place of a review that is gone. It can be too
+    // short to be seen there, so it reaches the middle of the screen at least
+    if (card !== held[0])
+      moved = Math.min(moved, card.getBoundingClientRect().bottom - middle);
+    scroller.scrollBy({ top: moved, behavior: 'instant' });
   };
 }
