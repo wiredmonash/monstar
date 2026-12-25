@@ -198,7 +198,7 @@ describe('UnitListComponent', () => {
       checked.unsubscribe();
     });
 
-    it('scrolls to the unit it was left at, after the router scrolled up', async () => {
+    it('scrolls to the unit it was left at, after the router scrolled up', () => {
       const place = { shown: 48, unit: 'fit30', top: 100, opened: false };
       history.replaceState({ place }, '');
       router.getCurrentNavigation.and.returnValue({
