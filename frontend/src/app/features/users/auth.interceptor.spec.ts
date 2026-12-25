@@ -190,25 +190,40 @@ describe('authInterceptor', () => {
       httpMock.expectOne(`${v2}/third`).flush('ok');
     });
 
-    it('signs out once and fails every waiting request when the refresh is rejected', () => {
-      const clearSpy = spyOn(userService, 'clearSession').and.callThrough();
-      const statuses: number[] = [];
-      const urls = [`${v2}/a`, `${v2}/b`, `${v2}/c`];
-      for (const url of urls) {
-        http
-          .get(url)
-          .subscribe({ error: (error) => statuses.push(error.status) });
-      }
+    // 401 without a refresh cookie, 403 for a dead one
+    for (const rejected of [401, 403]) {
+      it(`signs out once and fails every waiting request when the refresh answers ${rejected}`, () => {
+        const clearSpy = spyOn(userService, 'clearSession').and.callThrough();
+        const statuses: number[] = [];
+        const urls = [`${v2}/a`, `${v2}/b`, `${v2}/c`];
+        for (const url of urls) {
+          http
+            .get(url)
+            .subscribe({ error: (error) => statuses.push(error.status) });
+        }
 
-      for (const url of urls) {
-        httpMock.expectOne(url).flush(null, unauthorized);
-      }
+        for (const url of urls) {
+          httpMock.expectOne(url).flush(null, unauthorized);
+        }
+        httpMock
+          .expectOne(`${v2}/users/refresh`)
+          .flush(null, { status: rejected, statusText: 'Rejected' });
+
+        expect(statuses).toEqual([rejected, rejected, rejected]);
+        expect(clearSpy).toHaveBeenCalledTimes(1);
+        expect(userService.currentUserValue).toBeNull();
+      });
+    }
+
+    it('stays signed out when a failed reaction rolls back', () => {
+      const rollback = userService.toggleReaction('r1', 'like');
+      http.patch(`${v2}/reaction`, {}).subscribe({ error: rollback });
+
+      httpMock.expectOne(`${v2}/reaction`).flush(null, unauthorized);
       httpMock
         .expectOne(`${v2}/users/refresh`)
         .flush(null, { status: 403, statusText: 'Forbidden' });
 
-      expect(statuses).toEqual([403, 403, 403]);
-      expect(clearSpy).toHaveBeenCalledTimes(1);
       expect(userService.currentUserValue).toBeNull();
     });
 
