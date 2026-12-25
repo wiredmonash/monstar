@@ -442,6 +442,77 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
 
     expect(res.status).toBe(400);
   });
+
+  describe('with characters that show nothing', () => {
+    const rename = async (username: string) => {
+      const userId = new mongoose.Types.ObjectId();
+      await mongoose.connection.collection('users').insertOne({
+        _id: userId,
+        username: 'oldname',
+        email: 'invisible@example.com',
+        admin: false,
+      });
+      const { token, cookies } = await getCsrf(global.app);
+      return request(global.app)
+        .put(`/api/v2/users/update/${userId}`)
+        .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+        .set('x-csrf-token', token)
+        .send({ username });
+    };
+
+    it.each([
+      ['zero width spaces', '\u200b\u200b\u200b'],
+      ['joiners alone', '\u200d\u200d\u200d'],
+      ['a zero width space between Latin letters', 'ani\u200bka'],
+      ['a joiner between Latin letters', 'ani\u200dka'],
+      ['a selector after a digit', 'anika1\ufe0f'],
+      ['a text direction override', 'anika\u202e'],
+      ['a control character', 'ani\u0000ka'],
+      ['Hangul fillers', '\u3164\u3164\u3164'],
+      ['Braille blanks', '\u2800\u2800\u2800'],
+      ['blank musical notes', '\u{1d159}\u{1d159}'],
+    ])('refuses %s (400)', async (_name, username) => {
+      const res = await rename(username);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(
+        'Username cannot contain invisible characters'
+      );
+    });
+
+    it.each([
+      ['spaces and signs', "Mary-Jane O'Neil_2"],
+      ['accents', 'Zoë Núñez'],
+      ['accents as separate marks', 'Zoe\u0308 Nu\u0301n'],
+      ['Chinese', '王小明'],
+      ['Japanese with a variant form', '葛\u{e0100}城さん'],
+      ['Korean', '김민준'],
+      ['Arabic', 'محمد'],
+      ['Persian with a non-joiner', 'علی\u200cرضا'],
+      ['Persian with a vowel mark', 'علی\u0650\u200cرضا'],
+      ['Persian with a number', '۱۲\u200cام'],
+      ['Arabic with a direction mark', 'محمد\u200f 12'],
+      ['Khmer with a zero width space', 'សុខ\u200bសុភា'],
+      ['Mongolian with a vowel separator', 'ᠠᠬ\u180eᠠ'],
+      ['Hindi with a joiner', 'क्\u200dषमा'],
+      ['a heart', 'ana \u2764\ufe0f'],
+      ['a family', '👨\u200d👩\u200d👧'],
+      ['a profession with a skin tone', 'dev 👩🏽\u200d💻'],
+      ['a burning heart', 'ana \u2764\ufe0f\u200d🔥'],
+      ['a rainbow flag', 'ana 🏳\ufe0f\u200d🌈'],
+      ['a country flag', 'ana 🇦🇺'],
+      ['a keycap', 'ana 1\ufe0f\u20e3'],
+      [
+        'the flag of Scotland',
+        'ana 🏴\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
+      ],
+    ])('accepts %s (200)', async (_name, username) => {
+      const res = await rename(username);
+
+      expect(res.status).toBe(200);
+      expect(res.body.username).toBe(username);
+    });
+  });
 });
 
 describe('DELETE /api/v2/users/delete/:userId (self or admin)', () => {
