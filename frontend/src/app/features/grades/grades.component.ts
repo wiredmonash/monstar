@@ -229,17 +229,20 @@ export class GradesComponent implements OnDestroy {
     this.regroupSoon();
   }
 
-  /** Lets go of every unit but the one with the focus. */
+  /**
+   * Lets go of every unit but the one with the focus, and any with a slip: the
+   * move would empty the box and take its message away.
+   */
   protected regroupSoon() {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
       const focused = document.activeElement?.closest('app-grade-unit article');
-      this.held.update(
-        (held) =>
-          new Map(
-            [...held].filter(([id]) => focused?.id === `grade-unit-${id}`)
-          )
-      );
+      const stays = ([id]: [number, Group]) =>
+        focused?.id === `grade-unit-${id}` ||
+        this.host.nativeElement.querySelector(
+          `#grade-unit-${id} [aria-invalid]`
+        );
+      this.held.update((held) => new Map([...held].filter(stays)));
     }, REGROUP_AFTER);
   }
 

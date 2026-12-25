@@ -237,7 +237,7 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('75.000');
   });
 
-  it('counts a mark once its maximum is put right, but not after an undo', () => {
+  it('counts a mark once its maximum is put right, but not after an undo', async () => {
     show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 100 })] })]);
     show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 20 })] })]);
     click('.summary');
@@ -250,16 +250,21 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Your mark"]', '85');
     enter('[aria-label^="Out of"]', '100');
     expect(text('.wam dd')).toBe('85.000');
+    // The unit is open again, and stays where it is while that is unsolved
+    find('[aria-label^="Out of"]').focus();
     enter('[aria-label^="Out of"]', '50');
-    fixture.detectChanges(); // the box sets its message in an effect
+    find('[aria-label^="Out of"]').blur();
+    await settle(500);
     expect(text('.wam dd')).toBe('–');
+    expect(find('[aria-label^="Your mark"]').value).toBe('85');
     expect(text('.task [role="alert"]')).toBe('The maximum is 50');
   });
 
   it('puts the keyboard on the row it adds', async () => {
     await add('FIT2004');
+    // As in the app, where the render after the click moves the focus
+    fixture.autoDetectChanges();
     click('.pill');
-    // The focus moves after the next render of the whole app
     await settle(50);
     expect(document.activeElement).toBe(find('.task-name'));
   });
