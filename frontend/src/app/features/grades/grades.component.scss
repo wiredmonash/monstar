@@ -1,0 +1,627 @@
+@import 'variables';
+@import './grade-colours';
+
+$muted: rgba(255, 255, 255, 0.7);
+$hairline: rgba(255, 255, 255, 0.15);
+$lilac: #e4c9ff;
+$lilac-deep: #d8baff;
+$ink: #1c1822;
+
+:host {
+  @include grade-colours;
+  @include grade-chip;
+  display: block;
+  font-family: $poppins;
+  color: white;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1rem 6rem;
+
+  @media (max-width: 640px) {
+    gap: 1rem;
+    padding-top: 1.25rem;
+  }
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+:is(button, input, summary, a):focus-visible {
+  outline: 2px solid $primary-color;
+  outline-offset: 2px;
+}
+
+/* --------------------------------- Header --------------------------------- */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 1rem 2.5rem;
+
+  app-unit-search {
+    flex: 1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3.1rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    h1 {
+      font-size: 2.4rem;
+    }
+  }
+}
+
+/* --------------------------------- Notices -------------------------------- */
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &:empty {
+    margin-top: -1rem;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.75rem 1.1rem;
+    border-radius: 16px;
+    background: $fg-dark-color;
+  }
+
+  span {
+    flex: 1 1 16rem;
+  }
+
+  a {
+    color: $primary-color;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $primary-color;
+    color: black;
+    font-weight: 500;
+  }
+
+  .quiet {
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+  }
+
+  .problem {
+    background: #4a2a2c;
+  }
+
+  .undo {
+    padding: 0;
+    background: none;
+  }
+}
+
+/* ---------------------------------- Score --------------------------------- */
+
+.score {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 3rem;
+  padding: 2rem 2.5rem;
+  border-radius: 24px 24px 120px 24px;
+  background: $lilac;
+  color: $ink;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -4%;
+    width: 24rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: $lilac-deep;
+  }
+
+  > * {
+    position: relative;
+  }
+
+  :is(button, input):focus-visible {
+    outline-color: $ink;
+  }
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem 1.25rem;
+    border-bottom-right-radius: 80px;
+
+    &::before {
+      top: -20%;
+      right: -20%;
+    }
+  }
+}
+
+dl {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem 2.75rem;
+  margin: 0;
+
+  @media (max-width: 1000px) {
+    justify-content: space-between;
+  }
+}
+
+dt {
+  font-weight: 500;
+}
+
+dd {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.wam dd {
+  font-size: clamp(3.4rem, 15vw, 5rem);
+}
+
+.gpa dd {
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+}
+
+.score .about {
+  margin: 0;
+  color: rgba($ink, 0.75);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+
+  @media (max-width: 640px) {
+    .long {
+      display: none;
+    }
+  }
+}
+
+.score .then {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.95rem;
+
+  b {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.reset {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1.5px solid rgba($ink, 0.5);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.85rem;
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
+.target {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  padding-left: 3rem;
+  border-left: 2px solid rgba($ink, 0.18);
+
+  @media (max-width: 1000px) {
+    grid-area: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+
+.sentence {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 2;
+
+  b {
+    font-size: 1.15em;
+    font-weight: 800;
+  }
+
+  app-number-box {
+    width: 3.9rem;
+    margin: 0 0.15rem;
+    vertical-align: baseline;
+    letter-spacing: normal;
+    line-height: 1;
+  }
+
+  ::ng-deep app-number-box {
+    input {
+      height: 2.4rem;
+      border-color: transparent;
+      border-radius: 12px;
+      background: $ink;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    small {
+      color: #8c1d18;
+    }
+  }
+
+  @media (max-width: 640px) {
+    font-size: 1.15rem;
+  }
+}
+
+/* ---------------------------------- Units --------------------------------- */
+
+.units {
+  padding: 1.75rem 2rem 1.25rem;
+  border-radius: 24px;
+  background: $fg-dark-color;
+
+  @media (max-width: 640px) {
+    padding: 1.25rem 0.8rem 0.75rem;
+  }
+
+  h3 {
+    margin: 1.5rem 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    small {
+      margin-left: 0.5rem;
+      color: $muted;
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    @media (max-width: 640px) {
+      small {
+        display: block;
+        margin: 0;
+      }
+    }
+  }
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: $muted;
+    font-size: 0.9rem;
+  }
+}
+
+.axis {
+  @include scale-row;
+}
+
+.ruler {
+  position: relative;
+  grid-column: 2;
+  height: 4.4rem;
+
+  > * {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+
+  .from {
+    bottom: 0.3rem;
+    color: $muted;
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    height: 3.6rem;
+
+    .chip {
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.1rem;
+      border-radius: 6px;
+      font-size: 0.65rem;
+    }
+
+    .from {
+      display: none;
+    }
+  }
+}
+
+// Two flags on a line of their own that point away from each other, so that
+// they never cover each other or the grades
+.tag {
+  .ruler > & {
+    bottom: 2.15rem;
+  }
+
+  padding: 0.1rem 0.5rem;
+  border: 1px solid white;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.now {
+    left: var(--wam);
+    border-bottom-right-radius: 0;
+    background: white;
+    color: black;
+    transform: translateX(-100%);
+  }
+
+  &.goal {
+    left: var(--target);
+    border-style: dashed;
+    border-bottom-left-radius: 0;
+    transform: none;
+  }
+
+  .swapped > &.now {
+    border-radius: 8px 8px 8px 0;
+    transform: none;
+  }
+
+  .swapped > &.goal {
+    border-radius: 8px 8px 0;
+    transform: translateX(-100%);
+  }
+
+  @media (max-width: 640px) {
+    .ruler > & {
+      bottom: 1.7rem;
+    }
+
+    padding: 0.05rem 0.35rem;
+    font-size: 0.7rem;
+  }
+}
+
+.empty {
+  padding: 2.5rem 1rem;
+  color: $muted;
+  text-align: center;
+
+  i {
+    color: $primary-color;
+    font-size: 2.5rem;
+  }
+
+  p {
+    margin: 0.75rem 0 0;
+  }
+
+  a {
+    color: $primary-color;
+  }
+}
+
+/* --------------------------------- Footer --------------------------------- */
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: $muted;
+  font-size: 0.9rem;
+
+  a {
+    color: $primary-color;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+
+  i {
+    font-size: 0.85rem;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $primary-color;
+    text-decoration: underline;
+  }
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid $hairline;
+    border-radius: 999px;
+    background: none;
+
+    &:hover:not(:disabled) {
+      background: $fg-dark-color;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  .danger {
+    border-color: transparent;
+    background: #d9605b;
+    color: black;
+    font-weight: 500;
+  }
+}
+
+.malaysia {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  margin-left: auto;
+  cursor: pointer;
+
+  input {
+    position: relative;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    appearance: none;
+    cursor: inherit;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0.2rem;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      transform: translateY(-50%);
+    }
+
+    &:checked {
+      border-color: $primary-color;
+      background: $primary-color;
+
+      &::before {
+        left: auto;
+        right: 0.2rem;
+        background: black;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    margin-left: 0;
+  }
+}
+
+/* ---------------------------------- Rules --------------------------------- */
+
+.rules {
+  color: $muted;
+  font-size: 0.9rem;
+
+  summary {
+    padding: 0.5rem 0;
+    cursor: pointer;
+  }
+
+  table {
+    margin: 0.75rem 0;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 1.5rem 0.25rem 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: $primary-color;
+  }
+}
+
+/* ---------------------------------- Dock ---------------------------------- */
+
+.dock {
+  position: fixed;
+  z-index: 30;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid $hairline;
+  border-radius: 999px;
+  background: $bg-dark-color;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  transform: translateX(-50%);
+
+  span {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+
+  b {
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  .then {
+    color: $primary-color;
+  }
+}

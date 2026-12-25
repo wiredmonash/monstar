@@ -41,6 +41,11 @@
           you can see them.
         </li>
         <li class="list-item">
+          <b>The marks and course plans you save</b>, so you have them on every
+          device you sign in on. Only you can see them: no page or API shows
+          them to anyone else, not even to admins.
+        </li>
+        <li class="list-item">
           <b>A hash of your session token</b>, which keeps you signed in. No one
           can see it.
         </li>
@@ -83,6 +88,17 @@
         <b>Cookies and browser storage.</b> The site sets two cookies, both for
         sign-in (section 4). It keeps your unit list preferences, such as sort
         order and filters, in your browser's local storage, not on our servers.
+      </p>
+      <p>
+        If you are signed out, your marks and course plans stay in local storage
+        too, and never reach us. Only what you type in a unit search does.
+        Safari deletes them after seven days without a visit. When you sign in
+        and open them, they move to your account, and you can undo that: for
+        that, the tab keeps a copy until you close it or sign out, and after an
+        undo the browser remembers your account's ID, so that it does not move
+        them again. While you are signed in, local storage holds only changes
+        your account has not saved yet, and the ID of the account signed in, so
+        that your other tabs notice when you sign out.
       </p>
     </div>
 
@@ -144,10 +160,10 @@
           API show no account data beyond usernames and profile pictures.
         </li>
         <li class="list-item">
-          <b>You</b>, when signed in, can see your own email address, votes and
-          notifications. You can change your username and profile picture, edit
-          or delete your reviews, and delete your account. You can't change
-          anyone else's data.
+          <b>You</b>, when signed in, can see your own email address, votes,
+          notifications, marks and course plans. You can change your username
+          and profile picture, edit or delete your reviews, and delete your
+          account. You can't change anyone else's data.
         </li>
         <li class="list-item">
           <b>Admins</b> moderate the site. They can list every user, including
@@ -203,9 +219,10 @@
     <div class="content-section">
       <h2 class="subsection-heading">5. How Long We Keep It</h2>
       <p>
-        We keep your account, reviews, votes and notifications until you delete
-        them or your account. Only sessions expire on their own: access tokens
-        after 15 minutes and refresh tokens after 180 days.
+        We keep your account, reviews, votes, notifications, marks and course
+        plans until you delete them or your account. Only sessions expire on
+        their own: access tokens after 15 minutes and refresh tokens after 180
+        days.
       </p>
       <p>Some copies outlast the original:</p>
       <ul class="list-items">
@@ -247,7 +264,9 @@
         <li class="list-item">
           deletes your uploaded profile picture, if you uploaded one;
         </li>
-        <li class="list-item">deletes your account record.</li>
+        <li class="list-item">
+          deletes your account record, with your marks and course plans.
+        </li>
       </ol>
       <p>
         Steps 1 to 3 run in one database transaction, so if any of them fails,
@@ -267,7 +286,7 @@
           notifications on the site. For a full copy, email
           <a href="mailto:monstarapp@gmail.com">monstarapp&commat;gmail.com</a>
           from your Monash address. We reply within 30 days with your account
-          record, reviews and notifications.
+          record, reviews, notifications, marks and course plans.
         </li>
         <li class="list-item">
           <b>Correct it.</b> Change your username and picture on your profile
