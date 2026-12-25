@@ -84,6 +84,36 @@ describe('authInterceptor', () => {
     httpMock.expectNone(`${v2}/users/refresh`);
   });
 
+  it('restores the session when the session check answers 401', () => {
+    const user = { _id: 'u1' } as IUser;
+    userService.validateSession().subscribe();
+
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne(`${v2}/users/refresh`).flush({});
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+
+    expect(userService.currentUserValue).toEqual(user);
+  });
+
+  it('gives up when the retried request answers 401 again', () => {
+    let status = 0;
+    http
+      .get(`${v2}/a`)
+      .subscribe({ error: (error) => (status = error.status) });
+
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+    httpMock.expectOne(`${v2}/a`).flush(null, unauthorized);
+    httpMock.expectOne(`${v2}/users/refresh`).flush({});
+    httpMock.expectOne(`${v2}/a`).flush(null, unauthorized);
+
+    // afterEach verifies that no second refresh went out
+    expect(status).toBe(401);
+  });
+
   describe('while signed in', () => {
     const user = { _id: 'u1' } as IUser;
     const unauthorized = { status: 401, statusText: 'Unauthorized' };
