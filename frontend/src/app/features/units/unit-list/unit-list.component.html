@@ -77,37 +77,22 @@
       </div>
     </div>
 
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedSemesters.length"
+    <app-dropdown
+      multiple
+      label="Semester"
+      placeholder="Any semester"
       [options]="semesterGroups"
-      [group]="true"
       [(ngModel)]="filterData.selectedSemesters"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Semester"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any semester')
-      }}</ng-template>
-    </p-multiSelect>
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedCampuses.length"
+      (ngModelChange)="discovery.filterUnits()"
+    />
+    <app-dropdown
+      multiple
+      label="Campus"
+      placeholder="Any campus"
       [options]="allCampuses"
       [(ngModel)]="filterData.selectedCampuses"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Campus"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any campus')
-      }}</ng-template>
-    </p-multiSelect>
+      (ngModelChange)="discovery.filterUnits()"
+    />
 
     <div class="toggles">
       <div class="field">
@@ -156,21 +141,17 @@
     <div class="field sort">
       Sort by
       <div class="dropdown-container">
-        <p-dropdown
+        <app-dropdown
           #sortByDropdown
           id="sortByDropdown"
+          label="Sort units by"
           [options]="sortOptions"
           [(ngModel)]="filterData.sort"
-          placeholder="Sort By"
-          ariaLabel="Sort units by"
-          variant="filled"
-          (onChange)="discovery.onSortByChange()"
-          (onFocus)="isSortByFocused = true"
-          (onBlur)="isSortByFocused = false"
+          (ngModelChange)="discovery.onSortByChange()"
         />
         <!-- Badge to show keyboard shortcut -->
         @if (
-          !isSortByFocused &&
+          !sortByDropdown.isOpen() &&
           viewportType !== 'mobile' &&
           viewportType !== 'tablet'
         ) {

@@ -205,32 +205,6 @@ $padding: 40px;
   }
 }
 
-.pill ::ng-deep {
-  .p-multiselect {
-    border: 0;
-    border-radius: 999px;
-    background: $bg-dark-color;
-    box-shadow: 0 0 0 1px #3d3d3d;
-    font-family: $poppins;
-  }
-
-  .p-multiselect-label {
-    padding: 0.55rem 0.4rem 0.55rem 1rem;
-    color: #eee;
-    font-size: 0.85rem;
-    font-weight: 500;
-
-    // PrimeNG hides the label of an unset picker; ours says "Any …"
-    &.p-multiselect-label-empty {
-      visibility: visible;
-    }
-  }
-}
-
-.pill.set ::ng-deep .p-multiselect {
-  box-shadow: 0 0 0 1.5px #fff;
-}
-
 .results {
   display: flex;
   flex-wrap: wrap;
@@ -261,39 +235,15 @@ $padding: 40px;
   .dropdown-container {
     position: relative;
 
-    ::ng-deep .p-dropdown {
+    app-dropdown {
       width: 15rem;
-      height: 2.5rem;
-      align-items: center;
-      border-radius: 3rem;
     }
   }
 
   .sortby-badge {
     right: 2.5rem;
+    pointer-events: none; // A click on it opens the list below
   }
-}
-
-// Long period and campus names wrap instead of pushing the menu off a phone
-::ng-deep .p-multiselect-panel {
-  max-width: calc(100vw - 1rem);
-
-  .p-multiselect-items .p-multiselect-item {
-    white-space: normal;
-  }
-}
-
-// Make sure the dropdown panel isn't too wide
-::ng-deep .p-dropdown-panel {
-  max-width: 200px;
-}
-
-// Make sure the dropdown items are smaller font size and other styles
-::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  font-size: 0.9rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 // Pagination: a pill of page numbers, the current page filled like a picked year level
