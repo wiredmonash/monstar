@@ -32,6 +32,7 @@ export class AuthGoogleButtonComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   isLoading = true;
+  hasError = false;
   private initialised = false;
 
   ngOnInit(): void {
@@ -59,6 +60,7 @@ export class AuthGoogleButtonComponent implements OnInit {
       this.isLoading = false;
     } catch (err) {
       console.error('Failed to initialise the google auth button', err);
+      this.hasError = true;
       this.isLoading = true;
       this.error.emit('Failed to intialise google sign in');
     }
