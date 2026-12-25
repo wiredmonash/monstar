@@ -22,7 +22,6 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
-import { TooltipModule } from 'primeng/tooltip';
 import { take } from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
@@ -43,7 +42,6 @@ let openedUnit: string | undefined;
   imports: [
     UnitCardComponent,
     ButtonModule,
-    TooltipModule,
     InputTextModule,
     FormsModule,
     PaginatorModule,

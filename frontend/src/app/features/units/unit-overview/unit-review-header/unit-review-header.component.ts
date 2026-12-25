@@ -26,7 +26,6 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
-import { DecimalPipe } from '@angular/common';
 import { GetUnitService } from '../../get-unit.service';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
@@ -39,7 +38,6 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
     ButtonModule,
     WriteReviewUnitComponent,
     FormsModule,
-    DecimalPipe,
     ToastModule,
     TooltipModule,
     KnobModule,

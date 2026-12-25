@@ -5,7 +5,6 @@ import { UserService } from '@features/users/user.service';
 import { IUser } from '@features/users/user.schema';
 import { AvatarModule } from 'primeng/avatar';
 import { RippleModule } from 'primeng/ripple';
-import { StyleClassModule } from 'primeng/styleclass';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -28,7 +27,6 @@ interface RailLink {
   imports: [
     RouterLink,
     RippleModule,
-    StyleClassModule,
     AvatarModule,
     TooltipModule,
     NotificationsPopupComponent,

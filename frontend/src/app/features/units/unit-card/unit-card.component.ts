@@ -1,4 +1,4 @@
-import { CommonModule, UpperCasePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -23,7 +23,6 @@ import { TruncatePipe } from './truncate.pipe';
   standalone: true,
   imports: [
     CardModule,
-    UpperCasePipe,
     TruncatePipe,
     TooltipModule,
     CommonModule,
