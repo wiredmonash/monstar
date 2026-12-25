@@ -1,6 +1,7 @@
 import { Review, ReviewService } from '@domains/academics/reviews';
 import { TagManager, Unit } from '@domains/academics/units';
 import { User, UserService } from '@domains/identity/users';
+import CacheProvider from '@infrastructure/cache/cache';
 
 const taggedUnits = async () =>
   (await Unit.find({ tags: 'most-reviews' })).map((unit) => unit.unitCode);
@@ -33,6 +34,18 @@ describe(TagManager.name, () => {
       await TagManager.updateMostReviewsTag(10_000);
       // assert
       expect(await Unit.countDocuments({ tags: 'most-reviews' })).toEqual(0);
+    });
+
+    it('should clear the home page list only when the tag moves', async () => {
+      const invalidate = vi.spyOn(CacheProvider, 'invalidate');
+      await Unit.updateMany({}, { $pull: { tags: 'most-reviews' } });
+
+      await TagManager.updateMostReviewsTag(1);
+      expect(invalidate).toHaveBeenCalledWith('units:popular');
+
+      invalidate.mockClear();
+      await TagManager.updateMostReviewsTag(1);
+      expect(invalidate).not.toHaveBeenCalled();
     });
 
     it('should give a tie to the same unit every time', async () => {
