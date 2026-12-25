@@ -239,18 +239,15 @@
   </div>
 }
 
-<!-- === Bottom paginator === -->
-<div class="flex align-items-center justify-content-center paginator-container">
-  <div class="flex-1">
-    <p-paginator
-      (onPageChange)="onPageChange($event)"
-      [first]="filterData.offset"
-      [rows]="filterData.limit"
-      [totalRecords]="discovery.totalRecords"
-      [rowsPerPageOptions]="[24, 48, 72]"
-      [showFirstLastIcon]="true"
-    ></p-paginator>
+<!-- === End of the units loaded so far === -->
+@if (discovery.hasMore) {
+  <div #end class="end">
+    @if (discovery.loadingMore) {
+      <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+    } @else if (!discovery.scrollLoads) {
+      <button type="button" class="more" (click)="showMore()">Show more</button>
+    }
   </div>
-</div>
+}
 
 <p-scrollTop />

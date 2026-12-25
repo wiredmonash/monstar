@@ -45,6 +45,8 @@ export class UnitIndex {
   private live: LiveUnits = {};
   private orders = new Map<string, number[]>();
   private cards: UnitCardData[] = [];
+  // Scrolling asks the same question again, for more of the answer
+  private last?: { question: string; found: number[]; close: boolean };
   private text: string[];
   private schoolOf: Map<string, number>;
   private words?: { all: string[]; of: number[][] };
@@ -61,9 +63,24 @@ export class UnitIndex {
     this.live = live;
     this.orders.clear();
     this.cards = [];
+    this.last = undefined;
   }
 
   find(filters: FilterData): FoundUnits {
+    const question = JSON.stringify({ ...filters, offset: 0, limit: 0 });
+    if (this.last?.question !== question)
+      this.last = { question, ...this.findAll(filters) };
+    const { found, close } = this.last;
+    return {
+      units: found
+        .slice(filters.offset, filters.offset + filters.limit)
+        .map((i) => (this.cards[i] ??= this.card(i))),
+      total: found.length,
+      close,
+    };
+  }
+
+  private findAll(filters: FilterData) {
     const typed = filters.search.toLowerCase();
     let order = this.order(filters.sort);
     let close = false;
@@ -74,15 +91,7 @@ export class UnitIndex {
       else ({ order, close } = this.nearest(typed, order));
     }
 
-    const keeps = this.filter(filters);
-    const found = order.filter(keeps);
-    return {
-      units: found
-        .slice(filters.offset, filters.offset + filters.limit)
-        .map((i) => (this.cards[i] ??= this.card(i))),
-      total: found.length,
-      close,
-    };
+    return { found: order.filter(this.filter(filters)), close };
   }
 
   /** All units in the order of a sort, equal ones in `_id` order. */
@@ -148,10 +157,14 @@ export class UnitIndex {
     };
   }
 
+  /** Takes a while the first time, so it is better done before it is needed. */
+  prepareTypos() {
+    return (this.words ??= this.splitWords());
+  }
+
   /** The units with the fewest typos between them and the search. */
   private nearest(typed: string, order: number[]) {
-    this.words ??= this.splitWords();
-    const { all, of } = this.words;
+    const { all, of } = this.prepareTypos();
     const tokens = typed.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     if (!tokens.length) return { order: [], close: false };
 

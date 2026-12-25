@@ -109,18 +109,17 @@ describe('UnitDiscoveryService', () => {
 
   it('opens on the choices saved on this device', fakeAsync(() => {
     localStorage.setItem('sortBy', 'Alphabetic');
-    localStorage.setItem('rowsPerPage', '48');
     localStorage.setItem('selectedFaculty', '["Law"]');
     localStorage.setItem('selectedSemesters', '["First semester"]');
     localStorage.setItem('selectedCampuses', '["Clayton"]');
 
-    open('/list?search=fit&page=2');
+    open('/list?search=fit');
 
     const query = answer('fit1008');
     expect(query.get('search')).toBe('fit');
     expect(query.get('sort')).toBe('Alphabetic');
-    expect(query.get('limit')).toBe('48');
-    expect(query.get('offset')).toBe('48');
+    expect(query.get('limit')).toBe('24');
+    expect(query.get('offset')).toBe('0');
     expect(query.getAll('faculty')).toEqual(['Law']);
     expect(query.getAll('semesters')).toEqual(['First semester']);
     expect(query.getAll('campuses')).toEqual(['Clayton']);
@@ -220,7 +219,7 @@ describe('UnitDiscoveryService', () => {
   }));
 
   it('returns to the list before the search when going back', fakeAsync(() => {
-    open('/list?level=2&page=3');
+    open('/list?level=2');
     answer();
     type('fit');
     tick(400);
@@ -235,7 +234,6 @@ describe('UnitDiscoveryService', () => {
     const query = answer('acb2420', 'fit2004');
     expect(query.get('search')).toBe('');
     expect(query.getAll('level')).toEqual(['2']);
-    expect(query.get('offset')).toBe('48');
     expect(discovery.filterData.search).toBe('');
     expect(shown()).toEqual(['acb2420', 'fit2004']);
 
@@ -244,7 +242,7 @@ describe('UnitDiscoveryService', () => {
     expect(answer().get('search')).toBe('fit');
   }));
 
-  it('saves a filter and fetches its first page, in the same history entry', fakeAsync(() => {
+  it('saves a filter and fetches its first units, in the same history entry', fakeAsync(() => {
     open('/list?page=3');
     answer();
 
@@ -271,8 +269,8 @@ describe('UnitDiscoveryService', () => {
     expect(location.path()).toBe('');
   }));
 
-  it('saves the sort and keeps the page and a half-typed search', fakeAsync(() => {
-    open('/list?page=3');
+  it('saves the sort and keeps a half-typed search', fakeAsync(() => {
+    open('/list');
     answer();
 
     type('fi');
@@ -282,9 +280,8 @@ describe('UnitDiscoveryService', () => {
 
     const query = answer();
     expect(query.get('sort')).toBe('Alphabetic');
-    expect(query.get('offset')).toBe('48');
     expect(localStorage.getItem('sortBy')).toBe('Alphabetic');
-    expect(location.path()).toBe('/list?page=3&sort=Alphabetic');
+    expect(location.path()).toBe('/list?sort=Alphabetic');
     expect(discovery.filterData.search).toBe('fi');
 
     tick(400);
@@ -292,22 +289,34 @@ describe('UnitDiscoveryService', () => {
     expect(location.path()).toBe('/list?sort=Alphabetic&search=fi');
   }));
 
-  it('changes page, leaving the URL until it is asked to sync', fakeAsync(() => {
+  it('keeps the units shown when more fail to load, and lets a button retry', fakeAsync(() => {
     open('/list');
-    answer();
+    http.expectOne(toFilter).flush({ ...units('fit1008'), total: 60 });
 
-    discovery.changePage({ first: 96, rows: 48 });
+    discovery.loadMore();
+    http.expectOne(toFilter).error(new ProgressEvent('offline'));
+    expect(shown()).toEqual(['fit1008']);
+    expect(discovery.scrollLoads).toBeFalse();
+    discovery.loadMore();
+    http.expectNone(toFilter);
+
+    discovery.loadMore({ pressed: true });
+    expect(answer('fit2004').get('offset')).toBe('1');
+    expect(shown()).toEqual(['fit1008', 'fit2004']);
+  }));
+
+  it('drops more of the old units when a filter changes meanwhile', fakeAsync(() => {
+    open('/list');
+    http.expectOne(toFilter).flush({ ...units('fit1008'), total: 60 });
+    discovery.loadMore();
+    const more = http.expectOne(toFilter);
+    discovery.togglePick('selectedLevels', '1');
     tick();
 
-    const query = answer();
-    expect(query.get('offset')).toBe('96');
-    expect(query.get('limit')).toBe('48');
-    expect(localStorage.getItem('rowsPerPage')).toBe('48');
-    expect(location.path()).toBe('/list');
-
-    discovery.syncUrl();
-    tick();
-    expect(location.path()).toBe('/list?sort=Most%20Reviews&page=3');
+    expect(more.cancelled).toBeTrue();
+    expect(discovery.loadingMore).toBeFalse();
+    answer('fit1045');
+    expect(shown()).toEqual(['fit1045']);
   }));
 
   it('keeps the newest units when an older response arrives late', fakeAsync(() => {
@@ -440,19 +449,6 @@ describe('UnitDiscoveryService', () => {
       expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
     }));
 
-    it('shows the first page of a search typed before it arrived', fakeAsync(() => {
-      open('/list?page=3');
-      answer();
-      type('fit');
-      expect(discovery.filterData.offset).toBe(48);
-
-      arrive('fit2004');
-      index.changed$.next();
-      expect(index.find.calls.mostRecent().args[0].offset).toBe(0);
-      tick(400);
-      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
-    }));
-
     it('goes back to a search whose card was clicked at once', fakeAsync(() => {
       arrive('fit2004');
       open('/list');
@@ -473,7 +469,6 @@ describe('UnitDiscoveryService', () => {
       type('fit');
 
       expect(shown()).toEqual(['fit2004']);
-      expect(discovery.filterData.offset).toBe(0);
       expect(location.path()).toBe('/list?page=3');
 
       tick(400);

@@ -20,7 +20,7 @@ const cacheOnCdn = (res: Response, fresh: number, stale: number) => {
   );
 };
 
-// The unit list page asks for at most 72
+// The unit list page asks for at most 96
 const MAX_UNITS_PER_REQUEST = 100;
 
 class UnitController {
