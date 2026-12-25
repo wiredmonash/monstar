@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
 import { MessageService } from 'primeng/api';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { Notification } from '../notification.model';
 import { NotificationService } from '../notification.service';
 import { NotificationsPopupComponent } from './notifications-popup.component';
@@ -91,6 +91,28 @@ describe('NotificationsPopupComponent', () => {
 
     expect(toast).not.toHaveBeenCalled();
     expect(page().querySelector('app-notification-card')).toBeNull();
+  });
+
+  it('keeps the focus while clearing, and gives it back on Escape', () => {
+    const others = ['n2', 'n3'].map((_id) => ({ ...like, _id }));
+    open(of([like, ...others]));
+    document.body.append(page());
+    const press = (selector: string) => {
+      const answer = new Subject<null>();
+      api.deleteById.and.returnValue(answer);
+      page().querySelector<HTMLElement>(selector)!.focus();
+      click(selector);
+      answer.next(null);
+      answer.complete();
+      return document.activeElement?.className;
+    };
+
+    expect(press('.dismiss')).toBe('dismiss');
+    expect(press('.clear')).toBe('panel');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.activeElement?.className).toBe('bell');
+    page().remove();
   });
 
   it('never shows one user the notifications of another', () => {

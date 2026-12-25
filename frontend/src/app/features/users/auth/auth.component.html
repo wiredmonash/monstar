@@ -49,7 +49,7 @@
   <div class="panel right">
     <div class="auth-card">
       <div class="mr-auto">
-        <h3>Hi, Wanna sign in?</h3>
+        <h1 class="h3">Hi, Wanna sign in?</h1>
         <p>Please use your monash student email</p>
       </div>
 
@@ -64,13 +64,13 @@
 
       <div class="guest-section">
         <p-divider></p-divider>
-        <div
+        <a
+          routerLink="/list"
           class="browse-as-guest-link flex justify-content-center align-items-center gap-2"
-          (click)="onGuestLinkClick()"
         >
           <i class="pi pi-eye-slash"></i>
           <p class="mb-0">Browse as a guest</p>
-        </div>
+        </a>
       </div>
     </div>
   </div>

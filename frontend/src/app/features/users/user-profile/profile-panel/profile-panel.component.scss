@@ -47,6 +47,8 @@
       line-height: 1.4;
 
       &.editable {
+        background: none;
+        color: inherit;
         cursor: text;
 
         &:hover {
