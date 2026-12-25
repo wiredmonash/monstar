@@ -54,6 +54,7 @@
   right: 0;
   z-index: 1100;
   width: min(23.5rem, calc(100vw - 1.5rem));
+  outline: none; // Only code focuses it, when its last notification goes
   padding: 1.1rem 0.5rem 1rem;
   border: 1px solid #3d3d3d;
   border-radius: 16px 16px 40px 16px;

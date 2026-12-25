@@ -29,8 +29,11 @@ describe('JobsBoardComponent', () => {
     fixture.detectChanges();
 
     const page: HTMLElement = fixture.nativeElement;
-    page.querySelector<HTMLElement>('.job-card')!.click();
+    document.body.append(page);
+    page.querySelector<HTMLElement>('.job-card-title')!.click();
     fixture.detectChanges();
+    TestBed.inject(ApplicationRef).tick();
+    expect(document.activeElement?.className).toBe('detail-title');
     scrollY.and.returnValue(0);
 
     let listIsBack = false;
@@ -45,5 +48,7 @@ describe('JobsBoardComponent', () => {
       [{ top: 900, behavior: 'instant' }],
     ]);
     expect(listIsBack).toBeTrue();
+    expect(document.activeElement?.className).toBe('job-card-title');
+    page.remove();
   });
 });

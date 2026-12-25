@@ -57,6 +57,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
 
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private jobService = inject(JobService);
   private userService = inject(UserService);
   private seo = inject(SeoService);
@@ -177,11 +178,28 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
       this.mobileDetailOpen = true;
       document.body.style.overflow = 'hidden';
     }
+    // On to the job itself, past the rest of the list
+    this.focusAfterRender(
+      this.isSplitView
+        ? '.right-panel .detail-title'
+        : '.mobile-detail-overlay .detail-title'
+    );
+  }
+
+  private focusAfterRender(selector: string) {
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>(selector)
+          ?.focus({ preventScroll: true }),
+      { injector: this.injector }
+    );
   }
 
   closeDetail(): void {
     this.mobileDetailOpen = false;
     document.body.style.overflow = '';
+    this.focusAfterRender('.job-card.active .job-card-title');
     if (this.isSplitView) return;
     // The list is back on the page only after the next render
     afterNextRender(

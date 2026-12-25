@@ -4,6 +4,9 @@
 .logout-button-container {
   display: flex;
   justify-content: center;
+  width: 100%;
+  border: 0;
+  color: inherit;
   background-color: $bg-dark-color;
   border-radius: 1rem;
   padding: 1rem;
@@ -11,8 +14,5 @@
   &:hover {
     cursor: pointer;
     @include button-hover;
-  }
-
-  .text-container {
   }
 }

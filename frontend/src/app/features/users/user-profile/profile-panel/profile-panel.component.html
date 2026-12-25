@@ -6,6 +6,7 @@
         <input
           #usernameInput
           class="username username-input"
+          aria-label="Username"
           [value]="draft()"
           [style.width.px]="editWidth()"
           maxlength="20"
@@ -18,13 +19,18 @@
           (keydown.escape)="cancel()"
           (blur)="save()"
         />
-      } @else {
-        <span
-          #usernameSpan
-          class="username"
-          [class.editable]="state.isCurrentUser"
+      } @else if (state.isCurrentUser) {
+        <button
+          #usernameButton
+          type="button"
+          class="username editable"
+          aria-describedby="usernameHint"
           (click)="startEdit()"
         >
+          {{ state.username ?? 'username not found' }}
+        </button>
+      } @else {
+        <span class="username">
           {{ state.username ?? 'username not found' }}
         </span>
       }
@@ -36,9 +42,11 @@
   @if (state.isCurrentUser) {
     <div class="status-line">
       @if (error()) {
-        <span class="edit-error">{{ error() }}</span>
+        <span class="edit-error" role="alert">{{ error() }}</span>
       } @else if (!editing()) {
-        <span class="edit-hint">Click your username to change it.</span>
+        <span id="usernameHint" class="edit-hint"
+          >Click your username to change it.</span
+        >
       }
     </div>
   }
