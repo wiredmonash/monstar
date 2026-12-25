@@ -68,6 +68,28 @@ describe('NumberBoxComponent', () => {
     expect(fixture.componentInstance.typed(100)).toBe(85);
   });
 
+  for (const order of [
+    ['value', 'max'],
+    ['max', 'value'],
+  ])
+    it(`keeps a mark that a lower maximum rules out, ${order[0]} first`, () => {
+      type('85');
+      const now: Record<string, unknown> = { value: null, max: 50 };
+      // One edit of the page changes both before the next render
+      for (const name of order) fixture.componentRef.setInput(name, now[name]);
+      fixture.detectChanges();
+      fixture.detectChanges(); // draws the message
+      expect(box.value).toBe('85');
+      expect(slip()).toBe('The maximum is 50');
+    });
+
+  it('empties when its number is taken away somewhere else', () => {
+    type('85');
+    set('value', null);
+    expect(box.value).toBe('');
+    expect(slip()).toBeNull();
+  });
+
   it('drops a slip when the number belongs to something else now', () => {
     set('max', 20);
     type('85');
