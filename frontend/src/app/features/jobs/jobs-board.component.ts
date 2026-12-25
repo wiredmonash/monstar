@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { IJob } from './job.schema';
 import { JobService } from './jobs.api.service';
 import { UserService } from '@features/users/user.service';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { BASE_URL, META_AUTHOR, META_SITENAME } from '@shared/constants';
 import {
@@ -26,7 +27,6 @@ import {
 } from './jobs-board.seo';
 import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
-import { DropdownModule } from 'primeng/dropdown';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
@@ -41,7 +41,7 @@ import { buildOrgLogoMap } from './string-similarity';
     CommonModule,
     FormsModule,
     ButtonModule,
-    DropdownModule,
+    DropdownComponent,
     ScrollPanelModule,
     SkeletonModule,
     TagModule,
