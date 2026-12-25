@@ -15,17 +15,14 @@ describe('WriteReviewUnitComponent length limits', () => {
   let fixture: ComponentFixture<WriteReviewUnitComponent>;
   let component: WriteReviewUnitComponent;
 
-  // The dialog is appended to the body, outside the fixture
-  const field = () =>
-    document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-      '#reviewTitle, #reviewDescription'
-    )!;
-  const count = () =>
-    document.querySelector('#reviewTextCount')?.textContent?.trim();
-  const status = () =>
-    document
-      .querySelector('.dialog-content [role="status"]')
-      ?.textContent?.trim();
+  // The dialog is appended to the body, outside the fixture. Start from this
+  // component's own input, because another spec can leave a dialog behind there.
+  const field = (): HTMLInputElement | HTMLTextAreaElement =>
+    (component.titleInput ?? component.descriptionInput)!.nativeElement;
+  const inDialog = (selector: string) =>
+    field().closest('.p-dialog')!.querySelector(selector)?.textContent?.trim();
+  const count = () => inDialog('#reviewTextCount');
+  const status = () => inDialog('.dialog-content [role="status"]');
 
   const render = () => {
     fixture.detectChanges();
@@ -129,9 +126,7 @@ describe('WriteReviewUnitComponent length limits', () => {
     tick(400);
     expect(component.stateList[component.stateIndex]).toBe('description');
     render();
-    expect(
-      document.querySelector('.p-toast-message-error')?.textContent
-    ).toContain('999 over the limit');
+    expect(inDialog('.p-toast-message-error')).toContain('999 over the limit');
 
     type('a'.repeat(5000));
     component.nextState();
