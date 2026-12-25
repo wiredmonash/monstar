@@ -65,7 +65,8 @@ class UserRepository {
   /* ----------------------------- Authentication ----------------------------- */
 
   /**
-   * Add a session for a device that signed in, keeping the 10 used most recently
+   * Add a session for a device that signed in, keeping the 10 used most recently.
+   * As before sessions existed, it replaces a sign-in from that time.
    */
   static async addSession(
     userId: Id,
@@ -83,6 +84,7 @@ class UserRepository {
             $slice: -10,
           },
         },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
       }
     );
   }

@@ -112,6 +112,7 @@ describe(UserService.name, () => {
         googleID,
         isGoogleUser: true,
         verified: true,
+        refreshToken: 'from-before-sessions',
         sessions: [
           { sessionId: 'l', tokenHash: 'laptop', expires: new Date() },
         ],
@@ -121,11 +122,12 @@ describe(UserService.name, () => {
       // act
       const result = await UserService.googleAuthenticate(fakeIdTokenString);
       const updatedUser = (await User.findById(existingUser._id).select(
-        '+sessions'
+        '+sessions +refreshToken'
       ))!;
 
       // assert
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
+      expect(updatedUser.refreshToken).toBeUndefined();
       expect(updatedUser.sessions!.map((s) => s.tokenHash)).toEqual([
         'laptop',
         TokenProvider.hashRefreshToken(result.refreshToken.split('.')[2]),
