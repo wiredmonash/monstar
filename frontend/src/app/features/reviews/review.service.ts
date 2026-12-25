@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   ICreateReview,
+  IMyReview,
   IReview,
   IReviewFullyPopulated,
   IUpdateReview,
@@ -16,10 +17,20 @@ export class ReviewService {
   private url = `${environment.apiV2Url}/reviews`;
   private http = inject(HttpClient);
 
+  /** Set by the review form, for the card to show itself on the page after. */
+  savedId?: string;
+
   getMostLiked(n: number = 10): Observable<Array<IReviewFullyPopulated>> {
     const params = new HttpParams().set('n', n.toString());
     return this.http.get<Array<IReviewFullyPopulated>>(`${this.url}/popular`, {
       params,
+    });
+  }
+
+  /** Your own reviews, the only ones that come with a grade. */
+  getMyReviews(): Observable<Array<IMyReview>> {
+    return this.http.get<Array<IMyReview>>(`${this.url}/me`, {
+      withCredentials: true,
     });
   }
 
@@ -71,7 +82,7 @@ export class ReviewService {
     return {
       title: review.title,
       semester: review.semester,
-      ...(review.grade ? { grade: review.grade } : {}),
+      ...(review.grade === undefined ? {} : { grade: review.grade }),
       year: review.year,
       overallRating: review.overallRating,
       relevancyRating: review.relevancyRating,

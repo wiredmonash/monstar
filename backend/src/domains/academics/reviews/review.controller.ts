@@ -3,10 +3,10 @@ import ReviewService from './review.service';
 
 class ReviewController {
   /**
-   * Get all reviews (with optional filter from body)
+   * Get all reviews
    */
-  static getAll = asyncHandler(async (req, res) => {
-    const reviews = await ReviewService.fetchAll(req.body);
+  static getAll = asyncHandler(async (_req, res) => {
+    const reviews = await ReviewService.fetchAll();
     return res.status(200).json(reviews);
   });
 
@@ -34,6 +34,15 @@ class ReviewController {
    */
   static getByUser = asyncHandler(async (req, res) => {
     const reviews = await ReviewService.fetchByUser(req.params.userId);
+    return res.status(200).json(reviews);
+  });
+
+  /**
+   * Get the logged-in user's reviews, with the grades that nobody else gets
+   */
+  static getOwn = asyncHandler(async (req, res) => {
+    const reviews = await ReviewService.fetchOwn(req.user!.id);
+    res.set('Cache-Control', 'private, no-store');
     return res.status(200).json(reviews);
   });
 

@@ -16,12 +16,7 @@ import { GetUnitService } from '../get-unit.service';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
 import { SeoService } from '@shared/seo.service';
-import {
-  ICreateReview,
-  IReview,
-  IReviewAuthorPopulated,
-  IUpdateReview,
-} from '@features/reviews/review.schema';
+import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '../unit.schema';
 import { MessageService } from 'primeng/api';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
@@ -31,17 +26,15 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
-  exhaustMap,
-  filter,
   map,
   Observable,
   of,
   shareReplay,
   switchMap,
-  take,
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
+import { GradeBarsComponent } from './grade-bars/grade-bars.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { BASE_URL } from '@shared/constants';
@@ -63,6 +56,7 @@ import { unitJsonLd } from './unit-json-ld';
     ReviewCardComponent,
     UnitReviewHeaderComponent,
     AiOverviewComponent,
+    GradeBarsComponent,
     ToastModule,
     SkeletonModule,
     ScrollPanelModule,
@@ -225,59 +219,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.messageService.add({
             severity: 'error',
             summary: 'Review not deleted',
-            detail: 'Something went wrong. Please try again',
-          }),
-      });
-  }
-
-  onAddReview(review: ICreateReview) {
-    this.unitCode$
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        take(1),
-        filter((code) => code !== null),
-        exhaustMap((unitCode) => {
-          return this.reviewService.createReview(unitCode, review);
-        }),
-        tap((newReview: IReview) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Review submitted!',
-            detail: 'Review has been published publicly',
-          });
-          this.userService.addReview(newReview._id);
-          this.refreshReviews$.next();
-        })
-      )
-      .subscribe({
-        error: () =>
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Review not posted',
-            detail: 'Something went wrong. Please try again',
-          }),
-      });
-  }
-
-  onEditReview(review: IUpdateReview) {
-    this.reviewService
-      .editReview(review)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        tap(() => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Review updated!',
-            detail: 'Your changes have been saved',
-          });
-          this.refreshReviews$.next();
-        })
-      )
-      .subscribe({
-        error: () =>
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Review not saved',
             detail: 'Something went wrong. Please try again',
           }),
       });

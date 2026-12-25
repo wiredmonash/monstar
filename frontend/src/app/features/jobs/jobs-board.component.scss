@@ -51,25 +51,6 @@
   flex-wrap: wrap;
 }
 
-:host ::ng-deep .filter-dropdown {
-  background-color: $bg-dark-color;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-
-  .p-dropdown-label {
-    color: white;
-    font-size: 0.85rem;
-  }
-
-  .p-dropdown-trigger {
-    color: rgba(255, 255, 255, 0.5);
-  }
-
-  &:hover {
-    border-color: $primary-color;
-  }
-}
-
 /* -------------------------------- Content -------------------------------- */
 
 .jobs-content {

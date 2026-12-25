@@ -1,27 +1,32 @@
-<div class="rating-container">
-  <!-- Reset Icon (hidden unless hovered) -->
-  <div class="reset-icon">
-    <i class="bi bi-x" (click)="resetRating($event)"></i>
-  </div>
-
-  <!-- Stars Container -->
-  <div
-    class="rating"
-    (mousemove)="onContainerHover($event)"
-    (mouseleave)="onContainerLeave()"
+<input
+  #range
+  type="range"
+  min="0"
+  max="5"
+  step="0.5"
+  [id]="inputId"
+  [value]="rating"
+  [attr.aria-valuetext]="rating ? rating + ' out of 5' : 'Not rated'"
+  (input)="rate(range.valueAsNumber)"
+/>
+<span
+  class="stars"
+  aria-hidden="true"
+  (click)="onClick($event); range.focus({ preventScroll: true })"
+  (pointermove)="onHover($event)"
+  (pointerleave)="hovered = 0"
+>
+  @for (star of [1, 2, 3, 4, 5]; track star) {
+    <i class="bi {{ starType(star) }}"></i>
+  }
+</span>
+@if (rating) {
+  <span class="value" aria-hidden="true">{{ rating }}</span>
+  <button
+    type="button"
+    aria-label="Clear rating"
+    (click)="rate(0); range.focus({ preventScroll: true })"
   >
-    @for (star of starsArray; track $index) {
-      <div
-        class="star"
-        (click)="onStarClick($event, $index)"
-        (touchend)="onTouchEnd($event, $index)"
-        (touchmove)="$event.preventDefault(); $event.stopPropagation()"
-        (touchstart)="$event.preventDefault(); $event.stopPropagation()"
-      >
-        <i *ngIf="getStarType($index) === 'full'" class="bi bi-star-fill"></i>
-        <i *ngIf="getStarType($index) === 'half'" class="bi bi-star-half"></i>
-        <i *ngIf="getStarType($index) === 'empty'" class="bi bi-star"></i>
-      </div>
-    }
-  </div>
-</div>
+    <i class="bi bi-x" aria-hidden="true"></i>
+  </button>
+}

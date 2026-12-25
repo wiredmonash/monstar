@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { IUnit } from '@features/units/unit.schema';
 import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
 import { of } from 'rxjs';
-import { IReviewAuthorPopulated, IUpdateReview } from '../review.schema';
+import { IReviewAuthorPopulated } from '../review.schema';
 import { ReviewService } from '../review.service';
 import { ReviewCardComponent } from './review-card.component';
 
@@ -36,7 +36,6 @@ describe('ReviewCardComponent', () => {
   let fixture: ComponentFixture<ReviewCardComponent>;
   let component: ReviewCardComponent;
   let deleted: string[];
-  let edited: IUpdateReview[];
 
   const settle = async () => {
     fixture.detectChanges();
@@ -54,14 +53,15 @@ describe('ReviewCardComponent', () => {
       (button) => button.textContent?.trim() === label
     );
 
-  const pickDelete = async () => {
+  const pickFromMenu = async (label: string) => {
     trigger().click();
     await settle();
     Array.from(document.querySelectorAll<HTMLElement>('.p-menuitem-link'))
-      .find((link) => link.textContent?.trim() === 'Delete')!
+      .find((link) => link.textContent?.trim() === label)!
       .click();
     await settle();
   };
+  const pickDelete = () => pickFromMenu('Delete');
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
@@ -78,9 +78,7 @@ describe('ReviewCardComponent', () => {
     fixture.componentRef.setInput('unit', { unitCode: 'fit1045' } as IUnit);
 
     deleted = [];
-    edited = [];
     component.reviewDeleted.subscribe((id) => deleted.push(id));
-    component.reviewEdited.subscribe((edit) => edited.push(edit));
     await settle();
   });
 
@@ -119,51 +117,29 @@ describe('ReviewCardComponent', () => {
     });
   });
 
-  describe('editing', () => {
-    const write = (description: string) => {
-      component.startEditReview(component.review!);
-      fixture.detectChanges();
-      component.writeReviewDialog.review!.description = description;
+  it('opens the form to edit it, and wants to be returned to', async () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate');
+    await pickFromMenu('Edit');
+
+    expect(navigate).toHaveBeenCalledOnceWith(
+      ['/unit', 'fit1045', 'review', 'r1'],
+      { state: { back: true } }
+    );
+  });
+
+  it('takes the focus once when the form just saved it', async () => {
+    const reviewService = TestBed.inject(ReviewService);
+    const show = async () => {
+      fixture = TestBed.createComponent(ReviewCardComponent);
+      fixture.componentRef.setInput('review', review);
+      fixture.componentRef.setInput('unit', { unitCode: 'fit1045' } as IUnit);
+      await settle();
+      return fixture.nativeElement.contains(document.activeElement);
     };
-
-    it('reopens with the submitted text until the review is saved', () => {
-      write('New text');
-      component.writeReviewDialog.submitReview();
-      expect(edited.length).toBe(1);
-
-      component.startEditReview(component.review!);
-      expect(component.reviewEdit.description).toBe('New text');
-    });
-
-    it('starts from the saved review again after a save', () => {
-      write('New text');
-      component.writeReviewDialog.submitReview();
-      fixture.componentRef.setInput('review', {
-        ...review,
-        description: 'Text from the server',
-        updatedAt: '2026-01-02T00:00:00.000Z',
-      });
-
-      component.startEditReview(component.review!);
-      expect(component.reviewEdit.description).toBe('Text from the server');
-    });
-
-    it('drops changes typed after a failed edit but never submitted', () => {
-      write('New text');
-      component.writeReviewDialog.submitReview();
-      write('Abandoned text');
-      component.writeReviewDialog.closeDialog();
-
-      component.startEditReview(component.review!);
-      expect(component.reviewEdit.description).toBe('New text');
-    });
-
-    it('drops changes that were never submitted', () => {
-      write('Abandoned text');
-      component.writeReviewDialog.closeDialog();
-
-      component.startEditReview(component.review!);
-      expect(component.reviewEdit.description).toBe('Saved text');
-    });
+    reviewService.savedId = 'r2';
+    expect(await show()).toBeFalse();
+    reviewService.savedId = 'r1';
+    expect(await show()).toBeTrue();
+    expect(await show()).toBeFalse();
   });
 });

@@ -61,7 +61,8 @@
         and year you took the unit, an optional grade (HD, D, C, P or N), four
         ratings from 0 to 5, like and dislike counts, and when you wrote and
         last edited it. Reviews are public and show your username and profile
-        picture.
+        picture, but never your grade. A unit page shows how many reviews have
+        each grade, once at least five have one and they are not all the same.
       </p>
       <p>
         <b>Votes.</b> Like and dislike counts are public, but the list of
@@ -82,7 +83,8 @@
       <p>
         <b>Cookies and browser storage.</b> The site sets two cookies, both for
         sign-in (section 4). It keeps your unit list preferences, such as sort
-        order and filters, in your browser's local storage, not on our servers.
+        order and filters, and a review you have not posted yet, in your
+        browser's local storage, not on our servers.
       </p>
     </div>
 
@@ -108,8 +110,8 @@
         </li>
         <li class="list-item">
           <b>Google Gemini</b> writes the AI overview on each unit page. It gets
-          each unit's review titles, text, semesters, years, grades and ratings,
-          but no usernames, emails or account IDs.
+          each unit's review titles, text, semesters, years and ratings, but no
+          usernames, emails or account IDs.
         </li>
         <li class="list-item">
           <b>Upstash Redis</b> (AWS Sydney) caches popular units and the jobs

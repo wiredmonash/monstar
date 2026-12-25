@@ -21,6 +21,14 @@ router.get(
 );
 
 router.get(
+  '/me',
+  userMiddleware,
+  // #swagger.tags = ['Reviews']
+  // #swagger.summary = 'Get your own reviews, with their grades'
+  ReviewController.getOwn
+);
+
+router.get(
   '/:unit',
   // #swagger.tags = ['Reviews']
   // #swagger.summary = 'Get all reviews for a specific unit'

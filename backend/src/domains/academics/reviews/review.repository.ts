@@ -1,4 +1,4 @@
-import type { FilterQuery, UpdateQuery } from 'mongoose';
+import type { UpdateQuery } from 'mongoose';
 
 import { Unit } from '@domains/academics/units';
 import { User } from '@domains/identity/users';
@@ -11,10 +11,10 @@ class ReviewRepository {
   /* -------------------------------- Retrieval ------------------------------- */
 
   /**
-   * Find all reviews with optional filter
+   * Find all reviews
    */
-  static async findAll(filter: FilterQuery<IReview> = {}) {
-    return await Review.find(filter).populate('author', 'username profileImg');
+  static async findAll() {
+    return await Review.find().populate('author', 'username profileImg');
   }
 
   /**
@@ -43,6 +43,15 @@ class ReviewRepository {
       'unit',
       'unitCode name'
     );
+  }
+
+  /**
+   * Find a user's reviews with the grades, which are for that user only
+   */
+  static async findOwn(userId: Id) {
+    return await Review.find({ author: userId })
+      .select('+grade')
+      .populate('unit', 'unitCode name');
   }
 
   /**

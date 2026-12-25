@@ -13,6 +13,15 @@ describe('maskProfileUrl', () => {
     });
   });
 
+  it('replaces the review in the address of an edit', () => {
+    expect(
+      maskProfileUrl({
+        type: 'pageview',
+        url: 'https://monstar.wired.org.au/unit/fit1008/review/abc123',
+      }).url
+    ).toBe('https://monstar.wired.org.au/unit/fit1008/review/[id]');
+  });
+
   it('leaves other pages alone', () => {
     const event = {
       type: 'pageview' as const,

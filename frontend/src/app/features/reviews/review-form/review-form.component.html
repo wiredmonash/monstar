@@ -1,0 +1,207 @@
+@let errors = findErrors();
+
+<form (ngSubmit)="submit()">
+  <header>
+    <button type="button" class="back" aria-label="Back" (click)="leave()">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    </button>
+    <h1 #heading tabindex="-1">Review for {{ unitCode | uppercase }}</h1>
+    @if (draftRestored) {
+      <p class="draft">
+        <i class="pi pi-pencil" aria-hidden="true"></i>
+        Draft
+        <button type="button" (click)="discardDraft()">Discard</button>
+      </p>
+    }
+  </header>
+
+  @if (answers) {
+    <!-- Nothing can change while it is being saved -->
+    <div [attr.inert]="saving ? '' : null">
+      <div class="block" [class.invalid]="errors.title">
+        <label for="reviewTitle">Give your review a title</label>
+        <div class="hint">
+          <span id="titleHint">Sum it up</span>
+          <ng-container
+            *ngTemplateOutlet="
+              count;
+              context: { length: answers.title.length, max: maxLengths.title }
+            "
+          />
+        </div>
+        <input
+          id="reviewTitle"
+          name="title"
+          autocomplete="off"
+          enterkeyhint="next"
+          aria-describedby="titleHint titleError"
+          [attr.aria-invalid]="!!errors.title"
+          [(ngModel)]="answers.title"
+          (ngModelChange)="keepDraft()"
+          (keydown.enter)="$event.preventDefault(); description.focus()"
+        />
+        <ng-container
+          *ngTemplateOutlet="
+            error;
+            context: { id: 'titleError', text: errors.title }
+          "
+        />
+      </div>
+
+      <div class="block" [class.invalid]="errors.description">
+        <label for="reviewDescription"
+          >Describe your experience with this unit</label
+        >
+        <div class="hint">
+          <ng-container
+            *ngTemplateOutlet="
+              count;
+              context: {
+                length: answers.description.length,
+                max: maxLengths.description,
+              }
+            "
+          />
+        </div>
+        <!-- A hidden copy of the text gives the box its height -->
+        <div class="grow" [attr.data-text]="answers.description">
+          <textarea
+            #description
+            id="reviewDescription"
+            name="description"
+            autocomplete="off"
+            aria-describedby="descriptionError"
+            [attr.aria-invalid]="!!errors.description"
+            [(ngModel)]="answers.description"
+            (ngModelChange)="keepDraft()"
+          ></textarea>
+        </div>
+        <ng-container
+          *ngTemplateOutlet="
+            error;
+            context: { id: 'descriptionError', text: errors.description }
+          "
+        />
+      </div>
+
+      <div class="block" [class.invalid]="errors.semester">
+        <p class="question">What semester did you take this unit?</p>
+        <app-dropdown
+          name="semester"
+          label="What semester did you take this unit?"
+          placeholder="Select a semester"
+          describedBy="semesterError"
+          [class.invalid]="errors.semester"
+          [options]="semesters"
+          [(ngModel)]="answers.semester"
+          (ngModelChange)="keepDraft()"
+        />
+        <ng-container
+          *ngTemplateOutlet="
+            error;
+            context: { id: 'semesterError', text: errors.semester }
+          "
+        />
+      </div>
+
+      <div class="block" [class.invalid]="errors.year">
+        <p class="question">What year did you take this unit?</p>
+        <app-dropdown
+          name="year"
+          label="What year did you take this unit?"
+          placeholder="Select a year"
+          describedBy="yearError"
+          [class.invalid]="errors.year"
+          [options]="years"
+          [(ngModel)]="answers.year"
+          (ngModelChange)="keepDraft()"
+        />
+        <ng-container
+          *ngTemplateOutlet="
+            error;
+            context: { id: 'yearError', text: errors.year }
+          "
+        />
+      </div>
+
+      <div class="block">
+        <p class="question">What grade did you get?</p>
+        <p class="hint" id="gradeHint">Optional. Others only see totals</p>
+        <app-dropdown
+          name="grade"
+          label="What grade did you get?"
+          describedBy="gradeHint"
+          placeholder="Rather not say"
+          [options]="grades"
+          [(ngModel)]="answers.grade"
+          (ngModelChange)="keepDraft()"
+        />
+      </div>
+
+      <div class="block">
+        <label for="contentRating">How much did you enjoy this unit?</label>
+        <app-rating
+          inputId="contentRating"
+          [(rating)]="answers.contentRating"
+          (ratingChange)="keepDraft()"
+        />
+      </div>
+
+      <div class="block">
+        <label for="facultyRating">How manageable was the unit content?</label>
+        <app-rating
+          inputId="facultyRating"
+          [(rating)]="answers.facultyRating"
+          (ratingChange)="keepDraft()"
+        />
+      </div>
+
+      <div class="block">
+        <label for="relevancyRating"
+          >How useful was it for your future career or studies?</label
+        >
+        <app-rating
+          inputId="relevancyRating"
+          [(rating)]="answers.relevancyRating"
+          (ratingChange)="keepDraft()"
+        />
+      </div>
+    </div>
+
+    <!-- Not disabled while saving, which would drop the focus -->
+    <button type="submit" class="submit" [attr.aria-disabled]="saving">
+      <i
+        class="pi"
+        [class.pi-check]="!saving"
+        [class.pi-spinner]="saving"
+        aria-hidden="true"
+      ></i>
+      {{ reviewId ? 'Edit' : 'Post' }}
+    </button>
+  } @else if (loadFailed) {
+    <p>This page could not be loaded. Please try again later.</p>
+  } @else {
+    @for (height of ['3rem', '12rem', '3rem', '3rem']; track $index) {
+      <p-skeleton class="block" [height]="height" borderRadius="20px" />
+    }
+  }
+</form>
+
+<!-- Only shown near the limit -->
+<ng-template #count let-length="length" let-max="max">
+  @if (length >= max * 0.9) {
+    <span class="count" [class.over]="length > max"
+      >{{ length }} / {{ max }}</span
+    >
+  }
+</ng-template>
+
+<!-- Always on the page, so that screen readers notice a new text in it -->
+<ng-template #error let-id="id" let-text="text">
+  <p class="error" aria-live="polite" [id]="id">
+    @if (text) {
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      {{ text }}
+    }
+  </p>
+</ng-template>

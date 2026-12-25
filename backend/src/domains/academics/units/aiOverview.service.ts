@@ -212,7 +212,6 @@ const buildReviewsXml = (reviews: IReviewLean[]) => {
       `      <title>${escapeXml(review.title || '')}</title>\n` +
       `      <semester>${escapeXml(review.semester || '')}</semester>\n` +
       `      <year>${review.year || ''}</year>\n` +
-      `      <grade>${escapeXml(review.grade || '')}</grade>\n` +
       `      ${formatRatings(review)}\n` +
       `      <description>${sanitiseReviewBody(review.description || '')}</description>\n` +
       `    </review>`

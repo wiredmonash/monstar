@@ -11,14 +11,13 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
 import { CAMPUSES, SEMESTER_GROUPS } from '../enums';
 import { ButtonModule } from 'primeng/button';
-import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
-import { MultiSelectModule } from 'primeng/multiselect';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -50,8 +49,7 @@ let openedUnit: string | undefined;
     SkeletonModule,
     CommonModule,
     InputSwitchModule,
-    DropdownModule,
-    MultiSelectModule,
+    DropdownComponent,
     ScrollTopModule,
   ],
   providers: [UnitDiscoveryService],
@@ -59,8 +57,7 @@ let openedUnit: string | undefined;
   styleUrl: './unit-list.component.scss',
 })
 export class UnitListComponent implements OnInit, OnDestroy {
-  @ViewChild('sortByDropdown') sortByDropdown!: Dropdown;
-  isSortByFocused: boolean = false;
+  @ViewChild('sortByDropdown') sortByDropdown!: DropdownComponent;
   isSearchFocused: boolean = false;
 
   // Sort options list for dropdown
@@ -153,12 +150,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** A picker's words in the sentence: the first pick, then how many more. */
-  phrase(picked: string[] | null, none: string) {
-    if (!picked?.length) return none;
-    return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
-  }
-
   /**
    * Handle paginator page change.
    */
@@ -221,22 +212,12 @@ export class UnitListComponent implements OnInit, OnDestroy {
       event.preventDefault();
       if (searchInput) {
         searchInput.focus();
-        this.sortByDropdown.hide();
       }
     }
     // Focuses on sort by dropdown
     if (event.ctrlKey && event.key === 'f') {
       event.preventDefault();
-      if (this.sortByDropdown) {
-        if (!this.isSortByFocused) {
-          this.sortByDropdown.focus();
-          this.sortByDropdown.show();
-          this.isSortByFocused = true;
-        } else {
-          this.sortByDropdown.hide();
-          this.isSortByFocused = false;
-        }
-      }
+      this.sortByDropdown.toggle();
     }
     // Unfocuses on all
     if (event.key === 'Escape') {
