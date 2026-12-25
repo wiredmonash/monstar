@@ -48,13 +48,12 @@ class UserService {
     let user = await UserRepository.findByEmailOrGoogleId(email, sub);
 
     if (!user) {
-      let authcate;
-      if (isStudentEmail) authcate = email.split('@')[0];
-      else if (isStaffEmail) authcate = email.split('.')[0];
+      // An authcate, or the first name of a staff member
+      const defaultUsername = email.split(isStudentEmail ? '@' : '.')[0];
 
       user = await UserRepository.create({
         email: email,
-        username: authcate,
+        username: await this.findFreeUsername(defaultUsername),
         profileImg: picture,
         isGoogleUser: true,
         googleID: sub,
@@ -81,6 +80,16 @@ class UserService {
     );
 
     return { accessToken, refreshToken, user };
+  };
+
+  /**
+   * Gives the name itself, or the name with the first free number from 2 up
+   */
+  static findFreeUsername = async (name: string) => {
+    let username = name;
+    for (let n = 2; await UserRepository.isUsernameTaken(username); n++)
+      username = `${name}${n}`;
+    return username;
   };
 
   /**

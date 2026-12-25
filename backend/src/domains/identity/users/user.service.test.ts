@@ -88,6 +88,29 @@ describe(UserService.name, () => {
       expect(dbUser.isGoogleUser).toBe(true);
     });
 
+    it('should number the username when the default is taken', async () => {
+      const signIn = async (email: string) => {
+        setupGoogleMock(email, 'Test User', `google-${email}`);
+        const { user } =
+          await UserService.googleAuthenticate(fakeIdTokenString);
+        return user.username;
+      };
+
+      // Staff usernames start as the first name
+      expect(await signIn('john.doe@monash.edu')).toBe('john');
+      expect(await signIn('john.smith@monash.edu')).toBe('john2');
+      expect(await signIn('john.jones@monash.edu')).toBe('john3');
+      // Signing in again keeps the username
+      expect(await signIn('john.smith@monash.edu')).toBe('john2');
+
+      // A renamed account can hold a student's authcate
+      await User.create({
+        email: 'renamed@student.monash.edu',
+        username: 'jdoe1234',
+      });
+      expect(await signIn('jdoe1234@student.monash.edu')).toBe('jdoe12342');
+    });
+
     it('should throw Error403Forbidden for non-Monash emails', async () => {
       // arrange
       setupGoogleMock('nonmonashuser@gmail.com');
