@@ -25,6 +25,8 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
         title: 'Great',
         description: 'Loved it',
         createdAt: '2026-03-02T10:00:00.000Z',
+        likes: 0,
+        dislikes: 0,
         author,
       },
     ],
@@ -90,6 +92,23 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
 
     expect(text(harness)).toContain('From API');
     expect(text(harness)).toContain('abcd0001');
+  });
+
+  it('keeps a review in its own card when the API has a new one above it', async () => {
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    const page = harness.fixture.nativeElement as HTMLElement;
+    const card = page.querySelector('app-review-card');
+
+    const fresh = unit('From API', { _id: 'u1', username: 'abcd0001' });
+    const [review] = fresh.reviews;
+    fresh.reviews = [review, { ...review, _id: 'r2', title: 'New', likes: 5 }];
+    answer.next(fresh);
+    harness.detectChanges();
+
+    const cards = page.querySelectorAll('app-review-card');
+    expect(cards[0].textContent).toContain('New');
+    expect(cards[1]).toBe(card!);
   });
 
   it('keeps the page when the API fails', async () => {
