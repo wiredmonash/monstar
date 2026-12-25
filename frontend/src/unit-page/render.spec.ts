@@ -41,6 +41,8 @@ const unit = (fields: object = {}) =>
     ...fields,
   }) as unknown as IUnitDeeplyPopulated;
 
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
+
 describe('renderUnitPage', () => {
   const render = async (fields?: object) => {
     const { renderUnitPage } = await import('./render');
@@ -149,14 +151,27 @@ describe('renderUnitPage', () => {
     const json = (id: string) =>
       JSON.parse(page.getElementById(id)?.textContent ?? '');
 
-    expect(new TextEncoder().encode(html).length).toBeLessThan(4_500_000);
+    expect(byteLength(html)).toBeLessThan(2_100_000);
     expect(page.querySelectorAll('app-review-card').length).toBe(1);
     expect(page.querySelector('.review')?.textContent).toBe('Loved it');
-    expect(json('ng-state').unit.reviews.length).toBe(1);
     expect(json('page-jsonld').review.length).toBe(1);
     // Still counts them all
     expect(page.querySelector('.review-count')?.textContent).toBe('3 reviews');
     expect(json('page-jsonld').aggregateRating.reviewCount).toBe(3);
+    expect(page.body.textContent).toContain('And 2 more...');
+    // Angular would count only the reviews it gets here
+    expect(json('ng-state').unit).toBeUndefined();
+  });
+
+  ['a'.repeat(100_000), '\u5b57'.repeat(33_000)].forEach((description) => {
+    it(`fits reviews full of "${description[0]}" by their size in bytes`, async () => {
+      const { html, page } = await render({
+        reviews: Array.from({ length: 40 }, () => review({ description })),
+      });
+
+      expect(byteLength(html)).toBeLessThan(2_100_000);
+      expect(page.querySelector('app-review-card')).not.toBeNull();
+    });
   });
 
   it('says so when there are no reviews', async () => {

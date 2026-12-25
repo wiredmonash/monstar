@@ -24,15 +24,13 @@ declare const BUILT_SKULL: string;
 export const indexHtml = BUILT_INDEX_HTML;
 
 export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
-  const fitting = reviewsThatFit(unit);
-  const reviews = fitting.map(({ review }) => review);
+  const { reviews, cards } = reviewsThatFit(unit);
   return page(
     withMeta(indexHtml, unit, reviews),
-    unitContent(
-      unit,
-      fitting.map(({ card }) => card)
-    ),
-    { ...unit, reviews }
+    unitContent(unit, cards),
+    // From a part of the reviews Angular would show the wrong numbers, so then
+    // it waits for the API, as it does on every other page
+    cards.length === unit.reviews.length ? unit : undefined
   );
 }
 
@@ -70,7 +68,7 @@ export function renderNotFoundPage(): string {
 function page(
   html: string,
   content: Markup,
-  unit: IUnitDeeplyPopulated | null,
+  unit: IUnitDeeplyPopulated | null | undefined,
   footer?: Markup
 ): string {
   const root = markup`
@@ -192,7 +190,7 @@ const unitContent = (unit: IUnitDeeplyPopulated, cards: Markup[]) =>
             <div class="reviews-container">
               ${cards}
             </div>
-            ${endOfReviews(unit.reviews.length)}
+            ${endOfReviews(unit.reviews.length, cards.length)}
             <div class="spacer" style="height:3rem"></div>`
         )}
       </div>
@@ -331,12 +329,18 @@ function aiOverview({ aiOverview }: IUnitDeeplyPopulated): Markup {
     </div>`;
 }
 
-const endOfReviews = (count: number) =>
+const endOfReviews = (count: number, shown: number) =>
   markup`
     <h3 class="text-center prevent-select" style="color:var(--text-color);margin-top:5rem${
       count === 0 && ';margin-bottom:1rem'
     }">
-      ${count ? "That's all the reviews..." : 'No reviews for this unit...'}
+      ${
+        count > shown
+          ? `And ${count - shown} more...`
+          : count
+            ? "That's all the reviews..."
+            : 'No reviews for this unit...'
+      }
     </h3>
     <h4 class="text-center prevent-select" style="color:var(--text-color);margin-bottom:5rem">
       Have you done this unit? You should write a review!
@@ -352,21 +356,23 @@ const MAX_REVIEW_BYTES = 2_000_000;
 const byteLength = ({ html }: Markup) => new TextEncoder().encode(html).length;
 
 /**
- * The reviews to put in the page with their cards, most liked first. Skips those
- * there is no room for: Angular loads every review once it starts.
+ * The reviews to put in the page and their cards, most liked first. Skips those
+ * there is no room for.
  */
 function reviewsThatFit(unit: IUnitDeeplyPopulated) {
+  const reviews: IReviewAuthorPopulated[] = [];
+  const cards: Markup[] = [];
   let room = MAX_REVIEW_BYTES;
-  return [...unit.reviews]
-    .sort(byMostLikes)
-    .map((review) => ({ review, card: reviewCard(review) }))
-    .filter(({ review, card }) => {
-      // The text is in the card, the structured data and Angular's state
-      const size = byteLength(card) + 2 * byteLength(scriptJson(review));
-      if (size > room) return false;
-      room -= size;
-      return true;
-    });
+  for (const review of [...unit.reviews].sort(byMostLikes)) {
+    const card = reviewCard(review);
+    // The text is in the card, the structured data and Angular's state
+    const size = byteLength(card) + 2 * byteLength(scriptJson(review));
+    if (size > room) continue;
+    room -= size;
+    reviews.push(review);
+    cards.push(card);
+  }
+  return { reviews, cards };
 }
 
 // The review card shows this much of a review until "Show More" is pressed
