@@ -160,30 +160,14 @@
           ></p-button>
         </div>
 
-        <!-- Filter Button -->
-        <p-button
-          label="Sort"
-          icon="pi pi-sliders-h"
-          rounded="true"
-          pTooltip="Sorting options"
-          tooltipPosition="bottom"
-          (click)="toggleDropdown($event)"
-        ></p-button>
-
-        <!-- Dropdown Menu -->
-        <p-overlayPanel #sortMenu appendTo="body">
-          <!-- In a template, so each opening starts from selectedSort -->
-          <ng-template pTemplate="content">
-            <p-listbox
-              [options]="sortOptions"
-              [ngModel]="selectedSort"
-              optionLabel="name"
-              optionValue="value"
-              (onChange)="onSort($event.value)"
-            >
-            </p-listbox>
-          </ng-template>
-        </p-overlayPanel>
+        <app-dropdown
+          class="sort"
+          label="Sort reviews"
+          icon="pi-sliders-h"
+          [options]="sortOptions"
+          [(ngModel)]="selectedSort"
+          (ngModelChange)="sortBy.emit($event)"
+        />
 
         <!-- Unit Map Button -->
         <div
