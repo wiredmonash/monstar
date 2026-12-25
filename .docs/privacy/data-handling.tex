@@ -182,6 +182,10 @@ discards the name.
     Notifications & Created when someone likes the user's review
       & Tell the user who liked it
       & The user \\
+    Marks and course plans & What the user enters in the grade calculator
+      and the course planner
+      & Give the user the same data on every device
+      & The user; the API refuses everyone else, admins included \\
     Session token hash & Created at sign-in
       & Keep the user signed in (Section~\ref{sec:sessions})
       & No one \\
@@ -231,6 +235,14 @@ The site sets two cookies, both for sign-in (Section~\ref{sec:sessions}).  It
 also keeps display preferences for the unit list, such as sort order and
 filters, in the browser's local storage.  MonSTAR does not store those
 preferences on its servers.
+
+A signed-out user's marks and course plans stay in local storage too.  When
+the user signs in and opens them, they move to the account, and the user can
+undo that.  For the undo, session storage keeps a copy until the tab closes or
+the user signs out.  After an undo, local storage keeps the account's ID, so
+that the browser does not move the data again.  While a user is signed in,
+local storage holds only changes the account has not saved yet, and the ID of
+the signed-in account, so that other tabs notice a sign-out.
 
 \section{Where the data lives}
 \label{sec:where}
@@ -320,7 +332,8 @@ email addresses, Google account IDs, vote lists or session data.
 \subsection{Signed-in users}
 % =========================================================================== %
 
-A signed-in user can see their own email address, votes and notifications.
+A signed-in user can see their own email address, votes, notifications,
+marks and course plans.
 They can change their username and profile picture, edit or delete their own
 reviews, and delete their account.  They cannot change anyone else's data.
 
@@ -443,8 +456,8 @@ and email affected users as soon as we know who they are.
 \subsection{Retention}
 % =========================================================================== %
 
-MonSTAR keeps account data, reviews, votes and notifications until the user
-deletes them or their account.  Only sessions expire on their own: access
+MonSTAR keeps account data, reviews, votes, notifications, marks and course
+plans until the user deletes them or their account.  Only sessions expire on their own: access
 tokens after 15 minutes and refresh tokens after 180 days.
 
 Some copies outlast the original:
@@ -476,7 +489,7 @@ profile page, then confirm.  MonSTAR then:
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
-  \item deletes the account record.
+  \item deletes the account record, with the user's marks and course plans.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
 MonSTAR deletes nothing and keeps the account.  Notifications the user caused
@@ -501,7 +514,7 @@ Table~\ref{tab:rights} shows how users see, correct and delete their data.
       notifications on the site.  For a full copy, they email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com} from their
       Monash address, and we reply within 30 days with their account record,
-      reviews and notifications. \\
+      reviews, notifications, marks and course plans. \\
     Correct it & Change their username and picture on the profile page, and
       edit their reviews at any time. \\
     Delete it & Delete single reviews, or the whole account
