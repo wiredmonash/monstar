@@ -17,10 +17,6 @@
       "description": "Reviews for units V2"
     },
     {
-      "name": "Auth",
-      "description": "Authentication and user management"
-    },
-    {
       "name": "User V2",
       "description": "Authentication and user management V2"
     },
@@ -44,18 +40,6 @@
   "schemes": [
     "http"
   ],
-  "securityDefinitions": {
-    "bearerAuth": {
-      "type": "http",
-      "scheme": "bearer",
-      "bearerFormat": "JWT"
-    },
-    "cookieAuth": {
-      "type": "apiKey",
-      "in": "cookie",
-      "name": "token"
-    }
-  },
   "consumes": [
     "application/json"
   ],

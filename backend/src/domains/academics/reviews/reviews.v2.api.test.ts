@@ -61,6 +61,26 @@ describe('GET /api/v2/reviews/popular', () => {
   });
 });
 
+describe('the unit on a listed review', () => {
+  it.each(['popular', 'user'])(
+    '/%s sends only its code and name',
+    async (list) => {
+      const { userId } = await seedUserWithReview();
+      const res = await request(global.app).get(
+        `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
+      );
+
+      expect(res.status).toBe(200);
+      const units = res.body
+        .map((review: { unit?: unknown }) => review.unit)
+        .filter(Boolean);
+      expect(units.length).toBeGreaterThan(0);
+      for (const unit of units)
+        expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
+    }
+  );
+});
+
 // Send a mutating request as userId, with the CSRF token the app requires
 const sendAs = async (
   userId: string,
@@ -120,6 +140,22 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     });
   });
 
+  it('collapses extra blank lines, as creating a review does', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      { description: 'First\n\n\n\n\nSecond\n\nThird' }
+    );
+
+    expect(res.status).toBe(200);
+    expect((await Review.findById(reviewId))!.description).toBe(
+      'First\n\nSecond\n\nThird'
+    );
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -128,9 +164,7 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     expect((await update({ $inc: { likes: 9999 } })).status).toBe(422);
     const otherUser = new mongoose.Types.ObjectId();
     expect((await update({ author: otherUser })).status).toBe(422);
-    expect((await update({ overallRating: 99 })).status).toBeGreaterThanOrEqual(
-      400
-    );
+    expect((await update({ overallRating: 99 })).status).toBe(400);
 
     const review = await Review.findById(reviewId).lean();
     expect(review).toMatchObject({ likes: 0, overallRating: 4 });
@@ -186,5 +220,37 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       likes: 0,
       dislikes: 0,
     });
+  });
+
+  it('answers 400 naming the field when a review is invalid', async () => {
+    const { userId } = await seedUserWithReview();
+    const review = {
+      title: 'Solid unit',
+      semester: 'First semester',
+      year: 2025,
+      overallRating: 4,
+      relevancyRating: 4,
+      facultyRating: 4,
+      contentRating: 4,
+      description: 'Worth taking',
+    };
+    const create = (body: object) =>
+      sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', body);
+
+    const untitled = await create({ ...review, title: undefined });
+    expect(untitled.status).toBe(400);
+    expect(untitled.body.message).toContain('title');
+
+    const overrated = await create({ ...review, overallRating: 99 });
+    expect(overrated.status).toBe(400);
+    expect(overrated.body.message).toContain('overallRating');
+  });
+});
+
+describe('GET /api/v2/reviews/user/:userId', () => {
+  it('answers 400 for a malformed user id', async () => {
+    const res = await request(global.app).get('/api/v2/reviews/user/abc');
+
+    expect(res.status).toBe(400);
   });
 });
