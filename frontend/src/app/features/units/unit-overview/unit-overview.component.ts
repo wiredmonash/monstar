@@ -100,6 +100,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private isPrerendered = false;
   // Its reviews in the order of the HTML, until the visitor sorts or changes them
   private sentReviews: IReviewAuthorPopulated[] = [];
+  private hasAnswer = false;
 
   loadFailed = false;
 
@@ -138,6 +139,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             reviews: unit.reviews.filter((review) => review.author),
           })),
           tap((unit) => {
+            this.hasAnswer = true;
             this.updateMetaTags(unit);
             // The visitor may have started reading the prerendered page
             if (!prerendered) {
@@ -192,7 +194,10 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   setSort(criteria: string): void {
-    this.sentReviews = [];
+    // Before the API answers, its reviews still have to fit the order chosen
+    this.sentReviews = this.hasAnswer
+      ? []
+      : this.sortReviews(this.sentReviews, criteria);
     this.sortCriteria$.next(criteria);
   }
 

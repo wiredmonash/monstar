@@ -116,7 +116,7 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     const sent = unit('From HTML');
     const [review] = sent.reviews;
     const withId = (_id: string, likes: number) => ({ ...review, _id, likes });
-    sent.reviews = [9, 8, 7, 6, 5, 4].map((likes) =>
+    sent.reviews = [5, 9, 7, 4, 8, 6].map((likes) =>
       withId(`r${likes}`, likes)
     );
     const harness = await open(sent, answer);
@@ -165,6 +165,47 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     expect(cards().length).toBe(7);
     expect(page.querySelector('.is-gone')).toBeNull();
     expect(cards()[2]).toBe(before[5]);
+  });
+
+  it('keeps the places in an order chosen before the API answers', async () => {
+    const answer = new Subject<object>();
+    const sent = unit('From HTML');
+    const [review] = sent.reviews;
+    sent.reviews = [3, 1, 2].map((n) => ({
+      ...review,
+      _id: `r${n}`,
+      likes: n,
+    }));
+    const harness = await open(sent, answer);
+    const page = harness.fixture.nativeElement as HTMLElement;
+    const cards = () => Array.from(page.querySelectorAll('app-review-card'));
+    const [r3, r2, r1] = cards();
+    harness.routeDebugElement!.componentInstance.setSort('most-dislikes');
+    harness.detectChanges();
+    expect(cards()).toEqual([r1, r2, r3]);
+
+    const author = { _id: 'u1', username: 'abcd0001' };
+    const added = { ...review, _id: 'new', likes: -5 };
+    const reviews = [...sent.reviews, added].map((r) => ({ ...r, author }));
+    answer.next({ ...sent, reviews });
+    harness.detectChanges();
+    expect(cards().slice(0, 3)).toEqual([r1, r2, r3]);
+  });
+
+  it('leaves no gap once the reviews load again', async () => {
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    const page = harness.fixture.nativeElement as HTMLElement;
+    const empty = { ...unit('From API'), reviews: [] };
+    answer.next(empty);
+    harness.detectChanges();
+    expect(page.querySelectorAll('.is-gone').length).toBe(1);
+
+    // As after posting, editing or deleting a review
+    harness.routeDebugElement!.componentInstance['refreshReviews$'].next();
+    answer.next(empty);
+    harness.detectChanges();
+    expect(page.querySelector('app-review-card')).toBeNull();
   });
 
   it('keeps the page when the API fails', async () => {
