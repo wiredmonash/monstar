@@ -68,12 +68,35 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toEqual(user);
   });
 
+  it('clears current user when the backend answers that nobody is signed in', () => {
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+    expect(service.currentUserValue).toEqual(user);
+
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Not authenticated', data: null });
+
+    expect(service.currentUserValue).toBeNull();
+  });
+
   it('leaves current user null when validation fails', () => {
-    service.validateSession().subscribe({ error: () => undefined });
+    const emitted: unknown[] = [];
+    let status = 0;
+    service.validateSession().subscribe({
+      next: (value) => emitted.push(value),
+      error: (error) => (status = error.status),
+    });
     httpMock
       .expectOne(`${v2}/users/validate`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
 
+    // Without these, a swallowed error would look like a pass
+    expect(status).toBe(401);
+    expect(emitted).toEqual([]);
     expect(service.currentUserValue).toBeNull();
   });
 

@@ -111,7 +111,6 @@ export default [
       'node_modules/',
       '.angular/',
       'coverage/',
-      '*.spec.ts',
       '*.config.js',
       '*.config.mjs',
     ],
