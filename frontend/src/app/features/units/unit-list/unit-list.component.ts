@@ -267,9 +267,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         'twitter:title': META_BASIC_TWITTER_TITLE,
         'twitter:description': META_BASIC_DESCRIPTION,
       },
-      this.filterData.search
-        ? `${pageUrl}?search=${encodeURIComponent(this.filterData.search)}`
-        : pageUrl
+      pageUrl
     );
   }
 }

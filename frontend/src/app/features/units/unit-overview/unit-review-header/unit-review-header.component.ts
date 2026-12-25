@@ -5,7 +5,6 @@ import {
   inject,
   Input,
   OnChanges,
-  OnDestroy,
   Output,
   SimpleChanges,
   ViewChild,
@@ -22,7 +21,6 @@ import { KnobModule } from 'primeng/knob';
 import { ListboxModule } from 'primeng/listbox';
 import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { RippleModule } from 'primeng/ripple';
-import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
@@ -44,13 +42,12 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
     RippleModule,
     OverlayPanelModule,
     ListboxModule,
-    SkeletonModule,
   ],
   providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
   styleUrls: ['./unit-review-header.component.scss'],
 })
-export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
+export class UnitReviewHeaderComponent implements OnChanges {
   @ViewChild(WriteReviewUnitComponent)
   writeReviewDialog!: WriteReviewUnitComponent;
 
@@ -87,16 +84,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     return this.viewportService.type();
   }
 
-  // Skeleton height for the header when it's loading (pixels)
-  private readonly SKELETON_HEIGHTS = {
-    mobile: '606px',
-    tablet: '431.6px',
-    laptop: '273.2px',
-    desktop: '438px',
-  };
-  skeletonHeight: string = this.SKELETON_HEIGHTS.desktop;
-  private resizeHandler = () => this.updateSkeletonHeight();
-
   private userService = inject(UserService);
   private getUnitService = inject(GetUnitService);
   private messageService = inject(MessageService);
@@ -125,10 +112,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   );
 
   ngAfterViewInit(): void {
-    // Resize listener to update the skeleton height
-    this.updateSkeletonHeight();
-    window.addEventListener('resize', this.resizeHandler);
-
     // Check if the unit has prerequisites or parent units
     if (this.unit) {
       this.evaluateMapEligibility();
@@ -153,10 +136,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     ) {
       this.evaluateMapEligibility();
     }
-  }
-
-  ngOnDestroy(): void {
-    window.removeEventListener('resize', this.resizeHandler);
   }
 
   /* ------------------------------- Validation ------------------------------- */
@@ -185,23 +164,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
         this.isUnitMapButtonEnabled = false;
       },
     });
-  }
-
-  /* ----------------------------- UI manipulation ---------------------------- */
-
-  private updateSkeletonHeight() {
-    const width = window.innerWidth;
-    let height = this.SKELETON_HEIGHTS.desktop;
-
-    if (width < 768) {
-      height = this.SKELETON_HEIGHTS.mobile;
-    } else if (width < 976) {
-      height = this.SKELETON_HEIGHTS.tablet;
-    } else if (width < 1414) {
-      height = this.SKELETON_HEIGHTS.laptop;
-    }
-
-    this.skeletonHeight = height;
   }
 
   /* --------------------------------- Helpers -------------------------------- */
