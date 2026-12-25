@@ -112,8 +112,9 @@ export class UserService {
 
     return () => {
       console.warn('API failed: rolling back reaction update');
-      // Signed out in the meantime: restoring the user would undo that
-      if (this._currentUser.value) this._currentUser.next(previousState);
+      // Signed out or switched account in the meantime: don't undo that
+      if (this._currentUser.value?._id !== user._id) return;
+      this._currentUser.next(previousState);
     };
   }
 
