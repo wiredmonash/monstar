@@ -148,7 +148,7 @@
               class="unit-info-value"
               [style]="{ color: 'rgba(249, 115, 22, 0.75)' }"
             >
-              {{ parentUnitCodes }}
+              {{ parentUnitCodes.length ? parentUnitCodes : 'None' }}
             </dd>
           </div>
         </dl>
