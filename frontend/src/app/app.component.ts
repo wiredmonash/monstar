@@ -42,7 +42,6 @@ export class AppComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute
   ) {
-    // Inject Vercel Analytics
     injectAnalytics({ beforeSend: maskProfileUrl });
   }
 

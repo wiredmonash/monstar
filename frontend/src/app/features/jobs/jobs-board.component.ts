@@ -110,9 +110,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
     window.removeEventListener('resize', this.resizeHandler);
     document.body.style.overflow = '';
     this.seo.clear();
-
-    // Remove JSON-LD structured data
-    this.removeJsonLd();
   }
 
   private loadJobs(): void {
@@ -262,8 +259,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   }
 
   private injectJsonLd(jobs: IJob[]): void {
-    this.removeJsonLd();
-
     const openJobs = jobs.filter((job) => job.status === 'OPEN');
     const itemListElements = openJobs.map((job, index) => ({
       '@type': 'JobPosting',
@@ -283,7 +278,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
         : undefined,
     }));
 
-    const jsonLd = {
+    this.seo.setJsonLd({
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Monash University Student Roles',
@@ -293,19 +288,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
         '@type': 'ItemList',
         itemListElement: itemListElements,
       },
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.id = 'jobs-board-jsonld';
-    script.textContent = JSON.stringify(jsonLd);
-    document.head.appendChild(script);
-  }
-
-  private removeJsonLd(): void {
-    const existing = document.getElementById('jobs-board-jsonld');
-    if (existing) {
-      existing.remove();
-    }
+    });
   }
 }
