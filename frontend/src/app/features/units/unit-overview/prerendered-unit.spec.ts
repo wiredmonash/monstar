@@ -132,7 +132,9 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     const before = top();
 
     const added = { ...review, _id: 'new', title: 'New', likes: 5 };
-    answer.next({ ...long, reviews: [...long.reviews, added] });
+    const author = { _id: 'u1', username: 'abcd0001' };
+    const reviews = [...long.reviews, added].map((r) => ({ ...r, author }));
+    answer.next({ ...long, reviews });
     // The browser can scroll between the answer and the next render
     read.scrollIntoView({ block: 'start', behavior: 'instant' });
     const scrolled = top();
@@ -140,6 +142,7 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     root.style.scrollBehavior = '';
 
     expect(cards()[0].textContent).toContain('New');
+    expect(cards()[16]).toBe(read);
     expect(scrolled).toBeLessThan(before - 50);
     expect(top()).toBeCloseTo(scrolled, 0);
   });
