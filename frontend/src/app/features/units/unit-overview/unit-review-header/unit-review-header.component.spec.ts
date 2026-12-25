@@ -27,9 +27,8 @@ describe('UnitReviewHeaderComponent sort list', () => {
     await settle();
   };
 
-  const options = () => [
-    ...document.querySelectorAll<HTMLElement>('.p-listbox-item'),
-  ];
+  const options = () =>
+    Array.from(document.querySelectorAll<HTMLElement>('.p-listbox-item'));
 
   const selected = () =>
     options()
