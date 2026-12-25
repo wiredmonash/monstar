@@ -146,8 +146,9 @@ export class GradesComponent implements OnDestroy {
       BASE_URL + '/grades'
     );
     afterNextRender(() => {
-      this.observer = new IntersectionObserver(([entry]) =>
-        this.scoreHidden.set(!entry.isIntersecting)
+      // One call can bring several changes, the newest last
+      this.observer = new IntersectionObserver((changes) =>
+        this.scoreHidden.set(!changes.at(-1)!.isIntersecting)
       );
       this.observer.observe(this.score().nativeElement);
     });
