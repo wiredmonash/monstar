@@ -8,6 +8,8 @@
   // The profile stacks its panels below this width
   @media (max-width: 1150px) {
     margin-top: 1rem;
+    // Undoes the column's padding, to line up with the panel above
+    margin-left: -1rem;
   }
 }
 
