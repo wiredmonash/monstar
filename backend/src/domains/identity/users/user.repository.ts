@@ -30,6 +30,13 @@ class UserRepository {
   }
 
   /**
+   * Whether any account holds the username
+   */
+  static async isUsernameTaken(username: string) {
+    return !!(await User.exists({ username }));
+  }
+
+  /**
    * Find all users
    */
   static async findAll() {
