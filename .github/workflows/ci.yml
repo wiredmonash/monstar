@@ -1,5 +1,5 @@
-# Builds and format-checks every pull request. Tests run in test-frontend.yml
-# and test-backend.yml. Vercel skips Dependabot
+# Builds, lints and format-checks every pull request. Tests run in
+# test-frontend.yml and test-backend.yml. Vercel skips Dependabot
 # branches (.scripts/should_deploy.sh), so this is their only build check.
 name: CI
 
@@ -23,6 +23,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit # the audit is slow and never fails the job
+      - run: npm run lint # errors fail the job, warnings do not
       - run: npm run build
 
   backend:
@@ -38,6 +39,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --no-audit # the audit is slow and never fails the job
+      - run: npm run lint # errors fail the job, warnings do not
       - run: npm run build
 
   # Checks only the files the PR changes, because main still has unformatted
