@@ -41,6 +41,9 @@ export interface NamedPlan {
   plan: SavedPlan;
 }
 
+/** How a unit would do in a semester. Undefined while the rules are not here. */
+export type Suits = 'ok' | Level | undefined;
+
 export type AutoState =
   | { status: 'idle' | 'working' | 'timeout' }
   /** How many units and electives other units needed */
@@ -73,11 +76,13 @@ export class PlannerStore implements OnDestroy {
 
   readonly save = inject(StudentSaves).open(PLANS);
   /** Until there is something saved */
-  private readonly blank: NamedPlan = {
-    id: 0,
-    name: 'My plan',
-    plan: emptyPlan(this.nextYear()),
-  };
+  private readonly blank = computed(
+    (): NamedPlan => ({
+      id: 0,
+      name: 'My plan',
+      plan: emptyPlan(this.nextYear()),
+    })
+  );
   /** By their text. Reading that again could change the order in a semester. */
   private written = new Map<string, SavedPlan>();
   readonly plans = computed(() => {
@@ -87,7 +92,7 @@ export class PlannerStore implements OnDestroy {
         return plan ? [{ id, name, plan }] : [];
       }
     );
-    return plans.length ? plans : [this.blank];
+    return plans.length ? plans : [this.blank()];
   });
   readonly full = computed(() => this.plans().length >= MOST_PLANS);
   readonly auto = signal<AutoState>({ status: 'idle' });
@@ -242,12 +247,21 @@ export class PlannerStore implements OnDestroy {
     );
   }
 
-  add(code: string, place?: Place) {
-    this.update((plan) => addUnit(plan, code, place));
+  /** One that is no longer taught can only have been passed */
+  canTake(code: string) {
+    const catalogue = this.catalogue();
+    const unit = catalogue?.units.get(code);
+    return !catalogue || code === ELECTIVE || (!!unit && !unit.gone);
+  }
+
+  add(code: string, place: Place = 'waiting') {
+    if (place === 'done' || this.canTake(code))
+      this.update((plan) => addUnit(plan, code, place));
   }
 
   /** Put a unit in a slot, wherever it is now, in place of `instead` if given */
   put(code: string, slot: Slot, instead?: Item) {
+    if (!this.canTake(code)) return;
     this.update((plan) => {
       const next = instead ? removeItem(plan, instead) : plan;
       const item = code === ELECTIVE ? undefined : findItem(next, code);
@@ -297,8 +311,11 @@ export class PlannerStore implements OnDestroy {
     this.update((plan) => removeItem(plan, item));
   }
 
-  move(item: Item, place: Place) {
+  /** False if the unit cannot go there */
+  move(item: Item, place: Place): boolean {
+    if (place !== 'done' && !this.canTake(item.code)) return false;
     this.update((plan) => moveItem(plan, item, place));
+    return true;
   }
 
   toggleLock(item: Item) {
@@ -309,14 +326,15 @@ export class PlannerStore implements OnDestroy {
     this.update((plan) => setSpan(plan, change));
   }
 
-  /** How a slot would suit a unit: `undefined` when it breaks nothing */
-  fit(code: string, item: Item | undefined, place: Place): Level | undefined {
+  /** How a unit would do in a slot, with `item` out of the way */
+  fit(code: string, item: Item | undefined, place: Place): Suits {
     const catalogue = this.catalogue();
     const slot = slotByKey(place);
     if (!catalogue || !slot) return undefined;
+    if (!this.canTake(code)) return 'error';
     const plan = item ? removeItem(this.plan(), item) : this.plan();
     const fit = fitOf(plan, code, slot, catalogue);
-    return breaks(fit) ? 'error' : fit.issues.length ? 'check' : undefined;
+    return breaks(fit) ? 'error' : fit.issues.length ? 'check' : 'ok';
   }
 
   /* ------------------------------ Auto-planner ----------------------------- */

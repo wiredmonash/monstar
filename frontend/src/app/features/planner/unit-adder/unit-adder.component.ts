@@ -17,7 +17,7 @@ import {
   AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
 import { Catalogue, Unit } from '../engine/catalogue';
-import { codesIn, searchUnits } from '../engine/suggest';
+import { searchUnits, unitsIn } from '../engine/suggest';
 
 const MAX_SUGGESTIONS = 30;
 
@@ -59,7 +59,10 @@ export class UnitAdderComponent implements AfterViewInit {
 
   /** A list of units, as copied from a course map or an email */
   paste(event: ClipboardEvent) {
-    const codes = codesIn(event.clipboardData?.getData('text') ?? '');
+    const codes = unitsIn(
+      event.clipboardData?.getData('text') ?? '',
+      this.catalogue()
+    );
     if (!codes.length) return;
     event.preventDefault();
     this.pick.emit(codes);

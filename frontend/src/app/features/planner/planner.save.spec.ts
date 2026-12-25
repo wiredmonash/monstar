@@ -57,6 +57,16 @@ describe('Saving plans', () => {
     );
   });
 
+  it('moves two copies of a plan as two plans', () => {
+    expect(
+      merge(
+        null,
+        saved(0, [0, 'My plan', A], [1, 'Copy of My plan', A]),
+        saved(0, [0, 'Other', B])
+      ).plans.map(({ name }) => name)
+    ).toEqual(['Other', 'My plan', 'Copy of My plan']);
+  });
+
   it('takes the change of the device that made one', () => {
     const base = saved(0, [0, 'A', A], [1, 'B', B]);
     expect(
