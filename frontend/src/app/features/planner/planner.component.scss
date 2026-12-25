@@ -47,10 +47,13 @@
 }
 
 .name {
-  max-width: 14rem;
+  min-width: 0;
+  max-width: 20rem;
+  overflow: hidden;
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
+  text-overflow: ellipsis;
 }
 
 .campus ::ng-deep {
@@ -438,11 +441,6 @@ aside {
     flex-wrap: nowrap;
     gap: 0.3rem;
 
-    .name {
-      min-width: 0;
-      padding: 0 0.6rem;
-    }
-
     .round {
       width: 2.25rem;
       height: 2.25rem;
@@ -451,10 +449,6 @@ aside {
 
   .main {
     padding: 0.9rem 0.75rem 3rem;
-  }
-
-  .name {
-    max-width: 8.5rem;
   }
 
   .tray h2 {
@@ -481,9 +475,14 @@ aside {
   }
 }
 
-@media (max-width: 380px) {
-  .plans .round {
-    width: 2rem;
-    height: 2rem;
+// The name gets a row of its own, there is no room for it beside the buttons
+@media (max-width: 480px) {
+  .plans {
+    flex-wrap: wrap;
+
+    .name {
+      flex: 1 0 100%;
+      max-width: none;
+    }
   }
 }

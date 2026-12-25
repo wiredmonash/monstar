@@ -19,6 +19,7 @@
         <select
           class="pill name"
           aria-label="Plan"
+          [title]="store.active().name"
           (change)="store.open(+$any($event.target).value)"
         >
           @for (plan of store.plans(); track plan.id) {
