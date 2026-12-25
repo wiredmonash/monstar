@@ -9,6 +9,7 @@ describe('keepForOffline', () => {
   let hasFont: boolean;
   let asked: { file: string; cache: string }[];
   let tags: HTMLElement[];
+  let workerStatus: number;
 
   /** Puts a version on the server. */
   function deploy(main: string, styles: string, search: string) {
@@ -40,6 +41,7 @@ describe('keepForOffline', () => {
     await caches.delete(CACHE);
     asked = [];
     tags = [];
+    workerStatus = 200;
     hasFont = true;
     deploy('MAIN0001', 'STYLE001', 'SEARCH01');
     load();
@@ -48,6 +50,7 @@ describe('keepForOffline', () => {
       const file = request.url.slice(location.origin.length);
       if (file === '/offline-worker.js')
         return new Response(null, {
+          status: workerStatus,
           headers: { 'content-type': 'text/javascript' },
         });
       asked.push({ file, cache: request.cache });
@@ -56,7 +59,9 @@ describe('keepForOffline', () => {
       return new Response(site[file], { status: file in site ? 200 : 404 });
     };
     spyOn(window, 'fetch').and.callFake(answer);
-    spyOn(navigator.serviceWorker, 'register');
+    spyOn(navigator.serviceWorker, 'register').and.resolveTo(
+      {} as ServiceWorkerRegistration
+    );
   });
 
   afterEach(async () => {
@@ -141,6 +146,18 @@ describe('keepForOffline', () => {
     const date = Number(page!.headers.get('kept-at'));
     expect(date).toBeGreaterThanOrEqual(start);
     expect(date).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('deletes the kept version only once the worker is really gone', async () => {
+    await keepForOffline();
+    for (workerStatus of [403, 429, 503]) {
+      await keepForOffline();
+      expect(await kept()).toEqual(files());
+    }
+
+    workerStatus = 404;
+    await keepForOffline();
+    expect(await caches.has(CACHE)).toBeFalse();
   });
 
   it('keeps nothing when the worker cannot be installed', async () => {

@@ -51,6 +51,8 @@ export async function keepForOffline() {
     // Without a worker nothing would serve the files, or ever delete them.
     // Registering alone does not tell: it skips a file the browser knows
     const script = await fetch(WORKER, { method: 'HEAD', cache: 'no-store' });
+    // An overloaded server or a rate limit says nothing about the file
+    if (!script.ok && script.status !== 404) return;
     const isScript =
       script.ok && script.headers.get('content-type')?.includes('javascript');
     const hasWorker =
