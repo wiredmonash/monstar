@@ -139,6 +139,32 @@ describe('UnitListComponent', () => {
       expect(button(page)).toBeNull();
     });
 
+    describe('with two changes in one call of the observer', () => {
+      const pages = (...near: boolean[]) => {
+        let report!: IntersectionObserverCallback;
+        spyOn(window, 'IntersectionObserver').and.callFake(function (
+          callback: IntersectionObserverCallback
+        ) {
+          report = callback;
+          return { observe: () => {}, disconnect: () => {} };
+        } as never);
+        draw();
+        report(
+          near.map((isIntersecting) => ({ isIntersecting })) as never,
+          null!
+        );
+        return asked.map(({ offset }) => offset);
+      };
+
+      it('loads more if the end came near last', () => {
+        expect(pages(false, true)).toEqual([0, 24]);
+      });
+
+      it('waits if the end went away last', () => {
+        expect(pages(true, false)).toEqual([0]);
+      });
+    });
+
     it('starts over when a filter changes', () => {
       const { discovery } = draw().componentInstance;
       discovery.loadMore();
