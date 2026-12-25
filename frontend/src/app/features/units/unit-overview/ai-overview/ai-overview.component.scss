@@ -8,7 +8,6 @@
 
 .ai-overview-highlight {
   position: relative;
-  display: block;
   margin: 0 1rem;
   margin-bottom: 2rem;
   padding: 2px;
@@ -21,7 +20,6 @@
   );
   background-size: 220% 220%;
   animation: aiOverviewBorderShift 12s linear infinite;
-  transition: box-shadow 250ms ease;
   box-shadow: 0 0 12px rgba($primary-color, 0.18);
 }
 

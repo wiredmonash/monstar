@@ -7,8 +7,6 @@
 // * Hero Section
 .hero-section {
   position: relative; // Establish positioning context for the stars
-  top: 0;
-  left: 0;
   background: linear-gradient(
     to bottom,
     rgba(226, 136, 226, 1),
@@ -17,8 +15,6 @@
   // At least the height of the content on phones, with a two-line subheader
   min-height: max(50vh, 20rem);
   width: 100%;
-  margin: 0;
-  padding: 0;
   overflow: hidden; // Ensures stars outside the hero are hidden
   display: flex;
   justify-content: center;
@@ -97,10 +93,6 @@
       @media (max-width: 400px) {
         font-size: 1rem;
       }
-    }
-
-    .subheader-container {
-      margin: 0;
     }
 
     p-button {
@@ -198,7 +190,6 @@
     left: 15%;
     animation-delay: 1s;
   }
-  // (Adjust or add more nth-child selectors as needed.)
 
   // New keyframes for the shooting star: move in the direction of 45deg (bottom right) and fade out before the hero section's bottom
   @keyframes shooting-star {
@@ -330,7 +321,6 @@
     }
 
     .shooting-star {
-      animation: none;
       display: none;
     }
   }
