@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SEMESTERS } from '@features/units/enums';
+import { SEMESTER_GROUPS } from '@features/units/enums';
 import { emptyReview, ICreateReview, IUpdateReview } from '../review.schema';
 import { IUnit } from '@features/units/unit.schema';
 import { MessageService } from 'primeng/api';
@@ -47,7 +47,8 @@ export class WriteReviewUnitComponent {
   @ViewChild('semesterInput') semesterInput?: Dropdown;
   @ViewChild('yearInput') yearInput?: Dropdown;
   @ViewChild('descriptionInput') descriptionInput?: ElementRef;
-  @ViewChild('submitReviewButton') submitReviewButton?: ElementRef;
+  @ViewChild('submitReviewButton', { read: ElementRef })
+  submitReviewButton?: ElementRef<HTMLElement>;
 
   @Input({ required: true }) unit: IUnit | undefined;
 
@@ -62,7 +63,10 @@ export class WriteReviewUnitComponent {
   // List of years to choose from (see initialiseYearOptions)
   yearOptions: Array<{ label: string; value: number }> = [];
 
-  semesterOptions = SEMESTERS.map((s) => ({ label: s, value: s }));
+  semesterOptions = SEMESTER_GROUPS.map(({ label, items }) => ({
+    label,
+    items: items.map((s) => ({ label: s, value: s })),
+  }));
 
   isAnimating: boolean = false;
   stateList = [
@@ -95,6 +99,7 @@ export class WriteReviewUnitComponent {
   }
 
   openDialog() {
+    this.stateIndex = 0;
     this.visible = true;
     this.focusCurrentInput();
 
@@ -103,7 +108,7 @@ export class WriteReviewUnitComponent {
       this.messageService.add({
         key: 'helper-toast',
         severity: 'contrast',
-        summary: 'Use thee keyboard shortcuts!',
+        summary: 'Use the keyboard shortcuts!',
         detail: 'Enter: Next , [ or ]: Navigate , 1-0: Keyboard rate',
         sticky: true,
         closable: false,
@@ -207,7 +212,9 @@ export class WriteReviewUnitComponent {
           }
           break;
         case 'submit':
-          this.submitReviewButton?.nativeElement.focus();
+          this.submitReviewButton?.nativeElement
+            .querySelector('button')
+            ?.focus();
           break;
       }
     }, 500);
@@ -215,6 +222,8 @@ export class WriteReviewUnitComponent {
 
   @HostListener('document:paste', ['$event'])
   handlePaste(event: ClipboardEvent) {
+    if (!this.visible) return;
+
     const currentState = this.stateList[this.stateIndex];
     if (['title', 'description'].includes(currentState)) {
       const pastedText = event.clipboardData?.getData('text');
@@ -245,6 +254,9 @@ export class WriteReviewUnitComponent {
    */
   @HostListener('document:keydown', ['$event'])
   handleKeyPress(event: KeyboardEvent) {
+    // Every review card holds a closed copy of this dialog
+    if (!this.visible) return;
+
     const currentState = this.stateList[this.stateIndex];
 
     // * Enter key handling

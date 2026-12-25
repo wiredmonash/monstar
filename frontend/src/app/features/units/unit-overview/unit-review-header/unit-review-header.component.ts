@@ -69,7 +69,7 @@ export class UnitReviewHeaderComponent implements OnChanges {
 
   isUnitMapButtonEnabled: boolean = true;
 
-  selectedSort: string = 'highest-rating';
+  selectedSort: string = 'most-likes';
   sortOptions = [
     { name: 'Recent', value: 'recent' },
     { name: 'Oldest', value: 'oldest' },
@@ -160,8 +160,12 @@ export class UnitReviewHeaderComponent implements OnChanges {
     this.sortMenu.toggle(event);
   }
 
-  onSort(event: any) {
-    this.sortBy.emit(event.value);
+  onSort(sort: string | null) {
+    // The list sends null when the selected option is picked again
+    if (sort) {
+      this.selectedSort = sort;
+      this.sortBy.emit(sort);
+    }
 
     // Closes the dropdown menu after selection
     this.sortMenu.hide();
