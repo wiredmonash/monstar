@@ -357,4 +357,35 @@ describe('GradesComponent', () => {
     }
     expect(page.querySelectorAll('.task').length).toBe(200);
   });
+
+  describe('with two changes in one call of the observer', () => {
+    /** Whether the small copy of the WAM shows after these changes. */
+    async function copyShows(...inView: boolean[]) {
+      await add('FIT2004');
+      enter('[aria-label="Final mark, FIT2004"]', '90');
+      let report!: IntersectionObserverCallback;
+      spyOn(window, 'IntersectionObserver').and.callFake(function (
+        callback: IntersectionObserverCallback
+      ) {
+        report = callback;
+        return { observe: () => {}, disconnect: () => {} };
+      } as never);
+      const second = TestBed.createComponent(GradesComponent);
+      second.detectChanges();
+      report(
+        inView.map((isIntersecting) => ({ isIntersecting })) as never,
+        null!
+      );
+      second.detectChanges();
+      return !!second.nativeElement.querySelector('.dock');
+    }
+
+    it('shows the small WAM if the big one left the screen last', async () => {
+      expect(await copyShows(true, false)).toBeTrue();
+    });
+
+    it('hides the small WAM if the big one came back last', async () => {
+      expect(await copyShows(false, true)).toBeFalse();
+    });
+  });
 });
