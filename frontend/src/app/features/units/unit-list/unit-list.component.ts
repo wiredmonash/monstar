@@ -10,7 +10,13 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Event, NavigationStart, Router, Scroll } from '@angular/router';
+import {
+  Event,
+  NavigationEnd,
+  NavigationStart,
+  Router,
+  Scroll,
+} from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
@@ -23,7 +29,16 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { filter, forkJoin, Subscription, take } from 'rxjs';
+import {
+  EMPTY,
+  filter,
+  map,
+  of,
+  Subscription,
+  switchMap,
+  take,
+  takeUntil,
+} from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
   META_BASIC_KEYWORDS,
@@ -131,15 +146,23 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.updateMetaTags();
 
     // The router scrolls each new page to its top, after the list is drawn
-    const arrived = forkJoin([
-      this.discovery.loaded$.pipe(take(1)),
-      this.router.events.pipe(
+    const arrived = this.router.events
+      .pipe(
         filter((event: Event) => event instanceof Scroll),
-        take(1)
-      ),
-    ]).subscribe(() => {
-      if (this.place?.unit) this.showCard(this.place);
-    });
+        // A link to the page it is on only scrolls up
+        filter(({ routerEvent }) => routerEvent instanceof NavigationEnd),
+        map((): Place | undefined => history.state?.place),
+        switchMap((place) => {
+          if (!place?.unit) return EMPTY;
+          if (!this.discovery.loading) return of(place);
+          return this.discovery.loaded$.pipe(
+            take(1),
+            map(() => place),
+            takeUntil(this.discovery.restarted$)
+          );
+        })
+      )
+      .subscribe((place) => this.showCard(place));
     this.untilDestroyed.add(arrived);
     this.discovery.loaded$.subscribe(() => this.watchEnd());
     this.discovery.restarted$.subscribe(() => this.backToTop());
@@ -173,19 +196,21 @@ export class UnitListComponent implements OnInit, OnDestroy {
   private onScroll = () => {
     clearTimeout(this.scrollPause);
     this.scrollPause = window.setTimeout(() => {
-      if (!this.discovery.loading && !this.router.getCurrentNavigation())
-        this.savePlace();
+      if (!this.router.getCurrentNavigation()) this.savePlace();
     }, 400);
   };
 
   /** Saves the card that was opened, or else the first one in view. */
   private savePlace(opened?: string) {
+    // Nothing to see yet, and the place to return to must survive that
+    if (this.discovery.loading) return;
     const cards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-unit]')
     );
     const card =
       cards.find(({ dataset }) => opened && dataset['unit'] === opened) ??
-      cards.find((el) => el.getBoundingClientRect().top > 0);
+      cards.find((el) => el.getBoundingClientRect().top > 0) ??
+      cards.at(-1);
     const atTop = !opened && !window.scrollY;
     const place: Place = {
       shown: cards.length,

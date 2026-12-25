@@ -79,6 +79,8 @@ export class UnitDiscoveryService {
   loadingMore = false;
   // Scrolling loads units up to this many
   private scrollsTo = BEFORE_BUTTON;
+  // How many units the student had here before, 0 on a new visit
+  private returnsTo = 0;
 
   /** Emits each time units arrive, once the fields above hold them. */
   loaded$ = new Subject<void>();
@@ -132,7 +134,7 @@ export class UnitDiscoveryService {
         // Keeps what a student has scrolled past where it is
         this.filterData.limit = Math.max(
           drawnAtOnce(),
-          this.filteredUnits.length
+          this.loading ? this.returnsTo : this.filteredUnits.length
         );
         this.fetchUnits();
       });
@@ -177,7 +179,8 @@ export class UnitDiscoveryService {
       )
       .subscribe(() => {
         this.readUrl();
-        this.restart();
+        const { extras } = this.router.getCurrentNavigation() ?? {};
+        this.restart(extras?.state?.['place']?.shown);
       });
 
     // A card clicked while the URL still waits for a pause in the typing:
@@ -225,6 +228,7 @@ export class UnitDiscoveryService {
 
   /** Fetches the first units of a new search, filter or sort. */
   private restart(shown = 0) {
+    this.returnsTo = shown;
     this.scrollsTo = BEFORE_BUTTON;
     this.filterData.limit = this.index.isReady
       ? Math.max(shown, drawnAtOnce())
