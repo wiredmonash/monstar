@@ -61,6 +61,10 @@ class ReviewService {
     if (!unit)
       throw new Error404NotFound(`Unit with code ${unitCode} not found in DB`);
 
+    // An access token outlives a deleted account by up to 15 minutes
+    const author = await UserRepository.findById(reviewData.author);
+    if (!author) throw new Error404NotFound('User not found');
+
     const existingReview = await ReviewRepository.findByAuthorAndUnit(
       reviewData.author,
       unit._id
