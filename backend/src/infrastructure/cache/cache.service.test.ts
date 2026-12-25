@@ -70,3 +70,40 @@ describe(CacheProvider.getOrSet.name, () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe(CacheProvider.invalidate.name, () => {
+  const client = { keys: vi.fn(), del: vi.fn() };
+  const realClient = CacheProvider.CLIENT;
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    CacheProvider.CLIENT = client as unknown as Redis;
+    client.keys.mockReset().mockResolvedValue(['jobs:all', 'jobs:open']);
+    client.del.mockReset().mockResolvedValue(1);
+  });
+
+  afterEach(() => {
+    CacheProvider.CLIENT = realClient;
+    vi.restoreAllMocks();
+  });
+
+  it('deletes every key that matches a pattern', async () => {
+    await CacheProvider.invalidate('jobs:*');
+
+    expect(client.keys).toHaveBeenCalledWith('jobs:*');
+    expect(client.del).toHaveBeenCalledExactlyOnceWith('jobs:all', 'jobs:open');
+  });
+
+  it.each([
+    ['keys', 'jobs:*'],
+    ['del', 'jobs:*'],
+    ['del', 'units:popular-cards'],
+  ] as const)(
+    'throws when Redis fails to run %s for %s',
+    async (command, key) => {
+      client[command].mockRejectedValue(new Error('redis down'));
+
+      await expect(CacheProvider.invalidate(key)).rejects.toThrow('redis down');
+    }
+  );
+});
