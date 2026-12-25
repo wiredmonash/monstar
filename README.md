@@ -52,7 +52,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
   </tr>
   <tr>
     <td width="50%"><b>Jobs Board</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Browse open roles with Monash student teams, clubs, and societies</td>
-    <td width="50%"><b>Grade Calculator</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Calculate your WAM and GPA and project semester results</td>
+    <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. Marks stay on your device</td>
   </tr>
   <tr>
     <td width="50%"><b>Global Chat</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Real-time chat with other Monash students</td>

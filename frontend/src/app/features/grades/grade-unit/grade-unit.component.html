@@ -1,0 +1,340 @@
+@let u = unit();
+<article class="unit" [class.open]="open()" [id]="'grade-unit-' + u.id">
+  <div class="head" [class.settled]="result() !== null">
+    <button
+      type="button"
+      class="summary"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      <span
+        class="grade"
+        [class]="'grade ' + grade().kind"
+        [class.guess]="result() === null"
+        >{{ grade().text }}</span
+      >
+      <span class="title">
+        <span class="code"
+          >{{ u.code }}
+          @if (u.level === 1) {
+            <span
+              class="half"
+              title="Level 1 units count half towards the WAM"
+              aria-label="Level 1, counts half towards the WAM"
+              >½</span
+            >
+          }
+        </span>
+        <span class="name">{{ u.name }}</span>
+      </span>
+      <i class="pi pi-chevron-down" aria-hidden="true"></i>
+    </button>
+
+    <div class="entry">
+      @if (result() === null) {
+        @if (tasksGuess(); as guess) {
+          <span class="projected"
+            ><i class="pi pi-sliders-h" aria-hidden="true"></i>
+            {{ guess.mark }}</span
+          >
+        } @else {
+          <input
+            type="range"
+            class="what-if"
+            min="0"
+            max="100"
+            [class.unset]="u.guess === null"
+            [style.--track]="unitTrack"
+            [value]="u.guess ?? 50"
+            [attr.aria-label]="'What if, ' + u.code"
+            [attr.aria-valuetext]="
+              u.guess === null ? 'Not set' : u.guess + ', ' + grade().text
+            "
+            (input)="set({ guess: readNumber($event) })"
+          />
+          <output class="guess">{{ u.guess ?? '' }}</output>
+        }
+      }
+      @if (result() === 'uncounted' || u.outcome) {
+        <span class="outcome">{{ u.outcome }}</span>
+      } @else {
+        <input
+          type="number"
+          class="final"
+          min="0"
+          max="100"
+          step="1"
+          inputmode="numeric"
+          [placeholder]="taskMark() ?? 'Mark'"
+          [value]="u.mark"
+          [attr.aria-label]="'Final mark, ' + u.code"
+          (change)="setMark($event)"
+        />
+      }
+    </div>
+  </div>
+
+  @if (open()) {
+    <div class="details">
+      @if (u.mark === null && u.outcome === null) {
+        <ul class="tasks">
+          @for (task of u.tasks; track task.id) {
+            <li class="task" [class.missed]="missedHurdle(task)">
+              <input
+                type="text"
+                class="task-name"
+                maxlength="200"
+                placeholder="Assessment"
+                aria-label="Assessment name"
+                [value]="task.name"
+                (change)="setTask(task, { name: $any($event.target).value })"
+              />
+              <label class="amount weight">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  inputmode="decimal"
+                  aria-label="Weight, per cent"
+                  [value]="task.weight"
+                  (change)="setWeight(task, $event)"
+                /><span aria-hidden="true">%</span>
+              </label>
+
+              @if (isPassFail(task)) {
+                <select
+                  class="met"
+                  aria-label="Hurdle result"
+                  (change)="setMet(task, $event)"
+                >
+                  <option value="" [selected]="task.mark === null">
+                    To come
+                  </option>
+                  <option value="1" [selected]="task.mark === 1">Met</option>
+                  <option value="0" [selected]="task.mark === 0">Missed</option>
+                </select>
+              } @else {
+                <span class="amount score">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputmode="decimal"
+                    placeholder="–"
+                    aria-label="Mark"
+                    [max]="task.outOf"
+                    [value]="task.mark"
+                    (change)="setTask(task, { mark: readNumber($event) })"
+                  /><span aria-hidden="true">/</span
+                  ><input
+                    type="number"
+                    min="0.01"
+                    max="10000"
+                    step="any"
+                    inputmode="decimal"
+                    aria-label="Out of"
+                    [value]="task.outOf"
+                    (change)="setOutOf(task, $event)"
+                  />
+                </span>
+              }
+
+              <button
+                type="button"
+                class="icon hurdle"
+                title="Hurdle"
+                aria-label="Hurdle"
+                [attr.aria-pressed]="task.hurdle !== null"
+                (click)="toggleHurdle(task)"
+              >
+                <i class="pi pi-flag" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon"
+                title="Remove"
+                [attr.aria-label]="'Remove ' + (task.name || 'assessment')"
+                (click)="removeTask(task)"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+
+              @if (!isPassFail(task) && task.mark === null) {
+                <div class="slider">
+                  <input
+                    type="range"
+                    class="what-if"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    [class.unset]="task.guess === null"
+                    [class.plain]="!track(task)"
+                    [style.--track]="track(task)"
+                    [value]="task.guess ?? 50"
+                    [attr.aria-label]="
+                      'What if, ' + (task.name || 'assessment')
+                    "
+                    [attr.aria-valuetext]="
+                      task.guess === null ? 'Not set' : task.guess + '%'
+                    "
+                    (input)="setTask(task, { guess: readNumber($event) })"
+                  />
+                  <output class="guess">{{
+                    task.guess === null ? '' : task.guess + '%'
+                  }}</output>
+                </div>
+              }
+              @if (!isPassFail(task) && task.hurdle !== null) {
+                <label class="amount minimum">
+                  <i class="pi pi-flag" aria-hidden="true"></i>
+                  <span aria-hidden="true">≥</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="any"
+                    inputmode="decimal"
+                    aria-label="Hurdle minimum, per cent"
+                    [value]="task.hurdle"
+                    (change)="setTask(task, { hurdle: readNumber($event, 50) })"
+                  /><span aria-hidden="true">%</span>
+                </label>
+              }
+            </li>
+          }
+        </ul>
+
+        <div class="tasks-foot">
+          <button type="button" class="add" (click)="addTask()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Assessment
+          </button>
+          @if (u.tasks.length > 0 && weights() !== 100) {
+            <span class="total" [class.over]="weights() > 100"
+              >{{ weights() }} / 100%</span
+            >
+          }
+        </div>
+
+        @if (needs(); as n) {
+          <section class="needs" aria-label="Needed for each grade">
+            <h2>
+              @if (n.task) {
+                Needed on {{ n.task.name || 'the last assessment' }}
+              } @else {
+                Average needed on what's left
+              }
+            </h2>
+            <ol>
+              @for (row of n.rows; track row.grade) {
+                <li [class]="row.need.status">
+                  <span
+                    class="dot"
+                    [class]="'dot ' + row.grade.toLowerCase()"
+                    >{{ row.grade }}</span
+                  >
+                  @switch (row.need.status) {
+                    @case ('certain') {
+                      <i
+                        class="pi pi-check"
+                        role="img"
+                        aria-label="Already certain"
+                      ></i>
+                    }
+                    @case ('impossible') {
+                      <i
+                        class="pi pi-times"
+                        role="img"
+                        aria-label="Out of reach"
+                      ></i>
+                    }
+                    @default {
+                      <b>{{ needPercent(row.need) }}%</b>
+                      @if (needMarks(row.need, n.task); as marks) {
+                        <small>{{ marks }}</small>
+                      }
+                    }
+                  }
+                </li>
+              }
+            </ol>
+            @for (hurdle of n.hurdles; track hurdle.id) {
+              <p class="note">
+                <i class="pi pi-flag" aria-hidden="true"></i> and
+                @if (isPassFail(hurdle)) {
+                  meet {{ hurdle.name || 'the hurdle' }}
+                } @else {
+                  at least {{ hurdle.hurdle }}% on
+                  {{ hurdle.name || 'the hurdle' }}
+                }
+              </p>
+            }
+            @if (progress().hurdleMissed) {
+              <p class="note fail">
+                <i class="pi pi-flag" aria-hidden="true"></i> Hurdle missed:
+                {{ best() }} at most
+              </p>
+            } @else if (best() !== null) {
+              <p class="note">{{ best() }} at most</p>
+            }
+          </section>
+        }
+      }
+
+      <div class="settings">
+        <label
+          >Result
+          <select (change)="setOutcome($event)">
+            <option value="" [selected]="u.outcome === null">Mark</option>
+            <optgroup label="Counts as a fail">
+              <option value="NH" [selected]="u.outcome === 'NH'">
+                NH (missed hurdle, 45)
+              </option>
+              <option value="WN" [selected]="u.outcome === 'WN'">
+                WN (withdrawn fail, 0)
+              </option>
+            </optgroup>
+            <optgroup label="Not counted">
+              @for (row of uncounted; track row.value) {
+                <option
+                  [value]="row.value"
+                  [selected]="u.outcome === row.value"
+                >
+                  {{ row.label }}
+                </option>
+              }
+            </optgroup>
+          </select>
+        </label>
+        <label
+          >Level
+          <input
+            type="number"
+            min="0"
+            max="9"
+            step="1"
+            inputmode="numeric"
+            [value]="u.level"
+            (change)="set({ level: readNumber($event, u.level) })"
+          />
+        </label>
+        <label
+          >Credit points
+          <input
+            type="number"
+            min="0"
+            max="96"
+            step="any"
+            inputmode="decimal"
+            [value]="u.creditPoints"
+            (change)="set({ creditPoints: readNumber($event, u.creditPoints) })"
+          />
+        </label>
+        <a [routerLink]="['/unit', u.code.toLowerCase()]">Reviews</a>
+        <button type="button" class="remove" (click)="removed.emit()">
+          <i class="pi pi-trash" aria-hidden="true"></i> Remove
+        </button>
+      </div>
+    </div>
+  }
+</article>

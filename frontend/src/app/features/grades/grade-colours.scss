@@ -1,0 +1,9 @@
+// One pink, brighter for a better grade. A fail is the only other colour, and
+// every use carries the grade's letters as well.
+@mixin grade-colours {
+  --grade-n: #d9605b;
+  --grade-p: #855385;
+  --grade-c: #a96ca9;
+  --grade-d: #c67ac6;
+  --grade-hd: #f0a8f0;
+}

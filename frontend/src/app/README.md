@@ -8,6 +8,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
   - [jobs/](features/jobs/): the student roles board.
+  - [grades/](features/grades/): the grade calculator. Marks stay in the browser; the maths is in [grade-math.ts](features/grades/grade-math.ts).
   - [home/](features/home/): the landing page.
   - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
 - [layout/](layout/): what surrounds every page: navbar, footer and click burst.

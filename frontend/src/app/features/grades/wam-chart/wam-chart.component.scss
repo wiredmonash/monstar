@@ -1,0 +1,121 @@
+@import '../grade-colours';
+
+:host {
+  @include grade-colours;
+  display: block;
+}
+
+.chart {
+  position: relative;
+  height: 180px;
+  margin-right: 1.75rem; // room for the grade letters
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.band {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+
+  span {
+    position: absolute;
+    left: calc(100% + 0.5rem);
+    bottom: 0.1rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+}
+
+.column {
+  flex: 0 1 0;
+  min-width: 0;
+
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--bar);
+  transition: height 0.15s ease-out;
+}
+
+.column:hover .bar {
+  filter: brightness(1.15);
+}
+
+.column.what-if .bar {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--bar) 0 4px,
+    color-mix(in srgb, var(--bar) 45%, transparent) 4px 8px
+  );
+}
+
+.n,
+.nh,
+.wn {
+  --bar: var(--grade-n);
+}
+
+.p {
+  --bar: var(--grade-p);
+}
+
+.c {
+  --bar: var(--grade-c);
+}
+
+.d {
+  --bar: var(--grade-d);
+}
+
+.hd {
+  --bar: var(--grade-hd);
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  transition: bottom 0.15s ease-out;
+}
+
+.wam {
+  border-top: 2px solid white;
+  // Keeps the line readable over the lightest columns
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.target {
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.75);
+
+  i {
+    position: absolute;
+    right: 100%;
+    bottom: 0;
+    margin-right: 0.25rem;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .line {
+    transition: none;
+  }
+}
