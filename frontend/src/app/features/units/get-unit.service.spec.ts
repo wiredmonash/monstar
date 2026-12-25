@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { IUnit, IUnitDeeplyPopulated } from './unit.schema';
+import { IUnit, IUnitDeeplyPopulated, ListedUnit } from './unit.schema';
 import { UnitMap } from './unit-map.model';
 import { environment } from 'environments/environment';
 import { GetUnitService } from './get-unit.service';
@@ -41,8 +41,9 @@ describe('GetUnitService', () => {
   afterEach(() => httpMock.verify());
 
   it('requests popular units from the v2 endpoint', () => {
-    const units = [{ unitCode: 'FIT1045' }] as IUnit[];
-    let result: IUnit[] | undefined;
+    // The backend sends null for a unit that is not offered
+    const units = [{ unitCode: 'FIT2081', offerings: null }] as ListedUnit[];
+    let result: ListedUnit[] | undefined;
 
     service.getPopularUnits().subscribe((res) => (result = res));
 

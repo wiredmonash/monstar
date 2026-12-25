@@ -14,7 +14,7 @@ import { CardModule } from 'primeng/card';
 import { ChipModule } from 'primeng/chip';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { IOffering, IUnit } from '../unit.schema';
+import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
 
@@ -43,8 +43,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
-  @Input() unit: IUnit | undefined;
-  offerings: IOffering[] = [];
+  @Input() unit: UnitCardData | undefined;
+  offerings: NonNullable<UnitCardData['offerings']> = [];
   locations: string[] = [];
   teachingPeriods: string[] = [];
   // The chip a unit without offerings shows in place of its teaching periods
@@ -123,7 +123,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     }
 
     // If the unit has offerings get them
-    this.offerings = this.unit!.offerings;
+    this.offerings = this.unit.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
     this.teachingPeriods = shortPeriodNames(this.offerings);
