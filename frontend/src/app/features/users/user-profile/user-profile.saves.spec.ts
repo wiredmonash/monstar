@@ -50,6 +50,7 @@ describe('UserProfileComponent and unsaved marks', () => {
   });
 
   it('asks before it signs out with unsaved changes', async () => {
+    jasmine.clock().install();
     const { saves, users, messages, profile } = setUp();
     saves.flush.and.resolveTo(false);
     await profile.logout();
@@ -57,9 +58,20 @@ describe('UserProfileComponent and unsaved marks', () => {
     expect(saves.forget).not.toHaveBeenCalled();
     expect(messages.add).toHaveBeenCalledTimes(1);
 
+    jasmine.clock().tick(1000);
     await profile.logout();
     expect(users.logout).toHaveBeenCalledTimes(1);
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
+    jasmine.clock().uninstall();
+  });
+
+  it('does not take a double click for a yes', async () => {
+    const { saves, users, profile } = setUp();
+    saves.flush.and.resolveTo(false);
+    await Promise.all([profile.logout(), profile.logout()]);
+    await profile.logout();
+    expect(users.logout).not.toHaveBeenCalled();
+    expect(saves.forget).not.toHaveBeenCalled();
   });
 
   it('clears this browser only once the account is deleted', () => {
