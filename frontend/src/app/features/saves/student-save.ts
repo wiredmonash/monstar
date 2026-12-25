@@ -75,7 +75,7 @@ export class StudentSave<T> {
   readonly clashes = this.clashing.asReadonly();
 
   private readonly hasMoved = signal(false);
-  /** Data of this browser went to the account. `undoMove` puts it back. */
+  /** Data of this browser went to the account, and `undoMove` works. */
   readonly moved = this.hasMoved.asReadonly();
 
   private readonly isDamaged = signal(false);
@@ -540,6 +540,8 @@ export class StudentSave<T> {
     clearTimeout(this.timer);
     this.clash = clash;
     this.clashing.set(names);
+    // An earlier move can only be undone once this is settled
+    this.hasMoved.set(clash.moving);
     this.current.set('clash');
   }
 
@@ -547,6 +549,7 @@ export class StudentSave<T> {
     if (!this.clash) return;
     this.clash = null;
     this.clashing.set([]);
+    this.hasMoved.set(this.move !== null);
     this.current.set(this.dirty ? 'saving' : 'account');
     if (this.dirty) this.sendIn(0);
   }
@@ -602,7 +605,6 @@ export class StudentSave<T> {
     }
     const { data, clashes } = this.kind.merge(null, browser, before);
     if (clashes.length > 0) {
-      this.hasMoved.set(true);
       this.startClash({ moving: true, browser, before }, clashes);
     } else this.finishMove({ browser, before, after: data });
   }

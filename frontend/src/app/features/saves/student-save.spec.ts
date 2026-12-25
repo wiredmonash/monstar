@@ -565,6 +565,18 @@ describe('StudentSave', () => {
       expect((await open()).status()).toBe('account');
     });
 
+    it('offers no undo while another device clashes, but does after', async () => {
+      await arrive({ FIT1: 40 });
+      server.saveElsewhere({ FIT1: 45 });
+      save.set({ FIT1: 50 });
+      await wait(1000);
+      expect(save.status()).toBe('clash');
+      expect(save.moved()).toBeFalse();
+      save.settle('theirs');
+      await wait();
+      expect(save.moved()).toBeTrue();
+    });
+
     it('takes nothing out if the browser cannot have it back', async () => {
       await arrive({ FIT1: 40 });
       spyOn(Storage.prototype, 'setItem').and.throwError('full');
