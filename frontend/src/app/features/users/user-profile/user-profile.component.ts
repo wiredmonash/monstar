@@ -1,5 +1,11 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
@@ -40,6 +46,8 @@ import { State } from './user-profile.state';
   styleUrl: './user-profile.component.scss',
 })
 export class UserProfileComponent {
+  private contributions = viewChild<ElementRef<HTMLElement>>('contributions');
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -145,6 +153,8 @@ export class UserProfileComponent {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          // The focused button goes away with its review
+          this.contributions()?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })

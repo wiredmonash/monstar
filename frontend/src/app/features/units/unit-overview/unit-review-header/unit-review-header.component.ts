@@ -84,6 +84,7 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     { name: 'Most Dislikes', value: 'most-dislikes' },
   ];
   @ViewChild('sortMenu') sortMenu!: OverlayPanel;
+  private sortButton: HTMLElement | null = null;
 
   get viewportType() {
     return this.viewportService.type();
@@ -215,7 +216,24 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   /* --------------------------------- Helpers -------------------------------- */
 
   toggleDropdown(event: Event) {
+    this.sortButton = (event.currentTarget as HTMLElement).querySelector(
+      'button'
+    );
     this.sortMenu.toggle(event);
+  }
+
+  // The list sits at the end of the page, out of the way of the Tab key
+  focusSortList() {
+    this.sortMenu.container
+      ?.querySelector<HTMLElement>('[role="listbox"]')
+      ?.focus();
+  }
+
+  focusSortButton() {
+    // Closing the list drops the focus, unless a click put it somewhere else
+    const focused = document.activeElement;
+    if (focused === document.body || focused?.closest('.p-overlaypanel'))
+      this.sortButton?.focus({ preventScroll: true });
   }
 
   onSort(sort: string | null) {
@@ -251,17 +269,14 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   /**
-   * * Opens the unit handbook for this unit in a new tab
+   * * The handbook page of this unit
    *
    * Uses the handbook the unit's data came from, which for a discontinued
    * unit is the last one that still has its page.
    */
-  openHandbookNewTab() {
-    return window.open(
-      `https://handbook.monash.edu/${
-        this.unit?.handbookYear ?? 'current'
-      }/units/${this.unit?.unitCode}`,
-      '_blank'
-    );
+  get handbookUrl() {
+    return `https://handbook.monash.edu/${
+      this.unit?.handbookYear ?? 'current'
+    }/units/${this.unit?.unitCode}`;
   }
 }

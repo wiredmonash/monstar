@@ -70,27 +70,30 @@
             <h5>{{ review.title || 'No Title' }}</h5>
 
             <!-- User -->
-            <p
-              class="d-flex align-items-center user-section"
-              [routerLink]="['/user', review.author.username]"
-            >
-              <!-- Profile picture -->
-              <img
-                [src]="review.author.profileImg || defaultProfileImg"
-                alt="Profile Picture"
-                class="mr-2 profile-picture"
-                loading="lazy"
-                crossOrigin="anonymous"
-                referrerpolicy="no-referrer"
-              />
-              <!-- Username -->
-              <span>{{ review.author.username || 'Anonymous' }}</span>
-              <!-- A primeng badge for the year taken -->
-              <p-badge
-                [value]="review.year"
-                [style]="{ 'background-color': 'white' }"
-                class="ms-2"
-              ></p-badge>
+            <p class="user-section">
+              <a
+                class="d-flex align-items-center"
+                [routerLink]="['/user', review.author.username]"
+                [attr.tabindex]="variant === 'compact' ? -1 : null"
+              >
+                <!-- Profile picture -->
+                <img
+                  [src]="review.author.profileImg || defaultProfileImg"
+                  alt=""
+                  class="mr-2 profile-picture"
+                  loading="lazy"
+                  crossOrigin="anonymous"
+                  referrerpolicy="no-referrer"
+                />
+                <!-- Username -->
+                <span>{{ review.author.username || 'Anonymous' }}</span>
+                <!-- A primeng badge for the year taken -->
+                <p-badge
+                  [value]="review.year"
+                  [style]="{ 'background-color': 'white' }"
+                  class="ms-2"
+                ></p-badge>
+              </a>
             </p>
           </div>
 
@@ -101,7 +104,11 @@
               <h5 class="heading">Overall Rating</h5>
               <!-- Stars -->
               <div class="d-flex justify-content-center">
-                <div class="stars-overall">
+                <div
+                  class="stars-overall"
+                  role="img"
+                  [attr.aria-label]="review.overallRating + ' out of 5'"
+                >
                   <ng-container *ngFor="let star of [1, 2, 3, 4, 5]">
                     <i
                       class="bi"
@@ -206,15 +213,21 @@
                     <span
                       class="me-2"
                       [style]="{
-                        color: state?.liked ? 'rgb(72, 158, 60)' : 'gray',
+                        color: state?.liked ? 'rgb(72, 158, 60)' : '#888',
                       }"
                       >{{ review.likes }}</span
                     >
                     <!-- Like button -->
-                    <i
-                      class="thumbs"
+                    <button
+                      type="button"
+                      class="thumbs border-0 bg-transparent p-0"
                       [class]="'pi pi-thumbs-up-fill'"
-                      (click)="state ? toggleReaction('like') : null"
+                      [attr.aria-label]="state ? 'Like' : 'Login to like'"
+                      [attr.aria-pressed]="!!state?.liked"
+                      [attr.aria-disabled]="!state || state.isAuthor"
+                      (click)="
+                        state && !state.isAuthor ? toggleReaction('like') : null
+                      "
                       (mouseover)="hoveringLike = true"
                       (mouseleave)="hoveringLike = false"
                       [ngStyle]="{
@@ -222,7 +235,7 @@
                           ? 'rgb(72, 158, 60)'
                           : state?.isAuthor
                             ? 'rgb(96,96,96)'
-                            : 'gray',
+                            : '#888',
                       }"
                       [pTooltip]="
                         state?.isAuthor
@@ -232,28 +245,36 @@
                             : ''
                       "
                       fitContent="true"
-                    ></i>
+                    ></button>
                     <!-- Dislike count -->
                     <span
                       class="me-2 ml-3"
                       [style]="{
-                        color: state?.disliked ? 'rgb(196, 57, 94)' : 'gray',
+                        color: state?.disliked ? 'rgb(221, 90, 124)' : '#888',
                       }"
                       >{{ review.dislikes }}</span
                     >
                     <!-- Dislike button -->
-                    <i
-                      class="thumbs"
+                    <button
+                      type="button"
+                      class="thumbs border-0 bg-transparent p-0"
                       [class]="'pi pi-thumbs-down-fill'"
-                      (click)="state ? toggleReaction('dislike') : null"
+                      [attr.aria-label]="state ? 'Dislike' : 'Login to dislike'"
+                      [attr.aria-pressed]="!!state?.disliked"
+                      [attr.aria-disabled]="!state || state.isAuthor"
+                      (click)="
+                        state && !state.isAuthor
+                          ? toggleReaction('dislike')
+                          : null
+                      "
                       (mouseover)="hoveringDislike = true"
                       (mouseleave)="hoveringDislike = false"
                       [style]="{
                         color: state?.disliked
-                          ? 'rgb(196, 57, 94)'
+                          ? 'rgb(221, 90, 124)'
                           : state?.isAuthor
                             ? 'rgb(96,96,96)'
-                            : 'gray',
+                            : '#888',
                       }"
                       [pTooltip]="
                         state?.isAuthor
@@ -262,7 +283,7 @@
                             ? 'Login to dislike'
                             : ''
                       "
-                    ></i>
+                    ></button>
                   </div>
                 </div>
               </div>
