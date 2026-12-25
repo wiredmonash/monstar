@@ -6,7 +6,6 @@ import { IUser } from '@features/users/user.schema';
 import { MessageService } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { RippleModule } from 'primeng/ripple';
-import { StyleClassModule } from 'primeng/styleclass';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
@@ -30,7 +29,6 @@ interface RailLink {
   imports: [
     RouterLink,
     RippleModule,
-    StyleClassModule,
     AvatarModule,
     ToastModule,
     TooltipModule,
@@ -55,14 +53,11 @@ export class NavbarComponent implements OnInit {
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
   ];
 
-  username: string | undefined = '';
-
   navbarColor: string = 'var(--fg-dark-color)';
   titleColor: string = 'var(--primary-color)';
   hamburgColor: string = 'white';
   profileColor: string = 'white';
 
-  private messageService = inject(MessageService);
   private userService = inject(UserService);
   private router = inject(Router);
 
@@ -122,26 +117,6 @@ export class NavbarComponent implements OnInit {
 
   toggleSidebar(): void {
     this.sidebarExpanded.update((expanded) => !expanded);
-  }
-
-  /**
-   * Method to create a toast
-   *
-   * This method creates a toast with the provided event data.
-   *
-   * @param event The event data for the toast
-   * @event messageService The message service will display the toast.
-   */
-  handleToastEvent(event: {
-    severity: string;
-    summary: string;
-    detail: string;
-  }) {
-    this.messageService.add({
-      severity: event.severity,
-      summary: event.summary,
-      detail: event.detail,
-    });
   }
 
   /**

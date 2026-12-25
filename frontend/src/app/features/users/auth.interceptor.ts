@@ -59,14 +59,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         );
       }
 
-      /**
-       * Handle 403 Forbidden from /users/refresh - Refresh token expired
-       * Clear the session immediately as the user needs to re-authenticate.
-       */
-      if (error.status === 403 && req.url.includes('/users/refresh')) {
-        userService.clearSession();
-      }
-
       // Re-throw all other errors for normal error handling
       return throwError(() => error);
     })

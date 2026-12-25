@@ -1,4 +1,4 @@
-import { CommonModule, UpperCasePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -26,14 +26,7 @@ let unmeasured: UnitCardComponent[] = [];
 @Component({
   selector: 'app-unit-card',
   standalone: true,
-  imports: [
-    UpperCasePipe,
-    TruncatePipe,
-    TooltipModule,
-    CommonModule,
-    RouterLink,
-    TagModule,
-  ],
+  imports: [TruncatePipe, TooltipModule, CommonModule, RouterLink, TagModule],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,9 +34,6 @@ let unmeasured: UnitCardComponent[] = [];
 export class UnitCardComponent implements OnInit, AfterViewInit {
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
-
-  // Loading state of the card
-  loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
   @Input() unit: UnitCardData | undefined;

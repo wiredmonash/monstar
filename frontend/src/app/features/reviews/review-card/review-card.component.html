@@ -212,8 +212,6 @@
                       class="thumbs"
                       [class]="'pi pi-thumbs-up-fill'"
                       (click)="state ? toggleReaction('like') : null"
-                      (mouseover)="hoveringLike = true"
-                      (mouseleave)="hoveringLike = false"
                       [ngStyle]="{
                         color: state?.liked
                           ? 'rgb(72, 158, 60)'
@@ -242,8 +240,6 @@
                       class="thumbs"
                       [class]="'pi pi-thumbs-down-fill'"
                       (click)="state ? toggleReaction('dislike') : null"
-                      (mouseover)="hoveringDislike = true"
-                      (mouseleave)="hoveringDislike = false"
                       [style]="{
                         color: state?.disliked
                           ? 'rgb(196, 57, 94)'

@@ -5,7 +5,6 @@ import {
   inject,
   Input,
   OnChanges,
-  OnDestroy,
   Output,
   SimpleChanges,
   ViewChild,
@@ -22,11 +21,9 @@ import { KnobModule } from 'primeng/knob';
 import { ListboxModule } from 'primeng/listbox';
 import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { RippleModule } from 'primeng/ripple';
-import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
-import { DecimalPipe } from '@angular/common';
 import { GetUnitService } from '../../get-unit.service';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
@@ -39,20 +36,18 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
     ButtonModule,
     WriteReviewUnitComponent,
     FormsModule,
-    DecimalPipe,
     ToastModule,
     TooltipModule,
     KnobModule,
     RippleModule,
     OverlayPanelModule,
     ListboxModule,
-    SkeletonModule,
   ],
   providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
   styleUrls: ['./unit-review-header.component.scss'],
 })
-export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
+export class UnitReviewHeaderComponent implements OnChanges {
   @ViewChild(WriteReviewUnitComponent)
   writeReviewDialog!: WriteReviewUnitComponent;
 
@@ -89,16 +84,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     return this.viewportService.type();
   }
 
-  // Skeleton height for the header when it's loading (pixels)
-  private readonly SKELETON_HEIGHTS = {
-    mobile: '606px',
-    tablet: '431.6px',
-    laptop: '273.2px',
-    desktop: '438px',
-  };
-  skeletonHeight: string = this.SKELETON_HEIGHTS.desktop;
-  private resizeHandler = () => this.updateSkeletonHeight();
-
   private userService = inject(UserService);
   private getUnitService = inject(GetUnitService);
   private messageService = inject(MessageService);
@@ -113,35 +98,18 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
       const state: {
         user: IUser | null;
         hasReviewed: boolean;
-        isLoading: boolean;
       } = {
         user: null,
         hasReviewed: false,
-        isLoading: true,
       };
       if (!user) return state;
-      if (!unit) return state;
 
-      state.hasReviewed = user
-        ? !!unit.reviews.find((r) => r.author?._id === user._id)
-        : false;
+      state.hasReviewed = unit.reviews.some((r) => r.author?._id === user._id);
       state.user = user;
-      state.isLoading = false;
 
       return state;
     })
   );
-
-  ngAfterViewInit(): void {
-    // Resize listener to update the skeleton height
-    this.updateSkeletonHeight();
-    window.addEventListener('resize', this.resizeHandler);
-
-    // Check if the unit has prerequisites or parent units
-    if (this.unit) {
-      this.evaluateMapEligibility();
-    }
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     /**
@@ -163,10 +131,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     }
   }
 
-  ngOnDestroy(): void {
-    window.removeEventListener('resize', this.resizeHandler);
-  }
-
   /* ------------------------------- Validation ------------------------------- */
 
   /**
@@ -176,11 +140,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
    * other units, and enables or disables the unit map button accordingly.
    */
   evaluateMapEligibility(): void {
-    if (!this.unit) {
-      this.isUnitMapButtonEnabled = false;
-      return;
-    }
-
     this.getUnitService.hasMapData(this.unit).subscribe({
       next: (eligible) => {
         this.isUnitMapButtonEnabled = eligible;
@@ -193,23 +152,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
         this.isUnitMapButtonEnabled = false;
       },
     });
-  }
-
-  /* ----------------------------- UI manipulation ---------------------------- */
-
-  private updateSkeletonHeight() {
-    const width = window.innerWidth;
-    let height = this.SKELETON_HEIGHTS.desktop;
-
-    if (width < 768) {
-      height = this.SKELETON_HEIGHTS.mobile;
-    } else if (width < 976) {
-      height = this.SKELETON_HEIGHTS.tablet;
-    } else if (width < 1414) {
-      height = this.SKELETON_HEIGHTS.laptop;
-    }
-
-    this.skeletonHeight = height;
   }
 
   /* --------------------------------- Helpers -------------------------------- */

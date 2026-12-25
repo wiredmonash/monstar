@@ -5,7 +5,7 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { MessageService, PrimeNGConfig } from 'primeng/api';
+import { PrimeNGConfig } from 'primeng/api';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
@@ -31,12 +31,10 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
     FooterComponent,
     ClickBurstComponent,
   ],
-  providers: [MessageService],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'
 })
 export class AppComponent implements OnInit {
-  title = 'frontend';
   showFooter: boolean = true;
 
   constructor(
