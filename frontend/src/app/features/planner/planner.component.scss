@@ -1,0 +1,797 @@
+@import 'variables';
+@import 'planner';
+
+$side: 21rem;
+$label: 7.5rem;
+
+:host {
+  display: block;
+  color: #ddd;
+  font-family: $poppins;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: #fff;
+  letter-spacing: -0.03em;
+}
+
+.page {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+/* ----------------------------------- Top ---------------------------------- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+
+  > div:first-child {
+    flex: 1 1 20rem;
+  }
+
+  h1 {
+    outline: none;
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+  }
+}
+
+.status {
+  margin: 0.5rem 0 0;
+  color: #b8b8b8;
+
+  b {
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid #4a4a4a;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    border-color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  // The next thing to do
+  &.first {
+    border-color: $primary-color;
+    background: $primary-color;
+    color: #1b1b1b;
+    font-weight: 600;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+
+  > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+  }
+
+  b {
+    color: #fff;
+  }
+
+  select {
+    height: 2rem;
+    padding: 0 0.35rem;
+    border: 0;
+    border-radius: 8px;
+    background: $fg-dark-color;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .error,
+  .check {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // Green only when nothing is broken, left to check or still to plan
+  .ok {
+    color: $ok;
+  }
+
+  .error {
+    color: $error;
+  }
+
+  .check {
+    color: $check;
+  }
+
+  .unchecked {
+    color: #b8b8b8;
+  }
+}
+
+/* ------------------------------ Plan, settings ----------------------------- */
+
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b8b8b8;
+
+  &:hover {
+    color: #fff;
+  }
+
+  i {
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='true'] i {
+    transform: rotate(180deg);
+  }
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: 0.4rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 16px;
+  background: $fg-dark-color;
+
+  label,
+  .field {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    // PrimeFlex has a .field too
+    margin: 0;
+    color: #b8b8b8;
+    font-size: 0.8rem;
+  }
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  select,
+  input {
+    max-width: 100%;
+    height: 2.6rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $bg-dark-color;
+    box-shadow: 0 0 0 1px #474747;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+}
+
+.campus ::ng-deep {
+  .p-multiselect {
+    height: 2.6rem;
+    align-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: $bg-dark-color;
+    box-shadow: 0 0 0 1px #474747;
+    font-family: $poppins;
+  }
+
+  .p-multiselect-label {
+    padding: 0 0.4rem 0 1rem;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+}
+
+/* --------------------------------- Notices -------------------------------- */
+
+.notice {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 16px;
+  background: $fg-dark-color;
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  &.conflict {
+    box-shadow: inset 0 0 0 1px $error;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
+    font-weight: 600;
+
+    i {
+      color: $error;
+    }
+  }
+
+  ul {
+    margin: 0 0 0.9rem;
+    padding-left: 1.2rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* --------------------------------- Shelves -------------------------------- */
+
+.shelves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1rem;
+  margin-top: 0.9rem;
+
+  // "Add units to plan" goes next to "Add", or below the first passed unit
+  &:not(.filled):has(.slim) .shelf {
+    flex: 0 1 auto;
+  }
+
+  &.filled .slim {
+    padding-left: calc(#{$label} + 1rem);
+  }
+}
+
+.shelf {
+  display: grid;
+  flex: 1 1 100%;
+  min-width: 0;
+  grid-template-columns: $label minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.15rem;
+    color: #b8b8b8;
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .panel {
+    grid-column: 1 / -1;
+  }
+
+  &.slim {
+    display: block;
+
+    .add {
+      padding: 0;
+    }
+
+    h2 {
+      @extend .sr-only;
+    }
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 12px;
+
+  .unit {
+    min-width: 6.6rem;
+    min-height: 2.6rem;
+    padding: 0 0.75rem;
+    border-radius: 12px;
+    background: #333;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+
+    &:hover {
+      background: #3d3d3d;
+    }
+  }
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.6rem;
+  font-size: 0.9rem;
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+/* ---------------------------------- Board --------------------------------- */
+
+.body {
+  margin-top: 1.5rem;
+}
+
+.year {
+  position: relative;
+  margin-bottom: 1.75rem;
+
+  > h2 {
+    position: absolute;
+    top: 1.35rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+}
+
+.semester {
+  display: grid;
+  grid-template-columns: $label minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  h3 {
+    color: #eee;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  // The year stands above the first semester's name
+  &:nth-of-type(1) header {
+    padding-top: 1.75rem;
+  }
+
+  .panel {
+    grid-column: 1 / -1;
+  }
+}
+
+.load {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &.error {
+    color: $error;
+  }
+
+  &.check {
+    color: $check;
+  }
+}
+
+.hide {
+  min-height: 1.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  min-height: 7.75rem;
+  border-radius: 16px;
+}
+
+.unit {
+  border: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: manipulation;
+
+  // Same colours as the unit map: green builds up to it, orange follows
+  &.selected {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px $primary-color;
+  }
+
+  &.before {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px rgb(34, 197, 94);
+  }
+
+  &.after {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px rgb(249, 115, 22);
+  }
+
+  &.carried {
+    opacity: 0.5;
+  }
+}
+
+.card {
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  background: none;
+
+  &.double {
+    grid-column: span 2;
+  }
+
+  &.full {
+    grid-column: 1 / -1;
+  }
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+
+.gap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 0;
+  border: 1.5px dashed #6a6a6a;
+  border-radius: 16px;
+  background: none;
+  color: #ccc;
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    border-color: #fff;
+    color: #fff;
+  }
+
+  &.active {
+    border: 2px solid $primary-color;
+    background: rgba($primary-color, 0.14);
+    color: #fff;
+  }
+}
+
+.more {
+  max-width: 11rem;
+  height: 2.2rem;
+  margin-left: calc(#{$label} + 1rem);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: $bg-dark-color;
+  color: #b8b8b8;
+  font-size: 0.82rem;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0 0 1.25rem calc(#{$label} + 1rem);
+  padding: 0;
+  color: #b8b8b8;
+  font-size: 0.82rem;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  span {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 5px;
+  }
+}
+
+.level-1 {
+  background: $level-1;
+}
+
+.level-2 {
+  background: $level-2;
+}
+
+.level-3 {
+  background: $level-3;
+}
+
+.level-4 {
+  background: $level-4;
+}
+
+// While a unit is on the move, each semester shows how well it would fit
+.moving .places {
+  &.ok {
+    box-shadow: 0 0 0 3px $ok;
+  }
+
+  &.check {
+    box-shadow: 0 0 0 3px $check;
+  }
+
+  &.error {
+    box-shadow: 0 0 0 2px rgba($error, 0.5);
+    opacity: 0.6;
+  }
+}
+
+.moving .target,
+.places.cdk-drop-list-dragging,
+.chips.cdk-drop-list-dragging {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  opacity: 1 !important;
+}
+
+// CDK expects the app to have this style, for its announcements and focus traps
+::ng-deep .cdk-visually-hidden {
+  @extend .sr-only;
+}
+
+.cdk-drag-preview {
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+footer {
+  margin-top: 1.5rem;
+  color: #b8b8b8;
+  font-size: 0.82rem;
+
+  i {
+    margin-right: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  a {
+    color: #fff;
+  }
+}
+
+/* --------------------------------- Details -------------------------------- */
+
+.panel {
+  position: relative;
+  min-width: 0;
+  border-radius: 20px;
+  background: $fg-dark-color;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+  margin-bottom: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  background: $level-3;
+  color: #2a2a2a;
+
+  > div {
+    flex: 1 1 13rem;
+  }
+
+  h2 {
+    color: #1b1b1b;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 0.82rem;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: #1b1b1b;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    &:hover {
+      background: #000;
+    }
+
+    &:focus-visible {
+      outline-color: #1b1b1b;
+    }
+  }
+}
+
+@media (min-width: 1180px) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) $side;
+    gap: 1.75rem;
+  }
+
+  aside {
+    min-width: 0;
+  }
+
+  // Points at the semester it is about
+  .pointed::before {
+    position: absolute;
+    top: 3.4rem;
+    left: -0.7rem;
+    border: 0.75rem solid transparent;
+    border-left-width: 0;
+    border-right-color: $fg-dark-color;
+    content: '';
+  }
+}
+
+@media (max-width: 1179px) {
+  .panel {
+    margin: 0.75rem 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 1.25rem 0.9rem 3rem;
+  }
+
+  .top h1 {
+    font-size: 2.3rem;
+  }
+
+  .top > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .pill {
+    padding: 0 0.95rem;
+  }
+
+  .shelves.filled .slim {
+    padding-left: 0.6rem;
+  }
+
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+  }
+
+  // The name and "Add" share a line until there are units
+  .shelf:not(:has(.unit, app-unit-adder)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .chips .unit {
+    min-width: calc((100% - 1.5rem) / 4);
+    padding: 0 0.2rem;
+  }
+
+  .year > h2 {
+    top: 0;
+    font-size: 1.6rem;
+  }
+
+  .semester {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    &:nth-of-type(1) header {
+      padding: 0.3rem 0 0 4.6rem;
+    }
+  }
+
+  .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  .gap {
+    min-height: 4rem;
+  }
+
+  .more,
+  .legend {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold i {
+    transition: none;
+  }
+}

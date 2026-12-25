@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
+import { StudentSaves } from '@features/saves/student-saves.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -18,6 +19,7 @@ import {
   map,
   Observable,
   of,
+  finalize,
   shareReplay,
   switchMap,
   tap,
@@ -47,6 +49,10 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
+  private saves = inject(StudentSaves);
+  /** The student knows that signing out loses what could not be saved. */
+  private losesUnsaved = false;
+  private leaving = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
@@ -168,10 +174,32 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  logout() {
-    this.userService.logout().subscribe(() => {
-      this.router.navigate(['/']);
-    });
+  async logout() {
+    if (this.leaving) return;
+    this.leaving = true;
+    const userId = this.userService.getId();
+    // Signing out takes everything of the account off this browser, so what
+    // the account has not saved yet would be lost
+    if (!(await this.saves.flush()) && !this.losesUnsaved) {
+      this.losesUnsaved = true;
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Not logged out',
+        detail:
+          'Your last changes to your marks or plans are not saved. Log out again to lose them.',
+        sticky: true,
+      });
+      // The second press of a double click is no answer to this
+      setTimeout(() => (this.leaving = false), 1000);
+      return;
+    }
+    this.userService
+      .logout()
+      .pipe(finalize(() => (this.leaving = false)))
+      .subscribe(() => {
+        if (userId) this.saves.forget(userId);
+        this.router.navigate(['/']);
+      });
   }
 
   deleteAccount() {
@@ -180,6 +208,7 @@ export class UserProfileComponent {
 
     this.userService.deleteAccount(userId).subscribe({
       next: () => {
+        this.saves.forget(userId);
         this.router.navigate(['/']);
       },
       error: () => {

@@ -1,0 +1,49 @@
+@import 'variables';
+@import '../planner';
+
+:host {
+  display: block;
+  color: #b8b8b8;
+  font-size: 0.85rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: $primary-color;
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.75rem;
+
+  .link {
+    min-height: 1.75rem;
+  }
+}
+
+.trouble i,
+.note i {
+  color: $check;
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: 16px;
+  background: $fg-dark-color;
+  color: #fff;
+
+  p {
+    flex: 1 1 14rem;
+  }
+}
