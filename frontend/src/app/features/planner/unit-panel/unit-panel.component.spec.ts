@@ -46,7 +46,7 @@ describe('UnitPanelComponent', () => {
     return fixture.nativeElement as HTMLElement;
   };
   const rulesIn = (panel: HTMLElement) =>
-    [...panel.querySelectorAll('.written')].map((rule) => rule.textContent);
+    Array.from(panel.querySelectorAll('.written'), (rule) => rule.textContent);
 
   it('shows written rules as text, with a link to the handbook', async () => {
     const rule = 'WAM of 70 <img src=x onerror=alert(1)>';
