@@ -610,6 +610,40 @@
         }
       }
     },
+    "/api/v2/notifications/clear": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Delete several notifications of the signed-in user",
+        "description": "",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ids": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/api/v2/notifications/{notificationId}": {
       "delete": {
         "tags": [

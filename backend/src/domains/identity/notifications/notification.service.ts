@@ -34,6 +34,16 @@ class NotificationService {
   };
 
   /**
+   * Delete several of a user's notifications. Skips ids that are not theirs.
+   */
+  static deleteMany = async (notificationIds: Id[], userId: Id) => {
+    await Promise.all([
+      NotificationRepository.deleteManyByUser(notificationIds, userId),
+      UserRepository.removeNotifications(userId, notificationIds),
+    ]);
+  };
+
+  /**
    * Delete a notification
    */
   static delete = async (authorId: Id, reviewId: Id) => {

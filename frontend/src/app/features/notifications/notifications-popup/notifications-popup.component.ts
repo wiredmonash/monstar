@@ -1,5 +1,5 @@
 import { Component, ElementRef, HostListener, Input } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { Notification } from '../notification.model';
 import { IUser } from '@features/users/user.schema';
 import { NotificationService } from '../notification.service';
@@ -111,9 +111,8 @@ export class NotificationsPopupComponent {
   }
 
   clearAll() {
-    forkJoin(
-      this.notifications.map((n) => this.notificationService.deleteById(n._id))
-    ).subscribe({
+    const ids = this.notifications.map((n) => n._id);
+    this.notificationService.clear(ids).subscribe({
       // Reload on failure so the list shows what is really left
       next: () => (this.notifications = []),
       error: () => this.user?._id && this.getUserNotifications(this.user._id),
