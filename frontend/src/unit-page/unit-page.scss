@@ -38,7 +38,26 @@ $bold: 'Arial Bold', 'Liberation Sans Bold', 'Roboto Bold';
   font-family: var(--font-family);
 }
 
-// The width icons have once their font arrives, so it moves nothing
+// The width and baseline icons have once their font arrives. An icon that moves
+// takes the page along when the browser holds the scroll position by it.
+@include fallback(
+  'PrimeIcons Fallback',
+  100 900,
+  1,
+  0.9375,
+  0.0625,
+  $regular...
+);
+@include fallback('Bootstrap Icons Fallback', 100 900, 1, 1, 0, $regular...);
+
+.pi {
+  font-family: 'primeicons', 'PrimeIcons Fallback';
+}
+
+.bi::before {
+  font-family: 'bootstrap-icons', 'Bootstrap Icons Fallback' !important;
+}
+
 .pi::before,
 .bi::before {
   display: inline-block;
