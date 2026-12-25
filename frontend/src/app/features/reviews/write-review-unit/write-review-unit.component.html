@@ -135,6 +135,7 @@
                 <p-dropdown
                   #semesterInput
                   [options]="semesterOptions"
+                  [group]="true"
                   [(ngModel)]="review.semester"
                   [style]="{ width: '22rem' }"
                   (selectOnFocus)="(true)"

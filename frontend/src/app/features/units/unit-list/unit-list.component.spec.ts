@@ -56,6 +56,27 @@ describe('UnitListComponent', () => {
     expect(sortBox.querySelector('input')).toBeNull();
   });
 
+  it('lists each period once under a heading, the usual semesters first', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    page.nativeElement
+      .querySelector('p-multiselect[arialabel="Semester"] .p-multiselect')
+      .click();
+    page.detectChanges();
+    const names = (selector: string) =>
+      [...document.querySelectorAll(`.p-multiselect-panel ${selector}`)].map(
+        (el) => el.textContent!.trim()
+      );
+    const periods = names('.p-multiselect-item');
+    const headings = names('.p-multiselect-item-group');
+    page.destroy();
+
+    expect(headings.slice(0, 2)).toEqual(['Common', 'Research']);
+    expect(periods.slice(0, 2)).toEqual(['First semester', 'Second semester']);
+    expect(periods).toContain('Monash Indonesia term 1');
+    expect(new Set(periods).size).toBe(periods.length);
+  });
+
   it('fetches the first page again after visiting page 2', () => {
     const offsets: number[] = [];
     unitService.getUnitsFiltered.and.callFake((filters) => {

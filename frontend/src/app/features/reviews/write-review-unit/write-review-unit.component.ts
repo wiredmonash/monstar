@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SEMESTERS } from '@features/units/enums';
+import { SEMESTER_GROUPS } from '@features/units/enums';
 import { emptyReview, ICreateReview, IUpdateReview } from '../review.schema';
 import { IUnit } from '@features/units/unit.schema';
 import { MessageService } from 'primeng/api';
@@ -75,7 +75,10 @@ export class WriteReviewUnitComponent {
   // List of years to choose from (see initialiseYearOptions)
   yearOptions: Array<{ label: string; value: number }> = [];
 
-  semesterOptions = SEMESTERS.map((s) => ({ label: s, value: s }));
+  semesterOptions = SEMESTER_GROUPS.map(({ label, items }) => ({
+    label,
+    items: items.map((s) => ({ label: s, value: s })),
+  }));
 
   slideDirection: 'next' | 'prev' = 'next';
   isAnimating: boolean = false;

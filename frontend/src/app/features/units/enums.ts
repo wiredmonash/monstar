@@ -1,29 +1,102 @@
 export type Grade = 'HD' | 'D' | 'C' | 'P' | 'N';
 
-export const SEMESTERS = [
-  'First semester',
-  'Second semester',
-  'Summer semester A',
-  'Summer semester B',
-  'Research quarter 1',
-  'Research quarter 2',
-  'Research quarter 3',
-  'Research quarter 4',
-  'Winter semester',
-  'Full year',
-  'First semester (Northern)',
-  'Trimester 2',
-  'Second semester to First semester',
-  'Term 1',
-  'Term 2',
-  'Term 3',
-  'Trimester 3',
-  'Teaching period 3',
-  'Teaching period 4',
-  'Teaching period 5',
+// Every teaching period in the handbook data, each listed once. Periods that
+// more than 100 units use come first, the rest follow the headings in
+// unit-card/teaching-periods.ts. A backend test fails when the data has one
+// that is not listed, because the filter would hide its units.
+export const SEMESTER_GROUPS = [
+  {
+    label: 'Common',
+    items: [
+      'First semester',
+      'Second semester',
+      'Summer semester A',
+      'Summer semester B',
+      'Winter semester',
+      'Full year',
+      'First semester (Northern)',
+    ],
+  },
+  {
+    label: 'Research',
+    items: [
+      'Research quarter 1',
+      'Research quarter 2',
+      'Research quarter 3',
+      'Research quarter 4',
+    ],
+  },
+  {
+    label: 'Regular semesters',
+    items: [
+      'First semester (extended)',
+      'Second semester (extended)',
+      'First semester - alternate',
+      'Second semester - alternate',
+      'Second semester (Northern)',
+      'First semester (Northern) - alternate',
+    ],
+  },
+  {
+    label: 'Summer/Winter',
+    items: [
+      'Summer semester A - alternate',
+      'Summer semester B - alternate',
+      'Winter semester - alternate',
+    ],
+  },
+  {
+    label: 'Terms/Trimesters',
+    items: [
+      'Term 1',
+      'Term 2',
+      'Term 3',
+      'Term 4',
+      'Trimester 1',
+      'Trimester 2',
+      'Trimester 3',
+    ],
+  },
+  {
+    label: 'Teaching periods',
+    items: [
+      'Teaching period 1',
+      'Teaching period 2',
+      'Teaching period 3',
+      'Teaching period 4',
+      'Teaching period 5',
+      'Teaching period 6',
+    ],
+  },
+  {
+    label: 'Monash Indonesia',
+    items: [
+      'Monash Indonesia term 1',
+      'Monash Indonesia term 2',
+      'Monash Indonesia term 3',
+      'Monash Indonesia term 4',
+      'Monash Indonesia semester 1',
+      'Monash Indonesia semester 2',
+    ],
+  },
+  { label: 'Full year', items: ['Full year extended'] },
+  {
+    label: 'Combined periods',
+    items: [
+      'Summer semester A to First semester',
+      'Second semester to Summer semester A',
+      'Second semester to First semester',
+    ],
+  },
+  {
+    label: 'Special cases',
+    items: ['October intake teaching period, Malaysia campus'],
+  },
 ] as const;
-export type Semester = (typeof SEMESTERS)[number];
+export type Semester = (typeof SEMESTER_GROUPS)[number]['items'][number];
 
+// Every campus in the handbook data, under the handbook's own names. The most
+// used come first, the rest are alphabetical. The same backend test covers them.
 export const CAMPUSES = [
   'Clayton',
   'Caulfield',
@@ -46,6 +119,27 @@ export const CAMPUSES = [
   'Suzhou (SEU)',
   'Southbank',
   'Moe',
+  'Australia (Other)',
+  'Bairnsdale',
+  'Baker Institute',
+  'Bendigo',
+  'Burnet Institute',
+  'Hong Kong',
+  "King's College London",
+  'Macau',
+  'Malaysia (Off-shore)',
+  'Malaysia (Other)',
+  'Mildura',
+  'Monash Medical School - Alfred Hospital',
+  'Monash Suzhou Research Institute',
+  "Murdoch Children's Research Institute",
+  'Perth',
+  'Peter MacCallum Cancer Centre',
+  'Singapore',
+  'Suzhou',
+  'University of the Philippines',
+  'Walter and Eliza Hall Institute',
+  'Wonthaggi',
 ] as const;
 
 export const FACULTIES = [
