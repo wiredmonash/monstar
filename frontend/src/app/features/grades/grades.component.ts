@@ -213,6 +213,7 @@ export class GradesComponent implements OnDestroy {
     if (!file) return;
     try {
       this.store.replace(parseRecord(await file.text()));
+      this.store.damaged.set(false);
       this.importFailed.set(false);
       this.openUnit.set(null);
     } catch {

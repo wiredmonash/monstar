@@ -107,7 +107,6 @@ export class GradeStore {
   replace(record: GradeRecord) {
     const old = this.state();
     this.save(record);
-    this.damaged.set(false);
     this.before.set(old);
   }
 
@@ -123,6 +122,7 @@ export class GradeStore {
 
   clear() {
     this.replace(EMPTY_RECORD);
+    this.damaged.set(false);
   }
 
   private save(record: GradeRecord) {
