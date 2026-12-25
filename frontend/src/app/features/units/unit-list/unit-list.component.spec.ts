@@ -3,8 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
+import { UnitIndexService } from './unit-index.service';
 import { UnitListComponent } from './unit-list.component';
 
 describe('UnitListComponent', () => {
@@ -17,15 +18,25 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
-    router = jasmine.createSpyObj<Router>('Router', [
-      'navigate',
-      'getCurrentNavigation',
-    ]);
+    router = jasmine.createSpyObj<Router>(
+      'Router',
+      ['navigate', 'getCurrentNavigation'],
+      { events: NEVER }
+    );
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(),
         UnitDiscoveryService,
+        {
+          provide: UnitIndexService,
+          useValue: {
+            changed$: NEVER,
+            find: () => undefined,
+            reviewedIn: () => undefined,
+            refresh: () => {},
+          },
+        },
         { provide: GetUnitService, useValue: unitService },
         { provide: Router, useValue: router },
         {
@@ -54,6 +65,53 @@ describe('UnitListComponent', () => {
 
     expect(sortBox.querySelector('[role="combobox"]')).not.toBeNull();
     expect(sortBox.querySelector('input')).toBeNull();
+  });
+
+  it('shortens the faculties to codes on small screens, not for screen readers', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const tiles: HTMLElement[] = Array.from(
+      page.nativeElement.querySelectorAll('.tile')
+    );
+    const frame = window.frameElement as HTMLElement;
+    const shownAt = (width: string) => {
+      frame.style.width = width;
+      return tiles.map((tile) =>
+        Array.from(tile.querySelectorAll('span'))
+          .filter((span) => span.offsetWidth > 1)
+          .map((span) => span.innerText)
+          .join()
+      );
+    };
+    const phone = shownAt('390px');
+    const read = tiles[7].innerText.split(/\s*\n\s*/);
+    const desktop = shownAt('1440px');
+    frame.style.width = '';
+
+    expect(phone.join()).toBe(
+      'MADA,Arts,BusEco,Edu,Eng,FIT,Law,MNHS,Pharm,Sci'
+    );
+    expect(desktop[5]).toBe('Information Technology');
+    expect(read).toEqual(['Medicine, Nursing & Health', 'MNHS']);
+  });
+
+  it('counts the units with reviews on each tile, none included', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const tile = (n: number): HTMLElement =>
+      page.nativeElement.querySelectorAll('.tile')[n];
+    const said = (n: number) => tile(n).textContent!.replace(/\s+/g, ' ');
+    // Not known yet
+    expect(said(5)).not.toContain('reviews');
+
+    const counts: Record<string, number> = { Law: 1, Science: 0 };
+    TestBed.inject(UnitIndexService).reviewedIn = (faculty) =>
+      counts[faculty] ?? 42;
+    page.detectChanges();
+
+    expect(said(5)).toMatch(/42 ?units with reviews/);
+    expect(said(6)).toMatch(/1 ?unit with reviews/);
+    expect(said(9)).toMatch(/0 ?units with reviews/);
   });
 
   it('lists each period once under a heading, the usual semesters first', () => {
