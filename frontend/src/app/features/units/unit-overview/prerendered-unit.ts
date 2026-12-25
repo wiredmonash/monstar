@@ -74,3 +74,34 @@ export function keepScrollPosition(router: Router) {
     )
     .subscribe(restore);
 }
+
+/**
+ * Keeps the review in the middle of the screen where it is while newer reviews
+ * replace the ones the page came with. Call it before the change, and what it
+ * returns once the change is in the DOM. Browsers hold a place too, but by
+ * whatever is at the top of the screen, which can be above the first review.
+ */
+export function holdReview(page: HTMLElement, isSplitView: boolean) {
+  const scroller = isSplitView
+    ? page.querySelector(COLUMNS[1])!
+    : document.documentElement;
+  const topOf = (element: Element) => element.getBoundingClientRect().top;
+  const middle = window.innerHeight / 2;
+
+  const isReadingReviews =
+    scroller.scrollTop > 0 &&
+    topOf(page.querySelector('.right-column')!) < middle;
+  const cards = Array.from(page.querySelectorAll('.review-card'));
+  if (!isReadingReviews || !cards.length) return () => undefined;
+
+  const rest = cards.filter((c) => c.getBoundingClientRect().bottom > middle);
+  const held = rest.length ? rest : cards.slice(-1);
+  const top = topOf(held[0]);
+
+  return () => {
+    // The one below takes the place of a review that is gone
+    const card = held.find((c) => c.isConnected);
+    if (card)
+      scroller.scrollBy({ top: topOf(card) - top, behavior: 'instant' });
+  };
+}

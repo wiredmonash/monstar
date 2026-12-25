@@ -8,7 +8,7 @@ import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
 import { of, Subject } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
-import { unitMayExist } from './prerendered-unit';
+import { holdReview, unitMayExist } from './prerendered-unit';
 import { UnitOverviewComponent } from './unit-overview.component';
 
 describe('UnitOverviewComponent on a page the server rendered', () => {
@@ -158,5 +158,70 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     const harness = await open(null, new Subject());
 
     expect(text(harness)).toContain('404 Not Found');
+  });
+});
+
+describe('holdReview', () => {
+  let page: HTMLElement;
+  let reviews: HTMLElement;
+
+  const card = () => {
+    const element = document.createElement('div');
+    element.className = 'review-card';
+    element.style.height = '300px';
+    return element;
+  };
+  const top = (element: Element) => element.getBoundingClientRect().top;
+
+  beforeEach(() => {
+    page = document.createElement('div');
+    page.style.cssText = 'position: fixed; inset: 0';
+    // Without the browser's own help
+    page.innerHTML = `
+      <div class="right-column reviews-scroll" style="height: 100%">
+        <div class="p-scrollpanel-content" style="height: 100%; overflow: auto; overflow-anchor: none"></div>
+      </div>`;
+    document.body.append(page);
+    reviews = page.querySelector('.p-scrollpanel-content')!;
+    reviews.append(...Array.from({ length: 20 }, card));
+    reviews.scrollTop = 1500;
+  });
+
+  afterEach(() => page.remove());
+
+  const middleCard = () =>
+    Array.from(reviews.children).find(
+      (c) => c.getBoundingClientRect().bottom > window.innerHeight / 2
+    )!;
+
+  it('keeps the review being read in place when others appear above it', () => {
+    const read = middleCard();
+    const before = top(read);
+    const putBack = holdReview(page, true);
+    reviews.prepend(card(), card());
+    putBack();
+
+    expect(top(read)).toBeCloseTo(before, 0);
+  });
+
+  it('puts the next review in the place of the one being read if that is gone', () => {
+    const read = middleCard();
+    const next = read.nextElementSibling!;
+    const before = top(read);
+    const putBack = holdReview(page, true);
+    reviews.prepend(card());
+    read.remove();
+    putBack();
+
+    expect(top(next)).toBeCloseTo(before, 0);
+  });
+
+  it('shows new reviews to someone at the top', () => {
+    reviews.scrollTop = 0;
+    const putBack = holdReview(page, true);
+    reviews.prepend(card());
+    putBack();
+
+    expect(reviews.scrollTop).toBe(0);
   });
 });

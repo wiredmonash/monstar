@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  afterNextRender,
   AfterViewInit,
   Component,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   TransferState,
@@ -50,7 +52,11 @@ import { ReviewCardComponent } from '@features/reviews/review-card/review-card.c
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
-import { keepScrollPosition, takePrerenderedUnit } from './prerendered-unit';
+import {
+  holdReview,
+  keepScrollPosition,
+  takePrerenderedUnit,
+} from './prerendered-unit';
 
 @Component({
   selector: 'app-unit-overview',
@@ -76,6 +82,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   splitViewMinWidth: number = 1414;
 
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
 
   private resizeHandler = () => {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
@@ -126,7 +133,11 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           tap((unit) => {
             this.updateMetaTags(unit);
             // The visitor may have started reading the prerendered page
-            if (!prerendered) this.resetScrollPosition();
+            if (prerendered) {
+              const page = this.unitOverviewContainer.nativeElement;
+              const putBack = holdReview(page, this.isSplitView);
+              afterNextRender(putBack, { injector: this.injector });
+            } else this.resetScrollPosition();
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
