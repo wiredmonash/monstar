@@ -34,7 +34,10 @@ describe('WriteReviewUnitComponent length limits', () => {
   };
 
   const openAt = (step: string, text: string) => {
-    component.review = { ...emptyReview(), [step]: text };
+    fixture.componentRef.setInput('review', {
+      ...emptyReview(),
+      [step]: text,
+    });
     component.openDialog();
     component.stateIndex = component.stateList.indexOf(step);
     render();
@@ -93,6 +96,30 @@ describe('WriteReviewUnitComponent length limits', () => {
     flush();
   }));
 
+  it('lets a longer review through after an undo', fakeAsync(() => {
+    openAt('description', 'a'.repeat(6000));
+    type('a'.repeat(5999));
+    type('a'.repeat(6000));
+
+    component.nextState();
+    tick(400);
+    expect(component.stateList[component.stateIndex]).toBe('semester');
+    flush();
+  }));
+
+  it('forgets a discarded change when it opens again', fakeAsync(() => {
+    openAt('title', 'a'.repeat(200));
+    type('a'.repeat(199));
+    component.onDialogHide();
+    render();
+
+    openAt('title', 'a'.repeat(200));
+    component.nextState();
+    tick(400);
+    expect(component.stateList[component.stateIndex]).toBe('description');
+    flush();
+  }));
+
   it('stays on changed text until it fits', fakeAsync(() => {
     openAt('description', 'a'.repeat(6000));
 
@@ -101,6 +128,10 @@ describe('WriteReviewUnitComponent length limits', () => {
     component.prevState();
     tick(400);
     expect(component.stateList[component.stateIndex]).toBe('description');
+    render();
+    expect(
+      document.querySelector('.p-toast-message-error')?.textContent
+    ).toContain('999 over the limit');
 
     type('a'.repeat(5000));
     component.nextState();
