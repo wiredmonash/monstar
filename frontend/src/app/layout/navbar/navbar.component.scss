@@ -211,16 +211,3 @@ $rail-expanded-width: 260px;
   background-color: rgba(0, 0, 0, 0.4);
   z-index: 999;
 }
-
-// * Prevents user selection
-.prevent-select {
-  -webkit-user-select: none; // Safari
-  -ms-user-select: none; // IE 10 and IE 11
-  user-select: none; // Standard syntax
-}
-
-// Makes the element disabled
-.disabled {
-  pointer-events: none;
-  opacity: 0.5;
-}

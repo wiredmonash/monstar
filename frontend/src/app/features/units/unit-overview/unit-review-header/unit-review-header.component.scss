@@ -118,21 +118,6 @@
       i {
         font-size: 0.9rem;
       }
-
-      .stars {
-        display: flex;
-        gap: 0.5rem;
-        i {
-          font-size: 1.4rem;
-          color: $primary-color;
-        }
-      }
-
-      .rating-value {
-        font-size: 1rem;
-        font-weight: bold;
-        color: white;
-      }
     }
   }
 
@@ -221,10 +206,6 @@
         //   width: 70px !important;
         //   height: 70px !important;
         // }
-
-        .stars i {
-          font-size: 1.2rem;
-        }
 
         // .rating-value {
         //   font-size: 0.9rem;

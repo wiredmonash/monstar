@@ -81,13 +81,6 @@
         border-radius: 50%;
         object-fit: cover;
       }
-
-      // Review year in user part
-      .review-year {
-        color: #474b4f;
-        font-size: 0.85rem;
-        margin-left: 5px;
-      }
     }
 
     // * Overall rating section with heading & stars
@@ -117,10 +110,6 @@
         i {
           color: $primary-color;
           font-size: 30px;
-        }
-
-        .filled {
-          color: $primary-color;
         }
       }
     }
@@ -157,22 +146,6 @@
           }
         }
 
-        // Rating stars
-        .stars {
-          display: flex;
-          justify-content: space-between;
-          width: 100%;
-
-          i {
-            color: #000;
-            font-size: 24px;
-          }
-
-          .filled {
-            color: #000;
-          }
-        }
-
         // Like and Dislike buttons
         .action-buttons-container {
           display: flex;
@@ -199,10 +172,6 @@
         }
       }
     }
-
-    .border-end {
-      border-right: 2px solid rgba(0, 0, 0, 0.2);
-    }
   }
 }
 
@@ -214,11 +183,6 @@
   &:hover {
     text-decoration: underline;
   }
-}
-
-.more-link {
-  color: #6c757d;
-  text-decoration: underline;
 }
 
 // Paragraph
@@ -289,10 +253,6 @@ h6 {
     padding: 15px;
   }
 
-  .stars i {
-    font-size: 24px;
-  }
-
   .stars-overall {
     width: 220px;
 
@@ -353,16 +313,6 @@ h6 {
     padding-right: 0;
   }
 
-  .stars {
-    margin: 0;
-    padding-right: 0;
-    width: 170px;
-
-    i {
-      font-size: 22px;
-    }
-  }
-
   .stars-overall {
     width: 150px;
 
@@ -388,12 +338,6 @@ h6 {
     margin-bottom: 1rem;
     padding-left: 24px;
     padding-right: 24px;
-
-    .left-details {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
 
     .overall-section {
       flex: 0 0 auto;
@@ -594,10 +538,6 @@ h6 {
     .profile-picture {
       width: 28px;
       height: 28px;
-    }
-
-    .review-year {
-      font-size: 0.75rem;
     }
   }
 }

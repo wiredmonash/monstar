@@ -363,11 +363,6 @@ $padding: 40px;
   }
 }
 
-// Prevents user selection
-.prevent-select {
-  user-select: none;
-}
-
 @media (max-width: 768px) {
   .filters {
     padding: 1.25rem 1.25rem 0;
