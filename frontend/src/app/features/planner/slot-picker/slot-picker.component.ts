@@ -14,6 +14,7 @@ import {
   fitOf,
   matcher,
   searchUnits,
+  suggestionsIn,
   unitsFitting,
 } from '../engine/suggest';
 import { issueText, periodNames, slotName } from '../planner-text';
@@ -59,7 +60,7 @@ export class SlotPickerComponent {
   });
   private matches = computed(() => {
     const text = this.text().trim();
-    if (!text) return this.fits();
+    if (!text) return suggestionsIn(this.fits(), this.plan());
     const matches = matcher(text);
     return this.fits().filter(({ unit }) => matches(unit));
   });

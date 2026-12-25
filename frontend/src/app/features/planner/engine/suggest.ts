@@ -214,9 +214,25 @@ export const fitOf = (
 const score = ({ rating = 0, reviews = 0 }: Unit) =>
   (rating * reviews + 3 * 5) / (reviews + 5);
 
+const levelOf = (code: string) => Number(code[3]);
+
+/** Levels 5 to 9 are for postgraduate students */
+const isPostgraduate = (code: string) => levelOf(code) >= 5;
+
+/** The unit level that belongs in a slot, by the years studied until then */
+const levelIn = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
+  const passed = plan.done.reduce(
+    (total, code) => total + creditOf(code, catalogue),
+    0
+  );
+  const years = passed / 48 + slot.year - plan.startYear;
+  return Math.min(4, 1 + Math.floor(years));
+};
+
 /**
- * Units a student could take in a slot: those still to plan come first, then
- * areas they study most, units with nothing to check, and the best rated.
+ * Units a student could take in a slot. Those still to plan come first, then
+ * the areas they study, the level of that year, units with nothing to check,
+ * and the best rated.
  */
 export const unitsFitting = (
   plan: SavedPlan,
@@ -233,6 +249,9 @@ export const unitsFitting = (
     areas.set(areaOf(code), (areas.get(areaOf(code)) ?? 0) + 1);
   const fitOfUnit = fitter(plan, slot, catalogue);
   const areaSize = ({ unit }: Fit) => areas.get(areaOf(unit.code)) ?? 0;
+  const level = levelIn(plan, slot, catalogue);
+  const levelsOff = ({ unit: { code } }: Fit) =>
+    isPostgraduate(code) ? 0 : Math.abs(levelOf(code) - level);
   return [...catalogue.units.values()]
     .filter(
       (unit) =>
@@ -246,11 +265,31 @@ export const unitsFitting = (
     .sort(
       (a, b) =>
         Number(waiting.has(b.unit.code)) - Number(waiting.has(a.unit.code)) ||
+        Number(areaSize(b) > 0) - Number(areaSize(a) > 0) ||
+        levelsOff(a) - levelsOff(b) ||
         areaSize(b) - areaSize(a) ||
         Number(a.issues.length > 0) - Number(b.issues.length > 0) ||
         score(b.unit) - score(a.unit) ||
         (a.unit.code < b.unit.code ? -1 : 1)
     );
+};
+
+/**
+ * What to show before the student searches: no postgraduate units unless they
+ * take some, and only the first of units that cannot be taken together.
+ */
+export const suggestionsIn = (fits: Fit[], plan: SavedPlan): Fit[] => {
+  const postgraduate = itemsOf(plan).some(({ code }) => isPostgraduate(code));
+  const shown = new Set<string>();
+  const barred = new Set<string>();
+  return fits.filter(({ unit: { code, prohibitions } }) => {
+    if (isPostgraduate(code) && !postgraduate) return false;
+    if (barred.has(code) || [...prohibitions].some((other) => shown.has(other)))
+      return false;
+    shown.add(code);
+    for (const other of prohibitions) barred.add(other);
+    return true;
+  });
 };
 
 /* ----------------------------------- Swap ---------------------------------- */

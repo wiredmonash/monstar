@@ -11,6 +11,7 @@ import {
   reasonFor,
   searchUnits,
   slotForSwap,
+  suggestionsIn,
   swapsFor,
   unitsFitting,
   unitsIn,
@@ -171,6 +172,56 @@ describe('plan suggestions', () => {
     );
     // No room left
     expect(fitting('2027S1', { ...saved, limit: 6 })).toEqual([]);
+  });
+
+  describe('before a search', () => {
+    const units = catalogueOf(
+      rawUnit('FIT1045'),
+      rawUnit('FIT1100', { rating: 3, reviews: 10 }),
+      rawUnit('FIT1200', { rating: 5, reviews: 1 }),
+      rawUnit('FIT1300', { rating: 4.5, reviews: 30 }),
+      rawUnit('FIT2100', { rating: 4.9, reviews: 90 }),
+      rawUnit('FIT2179', { prohibitions: ['FIT3179'] }),
+      rawUnit('FIT3179', { rating: 4.9, reviews: 90 }),
+      rawUnit('FIT5239', { rating: 5, reviews: 90 }),
+      rawUnit('ACC1100', { rating: 5, reviews: 90 })
+    );
+    const shown = (key: string, saved: SavedPlan) =>
+      suggestionsIn(unitsFitting(saved, slotByKey(key)!, units), saved).map(
+        ({ unit }) => unit.code
+      );
+
+    it('puts the level of the year first, then well rated units', () => {
+      const saved = plan({ '2027S1': 'FIT1045' });
+      expect(shown('2027S1', saved)).toEqual([
+        // One perfect score does not beat thirty good ones
+        'FIT1300',
+        'FIT1200',
+        'FIT1100',
+        'FIT2100',
+        'FIT2179',
+        'ACC1100',
+      ]);
+      expect(shown('2028S1', saved)[0]).toBe('FIT2100');
+      expect(shown('2029S1', saved)[0]).toBe('FIT3179');
+      // Passed units are years of study too
+      const passed = Array.from({ length: 8 }, (_, i) => `FIT10${i + 10}`);
+      expect(shown('2027S1', { ...saved, done: passed })[0]).toBe('FIT2100');
+    });
+
+    it('shows the better placed of two that prohibit each other', () => {
+      const saved = plan({ '2027S1': 'FIT1045' });
+      expect(shown('2027S1', saved)).not.toContain('FIT3179');
+      expect(shown('2029S1', saved)).not.toContain('FIT2179');
+    });
+
+    it('shows postgraduate units to those who take some', () => {
+      const saved = plan({ '2027S1': 'FIT1045' });
+      expect(shown('2027S1', saved)).not.toContain('FIT5239');
+      expect(shown('2027S1', { ...saved, done: ['FIT5000'] })).toContain(
+        'FIT5239'
+      );
+    });
   });
 
   it('count what is left of the degree', () => {
