@@ -144,6 +144,7 @@ async function seed() {
   console.log(`[Seed] Inserted ${added} units`);
 
   /* Users — fictional, pre-verified Google accounts. */
+  await User.createIndexes();
   const users = await User.insertMany(
     AUTHCATES.map((authcate, i) => ({
       email: `${authcate}@student.monash.edu`,

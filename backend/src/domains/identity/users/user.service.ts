@@ -46,7 +46,9 @@ class UserService {
 
     let user = await UserRepository.findByEmailOrGoogleId(email, sub);
 
-    if (!user) {
+    // The database refuses a username that an overlapping sign-in just took.
+    // Look again then, because that sign-in may have been for this account.
+    while (!user) {
       // An authcate, or the first name of a staff member
       const defaultUsername = email.split(isStudentEmail ? '@' : '.')[0];
 
@@ -57,6 +59,9 @@ class UserService {
         isGoogleUser: true,
         googleID: sub,
         verified: true,
+      }).catch((error) => {
+        if (error.code !== 11000) throw error;
+        return UserRepository.findByEmailOrGoogleId(email, sub);
       });
     }
 
@@ -219,7 +224,12 @@ class UserService {
       throw new Error409Conflict(`Username '${trimmed}' is already taken`);
 
     targetUser.username = trimmed;
-    await targetUser.save();
+    await targetUser.save().catch((error) => {
+      // An overlapping request took the username after the check above
+      if (error.code === 11000)
+        throw new Error409Conflict(`Username '${trimmed}' is already taken`);
+      throw error;
+    });
 
     return targetUser;
   };
