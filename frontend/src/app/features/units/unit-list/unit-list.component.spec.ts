@@ -1,5 +1,6 @@
 import { ApplicationRef, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { of } from 'rxjs';
@@ -23,6 +24,7 @@ describe('UnitListComponent', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
+        provideNoopAnimations(),
         UnitDiscoveryService,
         { provide: GetUnitService, useValue: unitService },
         { provide: Router, useValue: router },
@@ -42,6 +44,16 @@ describe('UnitListComponent', () => {
       router,
       TestBed.inject(Injector)
     );
+  });
+
+  it('offers sorts to pick from, with nowhere to type one', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const sortBox: HTMLElement =
+      page.nativeElement.querySelector('#sortByDropdown');
+
+    expect(sortBox.querySelector('[role="combobox"]')).not.toBeNull();
+    expect(sortBox.querySelector('input')).toBeNull();
   });
 
   it('fetches the first page again after visiting page 2', () => {

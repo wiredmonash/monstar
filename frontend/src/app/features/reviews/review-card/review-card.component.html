@@ -1,7 +1,7 @@
 @let state = state$ | async;
 
 <!-- === Confirmation Popup === -->
-<p-confirmPopup #confirmPopupRef>
+<p-confirmPopup #confirmPopupRef defaultFocus="reject">
   <ng-template pTemplate="headless" let-message let-test>
     <div class="border-round p-3">
       <!-- Delete review if this is the current user's review -->
@@ -17,6 +17,7 @@
           <p-button
             (click)="reject()"
             label="Cancel"
+            styleClass="p-confirm-popup-reject"
             [outlined]="true"
             size="small"
             severity="secondary"
@@ -50,13 +51,15 @@
       <!-- Button for deletion/modification (shown in top right of review card) -->
       @if (state && state.isAuthor) {
         <!--Review Modification Button -->
-        <div
-          class="top-right-button"
+        <button
+          type="button"
+          class="top-right-button border-0 bg-transparent p-0"
+          aria-label="Review options"
           [@fadeInOut]="deleteButtonState"
           (click)="menu.toggle($event)"
         >
           <i class="pi pi-ellipsis-v"></i>
-        </div>
+        </button>
       }
 
       <div class="row">
@@ -277,6 +280,6 @@
     [unit]="unit"
     [review]="reviewEdit"
     [editMode]="true"
-    (reviewUpdate)="this.reviewEdited.emit($event)"
+    (reviewUpdate)="submitEdit($event)"
   ></app-write-review-unit>
 }
