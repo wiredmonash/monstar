@@ -223,8 +223,13 @@ h3 {
   }
 }
 
+.campus {
+  display: block;
+}
+
 .campus ::ng-deep {
   .p-multiselect {
+    display: flex;
     height: 2.6rem;
     align-items: center;
     border: 0;
@@ -286,9 +291,13 @@ h3 {
   gap: 0.9rem 1rem;
   margin-top: 0.9rem;
 
-  // "Add units to plan" goes next to the passed units when there is room
-  &:has(.slim) .shelf {
+  // "Add units to plan" goes next to "Add", or below the first passed unit
+  &:has(.slim):not(:has(.unit)) .shelf {
     flex: 0 1 auto;
+  }
+
+  &:has(.unit) .slim {
+    padding-left: calc(#{$label} + 1rem);
   }
 }
 
@@ -321,6 +330,10 @@ h3 {
 
   &.slim {
     display: block;
+
+    .add {
+      padding: 0;
+    }
 
     h2 {
       @extend .sr-only;
@@ -718,6 +731,10 @@ footer {
 
   .pill {
     padding: 0 0.95rem;
+  }
+
+  .shelves:has(.unit) .slim {
+    padding-left: 0.6rem;
   }
 
   .shelf {
