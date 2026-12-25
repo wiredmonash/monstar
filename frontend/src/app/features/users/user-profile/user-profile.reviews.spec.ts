@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -28,7 +28,10 @@ describe('UserProfileComponent review actions that fail', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({})) },
         },
-        { provide: UserService, useValue: { currentUser$: of(null) } },
+        {
+          provide: UserService,
+          useValue: { currentUser$: of(null), sessionChecked: signal(true) },
+        },
         {
           provide: ReviewService,
           useValue: { editReview: fail, deleteById: fail },
