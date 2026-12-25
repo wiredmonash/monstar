@@ -65,9 +65,13 @@
       cursor: pointer;
       width: fit-content;
 
+      a {
+        text-decoration: none;
+      }
+
       span {
         overflow-wrap: anywhere;
-        color: purple;
+        color: #700070;
         text-decoration: underline;
         text-decoration-color: rgba(purple, 0.45);
         text-underline-offset: 2px;
@@ -77,7 +81,7 @@
       }
 
       &:hover span {
-        color: darken(purple, 12%);
+        color: #430043;
         text-decoration-color: purple;
       }
 

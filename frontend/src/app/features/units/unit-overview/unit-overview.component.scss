@@ -230,6 +230,7 @@
   margin-bottom: 40px;
   margin: 0 !important;
   padding: 0 !important;
+  outline: none; // Only code focuses it, after a post or a delete
 }
 
 .reviews-skeleton-container {

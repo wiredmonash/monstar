@@ -15,10 +15,16 @@
             pTooltip="Open unit handbook"
             tooltipPosition="top"
           >
-            <h1 class="unit-code" (click)="openHandbookNewTab()">
-              {{ unit.unitCode | uppercase }}
-              <!-- External link icon -->
-              <i class="pi pi-external-link"></i>
+            <h1>
+              <a class="unit-code" [href]="handbookUrl" target="_blank">
+                {{ unit.unitCode | uppercase }}
+                <!-- External link icon -->
+                <i
+                  class="pi pi-external-link"
+                  role="img"
+                  aria-label="Handbook"
+                ></i>
+              </a>
             </h1>
           </div>
           <!-- Unit name -->
@@ -73,6 +79,7 @@
           </p>
 
           <p-knob
+            ariaLabel="Enjoyment"
             [(ngModel)]="unit.avgContentRating"
             [readonly]="true"
             [size]="80"
@@ -96,6 +103,7 @@
           </p>
 
           <p-knob
+            ariaLabel="Simplicity"
             [(ngModel)]="unit.avgFacultyRating"
             [readonly]="true"
             [size]="80"
@@ -119,6 +127,7 @@
           </p>
 
           <p-knob
+            ariaLabel="Usefulness"
             [(ngModel)]="unit.avgRelevancyRating"
             [readonly]="true"
             [size]="80"
@@ -171,10 +180,16 @@
         ></p-button>
 
         <!-- Dropdown Menu -->
-        <p-overlayPanel #sortMenu appendTo="body">
+        <p-overlayPanel
+          #sortMenu
+          appendTo="body"
+          (onShow)="focusSortList()"
+          (onHide)="focusSortButton()"
+        >
           <!-- In a template, so each opening starts from selectedSort -->
           <ng-template pTemplate="content">
             <p-listbox
+              ariaLabel="Sort"
               [options]="sortOptions"
               [ngModel]="selectedSort"
               optionLabel="name"

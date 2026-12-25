@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { IUnit } from '@features/units/unit.schema';
 import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { IReviewAuthorPopulated, IUpdateReview } from '../review.schema';
 import { ReviewService } from '../review.service';
 import { ReviewCardComponent } from './review-card.component';
@@ -35,6 +35,7 @@ const review = {
 describe('ReviewCardComponent', () => {
   let fixture: ComponentFixture<ReviewCardComponent>;
   let component: ReviewCardComponent;
+  let currentUser$: BehaviorSubject<IUser | null>;
   let deleted: string[];
   let edited: IUpdateReview[];
 
@@ -64,11 +65,12 @@ describe('ReviewCardComponent', () => {
   };
 
   beforeEach(async () => {
+    currentUser$ = new BehaviorSubject<IUser | null>(author);
     TestBed.configureTestingModule({
       imports: [ReviewCardComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { currentUser$: of(author) } },
+        { provide: UserService, useValue: { currentUser$ } },
         { provide: ReviewService, useValue: {} },
       ],
     });
@@ -116,6 +118,50 @@ describe('ReviewCardComponent', () => {
       expect(deleted).toEqual([]);
       expect(popup()).toBeNull();
       expect(document.activeElement).toBe(trigger());
+    });
+  });
+
+  describe('with a keyboard or a screen reader', () => {
+    const buttons = () =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.thumbs'),
+        (thumb) =>
+          [thumb.localName, thumb.ariaLabel, thumb.ariaPressed].join(' ')
+      );
+
+    it('likes with a button that says whether it is on', async () => {
+      currentUser$.next({ ...author, _id: 'u2', likedReviews: ['r1'] });
+      await settle();
+      expect(buttons()).toEqual(['button Like true', 'button Dislike false']);
+
+      const toggle = spyOn(component, 'toggleReaction');
+      fixture.nativeElement.querySelector('.thumbs').click();
+      expect(toggle).toHaveBeenCalledOnceWith('like');
+    });
+
+    it('says to log in first when nobody is signed in', async () => {
+      currentUser$.next(null);
+      await settle();
+      expect(buttons()).toEqual([
+        'button Login to like false',
+        'button Login to dislike false',
+      ]);
+    });
+
+    it('links to the author by name', () => {
+      const link: HTMLElement =
+        fixture.nativeElement.querySelector('.user-section a');
+      expect(link.getAttribute('href')).toBe('/user/abcd0001');
+      expect(link.innerText).toContain('abcd0001');
+      expect(link.querySelector('img')!.alt).toBe('');
+      expect(link.tabIndex).toBe(0);
+    });
+
+    it('is not a stop for Tab on the moving wall beside the sign-in', async () => {
+      component.variant = 'compact';
+      await settle();
+      const link = fixture.nativeElement.querySelector('.user-section a');
+      expect(link.tabIndex).toBe(-1);
     });
   });
 
