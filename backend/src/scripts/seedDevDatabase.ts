@@ -157,6 +157,7 @@ async function seed() {
   console.log(`[Seed] Inserted ${users.length} users`);
 
   /* Reviews — a spread of ratings across well-known units. */
+  await Review.createIndexes();
   const reviewedUnits = await Unit.find({
     unitCode: { $in: REVIEWED_UNIT_CODES.map((c) => c.toLowerCase()) },
   });

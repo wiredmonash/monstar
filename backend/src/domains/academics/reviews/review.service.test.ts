@@ -1,11 +1,11 @@
 import mongoose, { Types } from 'mongoose';
 
+import { Error409Conflict } from '@shared/errors/errors';
+import ReviewRepository from '@domains/academics/reviews/review.repository';
 import { Review, ReviewService } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
-import ReviewRepository from '@domains/academics/reviews/review.repository';
 import { User } from '@domains/identity/users';
 import NotificationService from '@domains/identity/notifications/notification.service';
-import { Error409Conflict } from '@shared/errors/errors';
 
 vi.mock('@domains/identity/notifications/notification.service');
 
@@ -122,8 +122,8 @@ describe(ReviewService.name, () => {
 
     describe('with the unique index', () => {
       const author = new Types.ObjectId('678e359d39d199c3f6b3b44f');
-      const write = () =>
-        ReviewService.createReview('fit5145', {
+      const write = (unitCode: string) =>
+        ReviewService.createReview(unitCode, {
           title: 'Testing title',
           semester: 'Semester 2',
           year: 2025,
@@ -148,7 +148,10 @@ describe(ReviewService.name, () => {
           .spyOn(ReviewRepository, 'findByAuthorAndUnit')
           .mockResolvedValue(null);
 
-        const results = await Promise.allSettled([write(), write()]);
+        const results = await Promise.allSettled([
+          write('fit5145'),
+          write('fit5145'),
+        ]);
         lookup.mockRestore();
 
         const refused = results.filter((r) => r.status === 'rejected');
@@ -166,23 +169,10 @@ describe(ReviewService.name, () => {
       });
 
       it('should let one user review two units', async () => {
-        await write();
-        const { _id } = (await Unit.findOne({ unitCode: 'fit1049' }))!;
+        await write('fit5145');
+        await write('fit1049');
 
-        await expect(
-          Review.create({
-            title: 'Another unit',
-            semester: 'Semester 2',
-            year: 2025,
-            overallRating: 5,
-            relevancyRating: 5,
-            contentRating: 5,
-            facultyRating: 5,
-            description: 'Same author',
-            author,
-            unit: _id,
-          })
-        ).resolves.toBeDefined();
+        expect(await Review.countDocuments({ author })).toBe(2);
       });
     });
   });

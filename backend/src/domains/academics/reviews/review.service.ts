@@ -76,6 +76,11 @@ class ReviewService {
     const review = await ReviewRepository.create({
       ...reviewData,
       unit: unit._id,
+    }).catch((error) => {
+      // An overlapping request saved its review after the check above
+      if (error.code === 11000)
+        throw new Error409Conflict('You have already reviewed this unit');
+      throw error;
     });
 
     await ReviewRepository.addReviewToUnit(unit._id, review._id);

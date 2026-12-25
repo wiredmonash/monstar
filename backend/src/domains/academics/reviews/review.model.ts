@@ -5,7 +5,11 @@ const reviewSchema = new Schema(
     title: { type: String, required: true },
     semester: { type: String, required: true },
     year: { type: Number, required: true },
-    grade: { type: String, enum: ['HD', 'D', 'C', 'P', 'N', null], default: null },
+    grade: {
+      type: String,
+      enum: ['HD', 'D', 'C', 'P', 'N', null],
+      default: null,
+    },
 
     overallRating: { type: Number, required: true, min: 0, max: 5 },
     relevancyRating: { type: Number, required: true, min: 0, max: 5 },
@@ -25,8 +29,13 @@ const reviewSchema = new Schema(
   },
   {
     timestamps: true,
+    // Production holds real data, so its index is built by hand, not at startup
+    autoIndex: false,
   }
 );
+
+// One review per user and unit
+reviewSchema.index({ author: 1, unit: 1 }, { unique: true });
 
 // Add pre-save hook to collapse multiple newlines into a single newline
 reviewSchema.pre('save', function (next) {
