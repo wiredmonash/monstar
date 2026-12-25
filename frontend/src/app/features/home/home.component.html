@@ -49,9 +49,7 @@
       styleClass="custom-carousel"
     >
       <ng-template let-unit pTemplate="item">
-        <div class="carousel-item-wrapper">
-          <app-unit-card [unit]="unit"></app-unit-card>
-        </div>
+        <app-unit-card [unit]="unit"></app-unit-card>
       </ng-template>
     </p-carousel>
   }
