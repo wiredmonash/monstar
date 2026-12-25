@@ -41,11 +41,11 @@ export class AboutComponent implements OnInit {
 
   calculateTotalContributions(): void {
     this.totalContributions = this.contributors.reduce((total, contributor) => {
-      return total + contributor.contributions;
+      return total + (contributor.contributions ?? 0);
     }, 0);
   }
 
-  getContributionPercentage(contributions: number): number {
+  getContributionPercentage(contributions = 0): number {
     if (this.totalContributions === 0) return 0;
     return (contributions / this.totalContributions) * 100;
   }
