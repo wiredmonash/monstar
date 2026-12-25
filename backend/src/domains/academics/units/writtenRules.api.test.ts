@@ -14,8 +14,11 @@ describe('Written rules', () => {
       {},
       {
         $set: {
-          'requisites.written': [RULE],
-          'requisites.prerequisites': [{ NumReq: 1, units: ['ACB1120'] }],
+          // As a whole, like the sync does, because some units have null here
+          requisites: {
+            written: [RULE],
+            prerequisites: [{ NumReq: 1, units: ['ACB1120'] }],
+          },
         },
       }
     );
@@ -45,19 +48,29 @@ describe('Written rules', () => {
 
   it('survive saving a unit that was read without them', async () => {
     await Unit.updateOne(
-      { unitCode: 'acb1120' },
+      { unitCode: 'acb2420' },
       { $set: { 'requisites.written': [RULE] } }
     );
 
-    const unit = (await Unit.findOne({ unitCode: 'acb1120' }))!;
+    const unit = (await Unit.findOne({ unitCode: 'acb2420' }))!;
     unit.requisites!.cpRequired = 12;
     await unit.save();
 
     const { requisites } = (await Unit.findOne(
-      { unitCode: 'acb1120' },
+      { unitCode: 'acb2420' },
       'requisites'
     ).lean())!;
     expect(requisites!.written).toEqual([RULE]);
     expect(requisites!.cpRequired).toBe(12);
+  });
+
+  it('do not get in the way of saving a unit with null requisites', async () => {
+    const unit = (await Unit.findOne({ unitCode: 'acb1120' }))!;
+    unit.name = 'Renamed';
+    await unit.save();
+
+    const saved = (await Unit.findOne({ unitCode: 'acb1120' }).lean())!;
+    expect(saved.name).toBe('Renamed');
+    expect(saved.requisites).toBeNull();
   });
 });

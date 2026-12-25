@@ -17,6 +17,10 @@
     }
   }
 
+  .top-right-button:focus-visible {
+    opacity: 1 !important;
+  }
+
   .review-card {
     font-family: $poppins;
     margin-top: 20px;
