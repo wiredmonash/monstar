@@ -1,4 +1,4 @@
-import { ApplicationRef, Injector } from '@angular/core';
+import { Injector, NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -23,6 +23,7 @@ describe('UnitListComponent', () => {
       'getCurrentNavigation',
     ]);
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(),
@@ -41,7 +42,7 @@ describe('UnitListComponent', () => {
           provide: ActivatedRoute,
           useValue: {
             queryParams: of({}),
-            snapshot: { queryParamMap: convertToParamMap({ page: '3' }) },
+            snapshot: { queryParamMap: convertToParamMap({}) },
           },
         },
       ],
@@ -51,7 +52,8 @@ describe('UnitListComponent', () => {
       jasmine.createSpyObj('SeoService', ['set']),
       null!,
       router,
-      TestBed.inject(Injector)
+      TestBed.inject(Injector),
+      TestBed.inject(NgZone)
     );
   });
 
@@ -86,52 +88,93 @@ describe('UnitListComponent', () => {
     expect(new Set(periods).size).toBe(periods.length);
   });
 
-  it('fetches the first page again after visiting page 2', () => {
-    const offsets: number[] = [];
-    unitService.getUnitsFiltered.and.callFake((filters) => {
-      offsets.push(filters.offset);
-      return of({ units: [], total: 100 });
+  describe('scrolling', () => {
+    const card = (n: number) =>
+      ({ unitCode: `fit${n}`, reviews: [], avgOverallRating: 0 }) as never;
+    let asked: { offset: number; limit: number }[];
+
+    beforeEach(() => {
+      asked = [];
+      unitService.getUnitsFiltered.and.callFake(({ offset, limit }) => {
+        asked.push({ offset, limit });
+        const units = Array.from({ length: limit }, (_, i) => card(offset + i));
+        return of({ units, total: 1000 });
+      });
     });
 
-    component.onPageChange({ first: 24, rows: 24 });
-    component.onPageChange({ first: 0, rows: 24 });
+    const draw = () => {
+      const page = TestBed.createComponent(UnitListComponent);
+      page.detectChanges();
+      return page;
+    };
+    const button = (page: ReturnType<typeof draw>) =>
+      page.nativeElement.querySelector('.more') as HTMLButtonElement | null;
 
-    expect(offsets).toEqual([24, 0]);
-  });
+    it('loads the next units below the ones shown, then leaves it to a button', () => {
+      const page = draw();
+      const { discovery } = page.componentInstance;
+      for (let i = 0; i < 10; i++) discovery.loadMore();
+      page.detectChanges();
 
-  it('opens on the page named in the URL', () => {
-    component.ngOnInit();
+      expect(asked.map(({ offset }) => offset)).toEqual([0, 24, 48, 72, 96]);
+      expect(discovery.filteredUnits.length).toBe(120);
+      expect(new Set(discovery.filteredUnits).size).toBe(120);
 
-    expect(unitService.getUnitsFiltered).toHaveBeenCalledWith(
-      jasmine.objectContaining({ offset: 48, limit: 24 })
-    );
-  });
+      button(page)!.click();
+      page.detectChanges();
+      expect(discovery.filteredUnits.length).toBe(144);
+      expect(button(page)).toBeNull();
+    });
 
-  it('writes the page to the URL after a page change', () => {
-    component.onPageChange({ first: 48, rows: 24 });
-    TestBed.inject(ApplicationRef).tick();
+    it('starts over when a filter changes', () => {
+      const { discovery } = draw().componentInstance;
+      discovery.loadMore();
+      discovery.togglePick('selectedLevels', '1');
 
-    expect(router.navigate.calls.mostRecent().args[1]?.queryParams).toEqual(
-      jasmine.objectContaining({ page: 3 })
-    );
-  });
+      expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
+      expect(discovery.filteredUnits.length).toBe(24);
+    });
 
-  it('slides back to the top once the page change has rendered', () => {
-    const navbar = document.body.appendChild(document.createElement('nav'));
-    navbar.className = 'navbar';
-    const animate = spyOn(navbar, 'animate');
-    spyOnProperty(window, 'scrollY').and.returnValues(500, 0);
-    const scrollTo = spyOn<any>(window, 'scrollTo');
+    it('goes back to as many units as it was left with', () => {
+      const left = draw();
+      left.componentInstance.discovery.loadMore();
+      left.destroy();
 
-    component.onPageChange({ first: 24, rows: 24 });
-    expect(scrollTo).not.toHaveBeenCalled();
-    TestBed.inject(ApplicationRef).tick();
-    navbar.remove();
+      router.getCurrentNavigation.and.returnValue({
+        trigger: 'popstate',
+      } as never);
+      draw();
+      expect(asked.at(-1)).toEqual({ offset: 0, limit: 48 });
 
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
-    expect(animate).toHaveBeenCalledWith(
-      [{ transform: 'translateY(-500px)' }, { transform: 'none' }],
-      jasmine.objectContaining({ duration: 400 })
-    );
+      router.getCurrentNavigation.and.returnValue({
+        trigger: 'imperative',
+      } as never);
+      draw();
+      expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
+    });
+
+    it('slides to the top when a filter changes further down', () => {
+      const navbar = document.body.appendChild(document.createElement('nav'));
+      navbar.className = 'navbar';
+      const animate = spyOn(navbar, 'animate');
+      const results = document.body.appendChild(document.createElement('div'));
+      results.className = 'results';
+      spyOn(results, 'getBoundingClientRect').and.returnValue(
+        new DOMRect(0, -500, 10, 10)
+      );
+      spyOnProperty(window, 'scrollY').and.returnValues(500, 0);
+      const scrollTo = spyOn<any>(window, 'scrollTo');
+
+      component.ngOnInit();
+      component.discovery.togglePick('selectedLevels', '1');
+      navbar.remove();
+      results.remove();
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+      expect(animate).toHaveBeenCalledWith(
+        [{ transform: 'translateY(-500px)' }, { transform: 'none' }],
+        jasmine.objectContaining({ duration: 400 })
+      );
+    });
   });
 });

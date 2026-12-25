@@ -2,8 +2,10 @@ import { CommonModule } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  ElementRef,
   HostListener,
   Injector,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -19,7 +21,6 @@ import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
@@ -34,8 +35,18 @@ import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
 import { UnitDiscoveryService } from './unit-discovery.service';
 
-// The unit the list was left for. Outlives the component, which the router destroys.
-let openedUnit: string | undefined;
+// Where the list was left: the unit to scroll to and how many units to load.
+// Kept for the tab, so that it survives the router and a reload.
+const PLACE = 'unitListPlace';
+interface Place {
+  unit?: string;
+  shown: number;
+}
+
+const isFreshVisit = () => {
+  const [visit] = performance.getEntriesByType('navigation');
+  return (visit as PerformanceNavigationTiming)?.type === 'navigate';
+};
 
 @Component({
   selector: 'app-unit-list',
@@ -46,7 +57,6 @@ let openedUnit: string | undefined;
     TooltipModule,
     InputTextModule,
     FormsModule,
-    PaginatorModule,
     SkeletonModule,
     CommonModule,
     InputSwitchModule,
@@ -100,14 +110,26 @@ export class UnitListComponent implements OnInit, OnDestroy {
     private seo: SeoService,
     private viewportService: ViewportService,
     private router: Router,
-    private injector: Injector
+    private injector: Injector,
+    private zone: NgZone
   ) {
-    // Only a back or forward return scrolls to the card that was opened
-    if (this.router.getCurrentNavigation()?.trigger === 'popstate')
-      this.returnTo = openedUnit;
+    // Back, forward and reload return to the place that was left
+    const arrival = this.router.getCurrentNavigation();
+    this.wentBack = arrival?.trigger === 'popstate';
+    if (this.wentBack || (arrival?.id === 1 && !isFreshVisit()))
+      this.place = JSON.parse(sessionStorage.getItem(PLACE) ?? 'null');
   }
 
-  private returnTo?: string;
+  private place: Place | null = null;
+  private wentBack: boolean;
+  @ViewChild('end') end?: ElementRef<HTMLElement>;
+  // Starts the next load two screens or so before the student gets there
+  private nearEnd = new IntersectionObserver(
+    ([end]) => {
+      if (end.isIntersecting) this.zone.run(() => this.discovery.loadMore());
+    },
+    { rootMargin: '0px 0px 1200px' }
+  );
 
   /* ----------------------------- Lifecycle hooks ---------------------------- */
 
@@ -115,25 +137,81 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.updateMetaTags();
 
     this.discovery.loaded$.pipe(take(1)).subscribe(() => {
-      if (this.returnTo) this.showOpenedCard(this.returnTo);
+      if (this.place?.unit) this.showCard(this.place.unit);
     });
-    this.discovery.start();
+    this.discovery.loaded$.subscribe(() => this.watchEnd());
+    this.discovery.restarted$.subscribe(() => this.backToTop());
+    this.discovery.start(this.place?.shown);
   }
 
   ngOnDestroy(): void {
     this.seo.clear();
+    this.nearEnd.disconnect();
 
     // Read off the navigation: the list is gone before a card's click can bubble
-    openedUnit = this.router
-      .getCurrentNavigation()
-      ?.extractedUrl.toString()
-      .match(/^\/unit\/([^/?#]+)/)?.[1];
+    this.savePlace(
+      this.router
+        .getCurrentNavigation()
+        ?.extractedUrl.toString()
+        .match(/^\/unit\/([^/?#]+)/)?.[1]
+    );
   }
 
-  /* -------------------------- Paging and scrolling -------------------------- */
+  private savePlace(unit?: string) {
+    const place: Place = { unit, shown: this.discovery.filteredUnits.length };
+    sessionStorage.setItem(PLACE, JSON.stringify(place));
+  }
 
-  /** Scrolls to the card the student came back from and flashes it once. */
-  private showOpenedCard(unitCode: string) {
+  /** A reload comes back to the first card in view. */
+  @HostListener('window:pagehide')
+  onPageHide() {
+    const cards = document.querySelectorAll<HTMLElement>('[data-unit]');
+    const first = Array.from(cards).find(
+      (card) => card.getBoundingClientRect().top > 0
+    );
+    this.savePlace(window.scrollY ? first?.dataset['unit'] : undefined);
+  }
+
+  /* -------------------------- Loading and scrolling ------------------------- */
+
+  /** Loads the next units if the end of the list is still near after a load. */
+  private watchEnd() {
+    afterNextRender(
+      () => {
+        // Observing anew reports where the end is, moved or not
+        this.nearEnd.disconnect();
+        if (this.end) this.nearEnd.observe(this.end.nativeElement);
+      },
+      { injector: this.injector }
+    );
+  }
+
+  /** Loads more and moves on to the first new card, as the button goes away. */
+  showMore() {
+    const shown = this.discovery.filteredUnits.length;
+    this.discovery.loaded$
+      .pipe(take(1))
+      .subscribe(() =>
+        afterNextRender(
+          () =>
+            document
+              .querySelectorAll<HTMLElement>('[data-unit] a')
+              [shown]?.focus({ preventScroll: true }),
+          { injector: this.injector }
+        )
+      );
+    this.discovery.loadMore({ pressed: true });
+  }
+
+  /** Shows the start of a list that was filtered or sorted from further down. */
+  private backToTop() {
+    const results = document.querySelector('.results');
+    if (results && results.getBoundingClientRect().bottom < 0)
+      this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  }
+
+  /** Scrolls to the card that was left. One that was opened flashes once. */
+  private showCard(unitCode: string) {
     afterNextRender(
       () => {
         const card = document.querySelector(
@@ -143,6 +221,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.slide(() =>
           card.scrollIntoView({ block: 'center', behavior: 'instant' })
         );
+        if (!this.wentBack) return;
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         card.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], {
           duration: 900,
@@ -157,21 +236,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
   phrase(picked: string[] | null, none: string) {
     if (!picked?.length) return none;
     return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
-  }
-
-  /**
-   * Handle paginator page change.
-   */
-  onPageChange(event: PaginatorState) {
-    this.discovery.changePage(event);
-    afterNextRender(
-      () => {
-        this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-        // After the slide, so the router's own scroll to top can't cut it short
-        this.discovery.syncUrl();
-      },
-      { injector: this.injector }
-    );
   }
 
   /**

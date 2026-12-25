@@ -2,11 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PaginatorState } from 'primeng/paginator';
 import {
   debounceTime,
   distinctUntilChanged,
   filter,
+  finalize,
   from,
   map,
   of,
@@ -29,8 +29,20 @@ const URL_FILTER_KEYS = [
   'sort',
 ];
 
+// How many units each load adds. The backend is asked for a screenful at a time.
+// The index has them already, so there it is what one frame can draw.
+const FROM_BACKEND = 24;
+const drawnAtOnce = () => (window.innerWidth < 768 ? 4 : 8);
+
+// Scrolling loads this many units, then a button does, so that the footer can
+// be reached
+const BEFORE_BUTTON = 120;
+
+// The most units the backend sends at once, less than its limit of 100
+const MOST_FROM_BACKEND = 96;
+
 /**
- * The unit list's search, filters, sort and page, and the units they match.
+ * The unit list's search, filters and sort, and the units they match so far.
  * Keeps them in step with the URL and the choices saved on this device.
  *
  * The page provides it, so its state dies with the page.
@@ -48,13 +60,19 @@ export class UnitDiscoveryService {
   /** The units only come close to the search. */
   close = false;
   loading: boolean = true;
+  loadingMore = false;
+  // Scrolling loads units up to this many
+  private scrollsTo = BEFORE_BUTTON;
 
   /** Emits each time units arrive, once the fields above hold them. */
   loaded$ = new Subject<void>();
 
+  /** Emits when a filter or sort starts the list over. */
+  restarted$ = new Subject<void>();
+
   filterData: FilterData = {
     offset: 0,
-    limit: 24,
+    limit: FROM_BACKEND,
     search: '',
     sort: 'Most Reviews',
     showReviewed: false,
@@ -73,12 +91,12 @@ export class UnitDiscoveryService {
     return this.route.snapshot.queryParamMap.get('search') ?? '';
   }
 
-  /** Opens on the choices saved on this device, then follows the URL. */
-  start() {
+  /**
+   * Opens on the choices saved on this device, then follows the URL.
+   * @param shown how many units a returning student had on the page
+   */
+  start(shown = 0) {
     this.useSort(localStorage.getItem('sortBy'));
-
-    const savedRowsPerPage = localStorage.getItem('rowsPerPage');
-    if (savedRowsPerPage) this.filterData.limit = JSON.parse(savedRowsPerPage);
 
     const savedFaculty = localStorage.getItem('selectedFaculty');
     if (savedFaculty)
@@ -94,12 +112,19 @@ export class UnitDiscoveryService {
 
     this.index.changed$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.fetchPaginatedUnits());
+      .subscribe(() => {
+        // Keeps what a student has scrolled past where it is
+        this.filterData.limit = Math.max(
+          drawnAtOnce(),
+          this.filteredUnits.length
+        );
+        this.fetchUnits();
+      });
     // Only waits where an earlier visit left a copy, which beats the network
     (this.index.isCached ? from(this.index.open()) : of<void>(undefined))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.fetchFromUrl();
+        this.fetchFromUrl(shown);
         this.index.refresh();
       });
 
@@ -111,7 +136,11 @@ export class UnitDiscoveryService {
         filter(() => !this.router.getCurrentNavigation()),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => this.filterUnits());
+      .subscribe(() => {
+        // The index has shown the units already
+        if (this.index.isReady) this.syncUrl(this.filterData.search);
+        else this.filterUnits();
+      });
 
     // Back, forward and links change the search without typing
     this.route.queryParams
@@ -130,12 +159,10 @@ export class UnitDiscoveryService {
     if (sort && SORT_OPTIONS_LIST.includes(sort)) this.filterData.sort = sort;
   }
 
-  /** Fetches the search, page and filters named in the URL. */
-  private fetchFromUrl() {
+  /** Fetches the search and filters named in the URL. */
+  private fetchFromUrl(shown = 0) {
     const url = this.route.snapshot.queryParamMap;
-    const page = parseInt(url.get('page') ?? '', 10) || 1;
     this.filterData.search = this.urlSearch;
-    this.filterData.offset = Math.max(page - 1, 0) * this.filterData.limit;
     // A shared link's filters win over the ones saved on this device
     if (URL_FILTER_KEYS.some((key) => url.has(key))) {
       this.filterData.selectedFaculties = url.getAll('faculty');
@@ -148,10 +175,61 @@ export class UnitDiscoveryService {
       this.useSort(url.get('sort'));
     }
 
-    this.fetchPaginatedUnits();
+    this.restart(shown);
   }
 
-  private fetchPaginatedUnits() {
+  /** Fetches the first units of a new search, filter or sort. */
+  private restart(shown = 0) {
+    this.scrollsTo = BEFORE_BUTTON;
+    this.filterData.limit = this.index.isReady
+      ? Math.max(shown, drawnAtOnce())
+      : Math.min(Math.max(shown, FROM_BACKEND), MOST_FROM_BACKEND);
+    this.fetchUnits();
+  }
+
+  get hasMore() {
+    return !this.loading && this.filteredUnits.length < this.totalRecords;
+  }
+
+  /** Whether more units load by scrolling. Otherwise a button loads them. */
+  get scrollLoads() {
+    return this.filteredUnits.length < this.scrollsTo;
+  }
+
+  /** Adds the next units below the ones shown. */
+  loadMore({ pressed = false } = {}) {
+    const shown = this.filteredUnits.length;
+    if (pressed) this.scrollsTo = shown + BEFORE_BUTTON;
+    if (!this.hasMore || this.loadingMore || !this.scrollLoads) return;
+
+    if (this.index.isReady) {
+      this.filterData.limit = shown + drawnAtOnce();
+      this.fetchUnits();
+    } else {
+      this.loadingMore = true;
+      this.request = this.unitService
+        .getUnitsFiltered({
+          ...this.filterData,
+          offset: shown,
+          limit: FROM_BACKEND,
+        })
+        .pipe(
+          finalize(() => (this.loadingMore = false)),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe({
+          next: ({ units }) => {
+            this.filteredUnits = [...this.filteredUnits, ...units];
+            this.loadingMore = false;
+            this.loaded$.next();
+          },
+          // The button tries again
+          error: () => (this.scrollsTo = 0),
+        });
+    }
+  }
+
+  private fetchUnits() {
     // Only the latest request may win
     this.request?.unsubscribe();
 
@@ -191,14 +269,11 @@ export class UnitDiscoveryService {
 
   onSearchInput() {
     // The index answers each key. The URL and the backend wait for a pause
-    if (this.index.isReady) {
-      this.filterData.offset = 0;
-      this.fetchPaginatedUnits();
-    }
+    if (this.index.isReady) this.restart();
     this.typed$.next();
   }
 
-  /** Saves the filters and fetches the first page of the new search or filters. */
+  /** Saves the filters and fetches the first units of the new search or filters. */
   filterUnits() {
     localStorage.removeItem('selectedFaculty');
     localStorage.removeItem('selectedSemesters');
@@ -219,9 +294,9 @@ export class UnitDiscoveryService {
         JSON.stringify(this.filterData.selectedCampuses)
       );
 
-    this.filterData.offset = 0;
     this.syncUrl(this.filterData.search);
-    this.fetchPaginatedUnits();
+    this.restart();
+    this.restarted$.next();
   }
 
   /**
@@ -241,7 +316,8 @@ export class UnitDiscoveryService {
         reviews: f.showReviewed ? 'yes' : f.showUnreviewed ? 'no' : null,
         offered: f.hideNoOfferings ? 'yes' : null,
         sort: f.sort,
-        page: f.offset ? Math.floor(f.offset / f.limit) + 1 : null,
+        // Links from when the list had pages
+        page: null,
       },
       queryParamsHandling: 'merge',
       replaceUrl: search === this.urlSearch,
@@ -289,14 +365,7 @@ export class UnitDiscoveryService {
   onSortByChange() {
     localStorage.setItem('sortBy', this.filterData.sort);
     this.syncUrl();
-    this.fetchPaginatedUnits();
-  }
-
-  /** Leaves the URL to the caller, who calls `syncUrl` once it has scrolled. */
-  changePage(event: PaginatorState) {
-    this.filterData.offset = event.first ?? 0;
-    if (event.rows) this.filterData.limit = event.rows;
-    localStorage.setItem('rowsPerPage', JSON.stringify(this.filterData.limit));
-    this.fetchPaginatedUnits();
+    this.restart();
+    this.restarted$.next();
   }
 }
