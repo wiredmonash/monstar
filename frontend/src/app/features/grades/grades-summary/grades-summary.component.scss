@@ -42,6 +42,11 @@
   }
 }
 
+// Beside the icon on a phone too
+div.tile > span {
+  flex: 1 1 13rem;
+}
+
 a.tile:hover {
   box-shadow: 0 0 12px rgba($primary-color, 0.25);
 }
