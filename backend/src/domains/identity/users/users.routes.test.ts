@@ -331,7 +331,13 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
     expect(stored?.username).toBe('newname');
   });
 
-  it('returns 400 when no username is provided', async () => {
+  it.each([
+    {},
+    { username: '' },
+    { username: 5 },
+    { username: ['anika'] },
+    { username: { name: 'anika' } },
+  ])('returns 400 when the username is no text: %j', async (body) => {
     const userId = new mongoose.Types.ObjectId();
     await mongoose.connection.collection('users').insertOne({
       _id: userId,
@@ -348,7 +354,7 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
         [...cookies, accessTokenCookie(userId.toString())].join('; ')
       )
       .set('x-csrf-token', token)
-      .send({});
+      .send(body);
 
     expect(res.status).toBe(400);
   });
