@@ -214,7 +214,9 @@ export class UserService {
   }
 
   /** Sets the user from a read, unless someone signed in or out meanwhile. */
-  private readSession(request: Observable<IUser>): Observable<IUser> {
+  private readSession<T extends IUser | null>(
+    request: Observable<T>
+  ): Observable<T> {
     return defer(() => {
       const session = this.sessionNumber;
       return request.pipe(
@@ -353,10 +355,14 @@ export class UserService {
     }).pipe(finalize(() => (this.refreshingSession = null)));
   }
 
-  validateSession(): Observable<IUser> {
+  /** Emits null for a visitor who is signed out. */
+  validateSession(): Observable<IUser | null> {
     return this.readSession(
       this.http
-        .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
+        .get<{
+          message: string;
+          data: IUser | null;
+        }>(`${this.url}/validate`, { withCredentials: true })
         .pipe(map((response) => response.data))
     );
   }
