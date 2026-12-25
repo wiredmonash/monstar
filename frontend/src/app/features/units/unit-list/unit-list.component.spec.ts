@@ -18,10 +18,13 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
-    router = jasmine.createSpyObj<Router>('Router', [
-      'navigate',
-      'getCurrentNavigation',
-    ]);
+    router = jasmine.createSpyObj<Router>(
+      'Router',
+      ['navigate', 'getCurrentNavigation', 'createUrlTree', 'serializeUrl'],
+      { events: NEVER }
+    );
+    // Each card is a link
+    router.serializeUrl.and.returnValue('/unit');
     localStorage.clear();
     sessionStorage.clear();
     TestBed.configureTestingModule({
