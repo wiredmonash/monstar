@@ -41,7 +41,8 @@ describe('GetUnitService', () => {
   afterEach(() => httpMock.verify());
 
   it('requests popular units from the v2 endpoint', () => {
-    const units = [{ unitCode: 'FIT1045' }] as ListedUnit[];
+    // The backend sends null for a unit that is not offered
+    const units = [{ unitCode: 'FIT2081', offerings: null }] as ListedUnit[];
     let result: ListedUnit[] | undefined;
 
     service.getPopularUnits().subscribe((res) => (result = res));
