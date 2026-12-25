@@ -24,6 +24,9 @@ const OUTPUT_DIR = path.join(backendRoot, '..', 'frontend', 'public');
  * Writes the unit sitemaps into the frontend's public folder. If anything goes
  * wrong, the files that are there stay. sitemap-static.xml and
  * sitemap-index.xml are kept by hand.
+ *
+ * Commit only what it writes from the production database, as sync-units.yml
+ * does: a local one has made-up reviews and the date it was seeded.
  */
 async function generateSitemaps() {
   try {
