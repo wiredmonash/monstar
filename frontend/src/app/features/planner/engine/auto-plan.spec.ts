@@ -8,8 +8,8 @@ import {
   slotsFor,
 } from './auto-plan';
 import { Catalogue, countsTowards, ELECTIVE } from './catalogue';
-import { TERM_ORDER, termIndex } from './periods';
-import { checkPlan, Placement, undecidable } from './rules';
+import { periodById, slotOf } from './periods';
+import { checkPlan, Placement } from './rules';
 import { catalogueOf, place, randomFrom, rawUnit } from './testing';
 
 const NO_LIMIT: Budget = {
@@ -133,28 +133,30 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
   return reach;
 };
 
-/** Terms that units with lost prerequisites come before the year of their level */
+/** Semesters that units with lost prerequisites come before their year */
 const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
-  const start = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
   const passed = goal.done
     .map((code) => catalogue.units.get(code)?.creditPoints ?? 6)
     .reduce((sum, credits) => sum + credits, 0);
-  const yearsBefore: Record<string, number> = { 1: 0.5, 2: 1 };
   let early = 0;
   for (const { code, slot } of plan) {
-    const lost = catalogue.units
-      .get(code)!
-      .prerequisites.some(
-        (group) => undecidable(group, catalogue, new Set(goal.done)) === 'gone'
+    if (code[3] !== '2') continue;
+    const lost = catalogue.units.get(code)!.prerequisites.some((group) => {
+      const left = [...catalogue.units.values()].filter(
+        (unit) => !unit.gone && countsTowards(unit.code, group)
       );
+      const others = goal.done.filter(
+        (other) =>
+          countsTowards(other, group) &&
+          !left.some((unit) => unit.code === other)
+      );
+      return left.length + others.length < group.need;
+    });
     if (!lost) continue;
-    const years = yearsBefore[code[3]] - passed / 48;
-    const { term, offset } = slot.period.load[0];
-    const studied = termIndex(slot.year + offset, term) - start;
-    early += Math.max(
-      0,
-      Math.floor(Math.max(0, years) * TERM_ORDER.length) - studied
-    );
+    // These cases last a year, so only semester 1 can come before anything
+    const before =
+      !goal.midYear && slot.start >= slotOf(2027, periodById('WS')!).start;
+    early += Math.max(0, 2 - Math.floor(passed / 24) - Number(before));
   }
   return early;
 };
@@ -306,7 +308,7 @@ describe('autoPlan', () => {
         const placed = earlyIn(result.placements, goal, catalogue);
         if (early) seen.early++;
         if (placed !== early)
-          fail(`seed ${seed}: ${placed} terms too early, best is ${early}`);
+          fail(`seed ${seed}: ${placed} semesters too early, best is ${early}`);
       } else if (result.status === 'impossible') {
         if (possible.length) fail(`seed ${seed}: a plan does exist`);
         if (!conflictsIn(result.conflict, plans))
@@ -336,7 +338,15 @@ describe('autoPlan', () => {
         ...lost,
         offerings: { 'First semester': ['Clayton'] },
       }),
-      rawUnit('AAA5001', lost)
+      rawUnit('AAA5001', lost),
+      rawUnit('AAA1099', lost),
+      rawUnit('AAA2002', {
+        ...lost,
+        offerings: { 'Summer semester B': ['Clayton'] },
+      }),
+      rawUnit('AAA3004', {
+        prerequisites: [{ need: 1, units: ['OLD2004', '?'] }],
+      })
     );
     const passed = (count: number) =>
       Array.from({ length: count }, (_, i) => `AAA${1000 + i}`);
@@ -357,8 +367,15 @@ describe('autoPlan', () => {
       expect(plan.slotOf('AAA3001')).toBe('2029S1');
       expect(plan.checks).toBe(1);
       expect(planned('AAA2001').slotOf('AAA2001')).toBe('2028S1');
-      // Levels above 4 are not years of a degree
-      expect(planned('AAA5001').slotOf('AAA5001')).toBe('2027S2');
+      // Also when part of the rule cannot be read
+      expect(planned('AAA3004').slotOf('AAA3004')).toBe('2029S1');
+      // Summer follows a whole year of study
+      expect(planned('AAA2002').slotOf('AAA2002')).toBe('2028SSB');
+    });
+
+    it('does not wait at level 1, or above 4, which is not a year', () => {
+      for (const code of ['AAA1099', 'AAA5001'])
+        expect(planned(code).slotOf(code)).toBe('2027S1');
     });
 
     it('goes as late as a shorter plan allows', () => {
@@ -379,10 +396,10 @@ describe('autoPlan', () => {
     });
 
     it('leaves the other units where they were', () => {
-      const plan = planned('AAA3001 AAA3002');
+      const others = ['AAA3002', 'AAA1000', 'AAA1001', 'AAA1002'];
+      const plan = planned(['AAA3001', ...others].join(' '));
       expect(plan.slotOf('AAA3001')).toBe('2029S1');
-      expect(planned('AAA3002').slotOf('AAA3002')).toBe('2027S1');
-      expect(plan.slotOf('AAA3002')! < '2029S1').toBeTrue();
+      for (const code of others) expect(plan.slotOf(code)).toBe('2027S1');
     });
 
     it('stays where the student locked it', () => {
