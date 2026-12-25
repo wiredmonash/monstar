@@ -94,6 +94,22 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     expect(text(harness)).toContain('abcd0001');
   });
 
+  it('does not count reviews it cannot show, whose author is gone', async () => {
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    const fresh = unit('From API', { _id: 'u1', username: 'abcd0001' });
+    const [review] = fresh.reviews;
+    const orphan = { ...review, _id: 'r2', author: null as never };
+    answer.next({ ...fresh, reviews: [review, orphan] });
+    harness.detectChanges();
+
+    const page = harness.fixture.nativeElement as HTMLElement;
+    expect(page.querySelectorAll('.review-card').length).toBe(1);
+    expect(page.querySelector('.review-count')!.textContent).toContain(
+      '1 review'
+    );
+  });
+
   it('keeps a review in its own card when the API has a new one above it', async () => {
     const answer = new Subject<object>();
     const harness = await open(unit('From HTML'), answer);

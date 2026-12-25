@@ -135,6 +135,12 @@ export class UnitOverviewComponent
       const unit$ = this.getUnitService
         .getByUnitcode(code, populateReviews, populateReviewsAuthor)
         .pipe(
+          // Review cards need an author, so do not count a review without one.
+          // The server leaves them out of the HTML too (findForPage)
+          map((unit) => ({
+            ...unit,
+            reviews: unit.reviews.filter((review) => review.author),
+          })),
           tap((unit) => {
             this.updateMetaTags(unit);
             // The visitor may have started reading the prerendered page
