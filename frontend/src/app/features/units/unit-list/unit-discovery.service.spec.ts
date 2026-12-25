@@ -408,7 +408,7 @@ describe('UnitDiscoveryService', () => {
       expect(location.path()).toBe('/list?page=3');
 
       tick(400);
-      expect(location.path()).toBe('/list?sort=Most%20Reviews&search=fit');
+      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
     }));
   });
 });
