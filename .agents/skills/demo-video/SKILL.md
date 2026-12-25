@@ -56,6 +56,8 @@ Post the video with one sentence on what it shows:
 gh pr comment <number> --body "<one sentence>" --attach demo.mp4
 ```
 
+The link inside GitHub's player lasts 5 minutes. In a tab older than that, Firefox can say "No video with supported format and MIME type found". The video is fine: reload the page.
+
 Give the user the comment link, then stop the preview. `preview-down.sh` deletes `.preview/`, recording included.
 
 ## Requirements
