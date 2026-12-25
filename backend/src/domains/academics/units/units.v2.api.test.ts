@@ -52,6 +52,70 @@ describe('GET /api/v2/units/popular', () => {
   });
 });
 
+describe('units for the unit cards', () => {
+  it.each(['/api/v2/units/popular', '/api/v2/units/filter?limit=100'])(
+    '%s sends what a card shows and leaves out the rest',
+    async (url) => {
+      const badges = {
+        tags: ['most-reviews'],
+        handbookYear: 2025,
+        discontinued: true,
+      };
+      const averages = {
+        avgContentRating: 4,
+        avgFacultyRating: 4,
+        avgRelevancyRating: 4,
+      };
+      await mongoose.connection.collection('units').updateMany(
+        {},
+        {
+          $set: {
+            ...badges,
+            ...averages,
+            description: 'long',
+            requisites: { permission: true },
+            aiOverview: { summary: 'long' },
+            school: 'a school',
+            academicOrg: 'an org',
+            scaBand: '1',
+            creditPoints: 6,
+          },
+        }
+      );
+
+      const res = await request(global.app).get(url);
+
+      expect(res.status).toBe(200);
+      const units = res.body.units ?? res.body;
+      const unit = units.find(
+        (u: any) => u.reviews.length && u.offerings?.length
+      );
+      expect(unit).toMatchObject({
+        unitCode: expect.any(String),
+        name: expect.any(String),
+        avgOverallRating: expect.any(Number),
+        ...badges,
+      });
+      expect(unit.reviews[0]).toEqual(expect.any(String));
+      expect(Object.keys(unit.offerings[0]).sort()).toEqual([
+        'location',
+        'period',
+      ]);
+      for (const field of [
+        ...Object.keys(averages),
+        'description',
+        'requisites',
+        'aiOverview',
+        'school',
+        'academicOrg',
+        'scaBand',
+        'creditPoints',
+      ])
+        expect(unit).not.toHaveProperty(field);
+    }
+  );
+});
+
 describe('GET /api/v2/units/filter', () => {
   it('returns a paginated { units, total } payload by default', async () => {
     const res = await request(global.app).get('/api/v2/units/filter');
@@ -201,6 +265,21 @@ describe('GET /api/v2/units/:unitCode/required-by', () => {
 
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('sends the code and name of each unit and nothing else', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/acb1120/required-by'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((u: any) => u.unitCode).sort()).toEqual([
+      'acb2120',
+      'acb2220',
+      'acb2420',
+    ]);
+    for (const unit of res.body)
+      expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
   });
 
   it('returns 404 for an unknown unit code', async () => {

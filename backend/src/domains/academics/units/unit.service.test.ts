@@ -22,7 +22,7 @@ describe(UnitService.name, () => {
   });
 
   describe(UnitService.fetchMostReviewed.name, () => {
-    it('should return populated units', async () => {
+    it('should return the most reviewed units first', async () => {
       // act
       const results = await UnitService.fetchMostReviewed(10);
       // assert

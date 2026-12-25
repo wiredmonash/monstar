@@ -5,6 +5,26 @@ import type { Id } from '@shared/types';
 import Unit from './unit.model';
 import type { IUnit } from './unit.types';
 
+/**
+ * Most of a unit's size, and nothing a unit card shows. Listed by what to leave
+ * out, because naming the fields to keep made the list query 2 ms slower.
+ */
+const NOT_ON_CARDS = {
+  description: 0,
+  requisites: 0,
+  aiOverview: 0,
+  school: 0,
+  academicOrg: 0,
+  scaBand: 0,
+  creditPoints: 0,
+  avgContentRating: 0,
+  avgFacultyRating: 0,
+  avgRelevancyRating: 0,
+  'offerings._id': 0,
+  'offerings.mode': 0,
+  'offerings.name': 0,
+} as const;
+
 class UnitRepository {
   static UNIT_CODE_PATTERN = /^[a-zA-Z]{3}\d{4}$/;
 
@@ -69,6 +89,7 @@ class UnitRepository {
       { $sort: { ...sortCriteria, _id: 1 } },
       { $skip: Number(skip) },
       { $limit: Number(limit) },
+      { $project: NOT_ON_CARDS },
     ];
 
     const [units, countResult] = await Promise.all([
@@ -89,13 +110,8 @@ class UnitRepository {
       { $addFields: { reviewCount: { $size: '$reviews' } } },
       { $sort: { reviewCount: -1 } },
       { $limit: n },
-    ]).then((units) =>
-      Unit.populate(units, {
-        path: 'reviews',
-        select:
-          'title description overallRating relevancyRating facultyRating contentRating likes dislikes',
-      })
-    );
+      { $project: NOT_ON_CARDS },
+    ]);
   }
 
   /**
@@ -104,13 +120,16 @@ class UnitRepository {
    * E.g., (given) FIT1045 -> FIT1008 (find these ones)
    */
   static async findRequiredBy(unitCode: string) {
-    return await Unit.find({
-      'requisites.prerequisites': {
-        $elemMatch: {
-          units: { $in: [unitCode.toUpperCase(), unitCode.toLowerCase()] },
+    return await Unit.find(
+      {
+        'requisites.prerequisites': {
+          $elemMatch: {
+            units: { $in: [unitCode.toUpperCase(), unitCode.toLowerCase()] },
+          },
         },
       },
-    });
+      'unitCode name'
+    );
   }
 
   /* -------------------------------- Creation -------------------------------- */
