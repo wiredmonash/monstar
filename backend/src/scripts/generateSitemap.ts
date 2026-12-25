@@ -111,6 +111,7 @@ async function generateSitemaps() {
     console.log('All sitemaps generated successfully');
   } catch (error) {
     console.error('Error generating sitemap:', error);
+    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
   }
