@@ -202,6 +202,14 @@ func getContent(item string, category string, buildID string, results chan map[s
 	}
 	defer response.Body.Close()
 
+	// An error page can be valid JSON too. A 404 is no reason to retry: a few
+	// indexed items have no page, and the format step counts those.
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusNotFound {
+		results <- nil
+		failures <- item
+		return
+	}
+
 	var data map[string]interface{}
 	decoder := json.NewDecoder(response.Body)
 	if err := decoder.Decode(&data); err != nil {
