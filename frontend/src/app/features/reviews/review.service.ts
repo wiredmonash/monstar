@@ -7,7 +7,8 @@ import {
   IUpdateReview,
 } from './review.schema';
 import { environment } from 'environments/environment';
-import { map, Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
+import { markReviewed } from './reviewed-at';
 
 @Injectable({
   providedIn: 'root',
@@ -30,25 +31,29 @@ export class ReviewService {
   }
 
   createReview(unitCode: string, review: ICreateReview): Observable<IReview> {
-    return this.http.post<IReview>(
-      `${this.url}/${unitCode}/create`,
-      { ...this.editableFields(review), author: review.author },
-      { withCredentials: true }
-    );
+    return this.http
+      .post<IReview>(
+        `${this.url}/${unitCode}/create`,
+        { ...this.editableFields(review), author: review.author },
+        { withCredentials: true }
+      )
+      .pipe(tap(markReviewed));
   }
 
   editReview(review: IUpdateReview) {
-    return this.http.put(
-      `${this.url}/update/${review._id}`,
-      this.editableFields(review),
-      { withCredentials: true }
-    );
+    return this.http
+      .put(`${this.url}/update/${review._id}`, this.editableFields(review), {
+        withCredentials: true,
+      })
+      .pipe(tap(markReviewed));
   }
 
   deleteById(id: string) {
-    return this.http.delete(`${this.url}/delete/${id}`, {
-      withCredentials: true,
-    });
+    return this.http
+      .delete(`${this.url}/delete/${id}`, {
+        withCredentials: true,
+      })
+      .pipe(tap(markReviewed));
   }
 
   toggleReaction(

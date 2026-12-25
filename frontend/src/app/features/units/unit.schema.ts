@@ -63,6 +63,18 @@ export interface IUnit extends BaseUnit {
   reviews: (string | IReview)[];
 }
 
+/** What a unit card shows. */
+export type UnitCardData = Pick<
+  IUnit,
+  | 'unitCode'
+  | 'name'
+  | 'reviews'
+  | 'avgOverallRating'
+  | 'tags'
+  | 'handbookYear'
+  | 'discontinued'
+> & { offerings: Pick<IOffering, 'location' | 'period'>[] };
+
 export interface IUnitDeeplyPopulated extends BaseUnit {
   reviews: IReviewAuthorPopulated[];
 }

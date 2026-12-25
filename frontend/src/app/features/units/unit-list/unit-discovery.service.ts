@@ -7,14 +7,17 @@ import {
   debounceTime,
   distinctUntilChanged,
   filter,
+  from,
   map,
+  of,
   Subject,
   Subscription,
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
-import { IUnit } from '../unit.schema';
+import { UnitCardData } from '../unit.schema';
 import { SORT_OPTIONS_LIST } from './sort-options';
+import { UnitIndexService } from './unit-index.service';
 
 const URL_FILTER_KEYS = [
   'faculty',
@@ -35,12 +38,15 @@ const URL_FILTER_KEYS = [
 @Injectable()
 export class UnitDiscoveryService {
   private unitService = inject(GetUnitService);
+  private index = inject(UnitIndexService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  filteredUnits: IUnit[] = [];
+  filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
+  /** The units only come close to the search. */
+  close = false;
   loading: boolean = true;
 
   /** Emits each time units arrive, once the fields above hold them. */
@@ -86,7 +92,16 @@ export class UnitDiscoveryService {
     if (savedCampuses)
       this.filterData.selectedCampuses = JSON.parse(savedCampuses);
 
-    this.fetchFromUrl();
+    this.index.changed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.fetchPaginatedUnits());
+    // Only waits where an earlier visit left a copy, which beats the network
+    (this.index.isCached ? from(this.index.open()) : of(null))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.fetchFromUrl();
+        this.index.refresh();
+      });
 
     this.typed$
       .pipe(
@@ -137,10 +152,20 @@ export class UnitDiscoveryService {
   }
 
   private fetchPaginatedUnits() {
-    this.loading = true;
-
     // Only the latest request may win
     this.request?.unsubscribe();
+
+    const found = this.index.find(this.filterData);
+    if (found) {
+      this.filteredUnits = found.units;
+      this.totalRecords = found.total;
+      this.close = found.close;
+      this.loading = false;
+      this.loaded$.next();
+      return;
+    }
+
+    this.loading = true;
     this.request = this.unitService
       .getUnitsFiltered(this.filterData)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -148,6 +173,7 @@ export class UnitDiscoveryService {
         next: (response: FilteredUnitsResponse) => {
           this.filteredUnits = response.units;
           this.totalRecords = response.total;
+          this.close = false;
           this.loading = false;
           this.loaded$.next();
         },
@@ -156,6 +182,7 @@ export class UnitDiscoveryService {
           if (error.status === 404) {
             this.filteredUnits = [];
             this.totalRecords = 0;
+            this.close = false;
           }
           this.loading = false;
         },
@@ -163,6 +190,11 @@ export class UnitDiscoveryService {
   }
 
   onSearchInput() {
+    // The index answers each key. The URL and the backend wait for a pause
+    if (this.index.isReady) {
+      this.filterData.offset = 0;
+      this.fetchPaginatedUnits();
+    }
     this.typed$.next();
   }
 
