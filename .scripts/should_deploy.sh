@@ -21,22 +21,23 @@ fi
 
 echo "Comparing $VERCEL_GIT_PREVIOUS_SHA (previous) with $VERCEL_GIT_COMMIT_SHA (current)..."
 
-# Check if any files other than documentation/config files were changed
+# Check if any files other than documentation/config files were changed.
+# A plain name matches only at the repo root; glob and **/ match any folder.
 if git diff "$VERCEL_GIT_PREVIOUS_SHA" "$VERCEL_GIT_COMMIT_SHA" --quiet -- . \
   ':(exclude)*.md' \
   ':(exclude)*.drawio' \
   ':(exclude)*.dio' \
-  ':(exclude)LICENSE' \
-  ':(exclude).gitignore' \
+  ':(exclude,glob)**/LICENSE' \
+  ':(exclude,glob)**/.gitignore' \
   ':(exclude).gitattributes' \
   ':(exclude).prettierrc*' \
-  ':(exclude).prettierignore' \
+  ':(exclude,glob)**/.prettierignore' \
   ':(exclude).editorconfig' \
-  ':(exclude)processed_units.json' \
-  ':(exclude).env.template' \
+  ':(exclude,glob)**/processed_units.json' \
+  ':(exclude,glob)**/.env.template' \
   ':(exclude).mcp.json' \
   ':(exclude).claude/**' \
-  ':(exclude).vscode/**' \
+  ':(exclude,glob)**/.vscode/**' \
   ':(exclude).idea/**' \
   ':(exclude).docs/**'; then
   echo "Only documentation/config files changed. Skipping deployment."
