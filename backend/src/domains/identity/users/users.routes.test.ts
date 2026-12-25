@@ -180,6 +180,15 @@ describe('GET /api/v2/users/validate', () => {
     expect(res.body.data).toBeNull();
   });
 
+  it('returns 404 for a deleted user whose access token still works', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', accessTokenCookie(new mongoose.Types.ObjectId()));
+
+    expect(res.status).toBe(404);
+    expect(res.body).not.toHaveProperty('data');
+  });
+
   it('returns 401 when only the refresh token is left', async () => {
     const res = await request(global.app)
       .get('/api/v2/users/validate')
