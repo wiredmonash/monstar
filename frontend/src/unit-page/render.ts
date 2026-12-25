@@ -353,7 +353,10 @@ const endOfReviews = (count: number, shown: number) =>
 // https://vercel.com/docs/functions/limitations#response-body-size
 const MAX_REVIEW_BYTES = 2_000_000;
 
-const byteLength = ({ html }: Markup) => new TextEncoder().encode(html).length;
+// Rendering a card only to find it too big is slow, so a page stops after these
+const MAX_REJECTED_CARDS = 5;
+
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 /**
  * The reviews to put in the page and their cards, most liked first. Skips those
@@ -363,11 +366,19 @@ function reviewsThatFit(unit: IUnitDeeplyPopulated) {
   const reviews: IReviewAuthorPopulated[] = [];
   const cards: Markup[] = [];
   let room = MAX_REVIEW_BYTES;
+  let rejected = 0;
   for (const review of [...unit.reviews].sort(byMostLikes)) {
+    // The text is in the structured data, Angular's state and the card, where it
+    // only gets longer
+    const json = 2 * byteLength(scriptJson(review).html);
+    if (json + byteLength(review.title + review.description) > room) continue;
+
     const card = reviewCard(review);
-    // The text is in the card, the structured data and Angular's state
-    const size = byteLength(card) + 2 * byteLength(scriptJson(review));
-    if (size > room) continue;
+    const size = json + byteLength(card.html);
+    if (size > room) {
+      if (++rejected === MAX_REJECTED_CARDS) break;
+      continue;
+    }
     room -= size;
     reviews.push(review);
     cards.push(card);
