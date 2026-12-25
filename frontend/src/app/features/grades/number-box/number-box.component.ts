@@ -70,10 +70,6 @@ export class NumberBoxComponent {
         untracked(() => {
           if (typed.value === value) {
             this.slip.set(typed.slip);
-          } else if (value === null && this.slip() && typed.value !== null) {
-            // The limit moved, and what was too much no longer is
-            this.slip.set(null);
-            this.changed.emit(typed.value);
           } else {
             box.value = String(value ?? '');
             this.slip.set(null);
@@ -82,6 +78,11 @@ export class NumberBoxComponent {
       },
       { allowSignalWrites: true }
     );
+  }
+
+  /** What is in the box, if it fits this maximum. */
+  typed(max: number): number | null {
+    return this.read(max).value;
   }
 
   protected type() {
@@ -109,10 +110,10 @@ export class NumberBoxComponent {
     return this.box().nativeElement.valueAsNumber < this.min();
   }
 
-  private read() {
+  private read(max = this.max()) {
     return readNumber(this.box().nativeElement.value, {
       min: this.min(),
-      max: this.max(),
+      max,
       whole: this.whole(),
     });
   }

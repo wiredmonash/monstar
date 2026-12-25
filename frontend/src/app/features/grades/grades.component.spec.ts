@@ -237,6 +237,31 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('75.000');
   });
 
+  it('counts a mark once its maximum is put right, but not after an undo', () => {
+    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 100 })] })]);
+    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 20 })] })]);
+    click('.summary');
+    enter('[aria-label^="Your mark"]', '85');
+    click('.undo button');
+    expect(find('[aria-label^="Your mark"]').value).toBe('');
+    expect(text('.wam dd')).toBe('–');
+
+    enter('[aria-label^="Out of"]', '20');
+    enter('[aria-label^="Your mark"]', '85');
+    enter('[aria-label^="Out of"]', '100');
+    expect(text('.wam dd')).toBe('85.000');
+    enter('[aria-label^="Out of"]', '50');
+    expect(text('.wam dd')).toBe('–');
+    expect(text('.task [role="alert"]')).toBe('The maximum is 50');
+  });
+
+  it('puts the keyboard on the row it adds', async () => {
+    await add('FIT2004');
+    click('.pill');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(find('.task-name'));
+  });
+
   it('says what to do about weights that are not 100%', async () => {
     await add('FIT2004');
     click('.add');
