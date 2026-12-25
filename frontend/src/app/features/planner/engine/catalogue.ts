@@ -15,6 +15,9 @@ export interface CatalogueResponse {
     permission?: true;
     written?: true;
     discontinued?: true;
+    /** Average of the students' ratings, left out when nobody has rated it */
+    rating?: number;
+    reviews?: number;
   }[];
 }
 
@@ -53,6 +56,9 @@ export interface Unit {
   written: boolean;
   /** No longer in the handbook */
   gone: boolean;
+  /** Out of 5, with the number of reviews. Both left out without reviews. */
+  rating?: number;
+  reviews?: number;
 }
 
 export interface Catalogue {
@@ -150,6 +156,8 @@ export const readCatalogue = (
       permission: !!raw.permission,
       written: !!raw.written,
       gone: !!raw.discontinued,
+      rating: raw.rating,
+      reviews: raw.reviews,
     });
   }
 

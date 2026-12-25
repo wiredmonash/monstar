@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
+import { StudentSaves } from '@features/saves/student-saves.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -14,6 +15,7 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
+  distinctUntilChanged,
   map,
   Observable,
   of,
@@ -46,12 +48,20 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
+  private saves = inject(StudentSaves);
+  /** The student knows that signing out loses what could not be saved. */
+  private losesUnsaved = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
-    this.userService.currentUser$,
+    this.userService.currentUser$.pipe(
+      // A like changes the user too, but nothing this page loads
+      distinctUntilChanged(
+        (a, b) => a?._id === b?._id && a?.username === b?.username
+      )
+    ),
     this.refreshReviews$,
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
@@ -162,8 +172,23 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  logout() {
+  async logout() {
+    const userId = this.userService.getId();
+    // Signing out takes everything of the account off this browser, so what
+    // the account has not saved yet would be lost
+    if (!(await this.saves.flush()) && !this.losesUnsaved) {
+      this.losesUnsaved = true;
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Not logged out',
+        detail:
+          'Your last changes to your marks or plans are not saved. Log out again to lose them.',
+        sticky: true,
+      });
+      return;
+    }
     this.userService.logout().subscribe(() => {
+      if (userId) this.saves.forget(userId);
       this.router.navigate(['/']);
     });
   }
@@ -174,6 +199,7 @@ export class UserProfileComponent {
 
     this.userService.deleteAccount(userId).subscribe({
       next: () => {
+        this.saves.forget(userId);
         this.router.navigate(['/']);
       },
       error: () => {

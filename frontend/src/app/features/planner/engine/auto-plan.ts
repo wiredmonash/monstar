@@ -144,6 +144,51 @@ const candidatesFor = (
   return [...found.values()];
 };
 
+/** Whether the units a group asks for have left the handbook */
+const isLost = (
+  group: Group,
+  catalogue: Catalogue,
+  done: ReadonlySet<string>
+) =>
+  undecidable(
+    group.unclear ? { ...group, unclear: false } : group,
+    catalogue,
+    done
+  ) === 'gone';
+
+/**
+ * How many semesters should come before a unit whose prerequisites have left
+ * the handbook. Nothing else in the data holds such a unit back, so its level
+ * does: levels 1 to 4 are the years of a bachelor's degree. Units already
+ * passed count as time studied. 0 for every other unit.
+ */
+const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
+  const level = Number(unit.code[3]);
+  const doneCodes = new Set(goal.done);
+  if (
+    level < 2 ||
+    level > 4 ||
+    !unit.prerequisites.some((group) => isLost(group, catalogue, doneCodes))
+  )
+    return 0;
+  const passed = goal.done.reduce(
+    // A unit no longer listed has unknown credit points, nearly always 6
+    (sum, code) => sum + (catalogue.units.get(code)?.creditPoints ?? 6),
+    0
+  );
+  return Math.max(0, 2 * (level - 1) - Math.floor(passed / STANDARD_LOAD));
+};
+
+/** How many semesters of the plan are over when a slot starts */
+const semestersUntil = (slot: Slot, goal: Goal) => {
+  const { term, offset } = slot.period.load[0];
+  const first = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
+  let count = 0;
+  for (let i = first; i < termIndex(slot.year + offset, term); i++)
+    if (['sem1', 'sem2'].includes(TERM_ORDER[i % TERM_ORDER.length])) count++;
+  return count;
+};
+
 /** What tells one group from another, whoever has the rule */
 const groupKey = ({ need, codes, prefixes, unclear }: Group) =>
   // An unclear group rules nothing out, unlike a clear one with the same units
@@ -208,6 +253,7 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       [...unit.prerequisites, ...unit.corequisites].map(
         ({ loosened }) => loosened
       ),
+      semestersBefore(unit, goal, catalogue),
       slots.map(
         (slot) =>
           offeringIssue(unit, slot, goal.campuses, catalogue.year)?.level ?? 0
@@ -335,6 +381,11 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       rule
     );
 
+  /** How many semesters too early a unit is, see semestersBefore() */
+  const early: Term[] = [];
+  /** Every place of the units that should wait */
+  const late = new Set<number>();
+
   /** Each one stands for a "check" the plan would carry */
   const checks: Term[] = [];
   const newCheck = () => {
@@ -446,7 +497,11 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
         (group) =>
           group.loosened || undecidable(group, catalogue, doneCodes) === 'gone'
       ).length;
+    const wait = semestersBefore(unit, goal, catalogue);
     for (const { slot, literal } of choices) {
+      if (wait) late.add(literal);
+      const tooEarly = wait && wait - semestersUntil(slot, goal);
+      if (tooEarly > 0) early.push([tooEarly, literal]);
       const oversized = loadShares(unit, slot).filter(
         ({ credits }) => credits > Math.min(goal.limit, STANDARD_LOAD)
       ).length;
@@ -681,6 +736,8 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     solver,
     rules,
     checks,
+    early,
+    late,
     all,
     electives,
     electiveLiterals,
@@ -694,10 +751,16 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
 type Model = ReturnType<typeof build>;
 
-/** Fewest checks, then fewest extra credit points, soonest finish, evenest load */
+/** Milliseconds kept for moving units with lost prerequisites back */
+const EARLY_BUDGET = 500;
+
+/**
+ * Fewest checks, then fewest extra credit points, no unit with lost
+ * prerequisites too early, soonest finish, evenest load
+ */
 const improve = (model: Model, limit: number, deadline: number) => {
-  const { solver, checks, all, electiveLiterals, terms, indexes, wanted } =
-    model;
+  const { solver, checks, early, all, electiveLiterals, terms } = model;
+  const { late, indexes, wanted } = model;
 
   // A pulled-in unit costs a little more than an elective of the same size,
   // and least when it comes from an area the student already studies
@@ -717,23 +780,30 @@ const improve = (model: Model, limit: number, deadline: number) => {
   let result = minimise(solver, checks, deadline);
   let proven = result.proven;
   let best = result.best;
-  const then = (cost: Term[]) => {
-    if (!best || !cost.length) return;
-    result = minimise(solver, cost, deadline);
+  const then = (cost: Term[], until = deadline) => {
+    if (!cost.length) return;
+    result = minimise(solver, cost, until);
     proven &&= result.proven;
     best = result.best ?? best;
   };
 
   then(extras);
+  // Worth a wait: without it a third-year unit can end up in the first semester
+  then(early, Math.max(deadline, performance.now() + EARLY_BUDGET));
 
-  // running[i]: something still runs in term i or later
-  const running = indexes.map(() => solver.newVariable());
-  indexes.forEach((index, i) => {
-    if (i) solver.addClause([not(running[i]), running[i - 1]]);
-    for (const [, literal] of terms.get(index)!)
-      solver.addClause([not(literal), running[i]]);
-  });
-  then(running.map((literal) => [1, literal]));
+  const finishSoon = (counts: (literal: number) => boolean) => {
+    // running[i]: something still runs in term i or later
+    const running = indexes.map(() => solver.newVariable());
+    indexes.forEach((index, i) => {
+      if (i) solver.addClause([not(running[i]), running[i - 1]]);
+      for (const [, literal] of terms.get(index)!)
+        if (counts(literal)) solver.addClause([not(literal), running[i]]);
+    });
+    then(running.map((literal) => [1, literal]));
+  };
+  // One unit that has to wait should not spread the others over the years
+  if (late.size) finishSoon((literal) => !late.has(literal));
+  finishSoon(() => true);
 
   // Each further 6 credit points in a term costs more than the one before
   const loadCost: Term[] = [];

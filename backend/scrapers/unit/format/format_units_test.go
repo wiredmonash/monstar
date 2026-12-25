@@ -12,7 +12,7 @@ func TestHandbookRequisites(t *testing.T) {
 	json.Unmarshal([]byte(`{"requisites": [
 		{"requisite_type": {"value": "prohibitions"}, "container": [{
 			"parent_connector": {"value": "OR"},
-			"relationships": [{"academic_item_code": "FIT1008"}, {"academic_item_code": "C2001"}],
+			"relationships": [{"academic_item_code": "FIT1008\t\t"}, {"academic_item_code": "C2001"}],
 			"containers": [{"relationships": [{"academic_item_code": "FIT1054"}]}]}]},
 		{"requisite_type": {"value": "prerequisite"}, "container": [{
 			"parent_connector": {"value": "AND"},
@@ -22,7 +22,7 @@ func TestHandbookRequisites(t *testing.T) {
 				{"parent_connector": {"value": "OR"}, "relationships": [{"academic_item_code": "ENG1013"}],
 					"containers": [{"parent_connector": {"value": "AND"}, "relationships": [{"academic_item_code": "ENG1014"}, {"academic_item_code": "ENG1005"}]}]}]}]},
 		{"requisite_type": {"value": "corequisite"}, "container": [{
-			"parent_connector": {"value": "AND"}, "relationships": [{"academic_item_code": "FIT2099"}]}]}
+			"parent_connector": {"value": "AND"}, "relationships": [{"academic_item_code": "FIT2099 "}]}]}
 	]}`), &unit)
 
 	loosened := func(units ...string) map[string]interface{} {
@@ -32,7 +32,7 @@ func TestHandbookRequisites(t *testing.T) {
 		return map[string]interface{}{"NumReq": numReq, "units": units}
 	}
 	want := map[string]interface{}{
-		// Course codes are not units, and nested containers count
+		// Course codes are not units, nested containers count, and stray spaces go
 		"prohibitions": []string{"FIT1008", "FIT1054"},
 		"prerequisites": []map[string]interface{}{
 			group(2, "FIT1045", "MAT1830"), // all of the AND's own units

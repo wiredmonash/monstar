@@ -219,7 +219,12 @@ export const findUnit = (code: string, catalogue: Catalogue): Unit =>
     gone: true,
   };
 
-export const checkPlan = (plan: Plan, catalogue: Catalogue): Report => {
+/** `only` leaves out the issues of all placements but that one */
+export const checkPlan = (
+  plan: Plan,
+  catalogue: Catalogue,
+  only?: number
+): Report => {
   const find = (code: string) => findUnit(code, catalogue);
   const placed = plan.placements.map(({ code, slot }) => ({
     unit: find(code),
@@ -234,6 +239,7 @@ export const checkPlan = (plan: Plan, catalogue: Catalogue): Report => {
 
   const issues = placed.map(({ unit, slot }, index): Issue[] => {
     const { code } = unit;
+    if (only !== undefined && only !== index) return [];
     if (!catalogue.units.has(code))
       return [
         { code, rule: `offered:${code}`, level: 'check', kind: 'unknown' },

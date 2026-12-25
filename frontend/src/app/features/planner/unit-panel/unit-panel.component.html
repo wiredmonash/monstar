@@ -2,11 +2,20 @@
   <div>
     <h2 tabindex="-1">{{ nameOf(code()) }}</h2>
     <p>
-      @if (!isElective()) {
+      @if (unit()?.name && !isElective()) {
         {{ unit()?.name }} ·
       }
-      {{ unit()?.creditPoints }} cp
+      {{ unit()?.creditPoints ?? 6 }} credit points
     </p>
+    @if (unit()?.reviews; as reviews) {
+      <p class="rating">
+        <i class="pi pi-star-fill" aria-hidden="true"></i>
+        <span class="sr-only">Rated</span>
+        <b>{{ unit()?.rating?.toFixed(1) }}</b>
+        <span class="sr-only">out of 5,</span>
+        {{ plural(reviews, 'review') }}
+      </p>
+    }
   </div>
   <button
     type="button"
@@ -51,6 +60,12 @@
   }
 </div>
 
+@if (isElective() && placed()) {
+  <button type="button" class="action" (click)="choose.emit()">
+    <i class="pi pi-search" aria-hidden="true"></i>Pick a unit
+  </button>
+}
+
 @if (issues().length) {
   <ul class="issues">
     @for (issue of issues(); track $index) {
@@ -70,6 +85,46 @@
   </ul>
 }
 
+@if (choice(); as choice) {
+  @if (choice.why) {
+    <p class="why">
+      <i class="pi pi-sparkles" aria-hidden="true"></i>{{ choice.why }}
+    </p>
+  }
+  @if (choice.swaps.length) {
+    <section class="swaps">
+      <h3>These work for {{ choice.for }} too</h3>
+      <ul>
+        @for (
+          other of choice.swaps.slice(0, shownSwaps());
+          track other.unit.code
+        ) {
+          <li>
+            <app-unit-row
+              action="Swap"
+              [unit]="other.unit"
+              [note]="other.note"
+              [warn]="other.warn"
+              [quiet]="!other.fits"
+              (pick)="swap.emit($event)"
+              (show)="show.emit($event)"
+            />
+          </li>
+        }
+      </ul>
+      @if (choice.swaps.length > shownSwaps()) {
+        <button
+          type="button"
+          class="link"
+          (click)="shownSwaps.set(shownSwaps() + 20)"
+        >
+          Show more
+        </button>
+      }
+    </section>
+  }
+}
+
 <section>
   <h3>{{ item() ? 'Move to' : 'Add to' }}</h3>
   <div class="chips">
@@ -82,6 +137,13 @@
         [disabled]="place.here"
         (click)="put(place.key)"
       >
+        <i
+          class="pi"
+          [class.pi-check]="!place.fit"
+          [class.pi-question]="place.fit === 'check'"
+          [class.pi-times]="place.fit === 'error'"
+          aria-hidden="true"
+        ></i>
         <small>{{ place.year }}</small>
         {{ place.label }}
         <span class="sr-only">{{
@@ -100,10 +162,15 @@
     }
     @if (item()?.place !== 'waiting') {
       <button type="button" class="chip" (click)="put('waiting')">
-        <i class="pi pi-inbox" aria-hidden="true"></i>To place
+        <i class="pi pi-inbox" aria-hidden="true"></i>Not planned yet
       </button>
     }
   </div>
+  <p class="key" aria-hidden="true">
+    <span class="ok"><i class="pi pi-check"></i>Fits</span>
+    <span class="check"><i class="pi pi-question"></i>Check the handbook</span>
+    <span class="error"><i class="pi pi-times"></i>Breaks a rule</span>
+  </p>
 </section>
 
 @for (group of groups(); track $index) {
@@ -150,7 +217,18 @@
       @if (group.more) {
         <span class="more">+{{ group.more }}</span>
       }
+      @for (code of group.old; track code) {
+        <button type="button" class="chip partly" (click)="passed(code)">
+          {{ code }}: I passed it
+        </button>
+      }
     </div>
+    @if (group.old.length && !group.options.length) {
+      <p class="old">
+        No longer taught. Your faculty can say what replaces
+        {{ group.old.length === 1 ? 'it' : 'them' }}.
+      </p>
+    }
   </section>
 }
 

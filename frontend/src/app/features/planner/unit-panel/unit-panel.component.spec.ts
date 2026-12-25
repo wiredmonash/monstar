@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { catalogueOf, rawUnit } from '../engine/testing';
@@ -21,7 +23,12 @@ describe('UnitPanelComponent', () => {
     );
     TestBed.configureTestingModule({
       imports: [UnitPanelComponent],
-      providers: [provideRouter([]), PlannerStore],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        PlannerStore,
+      ],
     });
     TestBed.inject(PlannerStore).catalogue.set(
       catalogueOf(

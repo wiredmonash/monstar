@@ -1,0 +1,26 @@
+<div class="about">
+  <button type="button" class="code" (click)="show.emit(unit().code)">
+    {{ unit().code }}<span class="sr-only"> details</span>
+  </button>
+  @if (unit().reviews; as reviews) {
+    <span class="rating">
+      <i class="pi pi-star-fill" aria-hidden="true"></i>
+      <span class="sr-only">Rated</span>
+      {{ unit().rating?.toFixed(1) }}
+      <span class="sr-only">out of 5,</span>
+    </span>
+    <span class="reviews">{{ plural(reviews, 'review') }}</span>
+  }
+  <span class="name">{{ unit().name }}</span>
+  @if (note()) {
+    <span class="note" [class.warn]="warn()">{{ note() }}</span>
+  }
+</div>
+<button
+  type="button"
+  class="pick"
+  [class.quiet]="quiet()"
+  (click)="pick.emit(unit().code)"
+>
+  {{ action() }}<span class="sr-only"> {{ unit().code }}</span>
+</button>

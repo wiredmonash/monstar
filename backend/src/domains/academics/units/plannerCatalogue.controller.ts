@@ -5,9 +5,9 @@ import asyncHandler from '@shared/utilities/asyncHandler';
 
 import { fetchPlannerCatalogue, fetchWrittenRules } from './plannerCatalogue';
 
-// Same units for everyone and they change every few months, so Vercel's CDN
-// can answer. It never stores a response that sets a cookie, and csurf sets
-// one on a first request.
+// Same units for everyone, their rules change every few months and ratings may
+// be a day old, so Vercel's CDN can answer. It never stores a response that
+// sets a cookie, and csurf sets one on a first request.
 const cacheOnCdn = (res: Response) => {
   res.removeHeader('Set-Cookie');
   res.set(

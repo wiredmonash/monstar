@@ -1,158 +1,281 @@
-<div class="page" [class.with-panel]="selectedCode() && !sheet()">
-  <div class="main">
-    <!-- Plans -->
-    <div class="bar plans">
-      <h1 class="sr-only">Course planner</h1>
-      @if (renaming()) {
-        <input
-          #name
-          class="pill name"
-          aria-label="Plan name"
-          maxlength="40"
-          cdkFocusInitial
-          [value]="store.active().name"
-          (keydown.enter)="rename(name.value)"
-          (keydown.escape)="renaming.set(false)"
-          (blur)="rename(name.value)"
-        />
-      } @else {
-        <select
-          class="pill name"
-          aria-label="Plan"
-          [title]="store.active().name"
-          (change)="store.open(+$any($event.target).value)"
+<ng-template #panel>
+  @if (selectedCode(); as code) {
+    <app-unit-panel
+      [code]="code"
+      [item]="selectedItem()"
+      (close)="closePanel()"
+      (show)="show($event)"
+      (moved)="afterMove()"
+      (swap)="swap($event)"
+      (choose)="replaceElective()"
+    />
+  } @else {
+    @if (picking(); as spot) {
+      <app-slot-picker
+        [slot]="spot.slot"
+        [instead]="spot.instead"
+        (pick)="pick($event)"
+        (show)="show($event)"
+        (leave)="pick(ELECTIVE)"
+        (close)="closePanel()"
+      />
+    }
+  }
+</ng-template>
+
+<ng-template #swaps>
+  @for (choice of choices().slice(0, shownChoices()); track choice.key) {
+    <section class="choice">
+      <div>
+        <h2>{{ choice.text }}</h2>
+        <p>We picked {{ choice.picked }}. You can choose another one.</p>
+      </div>
+      <button type="button" (click)="select(choice.item.code, choice.item)">
+        See all {{ countWord(choice.count) }}
+      </button>
+    </section>
+  }
+  @if (choices().length > shownChoices()) {
+    <button type="button" class="link" (click)="shownChoices.set(Infinity)">
+      {{ plural(choices().length - shownChoices(), 'more choice') }}
+    </button>
+  }
+</ng-template>
+
+<div class="page">
+  <header class="top">
+    <div>
+      <h1>Course planner</h1>
+      <p class="status">
+        @if (status(); as status) {
+          <b>{{ status.now }}</b> {{ status.next }}
+        } @else {
+          Add the units you've passed and the ones you want. We'll find an order
+          that works.
+        }
+      </p>
+    </div>
+    @if (!empty()) {
+      <div class="buttons">
+        @if (store.auto().status === 'working') {
+          <button type="button" class="pill" (click)="store.stopAuto()">
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Stop
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="pill"
+            [class.first]="store.plan().waiting.length"
+            [disabled]="!canPlan()"
+            (click)="autoPlan()"
+          >
+            <i class="pi pi-sparkles" aria-hidden="true"></i>Plan it for me
+          </button>
+        }
+        <button type="button" class="pill" (click)="share()">
+          <i
+            class="pi"
+            [class.pi-share-alt]="!copied()"
+            [class.pi-check]="copied()"
+            aria-hidden="true"
+          ></i
+          >{{ copied() ? 'Link copied' : 'Share' }}
+        </button>
+        <button
+          type="button"
+          class="pill"
+          title="Ctrl+Z"
+          [disabled]="!store.canUndo()"
+          (click)="store.undo()"
         >
-          @for (plan of store.plans(); track plan.id) {
-            <option
-              [value]="plan.id"
-              [selected]="plan.id === store.active().id"
-            >
-              {{ plan.name }}
-            </option>
-          }
-        </select>
-      }
-      <button
-        type="button"
-        class="round"
-        title="Rename plan"
-        aria-label="Rename plan"
-        (click)="renaming.set(true)"
-      >
-        <i class="pi pi-pencil" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="round"
-        title="New plan"
-        aria-label="New plan"
-        (click)="store.addPlan('New plan')"
-      >
-        <i class="pi pi-plus" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="round"
-        title="Copy plan"
-        aria-label="Copy plan"
-        (click)="store.addPlan('Copy of ' + store.active().name, store.plan())"
-      >
-        <i class="pi pi-clone" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="round"
-        title="Delete plan"
-        aria-label="Delete plan"
-        (click)="deletePlan()"
-      >
-        <i class="pi pi-trash" aria-hidden="true"></i>
-      </button>
+          <i class="pi pi-undo" aria-hidden="true"></i>Undo
+        </button>
+      </div>
+    }
+  </header>
 
-      <span class="spacer"></span>
+  @if (store.progress(); as progress) {
+    @if (!empty()) {
+      <div class="summary">
+        <span class="credits">
+          <b>{{ progress.credits }}</b> of
+          <select
+            aria-label="Credit points of your whole degree"
+            (change)="setTotal($any($event.target).value)"
+          >
+            @for (total of totalChoices(); track total) {
+              <option [value]="total" [selected]="store.plan().total === total">
+                {{ total }}
+              </option>
+            }
+          </select>
+          credit points
+        </span>
+        @if (problemCount(); as count) {
+          <button type="button" class="error" (click)="nextProblem('error')">
+            <i class="pi pi-times-circle" aria-hidden="true"></i
+            >{{ plural(count, 'problem') }}
+          </button>
+        }
+        @if (checkCount(); as count) {
+          <button type="button" class="check" (click)="nextProblem('check')">
+            <i class="pi pi-question-circle" aria-hidden="true"></i>{{ count }}
+            to check
+          </button>
+        }
+        @if (allGood()) {
+          <span class="ok"
+            ><i class="pi pi-check-circle" aria-hidden="true"></i>Fits the rules
+            we have</span
+          >
+        }
+        <span class="unchecked"
+          ><i class="pi pi-info-circle" aria-hidden="true"></i>Not checked:
+          course requirements</span
+        >
+      </div>
+    }
+  }
 
+  <app-save-status [save]="store.save" [quiet]="empty()" />
+
+  <!-- Which plan, when and where -->
+  @if (store.save.status() !== 'unreached') {
+    <div class="setup" [attr.inert]="store.save.ready() ? null : ''">
       <button
         type="button"
-        class="round"
-        title="Undo (Ctrl+Z)"
-        aria-label="Undo"
-        [disabled]="!store.canUndo()"
-        (click)="store.undo()"
+        class="fold"
+        [attr.aria-expanded]="menu() === 'plans'"
+        aria-controls="plans"
+        (click)="toggleMenu('plans')"
       >
-        <i class="pi pi-undo" aria-hidden="true"></i>
+        <span class="name">{{ store.active().name }}</span
+        ><i class="pi pi-chevron-down" aria-hidden="true"></i>
+        <span class="sr-only">Plans</span>
       </button>
       <button
         type="button"
-        class="round"
-        title="Share link"
-        aria-label="Share link"
-        [disabled]="empty()"
-        (click)="share()"
+        class="fold"
+        [attr.aria-expanded]="menu() === 'settings'"
+        aria-controls="settings"
+        (click)="toggleMenu('settings')"
       >
-        <i
-          class="pi"
-          [class.pi-share-alt]="!copied()"
-          [class.pi-check]="copied()"
-          aria-hidden="true"
-        ></i>
+        <span class="name">{{ settingsText() }}</span
+        ><i class="pi pi-chevron-down" aria-hidden="true"></i>
+        <span class="sr-only">Change</span>
       </button>
     </div>
-
-    <!-- When, where and how much -->
-    <div class="bar">
-      <select
-        class="pill"
-        aria-label="First semester"
-        (change)="setStart($any($event.target).value)"
-      >
-        @for (year of startChoices(); track year) {
-          @for (half of [1, 2]; track half) {
-            <option
-              [value]="year + '-' + half"
-              [selected]="
-                store.plan().startYear === year &&
-                store.plan().midYear === (half === 2)
-              "
-            >
-              From sem {{ half }}, {{ year }}
-            </option>
-          }
+    @if (menu() === 'plans') {
+      <section id="plans" class="menu" aria-label="Plans">
+        <label
+          >Name
+          <input
+            #name
+            maxlength="40"
+            [value]="store.active().name"
+            (change)="rename(name.value)"
+            (keydown.enter)="rename(name.value)"
+          />
+        </label>
+        @if (store.plans().length > 1) {
+          <label
+            >Open
+            <select (change)="store.open(+$any($event.target).value)">
+              @for (plan of store.plans(); track plan.id) {
+                <option
+                  [value]="plan.id"
+                  [selected]="plan.id === store.active().id"
+                >
+                  {{ plan.name }}
+                </option>
+              }
+            </select>
+          </label>
         }
-      </select>
-      <select
-        class="pill"
-        aria-label="Length"
-        (change)="setYears($any($event.target).value)"
-      >
-        @for (count of yearChoices; track count) {
-          <option [value]="count" [selected]="store.plan().years === count">
-            {{ count }} {{ count === 1 ? 'year' : 'years' }}
-          </option>
+        <div class="buttons">
+          <button
+            type="button"
+            class="pill"
+            [disabled]="store.full()"
+            (click)="store.addPlan('New plan')"
+          >
+            <i class="pi pi-plus" aria-hidden="true"></i>New plan
+          </button>
+          <button
+            type="button"
+            class="pill"
+            [disabled]="store.full()"
+            (click)="
+              store.addPlan('Copy of ' + store.active().name, store.plan())
+            "
+          >
+            <i class="pi pi-clone" aria-hidden="true"></i>Copy
+          </button>
+          <button type="button" class="pill" (click)="deletePlan()">
+            <i class="pi pi-trash" aria-hidden="true"></i>Delete
+          </button>
+        </div>
+        @if (store.full()) {
+          <p>{{ store.plans().length }} plans is the most. Delete one first.</p>
         }
-      </select>
-      <select
-        class="pill"
-        aria-label="Most credit points in a semester"
-        (change)="setLimit($any($event.target).value)"
-      >
-        @for (limit of limitChoices; track limit) {
-          <option [value]="limit" [selected]="store.plan().limit === limit">
-            {{ limit }} cp a semester
-          </option>
-        }
-      </select>
-      <p-multiSelect
-        class="campus"
-        [options]="$any(store.catalogue()?.campuses ?? [])"
-        [ngModel]="store.plan().campuses"
-        (ngModelChange)="setCampuses($event)"
-        placeholder="Any campus"
-        ariaLabel="Campuses"
-        appendTo="body"
-        [maxSelectedLabels]="2"
-        selectedItemsLabel="{0} campuses"
-      ></p-multiSelect>
-    </div>
+      </section>
+    }
+    @if (menu() === 'settings') {
+      <section id="settings" class="menu" aria-label="Settings">
+        <label
+          >First semester
+          <select (change)="setStart($any($event.target).value)">
+            @for (year of startChoices(); track year) {
+              @for (half of [1, 2]; track half) {
+                <option
+                  [value]="year + '-' + half"
+                  [selected]="
+                    store.plan().startYear === year &&
+                    store.plan().midYear === (half === 2)
+                  "
+                >
+                  Semester {{ half }}, {{ year }}
+                </option>
+              }
+            }
+          </select>
+        </label>
+        <label
+          >Length
+          <select (change)="setYears($any($event.target).value)">
+            @for (count of yearChoices; track count) {
+              <option [value]="count" [selected]="store.plan().years === count">
+                {{ plural(count, 'year') }}
+              </option>
+            }
+          </select>
+        </label>
+        <label
+          >Most a semester
+          <select (change)="setLimit($any($event.target).value)">
+            @for (limit of limitChoices; track limit) {
+              <option [value]="limit" [selected]="store.plan().limit === limit">
+                {{ limit }} credit points
+              </option>
+            }
+          </select>
+        </label>
+        <div class="field">
+          <span aria-hidden="true">Campuses</span>
+          <p-multiSelect
+            class="campus"
+            [options]="$any(store.catalogue()?.campuses ?? [])"
+            [ngModel]="store.plan().campuses"
+            (ngModelChange)="setCampuses($event)"
+            placeholder="Any campus"
+            ariaLabel="Campuses"
+            appendTo="body"
+            [maxSelectedLabels]="2"
+            selectedItemsLabel="{0} campuses"
+          ></p-multiSelect>
+        </div>
+      </section>
+    }
 
     @if (store.failed()) {
       <div class="notice" role="alert">
@@ -162,55 +285,6 @@
         </button>
       </div>
     }
-
-    <!-- Units in, plan out -->
-    <div class="bar add">
-      <p-autoComplete
-        class="search"
-        [(ngModel)]="query"
-        [suggestions]="suggestions()"
-        (completeMethod)="suggest($event)"
-        (onSelect)="pick($event)"
-        (paste)="paste($event)"
-        optionLabel="code"
-        placeholder="Add units"
-        ariaLabel="Add units by code or name, or paste a list"
-        [autoOptionFocus]="true"
-        [delay]="80"
-        [disabled]="!store.catalogue()"
-        appendTo="body"
-        scrollHeight="50vh"
-      >
-        <ng-template pTemplate="item" let-unit>
-          <span class="option">
-            <b>{{ unit.code }}</b> {{ unit.name }}
-          </span>
-        </ng-template>
-      </p-autoComplete>
-      <button
-        type="button"
-        class="round"
-        title="Add elective"
-        aria-label="Add elective"
-        (click)="store.add(ELECTIVE)"
-      >
-        <i class="pi pi-star" aria-hidden="true"></i>
-      </button>
-      @if (store.auto().status === 'working') {
-        <button type="button" class="action" (click)="store.stopAuto()">
-          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Stop
-        </button>
-      } @else {
-        <button
-          type="button"
-          class="action"
-          [disabled]="!canPlan()"
-          (click)="store.autoPlan()"
-        >
-          <i class="pi pi-sparkles" aria-hidden="true"></i>Plan it
-        </button>
-      }
-    </div>
 
     <!-- What the auto-planner found -->
     <div aria-live="polite">
@@ -225,9 +299,8 @@
               <li>{{ rule }}</li>
             }
             <li>
-              {{ store.plan().years }}
-              {{ store.plan().years === 1 ? 'year' : 'years' }}, with offerings
-              as in {{ store.catalogue()?.year }}
+              {{ plural(store.plan().years, 'year') }}, with offerings as in
+              {{ store.catalogue()?.year }}
             </li>
           </ul>
           @if (!conflict.fixes) {
@@ -236,7 +309,7 @@
               for a way out
             </p>
           } @else if (conflict.fixes.length) {
-            <div class="fixes">
+            <div class="buttons">
               @for (fix of conflict.fixes; track $index) {
                 <button
                   type="button"
@@ -258,218 +331,281 @@
           </p>
         </div>
       }
-      @if (store.auto(); as auto) {
-        @if (auto.status === 'found') {
-          <p class="found">
-            <i class="pi pi-sparkles" aria-hidden="true"></i>
-            Planned
-            @if (auto.prerequisites > 0) {
-              · {{ auto.prerequisites }}
-              {{ auto.prerequisites === 1 ? 'prerequisite' : 'prerequisites' }}
-              added
-            }
-            @if (auto.electives > 0) {
-              · {{ auto.electives }}
-              {{ auto.electives === 1 ? 'elective' : 'electives' }}
-              added
-            }
-          </p>
-        }
-      }
-    </div>
-
-    <div class="summary">
-      <span
-        ><b>{{ store.credits() }}</b> cp</span
-      >
-      @if (problemCount(); as count) {
-        <button type="button" class="error" (click)="nextProblem('error')">
-          <i class="pi pi-times-circle" aria-hidden="true"></i>{{ count }}
-          {{ count === 1 ? 'problem' : 'problems' }}
-        </button>
-      }
-      @if (checkCount(); as count) {
-        <button type="button" class="check" (click)="nextProblem('check')">
-          <i class="pi pi-question-circle" aria-hidden="true"></i>{{ count }} to
-          check
-        </button>
-      }
-      @if (allGood()) {
-        <span class="ok"
-          ><i class="pi pi-check-circle" aria-hidden="true"></i> Fits the rules
-          we have</span
-        >
+      @if (addedText(); as text) {
+        <p class="found">
+          <i class="pi pi-sparkles" aria-hidden="true"></i>{{ text }}
+        </p>
       }
     </div>
 
     <div
-      class="board"
       cdkDropListGroup
       [class.moving]="!!fits()"
-      [attr.aria-busy]="!store.catalogue()"
+      [attr.aria-busy]="!store.catalogue() || !store.save.ready()"
+      [attr.inert]="store.save.ready() ? null : ''"
     >
-      @for (tray of trays(); track tray.place) {
-        <section
-          class="tray"
-          cdkDropList
-          [cdkDropListData]="tray.place"
-          cdkDropListSortingDisabled
-          (cdkDropListDropped)="drop($event)"
-          [attr.data-place]="tray.place"
-          [class.target]="carrying()?.to === tray.place"
-          [attr.aria-label]="tray.label"
-        >
+      @for (shelf of shelves(); track shelf.place) {
+        <section class="shelf" [attr.aria-label]="shelf.label">
           <h2>
-            <i class="pi {{ tray.icon }}" aria-hidden="true"></i
-            >{{ tray.label }}
+            {{ shelf.label }}
+            @if (shelf.cards.length; as count) {
+              <small>{{ plural(count, 'unit') }}</small>
+            }
           </h2>
-          @for (card of tray.cards; track card.item.code + card.item.index) {
-            <button
-              app-planned-unit
-              class="card"
-              [card]="card"
-              cdkDrag
-              [cdkDragData]="card.item"
-              [cdkDragStartDelay]="dragDelay"
-              (cdkDragStarted)="startDrag(card.item)"
-              (cdkDragEnded)="endDrag()"
-              (click)="select(card.item.code, card.item)"
-              (keydown)="cardKey($event, card.item)"
-            ></button>
-          }
-          @if (tray.place === 'waiting' && empty() && store.catalogue()) {
-            <button type="button" class="action" (click)="tryExample()">
-              Try an example
-            </button>
-          }
-        </section>
-      }
-
-      @for (row of years(); track row.year) {
-        <section class="year" [attr.aria-label]="row.year">
-          <div class="year-head">
-            <h2>{{ row.year }}</h2>
-            <select
-              #period
-              class="open"
-              [attr.aria-label]="'Show another period in ' + row.year"
-              title="Show another period"
-              (change)="openPeriod(row.year, period)"
-            >
-              <option value="" selected>+</option>
-              @for (item of row.common; track item.id) {
-                <option [value]="item.id">{{ item.label }}</option>
-              }
-              <optgroup label="Other periods">
-                @for (item of row.other; track item.id) {
-                  <option [value]="item.id">{{ item.label }}</option>
-                }
-              </optgroup>
-            </select>
-          </div>
-          <div class="columns">
-            @for (column of row.columns; track column.slot.key) {
-              <section
-                class="column"
-                cdkDropList
-                [cdkDropListData]="column.slot.key"
-                cdkDropListSortingDisabled
-                (cdkDropListDropped)="drop($event)"
-                [attr.data-place]="column.slot.key"
-                [attr.aria-label]="
-                  column.slot.period.label + ' ' + column.slot.year
-                "
-                [class]="fits()?.get(column.slot.key) ?? ''"
-                [class.target]="carrying()?.to === column.slot.key"
+          <div
+            class="chips"
+            cdkDropList
+            [cdkDropListData]="shelf.place"
+            cdkDropListSortingDisabled
+            (cdkDropListDropped)="drop($event.item.data, shelf.place)"
+            [attr.data-place]="shelf.place"
+            [class.target]="carrying()?.to === shelf.place"
+          >
+            @for (card of shelf.cards; track card.item.code + card.item.index) {
+              <button
+                type="button"
+                class="unit"
+                [class.carried]="card.carried"
+                [class]="card.mark ?? ''"
+                [title]="card.title"
+                [attr.data-code]="card.item.code"
+                aria-keyshortcuts="Space Delete"
+                cdkDrag
+                [cdkDragData]="card.item"
+                [cdkDragStartDelay]="dragDelay"
+                (cdkDragStarted)="startDrag(card.item)"
+                (cdkDragEnded)="endDrag()"
+                (click)="select(card.item.code, card.item)"
+                (keydown)="cardKey($event, card.item)"
+                (keyup.space)="$event.preventDefault()"
               >
-                <header>
-                  <h3>{{ column.slot.period.label }}</h3>
-                  @if (row.closable.has(column.slot.key)) {
-                    <button
-                      type="button"
-                      class="hide"
-                      [attr.aria-label]="
-                        'Hide ' +
-                        column.slot.period.label +
-                        ' ' +
-                        column.slot.year
-                      "
-                      (click)="closePeriod(column.slot.key)"
-                    >
-                      <i class="pi pi-times" aria-hidden="true"></i>
-                    </button>
-                  }
-                  @if (column.load; as load) {
-                    <span class="load" [class]="load.level ?? ''">
-                      {{ load.credits }}<span class="sr-only"> of</span>
-                      <span aria-hidden="true">/</span>{{ store.plan().limit }}
-                      <span class="sr-only"> credit points</span>
-                    </span>
-                    <span
-                      class="meter"
-                      [class]="load.level ?? ''"
-                      aria-hidden="true"
-                      ><span
-                        [style.transform]="
-                          'scaleX(' +
-                          (load.credits > store.plan().limit
-                            ? 1
-                            : load.credits / store.plan().limit) +
-                          ')'
-                        "
-                      ></span
-                    ></span>
-                  }
-                </header>
-                @for (
-                  card of column.cards;
-                  track card.item.code + card.item.index
-                ) {
-                  <button
-                    app-planned-unit
-                    class="card"
-                    [card]="card"
-                    cdkDrag
-                    [cdkDragData]="card.item"
-                    [cdkDragStartDelay]="dragDelay"
-                    (cdkDragStarted)="startDrag(card.item)"
-                    (cdkDragEnded)="endDrag()"
-                    (click)="select(card.item.code, card.item)"
-                    (keydown)="cardKey($event, card.item)"
-                  ></button>
-                }
-              </section>
+                {{ nameOf(card.item.code) }}
+              </button>
+            }
+            @if (adding() === shelf.place && store.catalogue(); as catalogue) {
+              <app-unit-adder
+                [catalogue]="$any(catalogue)"
+                [label]="shelf.adderLabel"
+                (pick)="addUnits($event, shelf.place)"
+                (close)="closeAdder(shelf.place)"
+              />
+            } @else {
+              <button
+                type="button"
+                class="link add"
+                [attr.aria-label]="shelf.adderLabel"
+                [disabled]="!store.catalogue()"
+                (click)="adding.set(shelf.place)"
+              >
+                <i class="pi pi-plus" aria-hidden="true"></i>Add
+              </button>
             }
           </div>
+          @if (!wide() && panelPlace() === shelf.place) {
+            <div class="panel">
+              <ng-container [ngTemplateOutlet]="panel" />
+            </div>
+          }
         </section>
       }
+
+      @if (!wide() && empty()) {
+        <ng-container [ngTemplateOutlet]="example" />
+      }
+
+      <div class="body">
+        <div class="board">
+          @for (row of years(); track row.year) {
+            <section class="year" [attr.aria-label]="row.year">
+              <h2>{{ row.year }}</h2>
+              @for (semester of row.semesters; track semester.slot.key) {
+                <section
+                  class="semester"
+                  [attr.data-row]="semester.slot.key"
+                  [attr.aria-label]="slotName(semester.slot)"
+                >
+                  <header>
+                    <h3>{{ semester.slot.period.label }}</h3>
+                    @if (semester.load?.level; as level) {
+                      <span class="load" [class]="level">
+                        {{ semester.load?.credits }} credit points
+                      </span>
+                    }
+                    @if (semester.closable) {
+                      <button
+                        type="button"
+                        class="link hide"
+                        [attr.aria-label]="'Hide ' + slotName(semester.slot)"
+                        (click)="closePeriod(semester.slot.key)"
+                      >
+                        Hide
+                      </button>
+                    }
+                  </header>
+                  <div
+                    class="places"
+                    cdkDropList
+                    [cdkDropListData]="semester.slot.key"
+                    cdkDropListSortingDisabled
+                    (cdkDropListDropped)="
+                      drop($event.item.data, semester.slot.key)
+                    "
+                    [attr.data-place]="semester.slot.key"
+                    [class]="fits()?.get(semester.slot.key) ?? ''"
+                    [class.target]="carrying()?.to === semester.slot.key"
+                  >
+                    @for (
+                      card of semester.cards;
+                      track card.item.code + card.item.index
+                    ) {
+                      <button
+                        type="button"
+                        class="unit card"
+                        [class.carried]="card.carried"
+                        [class]="card.mark ?? ''"
+                        [class.double]="card.width === 2"
+                        [class.full]="card.width > 2"
+                        [attr.data-code]="card.item.code"
+                        aria-keyshortcuts="Space Delete"
+                        cdkDrag
+                        [cdkDragData]="card.item"
+                        [cdkDragStartDelay]="dragDelay"
+                        (cdkDragStarted)="startDrag(card.item)"
+                        (cdkDragEnded)="endDrag()"
+                        (click)="select(card.item.code, card.item)"
+                        (keydown)="cardKey($event, card.item)"
+                        (keyup.space)="$event.preventDefault()"
+                      >
+                        <app-planned-unit [card]="card" />
+                      </button>
+                    }
+                    @for (gap of semester.gaps; track gap) {
+                      <button
+                        type="button"
+                        class="gap"
+                        [class.active]="isPicking(semester.slot, gap)"
+                        [attr.aria-expanded]="isPicking(semester.slot, gap)"
+                        [attr.tabindex]="gap ? -1 : null"
+                        [disabled]="!store.catalogue()"
+                        (click)="openGap(semester.slot, gap)"
+                      >
+                        <i class="pi pi-plus" aria-hidden="true"></i>
+                        {{
+                          isPicking(semester.slot, gap)
+                            ? 'Picking now'
+                            : 'Pick a unit'
+                        }}
+                        <span class="sr-only">
+                          for {{ slotName(semester.slot) }}</span
+                        >
+                      </button>
+                    }
+                  </div>
+                  @if (!wide() && panelPlace() === semester.slot.key) {
+                    <div class="panel">
+                      <ng-container [ngTemplateOutlet]="panel" />
+                    </div>
+                  }
+                </section>
+              }
+              <select
+                #period
+                class="more"
+                [attr.aria-label]="'Add summer or winter to ' + row.year"
+                (change)="openPeriod(row.year, period)"
+              >
+                <option value="" selected>+ Summer or winter</option>
+                @for (item of row.common; track item.id) {
+                  <option [value]="item.id">{{ item.label }}</option>
+                }
+                @if (row.other.length) {
+                  <optgroup label="Other periods">
+                    @for (item of row.other; track item.id) {
+                      <option [value]="item.id">{{ item.label }}</option>
+                    }
+                  </optgroup>
+                }
+              </select>
+            </section>
+          }
+
+          @if (levels().length) {
+            <ul class="legend" aria-label="Card colours">
+              @for (level of levels(); track level) {
+                <li>
+                  <span class="level-{{ level }}" aria-hidden="true"></span
+                  >Level {{ level }}{{ level === 4 ? ' and up' : '' }}
+                </li>
+              }
+            </ul>
+          }
+          @if (panelOpen() || !wide()) {
+            <ng-container [ngTemplateOutlet]="swaps" />
+          }
+
+          <footer>
+            <p>
+              We check semesters, prerequisites and clashes against the
+              {{ store.catalogue()?.year }} handbook, but not written rules such
+              as a minimum WAM. Later years can change. We can't check your
+              course's core units, so
+              <a
+                href="https://handbook.monash.edu/"
+                target="_blank"
+                rel="noopener"
+                >compare your plan with your course map</a
+              >.
+            </p>
+            @switch (store.save.status()) {
+              @case ('account') {
+                <p>
+                  <i class="pi pi-check-circle" aria-hidden="true"></i> Saved to
+                  your account
+                </p>
+              }
+              @case ('saving') {
+                <p>
+                  <i class="pi pi-cloud-upload" aria-hidden="true"></i> Saving
+                </p>
+              }
+            }
+          </footer>
+        </div>
+
+        @if (wide()) {
+          <aside aria-label="Details">
+            @if (panelOpen()) {
+              <div
+                class="panel"
+                [class.pointed]="pointed()"
+                [style.margin-top.px]="panelTop()"
+              >
+                <ng-container [ngTemplateOutlet]="panel" />
+              </div>
+            } @else if (empty()) {
+              <ng-container [ngTemplateOutlet]="example" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="swaps" />
+            }
+          </aside>
+        }
+      </div>
     </div>
-
-    <p class="note">
-      Unit rules from the {{ store.catalogue()?.year }} handbook. Later
-      offerings can change. Not checked: course requirements, and written rules
-      such as a minimum WAM.
-    </p>
-  </div>
-
-  @if (selectedCode(); as code) {
-    @if (sheet()) {
-      <div class="backdrop" (click)="closePanel()"></div>
-    }
-    <aside
-      [class.sheet]="sheet()"
-      [attr.role]="sheet() ? 'dialog' : null"
-      [attr.aria-modal]="sheet() ? true : null"
-      [attr.aria-label]="nameOf(code)"
-      [cdkTrapFocus]="sheet()"
-    >
-      <app-unit-panel
-        [code]="code"
-        [item]="selectedItem()"
-        (close)="closePanel()"
-        (show)="select($event)"
-        (moved)="afterMove()"
-      />
-    </aside>
   }
 </div>
+
+<ng-template #example>
+  <section class="choice">
+    <div>
+      <h2>See how it works</h2>
+      <p>Five computer science units, planned from the start.</p>
+    </div>
+    <button
+      type="button"
+      [disabled]="!store.catalogue()"
+      (click)="tryExample()"
+    >
+      Try an example
+    </button>
+  </section>
+</ng-template>

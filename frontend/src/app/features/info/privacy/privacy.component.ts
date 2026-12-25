@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { useCanonical } from '@shared/seo.service';
 
 @Component({
   selector: 'app-privacy',
@@ -8,4 +9,8 @@ import { Component } from '@angular/core';
   // Same look as the terms page.
   styleUrl: '../terms-and-conds/terms-and-conds.component.scss',
 })
-export class PrivacyComponent {}
+export class PrivacyComponent {
+  constructor() {
+    useCanonical('/privacy');
+  }
+}

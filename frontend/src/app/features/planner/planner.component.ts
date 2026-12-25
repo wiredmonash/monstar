@@ -1,11 +1,12 @@
 import { A11yModule, LiveAnnouncer } from '@angular/cdk/a11y';
-import { CdkDrag, CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { Location } from '@angular/common';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   HostListener,
   inject,
@@ -13,25 +14,29 @@ import {
   OnDestroy,
   OnInit,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { ViewportService } from '@shared/viewport.service';
-import {
-  AutoComplete,
-  AutoCompleteCompleteEvent,
-  AutoCompleteModule,
-  AutoCompleteSelectEvent,
-} from 'primeng/autocomplete';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { ELECTIVE, Unit } from './engine/catalogue';
-import { Item, MAIN_PERIODS, Place } from './engine/edit';
+import { countsTowards, ELECTIVE, Unit } from './engine/catalogue';
+import { findItem, Item, MAIN_PERIODS, Place } from './engine/edit';
 import { MAX_YEARS, PERIODS, Slot, slotByKey } from './engine/periods';
 import { Issue, Level } from './engine/rules';
 import { encodePlan } from './engine/share';
-import { fixText, issueText, nameOf, ruleText, slotName } from './planner-text';
+import { freePlaces, reasonFor, swapsFor } from './engine/suggest';
+import {
+  choiceText,
+  countWord,
+  fixText,
+  issueText,
+  nameOf,
+  plural,
+  reasonText,
+  ruleText,
+  slotName,
+} from './planner-text';
 import {
   META_PLANNER_DESCRIPTION,
   META_PLANNER_KEYWORDS,
@@ -40,19 +45,40 @@ import {
 import { PlannerStore } from './planner.store';
 import {
   Card,
+  levelOf,
   PlannedUnitComponent,
 } from './planned-unit/planned-unit.component';
+import { SaveStatusComponent } from './save-status/save-status.component';
+import { SlotPickerComponent } from './slot-picker/slot-picker.component';
+import { UnitAdderComponent } from './unit-adder/unit-adder.component';
 import { UnitPanelComponent } from './unit-panel/unit-panel.component';
 
-interface Column {
+interface Semester {
   slot: Slot;
   cards: Card[];
-  /** Credit points in the semester, for periods that count towards one */
+  /** Free places, by number */
+  gaps: number[];
+  /** Credit points, for periods that count towards one semester */
   load?: { credits: number; level?: Level };
+  /** Opened by the student and still empty */
+  closable: boolean;
 }
 
-const MAX_SUGGESTIONS = 30;
-const COMMON_PERIODS = ['SSB', 'WS', 'SSA', 'FY'];
+/** Where a unit is being picked for */
+interface Spot {
+  slot: Slot;
+  gap: number;
+  /** The elective that makes way */
+  instead?: Item;
+}
+
+type Shelf = 'done' | 'waiting';
+
+const COMMON_PERIODS = ['SSB', 'WS', 'SSA'];
+/** Room for the details next to the board */
+const WIDE = '(min-width: 1180px)';
+/** Choices shown before "more choices" */
+const CHOICES = 2;
 /** Computer science units with much to do before them */
 const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
 
@@ -61,11 +87,14 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
   standalone: true,
   imports: [
     A11yModule,
-    AutoCompleteModule,
     DragDropModule,
     FormsModule,
     MultiSelectModule,
+    NgTemplateOutlet,
     PlannedUnitComponent,
+    SaveStatusComponent,
+    SlotPickerComponent,
+    UnitAdderComponent,
     UnitPanelComponent,
   ],
   providers: [PlannerStore],
@@ -80,22 +109,25 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private announcer = inject(LiveAnnouncer);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private injector = inject(Injector);
-  private viewport = inject(ViewportService);
-  private search = viewChild(AutoComplete);
 
   readonly ELECTIVE = ELECTIVE;
   readonly nameOf = nameOf;
   readonly fixText = fixText;
+  readonly slotName = slotName;
+  readonly plural = plural;
+  readonly countWord = countWord;
+  readonly Infinity = Infinity;
   readonly yearChoices = Array.from({ length: MAX_YEARS }, (_, i) => i + 1);
   readonly limitChoices = [6, 12, 18, 24, 30];
 
   /** A finger scrolls the page unless it rests on a card first */
   readonly dragDelay = { touch: 250, mouse: 0 };
 
-  query = '';
-  suggestions = signal<Unit[]>([]);
-  renaming = signal(false);
+  menu = signal<'plans' | 'settings' | undefined>(undefined);
+  /** The row with an open search box */
+  adding = signal<Shelf | undefined>(undefined);
   copied = signal(false);
+  shownChoices = signal(CHOICES);
 
   /** The unit in the side panel. An elective needs its item to be told apart. */
   private selected = signal<{ code: string; item?: Item } | undefined>(
@@ -113,8 +145,43 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const here = items.filter(({ place }) => place === selected.item?.place);
     return here.find(({ index }) => index === selected.item?.index) ?? here[0];
   });
-  /** The panel covers the board on small screens */
-  sheet = computed(() => this.viewport.type() !== 'desktop');
+
+  private wideQuery = window.matchMedia(WIDE);
+  /** Details go beside the board, or below the row they are about */
+  wide = signal(this.wideQuery.matches);
+  private onWide = ({ matches }: MediaQueryListEvent) => this.wide.set(matches);
+
+  /** The free place the student opened */
+  private spot = signal<Spot | undefined>(undefined);
+  private dismissed = signal(false);
+  /** That one, or the first gap of a plan when there is room to show it */
+  picking = computed((): Spot | undefined => {
+    if (this.selected()) return undefined;
+    const semesters = this.years().flatMap((row) => row.semesters);
+    const spot = this.spot();
+    const place = spot && semesters.find(({ slot }) => slot === spot.slot);
+    // An undo or another plan can take the place away
+    if (spot && place && (spot.instead || place.gaps.length)) return spot;
+    const progress = this.store.progress();
+    if (!this.wide() || this.dismissed()) return undefined;
+    if (!progress?.planned || !progress.gaps) return undefined;
+    const slot = semesters.find(
+      (semester) =>
+        semester.gaps.length && MAIN_PERIODS.includes(semester.slot.period.id)
+    )?.slot;
+    return slot && { slot, gap: 0 };
+  });
+  panelOpen = computed(() => !!this.selected() || !!this.picking());
+  /** Kept when the panel moves on to a unit that is not in the plan */
+  private anchor = signal<Place | undefined>(undefined);
+  /** The row the panel is about */
+  panelPlace = computed(() =>
+    this.selected()
+      ? (this.selectedItem()?.place ?? this.anchor())
+      : this.picking()?.slot.key
+  );
+  pointed = computed(() => !!slotByKey(this.panelPlace() ?? ''));
+  panelTop = signal(0);
 
   /** The unit being dragged, or moved with the keyboard to `to` */
   private moving = signal<Item | undefined>(undefined);
@@ -128,55 +195,194 @@ export class PlannerComponent implements OnInit, OnDestroy {
   });
 
   years = computed(() => {
-    const report = this.store.report();
-    const { startYear, years, extraSlots } = this.store.plan();
+    const loads = this.store.report()?.loads ?? [];
+    const plan = this.store.plan();
     const items = this.store.items();
-    return Array.from({ length: years }, (_, i) => {
-      const year = startYear + i;
+    const offered = this.offeredPeriods();
+    return Array.from({ length: plan.years }, (_, i) => {
+      const year = plan.startYear + i;
       const slots = this.store.slots().filter((slot) => slot.year === year);
-      const columns = slots.map((slot): Column => {
+      const semesters = slots.map((slot): Semester => {
+        const cards = items
+          .filter(({ place }) => place === slot.key)
+          .map((item) => this.cardOf(item));
         const [part, ...rest] = slot.period.load;
-        const load = report?.loads.find(
-          ({ year: loadYear, term }) =>
-            loadYear === year + part.offset && term === part.term
+        const main = MAIN_PERIODS.includes(slot.period.id);
+        const free = freePlaces(
+          plan,
+          loads,
+          year + part.offset,
+          part.term,
+          plan.limit
         );
+        // Other periods have room for one more, but do not ask to be filled
+        const gaps = main ? free : Math.min(1, rest.length || free);
         return {
           slot,
-          cards: items
-            .filter(({ place }) => place === slot.key)
-            .map((item) => this.cardOf(item)),
-          load: rest.length ? undefined : (load ?? { credits: 0 }),
+          cards,
+          gaps: Array.from({ length: gaps }, (_, gap) => gap),
+          load: rest.length
+            ? undefined
+            : loads.find(
+                (load) =>
+                  load.year === year + part.offset && load.term === part.term
+              ),
+          closable: !cards.length && plan.extraSlots.includes(slot.key),
         };
       });
       const unused = PERIODS.filter(
-        (period) => !slots.some((slot) => slot.period === period)
+        ({ id }) =>
+          !MAIN_PERIODS.includes(id) &&
+          !slots.some((slot) => slot.period.id === id)
       );
       return {
         year,
-        columns,
-        closable: new Set(
-          extraSlots.filter((key) => !items.some(({ place }) => place === key))
-        ),
+        semesters,
         common: unused.filter(({ id }) => COMMON_PERIODS.includes(id)),
         other: unused.filter(
-          ({ id }) => !COMMON_PERIODS.includes(id) && !MAIN_PERIODS.includes(id)
+          ({ id }) => !COMMON_PERIODS.includes(id) && offered.has(id)
         ),
       };
     });
   });
 
-  trays = computed(() =>
-    [
-      { place: 'waiting', label: 'To place', icon: 'pi-inbox' },
-      { place: 'done', label: 'Passed', icon: 'pi-check' },
-    ].map((tray) => ({
-      ...tray,
+  /** The periods with units on the student's campuses */
+  private offeredPeriods = computed(() => {
+    const { campuses } = this.store.plan();
+    const periods = new Set<string>();
+    for (const { offerings } of this.store.catalogue()?.units.values() ?? [])
+      for (const [id, places] of offerings)
+        if (
+          !campuses.length ||
+          places.some((place) => campuses.includes(place))
+        )
+          periods.add(id);
+    return periods;
+  });
+
+  shelves = computed(() =>
+    (
+      [
+        {
+          place: 'done',
+          label: 'Passed',
+          adderLabel: 'Add units you have passed',
+        },
+        {
+          place: 'waiting',
+          label: 'Not planned yet',
+          adderLabel: 'Add units you want to take',
+        },
+      ] as const
+    ).map((shelf) => ({
+      ...shelf,
       cards: this.store
         .items()
-        .filter(({ place }) => place === tray.place)
+        .filter(({ place }) => place === shelf.place)
         .map((item) => this.cardOf(item)),
     }))
   );
+
+  /** The unit levels on the board, for the colour key */
+  levels = computed(() =>
+    [
+      ...new Set(
+        this.store
+          .plan()
+          .placements.filter(({ code }) => code !== ELECTIVE)
+          .map(({ code }) => levelOf(code))
+      ),
+    ].sort()
+  );
+
+  /** Where the auto-planner picked one of several units that would do */
+  choices = computed(() => {
+    const catalogue = this.store.catalogue();
+    const plan = this.store.plan();
+    if (!catalogue) return [];
+    const seen = new Set<unknown>();
+    const choices = plan.placements.flatMap(({ code, slot, added }, index) => {
+      if (!added || code === ELECTIVE) return [];
+      const found = swapsFor(plan, index, catalogue);
+      if (!found?.swaps.length || seen.has(found.reason.group)) return [];
+      const { reason, swaps } = found;
+      seen.add(reason.group);
+      const members = [
+        ...plan.done,
+        ...plan.placements.map((placement) => placement.code),
+      ].filter((other) => countsTowards(other, reason.group));
+      const options = [...members, ...swaps.map(({ unit }) => unit.code)];
+      return [
+        {
+          key: `${reason.code} ${code}`,
+          text: choiceText(reason.code, reason.group.need, options),
+          count: options.length,
+          picked: code,
+          item: { code, place: slot.key, index },
+        },
+      ];
+    });
+    // Those with the most to choose from first
+    return choices.sort((a, b) => b.count - a.count);
+  });
+
+  /** What there is, and what is left to do */
+  status = computed(() => {
+    const progress = this.store.progress();
+    if (!progress || this.empty()) return undefined;
+    const { passed, planned, waiting, gaps, missing, finish } = progress;
+    const [first, ...rest] = [
+      [passed, 'passed'],
+      [planned, 'planned'],
+      [waiting, 'not planned yet'],
+    ].filter(([count]) => count) as [number, string][];
+    const now =
+      [
+        `${plural(first[0], 'unit')} ${first[1]}`,
+        ...rest.map(([count, word]) => `${count} ${word}`),
+      ].join(', ') + '.';
+    const { total } = this.store.plan();
+    let next = '';
+    if (waiting) next = 'Press “Plan it for me” to find an order.';
+    else if (missing)
+      next = `${plural(gaps + missing, 'more unit')} to reach ${total} credit points.`;
+    else if (finish)
+      next = `${
+        gaps === 0
+          ? 'You'
+          : gaps === 1
+            ? 'Fill the gap and you'
+            : `Fill ${gaps} gaps and you`
+      } finish in ${slotName(finish)}.`;
+    return { now, next };
+  });
+
+  addedText = computed(() => {
+    const auto = this.store.auto();
+    if (auto.status !== 'found') return '';
+    if (!auto.units && !auto.electives) return 'Every unit has a place.';
+    const parts = [
+      auto.units && plural(auto.units, 'unit'),
+      auto.electives && plural(auto.electives, 'elective'),
+    ].filter(Boolean);
+    return `We added ${parts.join(' and ')} that others need first.`;
+  });
+
+  settingsText = computed(() => {
+    const { startYear, midYear, years, campuses } = this.store.plan();
+    const places =
+      campuses.length > 1
+        ? plural(campuses.length, 'campus').replace('campuss', 'campuses')
+        : (campuses[0] ?? 'Any campus');
+    return `Semester ${midYear ? 2 : 1}, ${startYear} · ${plural(years, 'year')} · ${places}`;
+  });
+
+  totalChoices = computed(() => {
+    const steps = Array.from({ length: 14 }, (_, i) => 24 * (i + 1));
+    return [...new Set([...steps, this.store.plan().total])].sort(
+      (a, b) => a - b
+    );
+  });
 
   /** How each column suits the unit on the move */
   fits = computed(() => {
@@ -229,6 +435,41 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   private problem = 0;
 
+  constructor() {
+    this.wideQuery.addEventListener('change', this.onWide);
+    // A link can only be opened once the student's own plans are here
+    effect(
+      () => {
+        if (this.store.save.ready()) untracked(() => this.openLink());
+      },
+      { allowSignalWrites: true }
+    );
+    // The panel starts at the row it is about
+    effect(() => {
+      this.panelPlace();
+      this.wide();
+      this.years();
+      afterNextRender(
+        { read: () => this.alignPanel() },
+        { injector: this.injector }
+      );
+    });
+  }
+
+  private alignPanel() {
+    const host = this.host.nativeElement;
+    const row = host.querySelector(`[data-row="${this.panelPlace()}"]`);
+    const side = host.querySelector('aside');
+    this.panelTop.set(
+      row && side
+        ? Math.max(
+            0,
+            row.getBoundingClientRect().top - side.getBoundingClientRect().top
+          )
+        : 0
+    );
+  }
+
   ngOnInit() {
     this.seo.set(
       META_PLANNER_TITLE,
@@ -241,10 +482,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
       },
       `${BASE_URL}/planner`
     );
-    this.openLink();
   }
 
   ngOnDestroy() {
+    this.wideQuery.removeEventListener('change', this.onWide);
     this.seo.clear();
   }
 
@@ -259,68 +500,62 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const carried = this.carrying()?.item;
     const isSame = (other?: Item) =>
       other?.index === item.index && other.place === item.place;
+    const placement = placed
+      ? this.store.plan().placements[item.index]
+      : undefined;
+    const unit = catalogue?.units.get(item.code);
     return {
       item,
+      width: Math.min(
+        4,
+        Math.max(
+          1,
+          Math.round(
+            (unit?.creditPoints ?? 6) /
+              6 /
+              (placement?.slot.period.load.length ?? 1)
+          )
+        )
+      ),
+      reason:
+        placement?.added && catalogue
+          ? reasonText(reasonFor(this.store.plan(), item.index, catalogue))
+          : undefined,
       mark: isSame(selected) ? 'selected' : this.related().get(item.code),
       carried: isSame(carried),
-      title:
-        item.code === ELECTIVE
-          ? ''
-          : (catalogue?.units.get(item.code)?.name ?? ''),
+      title: item.code === ELECTIVE ? 'Any unit you like' : (unit?.name ?? ''),
       level: first?.level,
       text:
         first && catalogue
           ? issueText(first, catalogue, this.store.plan().campuses)
           : undefined,
       more: Math.max(0, issues.length - 1),
-      locked: placed && !!this.store.plan().placements[item.index].locked,
+      locked: !!placement?.locked,
     };
   }
 
-  /* --------------------------------- Search -------------------------------- */
+  /* --------------------------------- Adding -------------------------------- */
 
-  suggest({ query }: AutoCompleteCompleteEvent) {
-    const text = query.trim().toUpperCase();
-    const words = text.split(/\s+/);
-    const byCode: Unit[] = [];
-    const byName: Unit[] = [];
-    for (const unit of this.store.catalogue()?.units.values() ?? []) {
-      if (unit.gone || unit.code === ELECTIVE) continue;
-      if (unit.code.startsWith(text)) byCode.push(unit);
-      else {
-        const name = unit.name.toUpperCase();
-        if (words.every((word) => name.includes(word))) byName.push(unit);
-      }
-    }
-    this.suggestions.set([...byCode, ...byName].slice(0, MAX_SUGGESTIONS));
+  /** Units for one of the rows. Those no longer taught can only be passed. */
+  addUnits(codes: string[], place: Shelf) {
+    const units = this.store.catalogue()!.units;
+    const taught = (code: string) => units.get(code)?.gone === false;
+    const added = this.store.addAll(
+      codes.map((code) => ({ code, place: taught(code) ? place : 'done' }))
+    );
+    const old =
+      place === 'waiting' ? codes.filter((code) => !taught(code)) : [];
+    this.announce(
+      (added ? `${plural(added, 'unit')} added` : 'Already in your plan') +
+        (old.length
+          ? `. No longer taught, so in Passed: ${old.join(', ')}`
+          : '')
+    );
   }
 
-  pick({ value }: AutoCompleteSelectEvent) {
-    this.add(value.code);
-    // The box shows the picked unit unless it is cleared after this event
-    setTimeout(() => this.search()?.clear());
-  }
-
-  /** Paste a list of units, as copied from a course map or an email */
-  paste(event: ClipboardEvent) {
-    const text = event.clipboardData?.getData('text').toUpperCase() ?? '';
-    const codes = [...new Set(text.match(/\b[A-Z]{3}\d{4}\b/g) ?? [])];
-    if (codes.length < 2) return;
-    event.preventDefault();
-    this.store.update((plan) => {
-      const known = new Set(this.store.items().map(({ code }) => code));
-      return {
-        ...plan,
-        waiting: [...plan.waiting, ...codes.filter((code) => !known.has(code))],
-      };
-    });
-    this.announce(`${codes.length} units added`);
-  }
-
-  add(code: string) {
-    this.store.add(code);
-    this.selected.set({ code });
-    this.announce(`${code} added`);
+  closeAdder(place: Shelf) {
+    this.adding.set(undefined);
+    this.focus(`[data-place="${place}"] .add`);
   }
 
   tryExample() {
@@ -330,6 +565,15 @@ export class PlannerComponent implements OnInit, OnDestroy {
       campuses: ['Clayton'],
       waiting: EXAMPLE.filter((code) => units.has(code)),
     }));
+    this.autoPlan();
+  }
+
+  autoPlan() {
+    this.adding.set(undefined);
+    this.selected.set(undefined);
+    this.spot.set(undefined);
+    this.dismissed.set(false);
+    this.shownChoices.set(CHOICES);
     this.store.autoPlan();
   }
 
@@ -344,8 +588,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.moving.set(undefined);
   }
 
-  drop(event: CdkDragDrop<Place, Place, CdkDrag<Item>['data']>) {
-    this.store.move(event.item.data, event.container.data);
+  drop(item: Item, to: Place) {
+    this.store.move(item, to);
   }
 
   /** Space picks a card up, arrows carry it, space puts it down */
@@ -376,14 +620,15 @@ export class PlannerComponent implements OnInit, OnDestroy {
     }
     if (!carrying) return;
     if (event.key === 'Escape') {
+      event.preventDefault();
       this.carrying.set(undefined);
       this.announce('Cancelled');
       return;
     }
 
     const places = [
-      'waiting',
       'done',
+      'waiting',
       ...this.store.slots().map(({ key }) => key),
     ];
     const at = places.indexOf(carrying.to);
@@ -425,16 +670,20 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private placeName(place: Place) {
     const slot = slotByKey(place);
     if (slot) return slotName(slot);
-    return place === 'done' ? 'Passed' : 'To place';
+    return place === 'done' ? 'Passed' : 'Not planned yet';
   }
 
   private focusCard(code: string, place: Place) {
+    this.focus(`[data-place="${place}"] [data-code="${code}"]`);
+  }
+
+  /** Focus the last of these once it is on the page */
+  private focus(selector: string) {
     afterNextRender(
       () => {
-        const cards = this.host.nativeElement.querySelectorAll<HTMLElement>(
-          `[data-place="${place}"] [data-code="${code}"]`
-        );
-        cards[cards.length - 1]?.focus();
+        const found =
+          this.host.nativeElement.querySelectorAll<HTMLElement>(selector);
+        found[found.length - 1]?.focus();
       },
       { injector: this.injector }
     );
@@ -446,29 +695,114 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   /* --------------------------------- Panel --------------------------------- */
 
-  select(code: string, item?: Item) {
+  select(code: string, item: Item) {
+    this.anchor.set(item.place);
+    this.spot.set(undefined);
     this.selected.set({ code, item });
-    if (this.sheet()) this.focusPanel();
+    this.focusPanel();
+  }
+
+  /** Another unit in the same panel, which may not be in the plan */
+  show(code: string) {
+    const place = this.panelPlace();
+    this.anchor.set(place);
+    this.selected.set({ code, item: findItem(this.store.plan(), code) });
+    this.focusPanel();
   }
 
   closePanel() {
-    const code = this.selectedCode();
-    const place = this.selectedItem()?.place;
+    const item = this.selectedItem();
+    const place = this.panelPlace();
+    if (this.selected() && !item && this.spot()) {
+      // Back to the list the unit was opened from
+      this.selected.set(undefined);
+      this.focusPanel();
+      return;
+    }
     this.selected.set(undefined);
-    if (code && place) this.focusCard(code, place);
+    this.spot.set(undefined);
+    this.dismissed.set(true);
+    if (item) this.focusCard(item.code, item.place);
+    else if (place) this.focusGap(place);
+  }
+
+  /** The first free place, as the others are skipped by the tab key */
+  private focusGap(place: Place) {
+    this.focus(`[data-place="${place}"] :is(.gap:not([tabindex="-1"]), .add)`);
   }
 
   /** Units stay selected when they move, an elective cannot be followed */
   afterMove() {
-    if (this.selectedCode() === ELECTIVE || this.sheet()) this.closePanel();
+    if (this.selectedCode() === ELECTIVE || !this.wide()) this.closePanel();
+  }
+
+  isPicking(slot: Slot, gap: number) {
+    const picking = this.picking();
+    return picking?.slot === slot && picking.gap === gap && !picking.instead;
+  }
+
+  openGap(slot: Slot, gap: number) {
+    if (this.isPicking(slot, gap) && this.spot()) {
+      this.closePanel();
+      return;
+    }
+    this.selected.set(undefined);
+    this.dismissed.set(false);
+    this.spot.set({ slot, gap });
+    this.focusPanel();
+  }
+
+  /** Choose a unit for the place of the selected elective */
+  replaceElective() {
+    const instead = this.selectedItem();
+    const slot = instead && slotByKey(instead.place);
+    if (!slot) return;
+    this.selected.set(undefined);
+    this.spot.set({ slot, gap: 0, instead });
+    this.focusPanel();
+  }
+
+  /** Fill the open place, then go on to the next one in the semester */
+  pick(code: string) {
+    const picking = this.picking();
+    if (!picking) return;
+    const { slot, instead } = picking;
+    this.store.put(code, slot, instead);
+    this.announce(`${nameOf(code)} in ${slotName(slot)}`);
+    const left = this.years()
+      .flatMap(({ semesters }) => semesters)
+      .find((semester) => semester.slot === slot)?.gaps.length;
+    if (left && !instead) {
+      this.spot.set({ slot, gap: 0 });
+      this.focusPanel();
+      return;
+    }
+    this.spot.set(undefined);
+    this.focusCard(code, slot.key);
+  }
+
+  swap(code: string) {
+    const item = this.selectedItem();
+    if (!item) return;
+    this.store.swap(item, code);
+    const moved = findItem(this.store.plan(), code);
+    this.selected.set(undefined);
+    if (moved && slotByKey(moved.place)) {
+      this.select(code, moved);
+      this.announce(`${code} instead of ${item.code}`);
+    } else this.announce(`Looking for an order with ${code}`);
   }
 
   private focusPanel() {
     afterNextRender(
-      () =>
-        this.host.nativeElement
-          .querySelector<HTMLElement>('app-unit-panel h2')
-          ?.focus(),
+      () => {
+        const heading =
+          this.host.nativeElement.querySelector<HTMLElement>('.panel h2');
+        heading?.focus({ preventScroll: true });
+        heading
+          ?.closest('.panel')
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      },
       { injector: this.injector }
     );
   }
@@ -493,13 +827,21 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const index = found[this.problem++ % found.length];
     const { code, slot } = placements[index];
     this.selected.set({ code, item: { code, place: slot.key, index } });
+    this.anchor.set(slot.key);
     this.focusCard(code, slot.key);
   }
 
   @HostListener('document:keydown', ['$event'])
   shortcuts(event: KeyboardEvent) {
     const typing = (event.target as HTMLElement).closest?.('input, select');
-    if (event.key === 'Escape' && this.selected() && !typing) this.closePanel();
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !this.moving() &&
+      !typing &&
+      (this.selected() || this.spot())
+    )
+      this.closePanel();
     if (
       (event.ctrlKey || event.metaKey) &&
       event.key.toLowerCase() === 'z' &&
@@ -524,6 +866,14 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   setLimit(value: string) {
     this.store.update((plan) => ({ ...plan, limit: Number(value) }));
+  }
+
+  setTotal(value: string) {
+    this.store.update((plan) => ({ ...plan, total: Number(value) }));
+  }
+
+  toggleMenu(menu: 'plans' | 'settings') {
+    this.menu.update((open) => (open === menu ? undefined : menu));
   }
 
   setCampuses(campuses: string[]) {
@@ -555,13 +905,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   rename(name: string) {
     if (name.trim()) this.store.rename(name.trim());
-    this.renaming.set(false);
   }
 
   async share() {
     const url = `${window.location.origin}/planner#${encodePlan(this.store.plan())}`;
     try {
-      if (this.sheet() && navigator.share) {
+      if (!this.wide() && navigator.share) {
         await navigator.share({ title: this.store.active().name, url });
         return;
       }
@@ -579,8 +928,11 @@ export class PlannerComponent implements OnInit, OnDestroy {
   @HostListener('window:hashchange')
   openLink() {
     const { hash } = window.location;
-    if (hash.length > 1 && this.store.openShared(hash.slice(1)))
+    if (hash.length < 2) return;
+    if (this.store.openShared(hash.slice(1)))
       this.location.replaceState('/planner');
+    // Shows that there are too many plans
+    else if (this.store.full()) this.menu.set('plans');
   }
 
   problemCount = computed(() => this.store.report()?.errors ?? 0);
