@@ -82,8 +82,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
-  async ngOnInit(): Promise<void> {
-    await this.processUnitData();
+  ngOnInit(): void {
+    this.processUnitData();
   }
 
   ngAfterViewInit(): void {
@@ -95,7 +95,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Unit data processing -------------------------- */
 
-  private async processUnitData(): Promise<void> {
+  private processUnitData(): void {
     if (!this.unit?.offerings || this.unit.offerings.length === 0) {
       const year = this.unit?.handbookYear;
       this.noOfferingsLabel = this.unit?.discontinued
