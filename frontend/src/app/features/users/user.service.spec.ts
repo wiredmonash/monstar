@@ -6,7 +6,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { UserService } from './user.service';
+import { ACCOUNT_KEY, UserService } from './user.service';
 
 const user = { _id: 'u1', email: 'a@student.monash.edu' } as IUser;
 
@@ -16,6 +16,7 @@ describe('UserService session state', () => {
   const v2 = environment.apiV2Url;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -23,7 +24,40 @@ describe('UserService session state', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
+
+  function validateAs(id: string) {
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: { ...user, _id: id } });
+  }
+
+  it('tells other tabs who signed in and out, and only then', () => {
+    const account = () => localStorage.getItem(ACCOUNT_KEY);
+    service.clearSession();
+    expect(account()).toBeNull();
+    validateAs('u1');
+    expect(account()).toBe('u1');
+
+    // Another tab signed in since. A change to this tab's old user is no news.
+    localStorage.setItem(ACCOUNT_KEY, 'u2');
+    validateAs('u1');
+    expect(account()).toBe('u2');
+
+    service.clearSession();
+    expect(account()).toBe('');
+  });
+
+  it('leaves no old account behind when the browser will not save', () => {
+    validateAs('u1');
+    spyOn(Storage.prototype, 'setItem').and.throwError('full');
+    validateAs('u2');
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
 
   it('populates current user on a successful validate (initialization)', () => {
     service.validateSession().subscribe();
@@ -82,5 +116,28 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
     expect(service.currentAuthStateValue).toBe('logged out');
     httpMock.expectNone(`${v2}/users/logout`);
+  });
+
+  it('says when the first session check has ended, after setting the user', () => {
+    const seen: [boolean, string | undefined][] = [];
+    service.sessionAnswered$.subscribe((answered) =>
+      seen.push([answered, service.getId()])
+    );
+    validateAs('u1');
+    expect(seen).toEqual([
+      [false, undefined],
+      [true, 'u1'],
+    ]);
+  });
+
+  it('counts a failed session check as an answer', () => {
+    let answered = false;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
+    service.validateSession().subscribe({ error: () => undefined });
+    expect(answered).toBeFalse();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .error(new ProgressEvent('error'));
+    expect(answered).toBeTrue();
   });
 });
