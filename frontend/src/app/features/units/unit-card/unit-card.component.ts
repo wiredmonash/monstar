@@ -9,10 +9,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
-import { PrimeNgSeverity } from './types';
 import { CardModule } from 'primeng/card';
 import { ChipModule } from 'primeng/chip';
-import { TagModule } from 'primeng/tag';
+import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { IOffering, IUnit } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
@@ -63,7 +62,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   tagMapping: Record<
     IUnitCardEnum,
-    { name: string; severity: PrimeNgSeverity; icon: string }
+    { name: string; severity: Tag['severity']; icon: string }
   > = {
     'most-reviews': { name: 'Popular', severity: 'info', icon: 'pi pi-star' },
     controversial: {
@@ -82,8 +81,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
-  async ngOnInit(): Promise<void> {
-    await this.processUnitData();
+  ngOnInit(): void {
+    this.processUnitData();
   }
 
   ngAfterViewInit(): void {
@@ -95,23 +94,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Unit data processing -------------------------- */
 
-  /**
-   * * Process Unit Data
-   *
-   * Processes the unit data to extract the offerings, locations, and teaching
-   * periods.
-   *
-   * Time Complexity: O(n + mlog(m) + klog(k)) where
-   * - n = number of offerings
-   * - m = number of unique periods
-   * - k = number of unique locations
-   *
-   * @async
-   * @private
-   * @returns {Promise<void>} A promise that resolves when the data has been processed.
-   */
-  private async processUnitData(): Promise<void> {
-    // Check if the unit has offerings
+  private processUnitData(): void {
     if (!this.unit?.offerings || this.unit.offerings.length === 0) {
       const year = this.unit?.handbookYear;
       this.noOfferingsLabel = this.unit?.discontinued
@@ -122,7 +105,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    // If the unit has offerings get them
     this.offerings = this.unit!.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
@@ -190,12 +172,10 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  // Navigates to the unit overview page for the selected unit.
   onCardClick(): void {
     this.router.navigate(['/unit', this.unit?.unitCode]);
   }
 
-  // Returns the string to display for the number of reviews.
   getReviewsText(): string {
     return this.unit!.reviews.length > 1
       ? this.unit!.reviews.length + ' reviews'

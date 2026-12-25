@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { useCanonical } from '@shared/seo.service';
 import { SkeletonModule } from 'primeng/skeleton';
-import { ChangelogData, ChangelogEntry, ChangelogYear } from './changelog';
+import { ChangelogData, ChangelogEntry } from './changelog';
 
 @Component({
   selector: 'app-changelog',
@@ -79,13 +79,5 @@ export class ChangelogComponent implements OnInit {
       return content[category];
     }
     return content;
-  }
-
-  trackByYear(index: number, year: ChangelogYear): number {
-    return year.year;
-  }
-
-  trackByIndex(index: number): number {
-    return index;
   }
 }

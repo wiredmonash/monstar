@@ -72,20 +72,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   ];
 
-  /**
-   * ! Constructor
-   */
   constructor(
     private router: Router,
     private getUnitService: GetUnitService,
     private seo: SeoService
   ) {}
-
-  /**
-   *  ! |======================================================================|
-   *  ! | LIFECYCLE HOOKS
-   *  ! |======================================================================|
-   */
 
   ngOnInit() {
     // Set meta tags for SEO
@@ -101,12 +92,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.seo.clear();
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | API CALLS
-   *  ! |======================================================================|
-   */
-
   getPopularUnits() {
     this.loading = true;
     this.getUnitService.getPopularUnits().subscribe({
@@ -121,21 +106,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | NAVIGATION HELPERS
-   *  ! |======================================================================|
-   */
-
   navigateTo(nav: string) {
     this.router.navigate([nav]);
   }
-
-  /**
-   *  ! |======================================================================|
-   *  ! | META TAGS
-   *  ! |======================================================================|
-   */
 
   private updateMetaTags(): void {
     this.seo.set(META_BASIC_TITLE, {
