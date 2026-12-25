@@ -1,11 +1,15 @@
 import { Location, UpperCasePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
   OnDestroy,
   OnInit,
   ViewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { NgxGraphModule, NgxGraphZoomOptions } from '@swimlane/ngx-graph';
 import * as shape from 'd3-shape';
@@ -45,12 +49,14 @@ export class UnitMapComponent implements OnInit, OnDestroy {
   center$: Subject<boolean> = new Subject();
   zoomToFit$: Subject<NgxGraphZoomOptions> = new Subject();
 
-  isLoading: boolean = false;
+  loadFailed: boolean = false;
 
   unit: IUnit | null = null;
   prerequisiteNumReq: number = 0;
   prerequisiteUnitCodes: string[] = [];
   parentUnitCodes: string[] = [];
+
+  private destroyRef = inject(DestroyRef);
 
   /**
    * === Constructor ===
@@ -91,18 +97,29 @@ export class UnitMapComponent implements OnInit, OnDestroy {
     // Get the current unit's unitcode from the url
     const unitCode = this.router.url.split('/')[2];
 
-    this.getUnitService.getUnitMap(unitCode).subscribe({
-      next: (unitMap) => {
-        this.unit = unitMap.unit;
-        this.nodes = unitMap.nodes;
-        this.edges = unitMap.edges;
-        this.prerequisiteUnitCodes = unitMap.prerequisiteUnitCodes;
-        this.prerequisiteNumReq = unitMap.prerequisiteNumReq;
-        this.parentUnitCodes = unitMap.parentUnitCodes;
+    this.getUnitService
+      .getUnitMap(unitCode)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (unitMap) => {
+          this.unit = unitMap.unit;
+          this.nodes = unitMap.nodes;
+          this.edges = unitMap.edges;
+          this.prerequisiteUnitCodes = unitMap.prerequisiteUnitCodes;
+          this.prerequisiteNumReq = unitMap.prerequisiteNumReq;
+          this.parentUnitCodes = unitMap.parentUnitCodes;
 
-        this.centerGraph();
-      },
-    });
+          this.centerGraph();
+        },
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 404) {
+            // Shows the 404 page without changing the address
+            this.router.navigate(['/not-found'], { skipLocationChange: true });
+          } else {
+            this.loadFailed = true;
+          }
+        },
+      });
 
     // Zoom to fit
     this.resetZoom();
