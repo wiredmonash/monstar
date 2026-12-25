@@ -35,11 +35,19 @@ describe('UserService session state', () => {
   });
 
   it('leaves current user null when validation fails', () => {
-    service.validateSession().subscribe({ error: () => undefined });
+    const emitted: unknown[] = [];
+    let status = 0;
+    service.validateSession().subscribe({
+      next: (value) => emitted.push(value),
+      error: (error) => (status = error.status),
+    });
     httpMock
       .expectOne(`${v2}/users/validate`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
 
+    // Without these, a swallowed error would look like a pass
+    expect(status).toBe(401);
+    expect(emitted).toEqual([]);
     expect(service.currentUserValue).toBeNull();
   });
 
