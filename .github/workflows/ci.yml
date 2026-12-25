@@ -39,6 +39,13 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --no-audit # the audit is slow and never fails the job
       - run: npm run build
+      # Vercel runs the bundle, so make sure that every file in it loads
+      - run: |
+          node bundle.js
+          for file in dist/bundle/*.js; do node -e "import('./$file').then(() => process.exit(0))"; done
+        env:
+          MONGODB_CONN_STRING: mongodb://127.0.0.1:27017/unused
+          JWT_SECRET: unused
 
   # Checks only the files the PR changes, because main still has unformatted
   # files. Runs per package so that package's .prettierignore applies.
