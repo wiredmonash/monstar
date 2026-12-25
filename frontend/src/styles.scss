@@ -26,10 +26,13 @@ body {
   overflow-x: hidden;
   // overflow: hidden;
   background-color: $fg-dark-color;
-  scroll-behavior: smooth;
 
   margin: 0;
   padding: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -66,12 +69,24 @@ body {
 }
 
 .no-scroll {
-  overflow: hidden !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  position: fixed !important;
-  width: 100% !important;
-  overscroll-behavior: none !important;
+  // On a short or zoomed in screen the page has to scroll to show all of it
+  @media (min-height: 641px), (min-width: 1130px) {
+    overflow: hidden !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    position: fixed !important;
+    width: 100% !important;
+    overscroll-behavior: none !important;
+  }
+}
+
+// Same hues as the theme, light enough to read on their own background
+.p-tag.p-tag-info {
+  color: #60a5fa;
+}
+
+.p-tag.p-tag-danger {
+  color: #fa8080;
 }
 
 /** 
@@ -86,6 +101,10 @@ body {
   --primary-color: #e288e2;
   --bg-dark-color: #1e1e1e;
   --fg-dark-color: #2c2c2c;
+
+  // Bootstrap's link colours for dark pages
+  --bs-link-color-rgb: 110, 168, 254;
+  --bs-link-hover-color-rgb: 139, 185, 254;
 }
 
 /** 
