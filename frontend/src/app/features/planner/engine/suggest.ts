@@ -252,7 +252,7 @@ export const swapsFor = (
 ): { reason: Reason & { group: Group }; swaps: Swap[] } | undefined => {
   const reason = reasonFor(plan, index, catalogue);
   if (!reason || !('group' in reason)) return undefined;
-  const { code, slot: here } = plan.placements[index];
+  const here = plan.placements[index].slot;
   const planned = new Set(itemsOf(plan).map((item) => item.code));
   const without = {
     ...plan,

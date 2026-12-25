@@ -52,16 +52,14 @@
 
 .title {
   display: -webkit-box;
-  flex: 1 0 auto;
-  align-content: start;
-  max-height: 3.3em;
+  flex: none;
   margin-bottom: auto;
   overflow: hidden;
   font-size: 0.78rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .foot {
