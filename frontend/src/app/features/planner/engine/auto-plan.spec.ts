@@ -348,6 +348,32 @@ describe('autoPlan', () => {
     }
   });
 
+  it('counts a loosened rule once, also when it may be met too late', () => {
+    const only = (period: string) => ({ offerings: { [period]: ['Clayton'] } });
+    const doubted = {
+      offerings: {
+        'Winter semester': ['Clayton'],
+        'Second semester': ['Clayton'],
+      },
+      prerequisites: [{ need: 1, units: ['AAA1001'], loosened: true as const }],
+    };
+    const full = ['CCC1001', 'CCC1002', 'CCC1003', 'CCC1004'];
+    const catalogue = catalogueOf(
+      rawUnit('AAA1001', only('First semester')),
+      rawUnit('BBB2001', doubted),
+      rawUnit('BBB2002', doubted),
+      ...full.map((code) => rawUnit(code, only('Second semester')))
+    );
+    const goal = goalOf(['AAA1001 BBB2001 BBB2002', ...full].join(' '), {
+      limit: 36,
+      open: ['S1', 'S2', 'WS'],
+    });
+    const result = autoPlan(goal, catalogue, NO_LIMIT);
+    if (result.status !== 'found') return fail(result.status);
+    // Both are a check in winter too, but there they do not overload semester 2
+    expect(check(result.placements, goal, catalogue).checks).toBe(2);
+  });
+
   it('names the limit even when it is above the standard load', () => {
     const codes = Array.from({ length: 6 }, (_, i) => `AAA100${i}`);
     const catalogue = catalogueOf(
