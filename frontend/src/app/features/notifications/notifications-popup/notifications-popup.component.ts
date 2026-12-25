@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, Input } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { distinctUntilChanged, forkJoin, Subscription } from 'rxjs';
 import { Notification } from '../notification.model';
 import { IUser } from '@features/users/user.schema';
 import { NotificationService } from '../notification.service';
@@ -21,6 +22,7 @@ export class NotificationsPopupComponent {
   user: IUser | null = null;
   notifications: Notification[] = [];
   open = false;
+  loadFailed = false;
 
   // & |==== Subscriptions ====|
   private userSubscription: Subscription = new Subscription();
@@ -30,10 +32,12 @@ export class NotificationsPopupComponent {
    *
    * @param notificationService The Notification service
    * @param userService The User service
+   * @param messageService The navbar's toasts
    */
   constructor(
     private notificationService: NotificationService,
     private userService: UserService,
+    private messageService: MessageService,
     private host: ElementRef<HTMLElement>
   ) {}
 
@@ -54,16 +58,21 @@ export class NotificationsPopupComponent {
    * Subscribes to the current user observable to get user notifications
    */
   ngOnInit(): void {
-    this.userSubscription = this.userService.currentUser$.subscribe({
-      next: (currentUser: IUser | null) => {
-        this.user = currentUser;
+    this.userSubscription = this.userService.currentUser$
+      .pipe(
+        // A like changes the user too, but not whose notifications these are
+        distinctUntilChanged((a, b) => a?._id === b?._id)
+      )
+      .subscribe({
+        next: (currentUser: IUser | null) => {
+          this.user = currentUser;
 
-        // Gets user notifications if user not null
-        if (this.user?._id) {
-          this.getUserNotifications(this.user._id);
-        }
-      },
-    });
+          // Gets user notifications if user not null
+          if (this.user?._id) {
+            this.getUserNotifications(this.user._id);
+          }
+        },
+      });
   }
 
   /**
@@ -93,8 +102,9 @@ export class NotificationsPopupComponent {
     this.notificationService.getByUser(userID).subscribe(
       (notifications: Notification[]) => {
         this.notifications = notifications;
+        this.loadFailed = false;
       },
-      () => {}
+      () => (this.loadFailed = true)
     );
   }
 
@@ -106,7 +116,7 @@ export class NotificationsPopupComponent {
           (n) => n._id !== notification._id
         );
       },
-      error: () => {},
+      error: () => this.onRemoveFailed(),
     });
   }
 
@@ -114,9 +124,18 @@ export class NotificationsPopupComponent {
     forkJoin(
       this.notifications.map((n) => this.notificationService.deleteById(n._id))
     ).subscribe({
-      // Reload on failure so the list shows what is really left
       next: () => (this.notifications = []),
-      error: () => this.user?._id && this.getUserNotifications(this.user._id),
+      error: () => this.onRemoveFailed(),
     });
+  }
+
+  private onRemoveFailed() {
+    this.messageService.add({
+      severity: 'error',
+      summary: 'Notifications not cleared',
+      detail: 'Something went wrong. Please try again',
+    });
+    // Reload so the list shows what is really left
+    if (this.user?._id) this.getUserNotifications(this.user._id);
   }
 }
