@@ -3,7 +3,6 @@ import {
   afterNextRender,
   Component,
   ElementRef,
-  HostListener,
   Injector,
   NgZone,
   OnDestroy,
@@ -146,9 +145,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.discovery.restarted$.subscribe(() => this.backToTop());
     this.discovery.start(this.place?.shown);
 
-    this.zone.runOutsideAngular(() =>
-      window.addEventListener('scroll', this.onScroll, { passive: true })
-    );
+    this.zone.runOutsideAngular(() => {
+      window.addEventListener('scroll', this.onScroll, { passive: true });
+      window.addEventListener('keydown', this.onKeydown);
+    });
     const leaving = this.router.events
       .pipe(filter((event: Event) => event instanceof NavigationStart))
       .subscribe(({ url, navigationTrigger }) => {
@@ -165,6 +165,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.seo.clear();
     this.nearEnd.disconnect();
     window.removeEventListener('scroll', this.onScroll);
+    window.removeEventListener('keydown', this.onKeydown);
     clearTimeout(this.scrollPause);
     this.untilDestroyed.unsubscribe();
   }
@@ -292,6 +293,12 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
 
+  /** Other keys must not make Angular check the whole page before they type. */
+  private onKeydown = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.key === 'Escape' || event.key === 'Enter')
+      this.zone.run(() => this.handleKeyboardEvent(event));
+  };
+
   /**
    * Handles focusing via keybinds
    *
@@ -300,11 +307,9 @@ export class UnitListComponent implements OnInit, OnDestroy {
    * - Escape: Unfocuses all elements
    * - Enter: Searches if focused on search bar
    *
-   * @HostListener
    * @param event Keyboard event
    */
-  @HostListener('window:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
+  private handleKeyboardEvent(event: KeyboardEvent) {
     // Search bar html element
     const searchInput = document.getElementById(
       'searchInput'

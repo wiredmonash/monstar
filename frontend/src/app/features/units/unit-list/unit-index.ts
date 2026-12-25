@@ -157,10 +157,14 @@ export class UnitIndex {
     };
   }
 
+  /** Takes a while the first time, so it is better done before it is needed. */
+  prepareTypos() {
+    return (this.words ??= this.splitWords());
+  }
+
   /** The units with the fewest typos between them and the search. */
   private nearest(typed: string, order: number[]) {
-    this.words ??= this.splitWords();
-    const { all, of } = this.words;
+    const { all, of } = this.prepareTypos();
     const tokens = typed.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     if (!tokens.length) return { order: [], close: false };
 

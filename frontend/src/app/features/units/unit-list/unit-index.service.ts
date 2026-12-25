@@ -98,6 +98,9 @@ export class UnitIndexService {
       this.index = new UnitIndex(JSON.parse(index));
     this.index.setLive(JSON.parse(live));
     this.shown = { index, live };
+    // Ready before the first typo, which would otherwise wait for it
+    const whenIdle = window.requestIdleCallback ?? window.setTimeout;
+    whenIdle(() => this.index?.prepareTypos());
     return true;
   }
 }
