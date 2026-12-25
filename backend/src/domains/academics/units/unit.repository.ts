@@ -69,6 +69,7 @@ class UnitRepository {
       { $sort: { ...sortCriteria, _id: 1 } },
       { $skip: Number(skip) },
       { $limit: Number(limit) },
+      { $unset: 'requisites.written' },
     ];
 
     const [units, countResult] = await Promise.all([
@@ -89,6 +90,7 @@ class UnitRepository {
       { $addFields: { reviewCount: { $size: '$reviews' } } },
       { $sort: { reviewCount: -1 } },
       { $limit: n },
+      { $unset: 'requisites.written' },
     ]).then((units) =>
       Unit.populate(units, {
         path: 'reviews',
