@@ -19,9 +19,12 @@ import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 /** Pixels between the panel and the pill, or the edge of the screen. */
 const GAP = 8;
 
+/** A value, with the words to show for it if those differ. */
+export type DropdownOption = string | { label: string; value: string };
+
 export interface DropdownGroup {
   label?: string;
-  items: readonly string[];
+  items: readonly DropdownOption[];
 }
 
 /**
@@ -53,7 +56,11 @@ export interface DropdownGroup {
 export class DropdownComponent implements ControlValueAccessor {
   /** Names the pill for screen readers, which also read what is picked. */
   label = input.required<string>();
-  options = input.required<readonly string[] | readonly DropdownGroup[]>();
+  options = input.required<
+    readonly DropdownOption[] | readonly DropdownGroup[]
+  >();
+  /** A PrimeIcons class, such as `pi-sliders-h`, to say what the pill is for. */
+  icon = input('');
   /** Shown while nothing is picked. */
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
@@ -62,22 +69,43 @@ export class DropdownComponent implements ControlValueAccessor {
   disabled = signal(false);
   value = signal<readonly string[]>([]);
 
-  groups = computed<readonly DropdownGroup[]>(() => {
+  groups = computed(() => {
     const options = this.options();
-    return typeof options[0] === 'string'
-      ? [{ items: options as readonly string[] }]
-      : (options as readonly DropdownGroup[]);
+    const groups: readonly DropdownGroup[] = options.some(
+      (o) => typeof o === 'object' && 'items' in o
+    )
+      ? (options as readonly DropdownGroup[])
+      : [{ items: options as readonly DropdownOption[] }];
+    return groups.map(({ label, items }) => ({
+      label,
+      items: items.map((o) =>
+        typeof o === 'string' ? { label: o, value: o } : o
+      ),
+    }));
   });
-  private items = computed(() => this.groups().flatMap(({ items }) => items));
+  private labels = computed(
+    () =>
+      new Map(
+        this.groups().flatMap(({ items }) =>
+          items.map(({ label, value }) => [value, label] as const)
+        )
+      )
+  );
   // A shared link can name a value we don't offer, which the CDK refuses
   offered = computed(() =>
-    this.value().filter((value) => this.items().includes(value))
+    this.value().filter((value) => this.labels().has(value))
   );
+  first = computed(() => {
+    const [value] = this.value();
+    return value === undefined
+      ? this.placeholder()
+      : (this.labels().get(value) ?? value);
+  });
   more = computed(() =>
     this.value().length > 1 ? `+${this.value().length - 1}` : ''
   );
   name = computed(() =>
-    `${this.label()}: ${this.value()[0] ?? this.placeholder()} ${this.more()}`.trim()
+    `${this.label()}: ${this.first()} ${this.more()}`.trim()
   );
 
   private injector = inject(Injector);
@@ -203,7 +231,7 @@ export class DropdownComponent implements ControlValueAccessor {
     else {
       // The CDK sorts them like the options, but the pill shows the first pick
       const kept = this.value().filter(
-        (value) => picked.includes(value) || !this.items().includes(value)
+        (value) => picked.includes(value) || !this.labels().has(value)
       );
       const added = picked.filter((value) => !kept.includes(value));
       this.value.set([...kept, ...added]);

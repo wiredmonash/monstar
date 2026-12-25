@@ -11,7 +11,10 @@
   (keydown)="onTriggerKeydown($event)"
   (blur)="onTouched()"
 >
-  <span class="text">{{ value()[0] ?? placeholder() }}</span>
+  @if (icon()) {
+    <i class="pi {{ icon() }}" aria-hidden="true"></i>
+  }
+  <span class="text">{{ first() }}</span>
   @if (more()) {
     <span>{{ more() }}</span>
   }
@@ -51,9 +54,9 @@
               {{ group.label }}
             </div>
           }
-          @for (item of group.items; track item) {
-            <div class="option" [cdkOption]="item">
-              {{ item }}
+          @for (item of group.items; track item.value) {
+            <div class="option" [cdkOption]="item.value">
+              {{ item.label }}
               <i class="tick" aria-hidden="true"></i>
             </div>
           }

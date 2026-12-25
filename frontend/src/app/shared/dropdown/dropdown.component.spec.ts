@@ -39,7 +39,7 @@ const KEY_CODES: Record<string, number> = {
   `,
 })
 class HostComponent {
-  fruits = ['Apple', 'Banana', 'Blueberry', 'Cherry'];
+  fruits = ['Apple', 'Banana', { label: 'Blueberry', value: 'blue' }, 'Cherry'];
   towns = [
     { label: 'South', items: ['Clayton', 'Moe'] },
     { label: 'North', items: ['Bendigo'] },
@@ -106,8 +106,9 @@ describe('DropdownComponent', () => {
     pill('fruit').focus();
     await press('ArrowDown', 'ArrowDown', 'Enter');
 
-    expect(page.componentInstance.fruit).toBe('Blueberry');
-    expect(page.componentInstance.changes).toEqual(['Blueberry']);
+    expect(page.componentInstance.fruit).toBe('blue');
+    expect(page.componentInstance.changes).toEqual(['blue']);
+    expect(pill('fruit').innerText.trim()).toBe('Blueberry');
     expect(list()).toBeNull();
     expect(document.activeElement).toBe(pill('fruit'));
   });
