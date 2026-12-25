@@ -101,7 +101,8 @@ describe('UnitIndexService', () => {
     const at = Date.now();
     localStorage.setItem('reviewedAt', at.toString());
     await visit().refresh();
-    expect(asked).toContain(`live?after=${at}`);
+    expect(asked.some((url) => /^live\?at=\d+$/.test(url))).toBeTrue();
+    expect(asked).not.toContain('live');
 
     asked = [];
     localStorage.setItem('reviewedAt', (at - 11 * 60 * 1000).toString());

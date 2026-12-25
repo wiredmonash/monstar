@@ -408,6 +408,22 @@ describe('UnitDiscoveryService', () => {
       expect(shown()).toEqual(['fit1008']);
     }));
 
+    it('shows a copy that took long to open without waiting for the backend', fakeAsync(() => {
+      let opened = () => {};
+      index.isCached = true;
+      index.open = () => new Promise((resolve) => (opened = resolve));
+      open('/list');
+      tick(500);
+      const asked = http.expectOne(toFilter);
+      arrive('fit2004');
+      opened();
+      tick();
+
+      expect(asked.cancelled).toBeTrue();
+      expect(shown()).toEqual(['fit2004']);
+      expect(discovery.loading).toBeFalse();
+    }));
+
     it('keeps what was typed while the copy opened', fakeAsync(() => {
       let opened = () => {};
       index.isCached = true;
