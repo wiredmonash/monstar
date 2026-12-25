@@ -73,9 +73,7 @@ export class HeroComponent implements OnInit, OnDestroy {
 
   // Emotes
   emotes: string[] = [];
-  emoteLoadingComplete: boolean = false;
   loadedEmotes: number = 0;
-  totalEmotes: number = 0;
 
   constructor(private router: Router) {}
 
@@ -97,16 +95,13 @@ export class HeroComponent implements OnInit, OnDestroy {
       'emotes/emote-study.webp',
     ];
 
-    this.totalEmotes = emoteList.length;
-
     // Only populate emotes array after all images are loaded
     emoteList.forEach((emotePath) => {
       const img = new Image();
       img.onload = () => {
         this.loadedEmotes++;
-        if (this.loadedEmotes === this.totalEmotes) {
+        if (this.loadedEmotes === emoteList.length) {
           this.emotes = emoteList;
-          this.emoteLoadingComplete = true;
         }
       };
       img.onerror = () => {
