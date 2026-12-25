@@ -65,6 +65,48 @@ describe('merging the grades of two devices', () => {
     expect(data.units.length).toBe(1);
   });
 
+  describe('with a repeated unit', () => {
+    const old = unit('FIT1045', { id: 1, mark: 42 });
+    const repeat = unit('FIT1045', { id: 2, mark: 71 });
+    const list = ({ units }: GradeRecord) => units.map(({ mark }) => mark);
+
+    it('keeps the repeat added here and the first try corrected there', () => {
+      const { data, clashes } = GRADES.merge(
+        record([old]),
+        record([repeat, old]),
+        record([{ ...old, mark: 44 }])
+      );
+      expect(clashes).toEqual([]);
+      expect(list(data)).toEqual([71, 44]);
+    });
+
+    it('never drops the try that nobody touched', () => {
+      const open = { ...repeat, mark: null };
+      for (const prefer of ['mine', 'theirs'] as const) {
+        const { data } = GRADES.merge(
+          record([open, old]),
+          record([old]),
+          record([repeat, old]),
+          prefer
+        );
+        expect(list(data)).toContain(42);
+        expect(data.units.length).toBe(2);
+      }
+    });
+
+    it('pairs the equal tries at sign-in, and adds the other', () => {
+      const { data, clashes } = GRADES.merge(
+        null,
+        record([repeat, { ...old, id: 1 }]),
+        record([{ ...old, id: 2 }])
+      );
+      expect(clashes).toEqual([]);
+      expect(list(data)).toEqual([71, 42]);
+      // The account's unit keeps its id
+      expect(data.units.map(({ id }) => id)).toEqual([3, 2]);
+    });
+  });
+
   it('keeps the settings of an account that a browser moves into', () => {
     const mine = record([unit('FIT3')], { targetWam: 60, malaysia: true });
     const theirs = record([unit('FIT4')], { targetWam: 80, laterUnits: 5 });
