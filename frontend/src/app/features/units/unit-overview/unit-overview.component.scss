@@ -254,8 +254,12 @@ app-review-card.is-gone {
     visibility: visible;
     position: absolute;
     inset: 0;
+    max-width: 1100px; // As wide as a card
+    margin-inline: auto;
     display: grid;
     place-content: center;
+    border: 2px dashed $fg-dark-color;
+    border-radius: 20px;
     color: var(--text-color-secondary);
   }
 }

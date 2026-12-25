@@ -23,7 +23,7 @@ The Express function answers `/unit/:code` with the built `index.html`, filled w
 - The content sits inside `<app-root>`, which Angular empties when it starts. The unit travels along as JSON for Angular's `TransferState`, so Angular draws the same page at once and then asks the API for fresh numbers.
 - The CDN keeps a page for five minutes and never serves an older copy. An unknown code gets a 404, kept as long.
 - Reviews ship without their authors. Names appear once the API answers.
-- Reviews keep their places when the API's list differs from the HTML: new ones go last and a deleted one leaves a marked gap, until the visitor sorts or loads the page again. Correcting the scroll position instead cannot hold everything on the screen when something above the first review is visible too.
+- Reviews keep their places when the API's list differs from the HTML: new ones go last and a deleted one leaves a marked gap, until the visitor sorts or loads the page again. While the list is still below the screen, it simply takes the API's order. Correcting the scroll position instead cannot hold everything on the screen when something above the first review is visible too.
 - The page holds at most 2 MB of reviews, most liked first. If some do not fit, Angular gets no unit with the page and loads it from the API, as it did before. Vercel [answers 500](https://vercel.com/docs/functions/limitations#response-body-size) to a function response over 4.5 MB. Two reviews at the API's 100 KB limit can pass that, because each unit code in them becomes a link.
 
 ## Consequences

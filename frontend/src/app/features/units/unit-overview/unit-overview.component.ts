@@ -145,7 +145,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             if (!prerendered) {
               this.sentReviews = [];
               this.resetScrollPosition();
-            }
+            } else if (this.isListBelowScreen()) this.sentReviews = [];
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
@@ -334,6 +334,13 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.unitOverviewContainer.nativeElement.style.height = '100%';
       this.unitOverviewContainer.nativeElement.style.overflow = '';
     }
+  }
+
+  /** Whether the reviews can change without anything on the screen moving. */
+  private isListBelowScreen(): boolean {
+    const page: HTMLElement = this.unitOverviewContainer.nativeElement;
+    const list = page.querySelector('.reviews-container');
+    return !!list && list.getBoundingClientRect().top >= window.innerHeight;
   }
 
   /**

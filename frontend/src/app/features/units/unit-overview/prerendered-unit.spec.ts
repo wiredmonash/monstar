@@ -167,6 +167,22 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     expect(cards()[2]).toBe(before[5]);
   });
 
+  it('shows the usual order when the reviews are still below the screen', async () => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    const page = harness.fixture.nativeElement as HTMLElement;
+    page.querySelector<HTMLElement>('.right-column')!.style.marginTop = '100vh';
+
+    const fresh = unit('From API', { _id: 'u1', username: 'abcd0001' });
+    fresh.reviews = [{ ...fresh.reviews[0], _id: 'r2', title: 'New' }];
+    answer.next(fresh);
+    harness.detectChanges();
+
+    expect(page.querySelectorAll('app-review-card').length).toBe(1);
+    expect(page.querySelector('app-review-card')!.textContent).toContain('New');
+  });
+
   it('keeps the places in an order chosen before the API answers', async () => {
     const answer = new Subject<object>();
     const sent = unit('From HTML');
@@ -180,6 +196,7 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     const page = harness.fixture.nativeElement as HTMLElement;
     const cards = () => Array.from(page.querySelectorAll('app-review-card'));
     const [r3, r2, r1] = cards();
+    r1.scrollIntoView({ behavior: 'instant' });
     harness.routeDebugElement!.componentInstance.setSort('most-dislikes');
     harness.detectChanges();
     expect(cards()).toEqual([r1, r2, r3]);
@@ -196,6 +213,9 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
     const answer = new Subject<object>();
     const harness = await open(unit('From HTML'), answer);
     const page = harness.fixture.nativeElement as HTMLElement;
+    page
+      .querySelector('app-review-card')!
+      .scrollIntoView({ behavior: 'instant' });
     const empty = { ...unit('From API'), reviews: [] };
     answer.next(empty);
     harness.detectChanges();
