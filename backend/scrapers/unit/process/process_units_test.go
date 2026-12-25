@@ -1,7 +1,9 @@
 package process
 
 import (
+	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -80,5 +82,78 @@ func TestRefineRequisitesDropsGroupsThatNameNoUnit(t *testing.T) {
 	}
 	if want := []map[string]interface{}{group(1, "MAT1830", "MAT1841", "ENG1005")}; !reflect.DeepEqual(got.Corequisites, want) {
 		t.Errorf("corequisites = %v, want %v", got.Corequisites, want)
+	}
+	// The rule is there, even if it cannot be read
+	if want := []string{
+		"Have not enrolled in a unit: You must enrol in another unit first",
+		"Have not passed enough units: You must have passed 1 of the following units",
+		"Missing corequisites: You must also take 2 of the following units",
+	}; !reflect.DeepEqual(got.Written, want) {
+		t.Errorf("written = %q, want %q", got.Written, want)
+	}
+}
+
+func TestRefineRequisitesKeepsMessagesItDoesNotKnow(t *testing.T) {
+	got := refineRequisites(map[string][]RawRequisite{"FIT4441": {
+		{Title: "Minimum WAM", Description: "You need a WAM of 70"},
+		{Title: "Interview needed"},
+		{Title: "Not enough passed credit points", Description: "You must have passed 144 credit points"},
+	}})["FIT4441"]
+
+	if want := []string{"Minimum WAM: You need a WAM of 70", "Interview needed"}; !reflect.DeepEqual(got.Written, want) {
+		t.Errorf("written = %q, want %q", got.Written, want)
+	}
+	if got.CPRequired != 144 {
+		t.Errorf("credit points = %d", got.CPRequired)
+	}
+}
+
+func TestMergeRequisitesKeepsWrittenRules(t *testing.T) {
+	written := func(rules ...interface{}) []string {
+		return mergeRequisites("FIT2115", &RefinedRequisite{Written: []string{"Minimum WAM: 70"}}, map[string]interface{}{
+			"prohibitions": []interface{}{"FIT1008", "FIT1054"},
+			"written":      rules,
+		}).Written
+	}
+
+	// The first two are in the prohibitions already. The next four add something,
+	// and the one after does not say what its units are.
+	got := written(
+		"PROHIBITIONS: FIT1008, FIT1054.",
+		"Prohibited units:\nFIT1008 and\nFIT1054",
+		"Prohibition: FIT1008, FIT9999",
+		"Prohibition: FIT1008 and course E3001",
+		"Prohibitions: FIT1008,\nFIT9999",
+		"Prohibition: FIT1008\nUnless you have permission",
+		"FIT1008, FIT1054",
+		"Admission to an honours program",
+	)
+	want := []string{
+		"Prohibition: FIT1008, FIT9999",
+		"Prohibition: FIT1008 and course E3001",
+		"Prohibitions: FIT1008,\nFIT9999",
+		"Prohibition: FIT1008\nUnless you have permission",
+		"FIT1008, FIT1054",
+		"Admission to an honours program",
+		"Minimum WAM: 70",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("written = %q, want %q", got, want)
+	}
+
+	// The length is limited, counted in characters
+	got = written("First", strings.Repeat("é", maxWritten), "Last")
+	if want := []string{"First", strings.Repeat("é", maxWritten-5) + "…"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("long rules are not cut off after %d characters", maxWritten)
+	}
+}
+
+func TestOutputWithoutWrittenRulesIsUnchanged(t *testing.T) {
+	got, err := json.Marshal(mergeRequisites("FIT2115", nil, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"permission":false,"prohibitions":[],"corequisites":[],"prerequisites":[],"cp_required":0}`; string(got) != want {
+		t.Errorf("JSON = %s, want %s", got, want)
 	}
 }
