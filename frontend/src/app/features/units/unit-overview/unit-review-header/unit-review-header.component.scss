@@ -232,19 +232,6 @@
     }
   }
 
-  // The three buttons need 326px at full size
-  @media (max-width: 430px) {
-    .actions {
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5rem;
-
-      ::ng-deep .p-button {
-        zoom: 0.9; // Unlike scale, also shrinks the space the button takes
-      }
-    }
-  }
-
   /* 
     ? --- When screen width is below 1110px ---
     Force the actions to wrap to a new row while keeping the header-content 
@@ -333,6 +320,24 @@
       .rating-section:nth-child(3) {
         grid-column: 1 / -1;
         justify-self: center;
+      }
+    }
+  }
+
+  // At full size the rating boxes and the buttons are wider than the card
+  @media (max-width: 430px) {
+    .detailed-ratings .rating-section {
+      min-width: 8.5rem;
+      padding-inline: 0.5rem;
+    }
+
+    .actions {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+
+      ::ng-deep .p-button {
+        zoom: 0.9; // Unlike scale, also shrinks the space the button takes
       }
     }
   }
