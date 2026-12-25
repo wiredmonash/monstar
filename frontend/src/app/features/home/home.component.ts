@@ -122,6 +122,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.loading = false;
       },
+      error: () => {
+        this.loading = false;
+      },
     });
   }
 
