@@ -46,7 +46,7 @@
             />
           }
         </div>
-      } @else if (result() === null) {
+      } @else if (result() === null && u.tasks.length === 0) {
         <button type="button" class="pill" (click)="addTask()">
           <i class="pi pi-plus" aria-hidden="true"></i> Add assessments
         </button>
@@ -185,6 +185,7 @@
                 } @else {
                   <span class="amount score">
                     <app-number-box
+                      #mark
                       placeholder="Not yet"
                       [label]="'Your mark, ' + name"
                       [max]="task.outOf"
@@ -200,7 +201,7 @@
                       [min]="0.01"
                       [max]="10000"
                       [value]="task.outOf"
-                      (changed)="setOutOf(task, $event!)"
+                      (changed)="setOutOf(task, $event!, mark)"
                     />
                   </span>
                 }

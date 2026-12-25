@@ -63,11 +63,18 @@ describe('NumberBoxComponent', () => {
     );
     expect(saved).toEqual([8, null]);
 
-    // The student meant another maximum
+    // For when the student meant another maximum
+    expect(fixture.componentInstance.typed(80)).toBeNull();
+    expect(fixture.componentInstance.typed(100)).toBe(85);
+  });
+
+  it('drops a slip when the number belongs to something else now', () => {
+    set('max', 20);
+    type('85');
     set('max', 100);
+    expect(box.value).toBe('');
     expect(slip()).toBeNull();
-    expect(saved).toEqual([8, null, 85]);
-    expect(box.value).toBe('85');
+    expect(saved).toEqual([]);
   });
 
   it('waits with "too low", which every long number is at first', () => {

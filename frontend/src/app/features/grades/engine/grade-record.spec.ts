@@ -2,6 +2,7 @@ import { markRange } from './grade-math';
 import {
   aimAt,
   aimedMark,
+  canAim,
   EMPTY_RECORD,
   finalResult,
   GradeRecord,
@@ -365,6 +366,12 @@ describe('parseRecord', () => {
     });
   });
 
+  it('reads as much as fits of a record that is too long', () => {
+    const units = Array.from({ length: 101 }, () => unit({ mark: 70 }));
+    const long = JSON.stringify({ ...full, units });
+    expect(parseRecord(long, true).units.length).toBe(100);
+  });
+
   it('does not count the tasks in place of a lost result', () => {
     for (const change of [{ mark: '71' }, { outcome: 'XX' }, { outcome: 0 }]) {
       const { units } = parseRecord(damage(change), true);
@@ -466,5 +473,24 @@ describe('aimAt', () => {
     expect(aimed.tasks[1].guess).toBe(40);
     expect(aimedMark(aimed)).toBe(60);
     expect(whatIfResult(aimed)?.grade).toBe('NH');
+  });
+
+  it('holds a what-if from before the marks to what they allow', () => {
+    const low = unit({
+      guess: 90,
+      tasks: [task({ weight: 50, mark: 20 }), task({ id: 2, weight: 50 })],
+    });
+    expect(whatIfResult(low)?.mark).toBe(60);
+    expect(aimedMark(low)).toBe(60);
+    const high = unit({ guess: 45, tasks: [task({ weight: 60, mark: 100 })] });
+    expect(whatIfResult(high)?.mark).toBe(60);
+  });
+
+  it('is not offered where only a pass or fail hurdle is open', () => {
+    const met = task({ id: 2, weight: 0, outOf: 1, hurdle: 100 });
+    expect(canAim(unit({ tasks: [task({ mark: 80 }), met] }))).toBeFalse();
+    expect(canAim(unit({ tasks: [task(), met] }))).toBeTrue();
+    expect(canAim(unit())).toBeTrue();
+    expect(canAim(unit({ mark: 70 }))).toBeFalse();
   });
 });

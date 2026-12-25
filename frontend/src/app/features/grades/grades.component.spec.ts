@@ -237,6 +237,31 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('75.000');
   });
 
+  it('counts a mark once its maximum is put right, but not after an undo', () => {
+    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 100 })] })]);
+    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 20 })] })]);
+    click('.summary');
+    enter('[aria-label^="Your mark"]', '85');
+    click('.undo button');
+    expect(find('[aria-label^="Your mark"]').value).toBe('');
+    expect(text('.wam dd')).toBe('–');
+
+    enter('[aria-label^="Out of"]', '20');
+    enter('[aria-label^="Your mark"]', '85');
+    enter('[aria-label^="Out of"]', '100');
+    expect(text('.wam dd')).toBe('85.000');
+    enter('[aria-label^="Out of"]', '50');
+    expect(text('.wam dd')).toBe('–');
+    expect(text('.task [role="alert"]')).toBe('The maximum is 50');
+  });
+
+  it('puts the keyboard on the row it adds', async () => {
+    await add('FIT2004');
+    click('.pill');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(find('.task-name'));
+  });
+
   it('says what to do about weights that are not 100%', async () => {
     await add('FIT2004');
     click('.add');
@@ -459,6 +484,18 @@ describe('GradesComponent', () => {
     expect(text('.answer')).toContain('nothing more');
   });
 
+  it('puts the lower of WAM and target left of its line, the other right', () => {
+    const swapped = (mark: number, targetWam: number) => {
+      show([unit('FIT2004', { mark })]);
+      TestBed.inject(GradeStore).update({ targetWam });
+      fixture.detectChanges();
+      return find('.ruler').classList.contains('swapped');
+    };
+    expect(swapped(74, 75)).toBeFalse();
+    expect(swapped(75, 75)).toBeFalse();
+    expect(swapped(76, 75)).toBeTrue();
+  });
+
   it('counts the units being taken now among those left', () => {
     show([unit('FIT2004', { mark: 70 }), unit('FIT3155', { id: 2 })]);
     expect(find('.left input').value).toBe('1');
@@ -554,10 +591,10 @@ describe('GradesComponent', () => {
         report = callback;
         return { observe: () => {}, disconnect: () => {} };
       } as never);
-      // Two pages at once would each wait for the other to be drawn
-      fixture.destroy();
       const second = TestBed.createComponent(GradesComponent);
       second.detectChanges();
+      // The page starts to observe once Angular has rendered it
+      await second.whenStable();
       report(
         inView.map((isIntersecting) => ({ isIntersecting })) as never,
         null!

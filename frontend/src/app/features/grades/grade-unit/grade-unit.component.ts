@@ -1,4 +1,14 @@
-import { Component, computed, input, model, output } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Fraction } from '../engine/fraction';
@@ -12,6 +22,7 @@ import {
 import {
   aimAt,
   aimedMark,
+  canAim,
   finalResult,
   isPassFail,
   isSized,
@@ -50,6 +61,9 @@ export class GradeUnitComponent {
   readonly changed = output<RecordUnit>();
   readonly removed = output<void>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
   protected readonly placeOf = placeOf;
@@ -69,7 +83,7 @@ export class GradeUnitComponent {
   /** Marks the student can drag to, or null when there is nothing to try. */
   protected readonly band = computed(() => {
     const { tasks, guess } = this.unit();
-    if (this.result() !== null || (tasks.length === 0 && guess === null))
+    if (!canAim(this.unit()) || (tasks.length === 0 && guess === null))
       return null;
     const { low, high } = this.range();
     return { low, high, from: Math.min(Math.max(low, SCALE_FROM), high) };
@@ -211,10 +225,9 @@ export class GradeUnitComponent {
     }
   }
 
-  protected setOutOf(task: RecordTask, outOf: number) {
-    // The mark's own box goes on showing a mark that is now too high
-    const tooHigh = task.mark !== null && task.mark > outOf;
-    this.setTask(task, { outOf, ...(tooHigh && { mark: null }) });
+  /** A mark that was too high may fit the new maximum, or the other way. */
+  protected setOutOf(task: RecordTask, outOf: number, box: NumberBoxComponent) {
+    this.setTask(task, { outOf, mark: box.typed(outOf) });
   }
 
   protected toggleHurdle(task: RecordTask) {
@@ -261,6 +274,15 @@ export class GradeUnitComponent {
         },
       ],
     });
+    // The button may be gone, and the keyboard goes on with the new row
+    afterNextRender(
+      () => {
+        const names =
+          this.host.nativeElement.querySelectorAll<HTMLElement>('.task-name');
+        names[names.length - 1]?.focus();
+      },
+      { injector: this.injector }
+    );
   }
 
   protected removeTask(task: RecordTask) {
