@@ -56,10 +56,8 @@ describe('UnitCardComponent', () => {
   it('cuts only the rows that do not fit, on every card drawn at once', async () => {
     const places = [
       'Clayton',
-      'Caulfield',
-      'Malaysia',
-      'Peninsula',
-      'Parkville',
+      'Monash Medical School - Alfred Hospital',
+      'Monash Suzhou Research Institute',
     ];
     const [short, long] = await draw(
       unit(),
@@ -72,7 +70,7 @@ describe('UnitCardComponent', () => {
     );
 
     expect(chips(short, 0)).toEqual(['Clayton']);
-    expect(chips(long, 0)).toEqual(['Clayton', '+4']);
+    expect(chips(long, 0)).toEqual(['Clayton', '+2']);
     expect(chips(long, 1)).toEqual(['Sem 1']);
   });
 
