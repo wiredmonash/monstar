@@ -24,8 +24,16 @@ describe('sessionLockInterceptor', () => {
   let httpMock: HttpTestingController;
   let freeOtherTab: () => void;
 
-  /** Lets the browser hand over locks, which takes more than a microtask */
-  const settle = () => new Promise((done) => realSetTimeout(done, 60));
+  /** Waits for a request, which is sent once the browser hands over the lock */
+  const sent = async (url: string) => {
+    for (let i = 0; i < 100; i++) {
+      const [request] = httpMock.match(url);
+      if (request) return request;
+      await settle(20);
+    }
+    throw new Error(`${url} was never sent`);
+  };
+  const settle = (ms = 60) => new Promise((done) => realSetTimeout(done, ms));
   const heldLocks = async () => (await navigator.locks.query()).held?.length;
 
   /** Holds the lock as another tab would; resolves once it has it */
@@ -55,7 +63,7 @@ describe('sessionLockInterceptor', () => {
 
   afterEach(async () => {
     freeOtherTab();
-    await settle();
+    for (let i = 0; i < 100 && (await heldLocks()); i++) await settle(20);
     expect(await heldLocks()).toBe(0);
     httpMock.verify();
   });
@@ -77,8 +85,7 @@ describe('sessionLockInterceptor', () => {
       httpMock.expectNone(`${users}/${path}`);
 
       freeOtherTab();
-      await settle();
-      const request = httpMock.expectOne(`${users}/${path}`);
+      const request = await sent(`${users}/${path}`);
       expect(await heldLocks()).toBe(1);
       request.flush({});
       expect(done).toBeTrue();
@@ -96,14 +103,12 @@ describe('sessionLockInterceptor', () => {
     http
       .post(`${users}/logout`, {})
       .subscribe({ complete: () => (done = true) });
-    await settle();
-    httpMock
-      .expectOne(`${users}/logout`)
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-    await settle();
-    httpMock.expectOne(`${users}/refresh`).flush({});
-    await settle();
-    httpMock.expectOne(`${users}/logout`).flush({});
+    (await sent(`${users}/logout`)).flush(null, {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    (await sent(`${users}/refresh`)).flush({});
+    (await sent(`${users}/logout`)).flush({});
     expect(done).toBeTrue();
   });
 
@@ -120,15 +125,13 @@ describe('sessionLockInterceptor', () => {
       realSetTimeout(run, ms === MAX_SESSION_WAIT ? 1 : ms)) as never);
     await otherTabHoldsLock();
     http.post(`${users}/google/authenticate`, {}).subscribe();
-    await settle();
-    httpMock.expectOne(`${users}/google/authenticate`).flush({});
+    (await sent(`${users}/google/authenticate`)).flush({});
   });
 
   it('goes ahead when the browser refuses the lock', async () => {
     spyOn(navigator.locks, 'request').and.rejectWith(new Error('refused'));
     http.post(`${users}/refresh`, {}).subscribe();
-    await settle();
-    httpMock.expectOne(`${users}/refresh`).flush({});
+    (await sent(`${users}/refresh`)).flush({});
   });
 
   it('sends requests straight away without the Web Locks API', () => {

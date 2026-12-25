@@ -65,6 +65,11 @@ export class UserService {
     return this._authState.getValue();
   }
 
+  // Shows nobody because the server did not answer, not because of a sign-out
+  private accountUnknown = false;
+  // Another tab changed the account while the startup check was on its way
+  private startupIsOld = false;
+
   constructor() {
     this._currentUser
       .pipe(
@@ -73,11 +78,14 @@ export class UserService {
         // Nobody has signed in or out yet
         skip(1)
       )
-      .subscribe((id) => this.noteAccount(id));
+      .subscribe((id) => {
+        if (!this.accountUnknown) this.noteAccount(id);
+      });
 
     merge(
       fromEvent<StorageEvent>(window, 'storage').pipe(
-        filter(({ key }) => key === ACCOUNT_KEY)
+        filter(({ key }) => key === ACCOUNT_KEY),
+        tap(() => (this.startupIsOld ||= !this.sessionChecked()))
       ),
       // A sleeping page misses storage events
       fromEvent(document, 'visibilitychange'),
@@ -87,7 +95,7 @@ export class UserService {
         // Each event replaces a question about an account that is now an old one
         switchMap(() =>
           (this.sessionCheck$ ?? EMPTY).pipe(
-            filter(() => this.accountChanged()),
+            filter(() => this.startupIsOld || this.accountChanged()),
             switchMap(() => this.followAccount())
           )
         ),
@@ -111,14 +119,18 @@ export class UserService {
     }
   }
 
-  /** Whether the last tab to sign in or out left another account than ours. */
-  private accountChanged(): boolean {
+  /** The account the last tab to sign in or out left, empty if signed out. */
+  latestAccount(): string {
+    const ours = this.getId() ?? '';
     try {
-      const account = localStorage.getItem(ACCOUNT_KEY);
-      return account !== null && account !== (this.getId() ?? '');
+      return localStorage.getItem(ACCOUNT_KEY) ?? ours;
     } catch {
-      return false;
+      return ours;
     }
+  }
+
+  private accountChanged(): boolean {
+    return this.latestAccount() !== (this.getId() ?? '');
   }
 
   /**
@@ -128,6 +140,7 @@ export class UserService {
    */
   private followAccount(): Observable<unknown> {
     const session = ++this.sessionNumber; // Ignore answers about the old account
+    this.startupIsOld = false;
     return this.http
       .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
@@ -138,12 +151,16 @@ export class UserService {
           this.noteAccount(user._id);
         }),
         catchError((error: HttpErrorResponse) => {
-          // Unknown is safer than the old account, whose cookies are gone
-          if (session === this.sessionNumber && this.getId())
+          const signedOut = [401, 403, 404].includes(error.status);
+          // Nobody is safer than the old account, whose cookies are gone. Other
+          // tabs hear of it only if the server said so. If not, the note stays,
+          // and this tab asks again when it is next visible.
+          if (session === this.sessionNumber && this.getId()) {
+            this.accountUnknown = !signedOut;
             this._currentUser.next(null);
-          // Say so only if the server did, or tabs could keep correcting others
-          if ([401, 403, 404].includes(error.status))
-            this.noteAccount(this.getId() ?? '');
+            this.accountUnknown = false;
+          }
+          if (signedOut) this.noteAccount(this.getId() ?? '');
           return EMPTY;
         })
       );
@@ -173,7 +190,8 @@ export class UserService {
   /** Sets the user after a sign-in or sign-out. */
   private changeSession(user: IUser | null): void {
     this.sessionNumber++;
-    this._currentUser.next(user);
+    // Open pages load again on every value, so don't repeat that nobody is here
+    if (user || this.getId()) this._currentUser.next(user);
     this.sessionChecked.set(true);
   }
 

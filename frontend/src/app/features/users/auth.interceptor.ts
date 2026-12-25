@@ -65,6 +65,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  const sentAs = userService.getId();
+
   // Process the request and handle authentication errors
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -73,7 +75,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        * Attempt to refresh the token and retry the request once.
        */
       if (error.status === 401) {
-        return refreshOnce(userService).pipe(switchMap(() => next(req)));
+        return refreshOnce(userService).pipe(
+          switchMap(() => {
+            // Another tab signed in meanwhile: don't post, delete or log out as
+            // that account
+            const accountChanged =
+              !!sentAs && sentAs !== userService.latestAccount();
+            return accountChanged && req.method !== 'GET'
+              ? throwError(() => error)
+              : next(req);
+          })
+        );
       }
 
       /**

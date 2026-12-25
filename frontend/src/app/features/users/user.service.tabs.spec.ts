@@ -1,10 +1,15 @@
-import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { environment } from 'environments/environment';
+import { authInterceptor } from './auth.interceptor';
 import { IUser } from './user.schema';
 import { UserService } from './user.service';
 
@@ -17,6 +22,8 @@ describe('UserService with other tabs', () => {
   let shown: (IUser | null)[];
   const validate = `${environment.apiV2Url}/users/validate`;
   const signIn = `${environment.apiV2Url}/users/google/authenticate`;
+  const refresh = `${environment.apiV2Url}/users/refresh`;
+  const reviews = `${environment.apiV2Url}/reviews`;
   const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
   /** What this tab sees after another tab signed in, or out with '' */
@@ -27,10 +34,19 @@ describe('UserService with other tabs', () => {
   const answer = (user: IUser) =>
     httpMock.expectOne(validate).flush({ message: '', data: user });
 
+  /** The server knows no session: neither token is valid */
+  const answerNobody = () => {
+    httpMock.expectOne(validate).flush(null, unauthorized);
+    httpMock.expectOne(refresh).flush(null, unauthorized);
+  };
+
   beforeEach(() => {
     localStorage.removeItem(KEY);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(UserService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -64,8 +80,9 @@ describe('UserService with other tabs', () => {
   it('shows nobody after another tab signed out', () => {
     answer(first);
     otherTab('');
-    httpMock.expectOne(validate).flush(null, unauthorized);
+    answerNobody();
     expect(shown).toEqual([null, first, null]);
+    expect(localStorage.getItem(KEY)).toBe('');
   });
 
   it('shows nobody when it cannot find out whose cookies it has', () => {
@@ -73,6 +90,12 @@ describe('UserService with other tabs', () => {
     otherTab('u2');
     httpMock.expectOne(validate).error(new ProgressEvent('error'));
     expect(service.currentUserValue).toBeNull();
+
+    // It must not tell the tab that signed in that nobody is, and tries again
+    expect(localStorage.getItem(KEY)).toBe('u2');
+    document.dispatchEvent(new Event('visibilitychange'));
+    answer(second);
+    expect(service.currentUserValue).toEqual(second);
   });
 
   it('believes the server, not a tab that was wrong, and corrects it', () => {
@@ -102,9 +125,9 @@ describe('UserService with other tabs', () => {
 
   it('asks once, not on every visit, about a session that has expired', () => {
     localStorage.setItem(KEY, 'u1');
-    httpMock.expectOne(validate).flush(null, unauthorized);
+    answerNobody();
     document.dispatchEvent(new Event('visibilitychange'));
-    httpMock.expectOne(validate).flush(null, unauthorized);
+    answerNobody();
     document.dispatchEvent(new Event('visibilitychange'));
     httpMock.expectNone(validate);
     expect(shown).toEqual([null]);
@@ -115,8 +138,31 @@ describe('UserService with other tabs', () => {
     otherTab('u2');
     httpMock.expectNone(validate);
     startup.flush(null, unauthorized);
+    httpMock.expectOne(refresh).flush(null, unauthorized);
     answer(second);
-    expect(shown).toEqual([null, second]);
+    expect(service.currentUserValue).toEqual(second);
+  });
+
+  it('asks again if the startup check brings the account from before', () => {
+    const startup = httpMock.expectOne(validate);
+    otherTab('u2');
+    startup.flush({ message: '', data: first });
+    answer(second);
+    expect(service.currentUserValue).toEqual(second);
+    expect(localStorage.getItem(KEY)).toBe('u2');
+  });
+
+  it('does not repeat a post as the account another tab signed in with', () => {
+    answer(first);
+    const http = TestBed.inject(HttpClient);
+    let failed = false;
+    http.post(reviews, {}).subscribe({ error: () => (failed = true) });
+    httpMock.expectOne(reviews).flush(null, unauthorized);
+    otherTab('u2');
+    answer(second);
+    httpMock.expectOne(refresh).flush({});
+    httpMock.expectNone(reviews);
+    expect(failed).toBeTrue();
   });
 
   it('uses only the newest answer when tabs keep changing the account', () => {
@@ -136,6 +182,8 @@ describe('UserService with other tabs', () => {
     service.googleAuthenticate('token').subscribe();
     httpMock.expectOne(signIn).flush({ message: '', data: second });
     question.flush(null, unauthorized);
+    httpMock.expectOne(refresh).flush({}); // With the new cookies
+    answer(second);
     expect(service.currentUserValue).toEqual(second);
     expect(localStorage.getItem(KEY)).toBe('u2');
   });
