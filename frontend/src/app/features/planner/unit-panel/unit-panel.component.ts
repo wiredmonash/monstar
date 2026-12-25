@@ -170,6 +170,7 @@ export class UnitPanelComponent {
   places = computed(() => {
     const code = this.code();
     const item = this.item();
+    if (!this.store.canTake(code)) return [];
     return this.store.slots().map((slot) => ({
       key: slot.key,
       label: slot.period.label,

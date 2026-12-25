@@ -28,10 +28,17 @@
     <section class="choice">
       <div>
         <h2>{{ choice.text }}</h2>
-        <p>We picked {{ choice.picked }}. You can choose another one.</p>
+        <p>
+          @if (choice.all) {
+            We picked {{ choice.picked }}. You can choose another one.
+          } @else {
+            We added it because {{ choice.for }} needs it.
+          }
+        </p>
       </div>
       <button type="button" (click)="select(choice.item.code, choice.item)">
-        See all {{ countWord(choice.count) }}
+        {{ choice.all ? 'See all ' + countWord(choice.count) : 'Swap'
+        }}<span class="sr-only"> for {{ choice.for }}</span>
       </button>
     </section>
   }
@@ -45,7 +52,7 @@
 <div class="page">
   <header class="top">
     <div>
-      <h1>Course planner</h1>
+      <h1 tabindex="-1">Course planner</h1>
       <p class="status">
         @if (status(); as status) {
           <b>{{ status.now }}</b> {{ status.next }}
@@ -57,21 +64,22 @@
     </div>
     @if (!empty()) {
       <div class="buttons">
-        @if (store.auto().status === 'working') {
-          <button type="button" class="pill" (click)="store.stopAuto()">
-            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Stop
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="pill"
-            [class.first]="store.plan().waiting.length"
-            [disabled]="!canPlan()"
-            (click)="autoPlan()"
-          >
-            <i class="pi pi-sparkles" aria-hidden="true"></i>Plan it for me
-          </button>
-        }
+        <button
+          type="button"
+          class="pill plan"
+          [class.first]="!working() && store.plan().waiting.length"
+          [disabled]="!working() && !canPlan()"
+          (click)="working() ? store.stopAuto() : autoPlan()"
+        >
+          <i
+            class="pi"
+            [class.pi-sparkles]="!working()"
+            [class.pi-spinner]="working()"
+            [class.pi-spin]="working()"
+            aria-hidden="true"
+          ></i
+          >{{ working() ? 'Stop' : 'Plan it for me' }}
+        </button>
         <button type="button" class="pill" (click)="share()">
           <i
             class="pi"
@@ -94,7 +102,7 @@
     }
   </header>
 
-  <app-save-status [save]="store.save" />
+  <app-save-status [save]="store.save" (answered)="focus('h1')" />
 
   @if (store.save.status() !== 'unreached') {
     <!-- How the plan is doing, then which plan it is, when and where -->
@@ -167,7 +175,7 @@
         <span class="sr-only">Change</span>
       </button>
     </div>
-    @if (menu() === 'plans') {
+    @if (menu() === 'plans' && store.save.ready()) {
       <section id="plans" class="menu" aria-label="Plans">
         <label
           >Name
@@ -222,7 +230,7 @@
         }
       </section>
     }
-    @if (menu() === 'settings') {
+    @if (menu() === 'settings' && store.save.ready()) {
       <section id="settings" class="menu" aria-label="Settings">
         <label
           >First semester
@@ -313,11 +321,7 @@
           } @else if (conflict.fixes.length) {
             <div class="buttons">
               @for (fix of conflict.fixes; track $index) {
-                <button
-                  type="button"
-                  class="action"
-                  (click)="store.applyFix(fix)"
-                >
+                <button type="button" class="action" (click)="applyFix(fix)">
                   {{ fixText(fix) }}
                 </button>
               }
@@ -524,6 +528,7 @@
               <select
                 #period
                 class="more"
+                [attr.data-year]="row.year"
                 [attr.aria-label]="'Add summer or winter to ' + row.year"
                 (change)="openPeriod(row.year, period)"
               >

@@ -144,6 +144,9 @@ describe('PlannerComponent', () => {
     expect(store.plan().done).toEqual(['AAA1001', 'AAA9999']);
     // An old unit cannot be taken any more, only passed
     fixture.componentInstance.addUnits(['AAA1002', 'AAA8888'], 'waiting');
+    const old = { code: 'AAA9999', place: 'done', index: 1 };
+    expect(store.move(old, '2027S1')).toBeFalse();
+    expect(store.fit('AAA9999', old, '2027S1')).toBe('error');
     expect(store.plan().waiting).toEqual(['AAA1002']);
     expect(store.plan().done).toContain('AAA8888');
   });

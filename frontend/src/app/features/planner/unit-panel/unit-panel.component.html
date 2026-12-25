@@ -125,53 +125,64 @@
   }
 }
 
-<section>
-  <h3>{{ item() ? 'Move to' : 'Add to' }}</h3>
-  <div class="chips">
-    @for (place of places(); track place.key) {
-      <button
-        type="button"
-        class="chip place"
-        [class]="place.fit ?? 'ok'"
-        [class.on]="place.here"
-        [disabled]="place.here"
-        (click)="put(place.key)"
-      >
-        <i
-          class="pi"
-          [class.pi-check]="!place.fit"
-          [class.pi-question]="place.fit === 'check'"
-          [class.pi-times]="place.fit === 'error'"
-          aria-hidden="true"
-        ></i>
-        <small>{{ place.year }}</small>
-        {{ place.label }}
-        <span class="sr-only">{{
-          place.fit === 'error'
-            ? ', breaks a rule'
-            : place.fit === 'check'
-              ? ', check the handbook'
-              : ', fits'
-        }}</span>
-      </button>
+@if (store.canTake(code()) || item()?.place !== 'done') {
+  <section>
+    <h3>{{ item() ? 'Move to' : 'Add to' }}</h3>
+    @if (!store.canTake(code())) {
+      <p class="old">No longer taught, so it can only be in Passed.</p>
     }
-    @if (item()?.place !== 'done') {
-      <button type="button" class="chip" (click)="put('done')">
-        <i class="pi pi-check" aria-hidden="true"></i>Passed
-      </button>
+    <div class="chips">
+      @for (place of places(); track place.key) {
+        <button
+          type="button"
+          class="chip place"
+          [class]="place.fit ?? ''"
+          [class.on]="place.here"
+          [disabled]="place.here"
+          (click)="put(place.key)"
+        >
+          <i
+            class="pi"
+            [class.pi-check]="place.fit === 'ok'"
+            [class.pi-question]="place.fit === 'check'"
+            [class.pi-times]="place.fit === 'error'"
+            aria-hidden="true"
+          ></i>
+          <small>{{ place.year }}</small>
+          {{ place.label }}
+          <span class="sr-only">{{
+            place.fit === 'error'
+              ? ', breaks a rule'
+              : place.fit === 'check'
+                ? ', check the handbook'
+                : place.fit
+                  ? ', fits'
+                  : ''
+          }}</span>
+        </button>
+      }
+      @if (item()?.place !== 'done') {
+        <button type="button" class="chip" (click)="put('done')">
+          <i class="pi pi-check" aria-hidden="true"></i>Passed
+        </button>
+      }
+      @if (item()?.place !== 'waiting' && store.canTake(code())) {
+        <button type="button" class="chip" (click)="put('waiting')">
+          <i class="pi pi-inbox" aria-hidden="true"></i>Not planned yet
+        </button>
+      }
+    </div>
+    @if (places().length) {
+      <p class="key" aria-hidden="true">
+        <span class="ok"><i class="pi pi-check"></i>Fits</span>
+        <span class="check"
+          ><i class="pi pi-question"></i>Check the handbook</span
+        >
+        <span class="error"><i class="pi pi-times"></i>Breaks a rule</span>
+      </p>
     }
-    @if (item()?.place !== 'waiting') {
-      <button type="button" class="chip" (click)="put('waiting')">
-        <i class="pi pi-inbox" aria-hidden="true"></i>Not planned yet
-      </button>
-    }
-  </div>
-  <p class="key" aria-hidden="true">
-    <span class="ok"><i class="pi pi-check"></i>Fits</span>
-    <span class="check"><i class="pi pi-question"></i>Check the handbook</span>
-    <span class="error"><i class="pi pi-times"></i>Breaks a rule</span>
-  </p>
-</section>
+  </section>
+}
 
 @for (group of groups(); track $index) {
   <section>

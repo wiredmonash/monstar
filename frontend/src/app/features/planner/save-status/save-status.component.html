@@ -1,10 +1,18 @@
 @if (save().moved()) {
   <div class="note" role="status">
     <p>These plans were saved in this browser. Not yours?</p>
-    <button type="button" class="action" (click)="save().undoMove()">
+    <button
+      type="button"
+      class="action"
+      (click)="save().undoMove(); answered.emit()"
+    >
       Undo
     </button>
-    <button type="button" class="link" (click)="save().keepMove()">
+    <button
+      type="button"
+      class="link"
+      (click)="save().keepMove(); answered.emit()"
+    >
       They are mine
     </button>
   </div>
@@ -55,8 +63,13 @@
     }
     @case ('refused') {
       <p class="line trouble">
-        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>Too large
-        to save. Delete a plan, or some units.
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        @if (count() > MOST_PLANS) {
+          Not saved to your account. You have {{ count() }} plans, and it holds
+          {{ MOST_PLANS }}. Delete {{ count() - MOST_PLANS }}.
+        } @else {
+          Too large to save. Delete a plan, or some units.
+        }
       </p>
     }
   }
