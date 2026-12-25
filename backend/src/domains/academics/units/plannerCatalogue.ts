@@ -81,7 +81,8 @@ const toCampusesByPeriod = (
 
 /**
  * Every unit with the rules the course planner checks, small enough to send
- * whole, so plans are checked in the browser and never leave it.
+ * whole, so plans are checked in the browser. Only a signed-in student's own
+ * saves send plans here.
  */
 export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
   const units = await Unit.aggregate<PlannerFields>([
