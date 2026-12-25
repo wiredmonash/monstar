@@ -1,6 +1,6 @@
 ---
 name: preview-worktree
-description: Spin up live preview servers (frontend + backend) for an offshoot worktree on its own port slot (localhost:4201-4209), and tear them down after checking. Use when the user wants to preview a worktree's changes in the UI, see a branch running live, or stop a running preview.
+description: Spin up live preview servers (frontend + backend) for a git worktree on its own port slot (localhost:4201-4209), and tear them down after checking. Use when the user wants to preview a worktree's changes in the UI, see a branch running live, or stop a running preview.
 ---
 
 # Preview Worktree
@@ -45,4 +45,4 @@ Kills both server process groups and deletes `.preview/`. Never leave a preview 
 - **Google sign-in**: the OAuth client lists authorized JavaScript origins. If `http://localhost:4201`-`4209` are not registered in the Google Cloud console, sign-in fails with an origin mismatch on preview ports. Features behind auth need those origins added once, or must be checked on main's 4200.
 - **Shared MongoDB and Redis**: the worktree copies `backend/.env`, so previews hit the same Atlas database and Upstash cache as main dev. Writes are real, and cache invalidations affect the shared cache. Do not run destructive flows just to "see" them.
 - **swagger.json**: a backend dev boot can regenerate `backend/swagger.json` and dirty the worktree. Do not commit that churn; if the branch did not intend swagger changes, restore the file before committing.
-- **Dependencies**: previews need `node_modules` in both `frontend/` and `backend/` (the offshoot setup script links them from a shared install cache). The up script refuses to start without them rather than half-booting.
+- **Dependencies**: previews need `node_modules` in both `frontend/` and `backend/` (run `make install` in the worktree if they're missing). The up script refuses to start without them rather than half-booting.

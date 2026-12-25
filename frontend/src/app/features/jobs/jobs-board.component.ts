@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -54,6 +56,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   @ViewChild('logoFileInput') logoFileInput!: ElementRef<HTMLInputElement>;
 
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
   private jobService = inject(JobService);
   private userService = inject(UserService);
   private seo = inject(SeoService);
@@ -62,6 +65,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   filteredJobs: IJob[] = [];
   selectedJob: IJob | null = null;
   mobileDetailOpen = false;
+  private listScrollY = 0;
   loading = true;
 
   isAdmin = false;
@@ -169,6 +173,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   selectJob(job: IJob): void {
     this.selectedJob = job;
     if (!this.isSplitView) {
+      this.listScrollY = window.scrollY;
       this.mobileDetailOpen = true;
       document.body.style.overflow = 'hidden';
     }
@@ -177,6 +182,12 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   closeDetail(): void {
     this.mobileDetailOpen = false;
     document.body.style.overflow = '';
+    if (this.isSplitView) return;
+    // The list is back on the page only after the next render
+    afterNextRender(
+      () => window.scrollTo({ top: this.listScrollY, behavior: 'instant' }),
+      { injector: this.injector }
+    );
   }
 
   getStatusSeverity(status: string): 'success' | 'danger' {
