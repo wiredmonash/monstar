@@ -231,6 +231,7 @@ describe('GET /api/v2/units/filter', () => {
     expect((await search('FIT')).body.total).toBe(3);
     // Regex syntax is plain text, so no unit matches it
     expect((await search('(')).status).toBe(404);
+    expect((await search('FIT\0')).status).toBe(404);
   });
 });
 
