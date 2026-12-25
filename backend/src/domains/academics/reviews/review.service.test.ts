@@ -161,7 +161,7 @@ describe(ReviewService.name, () => {
       // arrange
       const reviewId = TEST_REVIEW;
       const userId = TEST_USER;
-      const reactionFlow = ['like', 'dislike'];
+      const reactionFlow = ['like', 'dislike'] as const;
       // act
       let reviewBefore = (await Review.findOne({ _id: reviewId }))!;
       const { review, reactions } = await ReviewService.toggleReaction(
@@ -187,7 +187,10 @@ describe(ReviewService.name, () => {
     });
 
     // Runs two reactions that both read the user before either one writes
-    const reactOverlapping = async (first: string, second: string) => {
+    const reactOverlapping = async (
+      first: 'like' | 'dislike',
+      second: 'like' | 'dislike'
+    ) => {
       const findById = UserRepository.findById;
       let reads = 0;
       let release = () => {};
@@ -230,7 +233,7 @@ describe(ReviewService.name, () => {
       { start: 'dislike', reaction: 'dislike', end: [0, 1] },
       { start: 'like', reaction: 'dislike', end: [0, 0] },
       { start: 'dislike', reaction: 'like', end: [0, 0] },
-    ])(
+    ] as const)(
       'should count two overlapping $reaction requests correctly, starting from $start',
       async ({ start, reaction, end }) => {
         if (start !== 'none')
