@@ -1,0 +1,150 @@
+import { ELECTIVE } from './catalogue';
+import { Slot, slotByKey } from './periods';
+import { Placement } from './rules';
+
+/** A plan as it is saved on the device and shared */
+export interface SavedPlan {
+  startYear: number;
+  years: number;
+  midYear: boolean;
+  campuses: string[];
+  limit: number;
+  /** Units already passed */
+  done: string[];
+  /** Units not placed yet */
+  waiting: string[];
+  placements: (Placement & { locked?: boolean })[];
+  /** Periods shown besides semesters 1 and 2, as slot keys */
+  extraSlots: string[];
+}
+
+const VERSION = '1';
+const LOCK = '!';
+const ELECTIVE_MARK = '*';
+
+/** "FIT1045.FIT1047!.MAT1830" becomes "FIT1045.1047!.MAT1830" */
+const writeCodes = (codes: { code: string; locked?: boolean }[]) => {
+  let area = '';
+  return codes
+    .map(({ code, locked }) => {
+      let text = ELECTIVE_MARK;
+      if (code !== ELECTIVE) {
+        text = code.startsWith(area) && area ? code.slice(3) : code;
+        area = code.slice(0, 3);
+      }
+      return text + (locked ? LOCK : '');
+    })
+    .join('.');
+};
+
+const readCodes = (text: string) => {
+  let area = '';
+  const codes: { code: string; locked: boolean }[] = [];
+  for (const part of text.split('.')) {
+    const match = /^(?:([A-Z]{3})?(\d{4})|\*)(!?)$/.exec(part);
+    if (!match) {
+      // It may have named the area of the codes after it
+      area = '';
+      continue;
+    }
+    const locked = match[3] === LOCK;
+    if (match[2] === undefined) {
+      codes.push({ code: ELECTIVE, locked });
+      continue;
+    }
+    area = match[1] ?? area;
+    if (area) codes.push({ code: area + match[2], locked });
+  }
+  return codes;
+};
+
+/**
+ * Write a plan as text for the part of a link after "#", which browsers never
+ * send to a server. Readable, about 5 characters a unit.
+ */
+export const encodePlan = (plan: SavedPlan): string => {
+  const fields: [string, string][] = [
+    ['v', VERSION],
+    ['y', `${plan.startYear}-${plan.years}${plan.midYear ? 'm' : ''}`],
+    ['l', String(plan.limit)],
+    ['c', plan.campuses.map(encodeURIComponent).join('.')],
+    ['d', writeCodes(plan.done.map((code) => ({ code })))],
+    ['w', writeCodes(plan.waiting.map((code) => ({ code })))],
+    ['x', plan.extraSlots.join('.')],
+  ];
+  const bySlot = new Map<Slot, Placement[]>();
+  for (const placement of plan.placements)
+    bySlot.set(placement.slot, [
+      ...(bySlot.get(placement.slot) ?? []),
+      placement,
+    ]);
+  for (const [slot, placements] of bySlot)
+    fields.push([slot.key, writeCodes(placements)]);
+  return fields
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${key}=${value}`)
+    .join('&');
+};
+
+/** Read a shared plan. Anything malformed is skipped, `undefined` if it is all. */
+export const decodePlan = (text: string): SavedPlan | undefined => {
+  const fields = new Map(
+    text.split('&').map((field) => {
+      const split = field.indexOf('=');
+      return [field.slice(0, split), field.slice(split + 1)] as const;
+    })
+  );
+  const span = /^(20\d\d)-([1-8])(m?)$/.exec(fields.get('y') ?? '');
+  if (fields.get('v') !== VERSION || !span) return undefined;
+
+  const startYear = Number(span[1]);
+  const years = Number(span[2]);
+  const inside = (slot: Slot) =>
+    slot.year >= startYear && slot.year < startYear + years;
+  const seen = new Set<string>();
+  // A unit can only be in one place
+  const once = ({ code }: { code: string }) => {
+    if (code === ELECTIVE) return true;
+    if (seen.has(code)) return false;
+    seen.add(code);
+    return true;
+  };
+
+  const placements: SavedPlan['placements'] = [];
+  for (const [key, value] of fields) {
+    const slot = slotByKey(key);
+    if (!slot || !inside(slot)) continue;
+    for (const { code, locked } of readCodes(value).filter(once))
+      placements.push(locked ? { code, slot, locked } : { code, slot });
+  }
+  const codes = (key: string) =>
+    readCodes(fields.get(key) ?? '')
+      .filter(once)
+      .map(({ code }) => code);
+  const limit = Number(fields.get('l'));
+  return {
+    startYear,
+    years,
+    midYear: span[3] === 'm',
+    campuses: (fields.get('c') ?? '')
+      .split('.')
+      .filter(Boolean)
+      .map(safeDecode),
+    limit: [6, 12, 18, 24, 30].includes(limit) ? limit : 24,
+    done: codes('d'),
+    waiting: codes('w'),
+    placements,
+    extraSlots: (fields.get('x') ?? '').split('.').filter((key) => {
+      const slot = slotByKey(key);
+      return !!slot && inside(slot);
+    }),
+  };
+};
+
+const safeDecode = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
