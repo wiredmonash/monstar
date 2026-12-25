@@ -414,6 +414,28 @@ describe('autoPlan', () => {
         ),
       ]
     ),
+    // One of 91 has a rule that cannot be read, so it is the only one that may
+    // still be possible. Too many units for a second try with all of them.
+    ...(['prerequisites', 'corequisites'] as const).map(
+      (kind): [string, Goal, Catalogue] => [
+        `one unclear rule among many units, ${kind}`,
+        goalOf('WWW3001', { campuses: ['Clayton'] }),
+        catalogueOf(
+          rawUnit('BBB1001', {
+            offerings: { 'First semester': ['Malaysia'] },
+          }),
+          ...Array.from({ length: 90 }, (_, i) =>
+            rawUnit(`AAA${1000 + i}`, {
+              [kind]: [{ need: 1, units: ['BBB1001'] }],
+            })
+          ),
+          rawUnit('AAA1999', {
+            [kind]: [{ need: 1, units: ['BBB1001', '?'] }],
+          }),
+          rawUnit('WWW3001', { prerequisites: [{ need: 1, units: ['AAA1…'] }] })
+        ),
+      ]
+    ),
   ];
   for (const [name, goal, catalogue] of lookalikes)
     it(`finds a plan with ${name}`, () => {

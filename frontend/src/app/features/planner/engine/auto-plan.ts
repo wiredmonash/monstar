@@ -144,9 +144,10 @@ const candidatesFor = (
   return [...found.values()];
 };
 
-/** What tells one group's units from another's, whoever has the rule */
-const groupKey = ({ need, codes, prefixes }: Group) =>
-  `${need}/${[...codes].join()}/${prefixes.join()}`;
+/** What tells one group from another, whoever has the rule */
+const groupKey = ({ need, codes, prefixes, unclear }: Group) =>
+  // An unclear group rules nothing out, unlike a clear one with the same units
+  `${need}/${[...codes].join()}/${prefixes.join()}/${unclear}`;
 
 const areaOf = (code: string) => code.slice(0, 3);
 
