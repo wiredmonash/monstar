@@ -1,0 +1,72 @@
+@import 'variables';
+
+:host {
+  display: block;
+  grid-column: 1 / -1;
+  margin-bottom: 1.5rem;
+
+  // The profile stacks its panels below this width
+  @media (max-width: 1150px) {
+    margin-top: 1rem;
+    // Undoes the column's padding, to line up with the panel above
+    margin-left: -1rem;
+  }
+}
+
+// Not .card: PrimeNG has one, which stacks its content
+.tile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 1rem;
+  background: $fg-dark-color;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+
+  a {
+    color: $primary-color;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $primary-color;
+    color: black;
+    font: inherit;
+    font-weight: 500;
+  }
+}
+
+// Beside the icon on a phone too
+div.tile > span {
+  flex: 1 1 13rem;
+}
+
+a.tile:hover {
+  box-shadow: 0 0 12px rgba($primary-color, 0.25);
+}
+
+:is(a, button):focus-visible {
+  outline: 2px solid $primary-color;
+  outline-offset: 2px;
+}
+
+b {
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pi-calculator {
+  color: $primary-color;
+  font-size: 1.25rem;
+}
+
+small {
+  margin-left: auto;
+}
