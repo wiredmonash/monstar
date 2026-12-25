@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { finalize } from 'rxjs';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { UserService } from './user.service';
@@ -102,6 +103,38 @@ describe('UserService session state', () => {
       httpMock.expectOne(signIn).flush({ message: '', data: user });
       httpMock.expectOne(validate).flush({ message: '', data: other });
 
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    // Pages wait for the end of a check before they show anything of the user's
+    it('still ends a check whose late answer it ignores', () => {
+      let ended = false;
+      service
+        .validateSession()
+        .pipe(finalize(() => (ended = true)))
+        .subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      expect(ended).toBeFalse();
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+
+      expect(ended).toBeTrue();
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('still ends a check that fails after a sign-in', () => {
+      let ended = false;
+      service
+        .validateSession()
+        .pipe(finalize(() => (ended = true)))
+        .subscribe({ error: () => undefined });
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      expect(ended).toBeTrue();
       expect(service.currentUserValue).toEqual(user);
     });
 
