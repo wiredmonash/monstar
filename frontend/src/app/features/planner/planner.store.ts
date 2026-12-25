@@ -2,12 +2,13 @@ import { computed, Injectable, OnDestroy, signal } from '@angular/core';
 import { requestCatalogue } from './catalogue-request';
 import { Fix } from './engine/auto-plan';
 import { AutoPlanReply, AutoPlanRequest } from './engine/auto-plan.messages';
-import { CatalogueResponse, readCatalogue } from './engine/catalogue';
+import { CatalogueResponse, ELECTIVE, readCatalogue } from './engine/catalogue';
 import {
   addUnit,
   applyAutoPlan,
   dropUnit,
   emptyPlan,
+  findItem,
   goalOf,
   Item,
   itemsOf,
@@ -16,11 +17,13 @@ import {
   removeItem,
   setSpan,
   slotsOf,
+  swapUnit,
   toggleLock,
 } from './engine/edit';
-import { slotByKey } from './engine/periods';
+import { Slot, slotByKey } from './engine/periods';
 import { checkPlan, Level } from './engine/rules';
 import { decodePlan, encodePlan, SavedPlan } from './engine/share';
+import { breaks, fitOf, progressOf, slotForSwap } from './engine/suggest';
 
 export interface NamedPlan {
   id: number;
@@ -30,7 +33,8 @@ export interface NamedPlan {
 
 export type AutoState =
   | { status: 'idle' | 'working' | 'timeout' }
-  | { status: 'found'; prerequisites: number; electives: number }
+  /** How many units and electives other units needed */
+  | { status: 'found'; units: number; electives: number }
   | {
       status: 'impossible';
       conflict: string[];
@@ -72,14 +76,9 @@ export class PlannerStore implements OnDestroy {
     const catalogue = this.catalogue();
     return catalogue && checkPlan(this.plan(), catalogue);
   });
-  readonly credits = computed(() => {
-    const units = this.catalogue()?.units;
-    return this.items()
-      .filter(({ place }) => place !== 'waiting')
-      .reduce(
-        (sum, { code }) => sum + (units?.get(code)?.creditPoints ?? 0),
-        0
-      );
+  readonly progress = computed(() => {
+    const catalogue = this.catalogue();
+    return catalogue && progressOf(this.plan(), catalogue);
   });
 
   /** Another tab changed the plans. This one goes on with them, not over them. */
@@ -244,6 +243,53 @@ export class PlannerStore implements OnDestroy {
     this.update((plan) => addUnit(plan, code, place));
   }
 
+  /** Put a unit in a slot, wherever it is now, in place of `instead` if given */
+  put(code: string, slot: Slot, instead?: Item) {
+    this.update((plan) => {
+      const next = instead ? removeItem(plan, instead) : plan;
+      const item = code === ELECTIVE ? undefined : findItem(next, code);
+      return item
+        ? moveItem(next, item, slot.key)
+        : addUnit(next, code, slot.key);
+    });
+  }
+
+  /**
+   * Add units that the plan does not have yet, in one step. One that is said to
+   * be passed moves there. Returns how many units changed.
+   */
+  addAll(units: { code: string; place: 'done' | 'waiting' }[]) {
+    let changed = 0;
+    this.update((plan) =>
+      units.reduce((before, { code, place }) => {
+        const known = findItem(before, code);
+        const next =
+          known && place === 'done'
+            ? moveItem(before, known, place)
+            : addUnit(before, code, place);
+        if (next !== before) changed++;
+        return next;
+      }, plan)
+    );
+    return changed;
+  }
+
+  /**
+   * Take another unit instead of this one. When it fits nowhere as things are,
+   * the auto-planner looks for a new order with it.
+   */
+  swap(item: Item, code: string) {
+    const catalogue = this.catalogue();
+    if (!catalogue) return;
+    const slot = slotForSwap(this.plan(), item.index, code, catalogue);
+    this.update((plan) =>
+      slot
+        ? swapUnit(plan, item, code, slot)
+        : addUnit(removeItem(plan, item), code)
+    );
+    if (!slot) this.autoPlan();
+  }
+
   remove(item: Item) {
     this.update((plan) => removeItem(plan, item));
   }
@@ -263,18 +309,11 @@ export class PlannerStore implements OnDestroy {
   /** How a slot would suit a unit: `undefined` when it breaks nothing */
   fit(code: string, item: Item | undefined, place: Place): Level | undefined {
     const catalogue = this.catalogue();
-    if (!catalogue) return undefined;
+    const slot = slotByKey(place);
+    if (!catalogue || !slot) return undefined;
     const plan = item ? removeItem(this.plan(), item) : this.plan();
-    const after = checkPlan(addUnit(plan, code, place), catalogue);
-    const own = after.issues[after.issues.length - 1] ?? [];
-    const before = checkPlan(plan, catalogue);
-    if (own.some(({ level }) => level === 'error')) return 'error';
-    if (
-      after.loads.filter(({ level }) => level === 'error').length >
-      before.loads.filter(({ level }) => level === 'error').length
-    )
-      return 'error';
-    return own.length ? 'check' : undefined;
+    const fit = fitOf(plan, code, slot, catalogue);
+    return breaks(fit) ? 'error' : fit.issues.length ? 'check' : undefined;
   }
 
   /* ------------------------------ Auto-planner ----------------------------- */
@@ -333,11 +372,6 @@ export class PlannerStore implements OnDestroy {
       return;
     }
 
-    const count = (codes: string[]) => ({
-      units: codes.filter((code) => code !== 'ELECTIVE').length,
-      electives: codes.filter((code) => code === 'ELECTIVE').length,
-    });
-    const before = count(this.items().map(({ code }) => code));
     this.auto.set({ status: 'idle' });
     this.update((plan) =>
       applyAutoPlan(
@@ -352,11 +386,12 @@ export class PlannerStore implements OnDestroy {
         this.catalogue()!
       )
     );
-    const after = count(this.items().map(({ code }) => code));
+    const added = this.plan().placements.filter((item) => item.added);
+    const electives = added.filter(({ code }) => code === ELECTIVE).length;
     this.auto.set({
       status: 'found',
-      prerequisites: after.units - before.units,
-      electives: after.electives - before.electives,
+      units: added.length - electives,
+      electives,
     });
   }
 
@@ -385,9 +420,9 @@ export class PlannerStore implements OnDestroy {
         case 'unlock':
           return {
             ...plan,
-            placements: plan.placements.map(({ code, slot }) => ({
-              code,
-              slot,
+            placements: plan.placements.map((placement) => ({
+              ...placement,
+              locked: undefined,
             })),
           };
         case 'drop':
