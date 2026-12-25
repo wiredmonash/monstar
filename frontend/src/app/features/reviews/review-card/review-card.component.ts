@@ -153,7 +153,8 @@ export class ReviewCardComponent implements OnInit {
       };
     }
     if (this.writeReviewDialog) {
-      this.writeReviewDialog.openDialog();
+      // The menu this was picked from is closing, its button stays
+      this.writeReviewDialog.openDialog(this.menu.target);
     }
   }
 

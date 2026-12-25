@@ -28,6 +28,7 @@
     }"
     [draggable]="false"
     [maximizable]="true"
+    closeAriaLabel="Close"
     appendTo="body"
     (onShow)="onDialogShow(writeReviewDialog)"
     (onHide)="onDialogHide()"
@@ -47,6 +48,7 @@
       @if (stateIndex > 0) {
         <p-button
           icon="pi pi-angle-left"
+          ariaLabel="Back"
           class="nav-button left-nav"
           styleClass="p-button-rounded p-button-text"
           [style]="{ color: 'white' }"
@@ -57,6 +59,7 @@
       @if (stateIndex < stateList.length - 1) {
         <p-button
           icon="pi pi-angle-right"
+          ariaLabel="Next"
           class="nav-button right-nav"
           styleClass="p-button-rounded p-button-text"
           [style]="{ color: 'white' }"
@@ -88,7 +91,7 @@
           @switch (stateList[stateIndex]) {
             <!-- * Title -->
             @case ('title') {
-              <span class="p-text-secondary block mb-3"
+              <span id="reviewQuestion" class="p-text-secondary block mb-3"
                 >Give your review a title (sum it up)</span
               >
 
@@ -97,6 +100,7 @@
                   #titleInput
                   pInputText
                   id="reviewTitle"
+                  aria-labelledby="reviewQuestion"
                   [(ngModel)]="review.title"
                   autocomplete="off"
                 />
@@ -104,7 +108,7 @@
             }
             <!-- * Description -->
             @case ('description') {
-              <span class="p-text-secondary block mb-3"
+              <span id="reviewQuestion" class="p-text-secondary block mb-3"
                 >Describe your experience with this unit</span
               >
 
@@ -113,6 +117,7 @@
                   #descriptionInput
                   pInputTextarea
                   id="reviewDescription"
+                  aria-labelledby="reviewQuestion"
                   [(ngModel)]="review.description"
                   [style]="{
                     width: '22rem',
@@ -127,13 +132,14 @@
             }
             <!-- * Semester -->
             @case ('semester') {
-              <span class="p-text-secondary block mb-3"
+              <span id="reviewQuestion" class="p-text-secondary block mb-3"
                 >What semester did you take this unit?</span
               >
 
               <div class="flex flex-column mb-4 centered-container">
                 <p-dropdown
                   #semesterInput
+                  ariaLabelledBy="reviewQuestion"
                   [options]="semesterOptions"
                   [group]="true"
                   [(ngModel)]="review.semester"
@@ -149,13 +155,14 @@
             }
             <!-- * Year -->
             @case ('year') {
-              <span class="p-text-secondary block mb-3"
+              <span id="reviewQuestion" class="p-text-secondary block mb-3"
                 >What year did you take this unit?</span
               >
 
               <div class="flex flex-column mb-4 centered-container">
                 <p-dropdown
                   #yearInput
+                  ariaLabelledBy="reviewQuestion"
                   [options]="yearOptions"
                   [(ngModel)]="review.year"
                   [style]="{ width: '200px' }"
@@ -168,7 +175,7 @@
             }
             <!-- * Content Rating -->
             @case ('contentRating') {
-              <span class="p-text-secondary block mb-4"
+              <span id="reviewQuestion" class="p-text-secondary block mb-4"
                 >How much did you enjoy this unit?</span
               >
 
@@ -178,12 +185,13 @@
                   [(rating)]="review.contentRating"
                   [stars]="5"
                   [style]="{ transform: 'scale(1.5)' }"
+                  labelledBy="reviewQuestion"
                 ></app-rating>
               </div>
             }
             <!-- * Faculty Rating -->
             @case ('facultyRating') {
-              <span class="p-text-secondary block mb-4"
+              <span id="reviewQuestion" class="p-text-secondary block mb-4"
                 >How manageable was the unit content?</span
               >
 
@@ -193,12 +201,13 @@
                   [(rating)]="review.facultyRating"
                   [stars]="5"
                   [style]="{ transform: 'scale(1.5)' }"
+                  labelledBy="reviewQuestion"
                 ></app-rating>
               </div>
             }
             <!-- * Relevancy Rating -->
             @case ('relevancyRating') {
-              <span class="p-text-secondary block mb-4"
+              <span id="reviewQuestion" class="p-text-secondary block mb-4"
                 >How useful was it for your future career or studies?</span
               >
 
@@ -208,6 +217,7 @@
                   [(rating)]="review.relevancyRating"
                   [stars]="5"
                   [style]="{ transform: 'scale(1.5)' }"
+                  labelledBy="reviewQuestion"
                 ></app-rating>
               </div>
             }

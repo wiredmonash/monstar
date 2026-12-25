@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+} from '@angular/core';
 
 @Component({
   selector: 'app-rating',
@@ -13,12 +21,17 @@ export class RatingComponent implements OnInit {
   @Input() rating: number = 0;
   // Total number of stars to display
   @Input() stars: number = 5;
+  // Id of the element with the question
+  @Input() labelledBy?: string;
   // Emit rating change
   @Output() ratingChange = new EventEmitter<number>();
   // Array to loop over in the template
   starsArray: number[] = [];
   // Rating on hover
   hoverRating: number = 0;
+
+  @ViewChild('slider') private slider!: ElementRef<HTMLElement>;
+
   /**
    * * Initialise the stars array
    *
@@ -26,6 +39,27 @@ export class RatingComponent implements OnInit {
    */
   ngOnInit(): void {
     this.starsArray = Array(this.stars).fill(0);
+  }
+
+  focus() {
+    this.slider.nativeElement.focus();
+  }
+
+  /** Moves by half a star with the arrow keys, like any slider */
+  onKeydown(event: KeyboardEvent) {
+    const next = {
+      ArrowRight: this.rating + 0.5,
+      ArrowUp: this.rating + 0.5,
+      ArrowLeft: this.rating - 0.5,
+      ArrowDown: this.rating - 0.5,
+      Home: 0,
+      End: 5,
+    }[event.key];
+    if (next === undefined) return;
+
+    event.preventDefault();
+    this.rating = Math.min(Math.max(next, 0), 5);
+    this.ratingChange.emit(this.rating);
   }
 
   /**
