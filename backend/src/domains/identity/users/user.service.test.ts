@@ -112,7 +112,9 @@ describe(UserService.name, () => {
         googleID,
         isGoogleUser: true,
         verified: true,
-        sessions: [{ tokenHash: 'laptop', expires: new Date() }],
+        sessions: [
+          { sessionId: 'l', tokenHash: 'laptop', expires: new Date() },
+        ],
       });
       setupGoogleMock(email, 'Existing User', googleID);
 
@@ -126,7 +128,7 @@ describe(UserService.name, () => {
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
       expect(updatedUser.sessions!.map((s) => s.tokenHash)).toEqual([
         'laptop',
-        TokenProvider.hashRefreshToken(result.refreshToken),
+        TokenProvider.hashRefreshToken(result.refreshToken.split('.')[2]),
       ]);
     });
 

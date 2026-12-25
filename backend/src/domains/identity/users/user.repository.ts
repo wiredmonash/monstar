@@ -3,6 +3,9 @@ import type { Id } from '@shared/types';
 import User from './user.model';
 import type { IUser } from './user.types';
 
+/** Tokens from before sessions existed do not name their user */
+type SessionKey = { userId?: string; sessionId: string };
+
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
 
@@ -64,13 +67,18 @@ class UserRepository {
   /**
    * Add a session for a device that signed in, keeping the 10 used most recently
    */
-  static async addSession(userId: Id, tokenHash: string, expires: Date) {
+  static async addSession(
+    userId: Id,
+    sessionId: string,
+    tokenHash: string,
+    expires: Date
+  ) {
     return await User.updateOne(
       { _id: userId },
       {
         $push: {
           sessions: {
-            $each: [{ tokenHash, expires }],
+            $each: [{ sessionId, tokenHash, expires }],
             $sort: { expires: 1 },
             $slice: -10,
           },
@@ -84,13 +92,14 @@ class UserRepository {
    * overlapping calls only one swaps. Returns null if the token is not current.
    */
   static async rotateSession(
+    session: SessionKey,
     tokenHash: string,
     nextTokenHash: string,
     expires: Date
   ) {
     const now = new Date();
     return await User.findOneAndUpdate(
-      { sessions: { $elemMatch: { tokenHash, expires: { $gt: now } } } },
+      this.withSession(session, { tokenHash, expires: { $gt: now } }),
       {
         $set: {
           'sessions.$.tokenHash': nextTokenHash,
@@ -107,6 +116,7 @@ class UserRepository {
    * next token. Returns null if no account holds the token.
    */
   static async moveOldSession(
+    sessionId: string,
     tokenHash: string,
     nextTokenHash: string,
     expires: Date
@@ -117,10 +127,17 @@ class UserRepository {
       {
         $push: {
           sessions: {
-            tokenHash: nextTokenHash,
-            previousHash: tokenHash,
-            rotatedAt: now,
-            expires,
+            $each: [
+              {
+                sessionId,
+                tokenHash: nextTokenHash,
+                previousHash: tokenHash,
+                rotatedAt: now,
+                expires,
+              },
+            ],
+            $sort: { expires: 1 },
+            $slice: -10,
           },
         },
         $unset: { refreshToken: 1, refreshTokenExpires: 1 },
@@ -129,34 +146,35 @@ class UserRepository {
   }
 
   /**
-   * Find the user whose session replaced this token after the given time
+   * Find the user if this session replaced the token after the given time
    */
-  static async findByReplacedToken(tokenHash: string, since: Date) {
-    return await User.findOne({
-      sessions: {
-        $elemMatch: { previousHash: tokenHash, rotatedAt: { $gt: since } },
-      },
+  static async findByReplacedToken(
+    session: SessionKey,
+    tokenHash: string,
+    since: Date
+  ) {
+    return await User.findOne(
+      this.withSession(session, {
+        previousHash: tokenHash,
+        rotatedAt: { $gt: since },
+      })
+    );
+  }
+
+  /**
+   * End one session, whichever of its tokens the caller holds
+   */
+  static async endSession(session: SessionKey) {
+    return await User.updateOne(this.withSession(session), {
+      $pull: { sessions: { sessionId: session.sessionId } },
     });
   }
 
   /**
-   * End the session that uses this token or has just replaced it
+   * End a sign-in from before `sessions` existed
    */
-  static async endSession(tokenHash: string) {
-    await User.updateOne(
-      {
-        $or: [
-          { 'sessions.tokenHash': tokenHash },
-          { 'sessions.previousHash': tokenHash },
-        ],
-      },
-      {
-        $pull: {
-          sessions: { $or: [{ tokenHash }, { previousHash: tokenHash }] },
-        },
-      }
-    );
-    await User.updateOne(
+  static async endOldSession(tokenHash: string) {
+    return await User.updateOne(
       { refreshToken: tokenHash },
       { $unset: { refreshToken: 1, refreshTokenExpires: 1 } }
     );
@@ -170,6 +188,16 @@ class UserRepository {
       { _id: userId },
       { $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 } }
     );
+  }
+
+  private static withSession(
+    { userId, sessionId }: SessionKey,
+    conditions: object = {}
+  ) {
+    return {
+      ...(userId && { _id: userId }),
+      sessions: { $elemMatch: { sessionId, ...conditions } },
+    };
   }
 
   /* --------------------------------- Removal -------------------------------- */

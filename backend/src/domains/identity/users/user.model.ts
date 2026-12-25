@@ -31,6 +31,8 @@ const userSchema = new Schema({
     type: [
       {
         _id: false,
+        // Part of every token of the session, so an old copy is recognised
+        sessionId: { type: String, required: true },
         tokenHash: { type: String, required: true },
         expires: { type: Date, required: true },
         // The token this one replaced, and when

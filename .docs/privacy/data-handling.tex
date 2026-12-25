@@ -408,7 +408,8 @@ The database stores only a SHA-256 hash of the refresh token, so someone
 holding a copy of the database still cannot sign in as a user.  Each refresh
 swaps the refresh token for a new one; the old one works for one more minute,
 so that two tabs can refresh at once.  An account keeps at most ten sessions,
-one per device.  Signing out deletes the stored hash of that device, and the
+one per device, each with the hash of its current token and of the one before.
+Signing out deletes the stored hash of that device, and the
 user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
 HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.

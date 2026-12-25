@@ -68,14 +68,17 @@ class UserService {
     }
 
     const accessToken = TokenProvider.generateAccessToken(user._id, user.admin);
-    const refreshToken = TokenProvider.generateRefreshToken();
+    const { sessionId, secret, token } = TokenProvider.generateRefreshToken(
+      user._id
+    );
     await UserRepository.addSession(
       user._id,
-      TokenProvider.hashRefreshToken(refreshToken),
+      sessionId,
+      TokenProvider.hashRefreshToken(secret),
       new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY)
     );
 
-    return { accessToken, refreshToken, user };
+    return { accessToken, refreshToken: token, user };
   };
 
   /**
@@ -86,31 +89,36 @@ class UserService {
    * one. After that it can only be a copy, so it ends the session.
    */
   static refreshUserToken = async (refreshToken: string) => {
-    const newRefreshToken = TokenProvider.nextRefreshToken(refreshToken);
-    const tokenHash = TokenProvider.hashRefreshToken(refreshToken);
+    const session = TokenProvider.parseRefreshToken(refreshToken);
+    const nextSecret = TokenProvider.nextSecret(session.secret);
+    const tokenHash = TokenProvider.hashRefreshToken(session.secret);
     const swap = [
       tokenHash,
-      TokenProvider.hashRefreshToken(newRefreshToken),
+      TokenProvider.hashRefreshToken(nextSecret),
       new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY),
     ] as const;
 
-    const user =
-      (await UserRepository.rotateSession(...swap)) ??
-      (await UserRepository.moveOldSession(...swap)) ??
-      (await UserRepository.findByReplacedToken(
-        tokenHash,
-        new Date(Date.now() - TokenProvider.REFRESH_TOKEN_OVERLAP)
-      ));
+    let user = await UserRepository.rotateSession(session, ...swap);
+    if (!session.userId)
+      user ??= await UserRepository.moveOldSession(session.sessionId, ...swap);
+    user ??= await UserRepository.findByReplacedToken(
+      session,
+      tokenHash,
+      new Date(Date.now() - TokenProvider.REFRESH_TOKEN_OVERLAP)
+    );
     if (!user) {
-      await UserRepository.endSession(tokenHash);
+      await UserRepository.endSession(session);
       throw new Error403Forbidden('Invalid or expired refresh token');
     }
 
-    const newAccessToken = TokenProvider.generateAccessToken(
-      user._id,
-      user.admin
-    );
-    return { newAccessToken, newRefreshToken };
+    return {
+      newAccessToken: TokenProvider.generateAccessToken(user._id, user.admin),
+      newRefreshToken: TokenProvider.formatRefreshToken(
+        user._id,
+        session.sessionId,
+        nextSecret
+      ),
+    };
   };
 
   /**
@@ -122,9 +130,13 @@ class UserService {
     everywhere = false
   ) => {
     if (everywhere) await UserRepository.endAllSessions(userId);
-    else if (refreshToken)
-      await UserRepository.endSession(
-        TokenProvider.hashRefreshToken(refreshToken)
+    if (everywhere || !refreshToken) return;
+
+    const session = TokenProvider.parseRefreshToken(refreshToken);
+    await UserRepository.endSession(session);
+    if (!session.userId)
+      await UserRepository.endOldSession(
+        TokenProvider.hashRefreshToken(session.secret)
       );
   };
 
