@@ -149,6 +149,7 @@ export class WriteReviewUnitComponent implements OnChanges {
   }
 
   openDialog() {
+    this.stateIndex = 0;
     this.visible = true;
     this.focusCurrentInput();
 
@@ -271,6 +272,8 @@ export class WriteReviewUnitComponent implements OnChanges {
 
   @HostListener('document:paste', ['$event'])
   handlePaste(event: ClipboardEvent) {
+    if (!this.visible) return;
+
     const currentState = this.stateList[this.stateIndex];
     if (['title', 'description'].includes(currentState)) {
       const pastedText = event.clipboardData?.getData('text');
@@ -301,6 +304,9 @@ export class WriteReviewUnitComponent implements OnChanges {
    */
   @HostListener('document:keydown', ['$event'])
   handleKeyPress(event: KeyboardEvent) {
+    // Every review card holds a closed copy of this dialog
+    if (!this.visible) return;
+
     const currentState = this.stateList[this.stateIndex];
 
     // * Enter key handling

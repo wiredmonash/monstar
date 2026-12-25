@@ -1,4 +1,4 @@
-import type { FilterQuery, UpdateQuery } from 'mongoose';
+import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 
 import { UnitRepository } from '@domains/academics/units';
 import { NotificationService } from '@domains/identity/notifications';
@@ -37,6 +37,15 @@ const checkLengths = (
       throw new Error400BadRequest(
         `The review ${field} must be at most ${max} characters of text`
       );
+  }
+};
+
+// Nothing awaits background notification work, so a failure must be handled here
+const logFailure = async (task: Promise<unknown>) => {
+  try {
+    await task;
+  } catch (error) {
+    console.error('[ReviewService] Notification update failed:', error);
   }
 };
 
@@ -88,6 +97,10 @@ class ReviewService {
     const unit = await UnitRepository.findOneByUnitcode(unitCode);
     if (!unit)
       throw new Error404NotFound(`Unit with code ${unitCode} not found in DB`);
+
+    // An access token outlives a deleted account by up to 15 minutes
+    const author = await UserRepository.findById(reviewData.author);
+    if (!author) throw new Error404NotFound('User not found');
 
     const existingReview = await ReviewRepository.findByAuthorAndUnit(
       reviewData.author,
@@ -195,107 +208,63 @@ class ReviewService {
   /**
    * Toggle like/dislike reaction on a review
    *
+   * The user's own likes and dislikes decide what happened: one atomic update
+   * changes them, and the counts move only by what that update changed.
+   *
    * NOTE: NotificationService calls are not awaited, we let those happen in the
    * background to make this faster.
    */
   static toggleReaction = async (
     reviewId: Id,
     userId: Id,
-    reactionType: string
+    reactionType: 'like' | 'dislike'
   ) => {
-    const [user, review] = await Promise.all([
-      UserRepository.findById(userId),
-      ReviewRepository.findById(reviewId),
-    ]);
+    const review = await ReviewRepository.findById(reviewId);
     if (!review) throw new Error404NotFound('Review not found');
-    if (!user) throw new Error404NotFound('User not found');
 
-    const strReviewId = review._id.toString();
-    const hasLiked = user.likedReviews
-      .map((id) => id.toString())
-      .includes(strReviewId);
-    const hasDisliked = user.dislikedReviews
-      .map((id) => id.toString())
-      .includes(strReviewId);
+    const isLike = reactionType === 'like';
+    const includesReview = (ids: Types.ObjectId[]) =>
+      ids.some((id) => id.equals(review._id));
 
-    const operations = [];
+    let before;
+    let removing = false;
+    // No update means an overlapping request from this user got in first, so
+    // read again and toggle what it left
+    while (!before) {
+      const user = await UserRepository.findById(userId);
+      if (!user) throw new Error404NotFound('User not found');
 
-    let likesDelta = 0;
-    let dislikesDelta = 0;
-    let finalHasLiked = hasLiked;
-    let finalHasDisliked = hasDisliked;
-
-    if (reactionType === 'like') {
-      if (hasLiked) {
-        // Action: Un-Like
-        operations.push(ReviewRepository.decrementLikes(reviewId));
-        operations.push(UserRepository.removeLikedReview(userId, reviewId));
-
-        void NotificationService.delete(review.author, reviewId);
-
-        likesDelta = -1;
-        finalHasLiked = false;
-      } else {
-        // Action: Like
-        operations.push(ReviewRepository.incrementLikes(reviewId));
-        operations.push(UserRepository.addLikedReview(userId, reviewId));
-
-        void NotificationService.createLike(user, review);
-
-        likesDelta = 1;
-        finalHasLiked = true;
-
-        if (hasDisliked) {
-          // If previously disliked, remove dislike
-          operations.push(ReviewRepository.decrementDislikes(reviewId));
-          operations.push(
-            UserRepository.removeDislikedReview(userId, reviewId)
-          );
-          dislikesDelta = -1;
-          finalHasDisliked = false;
-        }
-      }
-    } else if (reactionType === 'dislike') {
-      if (hasDisliked) {
-        // Action: Un-Dislike
-        operations.push(ReviewRepository.decrementDislikes(reviewId));
-        operations.push(UserRepository.removeDislikedReview(userId, reviewId));
-
-        dislikesDelta = -1;
-        finalHasDisliked = false;
-      } else {
-        // Action: Dislike
-        operations.push(ReviewRepository.incrementDislikes(reviewId));
-        operations.push(UserRepository.addDislikedReview(userId, reviewId));
-
-        dislikesDelta = 1;
-        finalHasDisliked = true;
-
-        if (hasLiked) {
-          // if previously liked, remove like
-          operations.push(ReviewRepository.decrementLikes(reviewId));
-          operations.push(UserRepository.removeLikedReview(userId, reviewId));
-
-          void NotificationService.delete(review.author, reviewId);
-
-          likesDelta = -1;
-          finalHasLiked = false;
-        }
-      }
+      removing = includesReview(
+        isLike ? user.likedReviews : user.dislikedReviews
+      );
+      before = removing
+        ? await UserRepository.removeReaction(userId, reviewId, reactionType)
+        : await UserRepository.addReaction(userId, reviewId, reactionType);
     }
 
-    await Promise.all(operations);
+    const hadLiked = includesReview(before.likedReviews);
+    const hadDisliked = includesReview(before.dislikedReviews);
+    // Adding either reaction drops the other
+    const liked = isLike ? !removing : removing && hadLiked;
+    const disliked = isLike ? removing && hadDisliked : !removing;
+
+    const updatedReview = await ReviewRepository.changeReactionCounts(
+      reviewId,
+      Number(liked) - Number(hadLiked),
+      Number(disliked) - Number(hadDisliked)
+    );
+    if (!updatedReview) throw new Error404NotFound('Review not found');
+
+    if (liked && !hadLiked)
+      void logFailure(NotificationService.createLike(before, updatedReview));
+    if (hadLiked && !liked)
+      void logFailure(
+        NotificationService.delete(updatedReview.author, reviewId)
+      );
 
     return {
-      review: {
-        ...review.toObject(),
-        likes: review.likes + likesDelta,
-        dislikes: review.dislikes + dislikesDelta,
-      },
-      reactions: {
-        liked: finalHasLiked,
-        disliked: finalHasDisliked,
-      },
+      review: updatedReview.toObject(),
+      reactions: { liked, disliked },
     };
   };
 
