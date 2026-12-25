@@ -2,7 +2,6 @@
 @if (!isLoading) {
   <div class="toolbar-container">
     <p-toolbar styleClass="shadow-2" [style]="{ 'border-radius': '3rem' }">
-      <!-- ! Start group (Simple sorting order dropdown) -->
       <div class="p-toolbar-group-start">
         <p-button
           pTooltip="Reset Graph"
@@ -14,7 +13,6 @@
         />
       </div>
 
-      <!-- ! Center group (dynamic search bar)-->
       <div class="p-toolbar-group-center">
         <p-button
           pTooltip="Center Graph"
@@ -36,7 +34,6 @@
         />
       </div>
 
-      <!-- ! End group (Advanced filtering options) -->
       <div class="p-toolbar-group-end">
         <p-button
           pTooltip="Toggle Layout"

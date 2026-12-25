@@ -4,10 +4,8 @@
     <p-card class="ai-overview-card">
       <ng-template pTemplate="header">
         <div class="ai-overview-header">
-          <!-- Icon -->
           <i class="pi pi-sparkles ai-overview-icon"></i>
 
-          <!-- Title -->
           <div class="ai-overview-title">
             <h3>AI Overview</h3>
 
@@ -25,9 +23,7 @@
           <!-- Model Badge -->
           @if (aiOverview.model) {
             <div class="ai-model-badge">
-              <!-- Model icon -->
               <i [class]="getModelIcon()"></i>
-              <!-- Model name -->
               <span>{{ aiOverview.model.replaceAll('-', ' ') }}</span>
             </div>
           }
