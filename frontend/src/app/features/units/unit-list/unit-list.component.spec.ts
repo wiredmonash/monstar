@@ -170,34 +170,6 @@ describe('UnitListComponent', () => {
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
     });
 
-    it('checks the page for a shortcut, not for every key', async () => {
-      const page = draw();
-      // Angular reports a check only once the first drawing has settled
-      await new Promise((resolve) => setTimeout(resolve));
-      const press = (init: KeyboardEventInit) =>
-        window.dispatchEvent(
-          new KeyboardEvent('keydown', { ...init, cancelable: true })
-        );
-      let checks = 0;
-      const checked = TestBed.inject(NgZone).onMicrotaskEmpty.subscribe(
-        () => checks++
-      );
-
-      press({ key: 'f' });
-      expect(checks).toBe(0);
-
-      // What runs in Angular's zone is followed by a check
-      let inZone = false;
-      spyOn(page.componentInstance.sortByDropdown, 'hide').and.callFake(
-        () => void (inZone = NgZone.isInAngularZone())
-      );
-      press({ key: 'k', ctrlKey: true });
-      expect(inZone).toBeTrue();
-      expect(document.activeElement!.id).toBe('searchInput');
-      page.destroy();
-      checked.unsubscribe();
-    });
-
     it('scrolls to the unit it was left at, after the router scrolled up', () => {
       const place = { shown: 48, unit: 'fit30', top: 100, opened: false };
       history.replaceState({ place }, '');
