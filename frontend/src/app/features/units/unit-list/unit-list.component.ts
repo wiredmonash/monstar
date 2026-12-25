@@ -32,6 +32,8 @@ import {
   META_UNIT_LIST_TITLE,
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
+import { environment } from 'environments/environment';
+import { keepForOffline } from './offline';
 import { SORT_OPTIONS_LIST } from './sort-options';
 import { UnitDiscoveryService } from './unit-discovery.service';
 
@@ -120,6 +122,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
       this.place = JSON.parse(sessionStorage.getItem(PLACE) ?? 'null');
   }
 
+  private offlineTimer?: number;
   private place: Place | null = null;
   private wentBack: boolean;
   @ViewChild('end') end?: ElementRef<HTMLElement>;
@@ -142,11 +145,18 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.discovery.loaded$.subscribe(() => this.watchEnd());
     this.discovery.restarted$.subscribe(() => this.backToTop());
     this.discovery.start(this.place?.shown);
+
+    // Only for students who stay on the list, once the page is quiet
+    if (environment.production)
+      this.zone.runOutsideAngular(() => {
+        this.offlineTimer = window.setTimeout(keepForOffline, 8000);
+      });
   }
 
   ngOnDestroy(): void {
     this.seo.clear();
     this.nearEnd.disconnect();
+    clearTimeout(this.offlineTimer);
 
     // Read off the navigation: the list is gone before a card's click can bubble
     this.savePlace(

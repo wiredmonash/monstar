@@ -1,0 +1,42 @@
+const CACHE = 'app-1';
+
+/**
+ * Keeps the files of the running version on this device, so that the unit list
+ * opens without a connection. Never rejects: offline is an extra.
+ *
+ * The files come from the browser's own cache, as this page just loaded them.
+ */
+export async function keepForOffline() {
+  try {
+    // Every page's script arrives after the first one (PreloadAllModules)
+    const files = new Set(
+      performance
+        .getEntriesByType('resource')
+        .map(({ name }) => new URL(name))
+        .filter(
+          ({ origin, pathname }) =>
+            origin === location.origin && /\.(js|css|woff2)$/.test(pathname)
+        )
+        .map(({ pathname }) => pathname)
+    );
+
+    // After a deploy the document names files that this page never loaded
+    const main = [...files].find((file) => file.startsWith('/main-'));
+    const page = await fetch('/');
+    if (!main || !(await page.clone().text()).includes(main.slice(1))) return;
+
+    const cache = await caches.open(CACHE);
+    const kept = (await cache.keys()).map(({ url }) => new URL(url).pathname);
+    // A name holds a hash of its content, so a file we have is never outdated
+    await cache.addAll([...files].filter((file) => !kept.includes(file)));
+    await cache.put('/', page);
+    await Promise.all(
+      kept
+        .filter((file) => file !== '/' && !files.has(file))
+        .map((file) => cache.delete(file))
+    );
+    await navigator.serviceWorker.register('/offline-worker.js');
+  } catch {
+    // Private window, full disk or a dropped connection: next visit, perhaps
+  }
+}
