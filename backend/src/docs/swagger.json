@@ -468,7 +468,7 @@
         "tags": [
           "User"
         ],
-        "summary": "Clear the token cookies and invalidate refresh token in database",
+        "summary": "Log out this device, or every device with everywhere: true in the body",
         "description": "",
         "responses": {
           "200": {

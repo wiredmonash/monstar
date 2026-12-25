@@ -27,6 +27,7 @@ export class ProfilePanelComponent {
   @Input({ required: true }) state!: State;
   @Output() usernameSaved = new EventEmitter<string>();
   @Output() logoutPressed = new EventEmitter<void>();
+  @Output() logoutEverywherePressed = new EventEmitter<void>();
   @Output() deleteAccountPressed = new EventEmitter<void>();
 
   @ViewChild('usernameSpan') usernameSpan?: ElementRef<HTMLElement>;

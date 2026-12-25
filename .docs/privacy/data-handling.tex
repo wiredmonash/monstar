@@ -182,7 +182,7 @@ discards the name.
     Notifications & Created when someone likes the user's review
       & Tell the user who liked it
       & The user \\
-    Session token hash & Created at sign-in
+    Session token hashes & One per device, created at sign-in
       & Keep the user signed in (Section~\ref{sec:sessions})
       & No one \\
     \bottomrule
@@ -406,8 +406,11 @@ After sign-in the backend sets two cookies:
 \end{itemize}
 The database stores only a SHA-256 hash of the refresh token, so someone
 holding a copy of the database still cannot sign in as a user.  Each refresh
-swaps the refresh token for a new one, and signing out deletes the stored
-hash.  Both cookies are Secure, so browsers send them only over HTTPS, and
+swaps the refresh token for a new one; the old one works for one more minute,
+so that two tabs can refresh at once.  An account keeps at most ten sessions,
+one per device, each with the hash of its current token and of the one before.
+Signing out deletes the stored hash of that device, and the
+user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
 HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.
 

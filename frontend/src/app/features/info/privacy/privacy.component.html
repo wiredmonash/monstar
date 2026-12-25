@@ -41,8 +41,8 @@
           you can see them.
         </li>
         <li class="list-item">
-          <b>A hash of your session token</b>, which keeps you signed in. No one
-          can see it.
+          <b>A hash of a session token for each device</b>, which keeps you
+          signed in there. No one can see it.
         </li>
       </ul>
       <p>
@@ -176,11 +176,12 @@
           access token identifies you on each request and expires after 15
           minutes. The refresh token lasts 180 days and gets you a new access
           token without signing in again. The database stores only a SHA-256
-          hash of the refresh token. Each refresh swaps the token for a new one,
-          and signing out deletes the stored hash. Both cookies are HttpOnly
-          (page scripts can't read them), Secure (browsers send them only over
-          HTTPS) and SameSite=Strict (browsers don't send them with requests
-          that start on other sites).
+          hash of the refresh token. Each refresh swaps the token for a new one;
+          the old one works for one more minute. Signing out deletes the stored
+          hash, and "All devices" deletes the hashes for every device. Both
+          cookies are HttpOnly (page scripts can't read them), Secure (browsers
+          send them only over HTTPS) and SameSite=Strict (browsers don't send
+          them with requests that start on other sites).
         </li>
         <li class="list-item">
           <b>Permissions.</b> Only a review's author or an admin can edit or

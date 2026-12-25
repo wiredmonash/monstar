@@ -5,7 +5,11 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 
-import { TokenProvider, UserService } from '@domains/identity/users';
+import {
+  TokenProvider,
+  UserRepository,
+  UserService,
+} from '@domains/identity/users';
 
 import {
   accessTokenCookie,
@@ -134,6 +138,224 @@ describe('POST /api/v2/users/refresh', () => {
   });
 });
 
+describe('sessions on several devices', () => {
+  const userId = new mongoose.Types.ObjectId();
+  const hash = (token: string) =>
+    TokenProvider.hashRefreshToken(token.split('.').pop()!);
+  const [laptop, phone, tablet] = ['a', 'b', 'c'].map(
+    (char) => `${userId}.${char.repeat(32)}.${char.repeat(80)}`
+  );
+  const inAnHour = () => new Date(Date.now() + 60 * 60 * 1000);
+  const users = () => mongoose.connection.collection('users');
+
+  const insertUser = (fields: object) =>
+    users().insertOne({
+      _id: userId,
+      username: 'two-devices',
+      email: 'two@example.com',
+      admin: false,
+      ...fields,
+    });
+
+  const signedInOn = (...tokens: string[]) =>
+    insertUser({
+      sessions: tokens.map((token) => ({
+        sessionId: token.split('.')[1],
+        tokenHash: hash(token),
+        expires: inAnHour(),
+      })),
+    });
+
+  const tokenHashes = async () =>
+    (await users().findOne({ _id: userId }))!.sessions?.map(
+      (session: { tokenHash: string }) => session.tokenHash
+    );
+
+  const post = async (path: string, session: string[], body = {}) => {
+    const { token, cookies } = await getCsrf(global.app);
+    return request(global.app)
+      .post(`/api/v2/users/${path}`)
+      .set('Cookie', [...cookies, ...session].join('; '))
+      .set('x-csrf-token', token)
+      .send(body);
+  };
+
+  const refresh = async (token: string) => {
+    const res = await post('refresh', [`refresh_token=${token}`]);
+    const cookie = ((res.headers['set-cookie'] as unknown as string[]) || [])
+      .map((c) => c.split(';')[0])
+      .find((c) => c.startsWith('refresh_token='));
+    return { status: res.status, token: cookie?.split('=')[1] ?? '' };
+  };
+
+  const logout = (token: string, body = {}) =>
+    post('logout', [accessTokenCookie(userId), `refresh_token=${token}`], body);
+
+  const rotatedLongAgo = () =>
+    users().updateOne(
+      { _id: userId },
+      { $set: { 'sessions.0.rotatedAt': new Date(Date.now() - 61_000) } }
+    );
+
+  it('refreshes one device without ending the other', async () => {
+    await signedInOn(laptop, phone);
+
+    const { status, token } = await refresh(laptop);
+
+    expect(status).toBe(200);
+    expect(await tokenHashes()).toEqual([hash(token), hash(phone)]);
+    expect((await refresh(phone)).status).toBe(200);
+  });
+
+  it('gives overlapping refreshes from two tabs the same new token', async () => {
+    await signedInOn(laptop);
+
+    const tabs = await Promise.all([refresh(laptop), refresh(laptop)]);
+
+    expect(tabs.map((tab) => tab.status)).toEqual([200, 200]);
+    expect(tabs[0].token).toBe(tabs[1].token);
+    expect((await refresh(tabs[0].token)).status).toBe(200);
+  });
+
+  it('ends only the session whose replaced token turns up after a minute', async () => {
+    await signedInOn(laptop, phone);
+    const { token } = await refresh(laptop);
+    await rotatedLongAgo();
+
+    expect((await refresh(laptop)).status).toBe(403);
+
+    expect(await tokenHashes()).toEqual([hash(phone)]);
+    expect((await refresh(token)).status).toBe(403);
+  });
+
+  it('ends a copied session even if the copy was refreshed many times', async () => {
+    await signedInOn(laptop, phone);
+    let copy = laptop;
+    for (let i = 0; i < 3; i++) copy = (await refresh(copy)).token;
+
+    // The owner still holds the first token
+    expect((await refresh(laptop)).status).toBe(403);
+
+    expect((await refresh(copy)).status).toBe(403);
+    expect(await tokenHashes()).toEqual([hash(phone)]);
+  });
+
+  it('refuses a wrong user or session in the token, and ends nothing', async () => {
+    await signedInOn(laptop);
+    const [user, session, secret] = laptop.split('.');
+    const stranger = new mongoose.Types.ObjectId();
+
+    for (const token of [
+      `${stranger}.${session}.${secret}`,
+      `${user}.${'f'.repeat(32)}.${secret}`,
+      secret,
+    ])
+      expect((await refresh(token)).status).toBe(403);
+
+    expect(await tokenHashes()).toEqual([hash(laptop)]);
+  });
+
+  it('refuses an expired session', async () => {
+    await signedInOn(laptop);
+    await users().updateOne(
+      { _id: userId },
+      { $set: { 'sessions.0.expires': new Date() } }
+    );
+
+    expect((await refresh(laptop)).status).toBe(403);
+  });
+
+  it('moves a sign-in from before this change, for two tabs at once', async () => {
+    await insertUser({
+      refreshToken: hash('old'),
+      refreshTokenExpires: inAnHour(),
+    });
+
+    const tabs = await Promise.all([refresh('old'), refresh('old')]);
+
+    expect(tabs.map((tab) => tab.status)).toEqual([200, 200]);
+    expect(await tokenHashes()).toEqual([hash(tabs[0].token)]);
+    expect(await users().findOne({ _id: userId })).not.toHaveProperty(
+      'refreshToken'
+    );
+    const next = await refresh(tabs[1].token);
+    expect((await refresh(next.token)).status).toBe(200);
+
+    // The old token now counts as a copy, like any other replaced token
+    expect((await refresh('old')).status).toBe(403);
+    expect(await tokenHashes()).toEqual([]);
+  });
+
+  it('logs out a sign-in from before this change', async () => {
+    await insertUser({
+      refreshToken: hash('old'),
+      refreshTokenExpires: inAnHour(),
+    });
+
+    expect((await logout('old')).status).toBe(200);
+
+    expect((await refresh('old')).status).toBe(403);
+  });
+
+  it('logs out one device', async () => {
+    await signedInOn(laptop, phone);
+
+    expect((await logout(laptop)).status).toBe(200);
+
+    expect(await tokenHashes()).toEqual([hash(phone)]);
+  });
+
+  it('logs out a device whose copied token was refreshed elsewhere', async () => {
+    await signedInOn(laptop, phone);
+    const { token } = await refresh((await refresh(laptop)).token);
+
+    await logout(laptop);
+
+    expect((await refresh(token)).status).toBe(403);
+    expect(await tokenHashes()).toEqual([hash(phone)]);
+  });
+
+  it('logs out every device on request', async () => {
+    await signedInOn(laptop, phone);
+
+    expect((await logout(laptop, { everywhere: true })).status).toBe(200);
+
+    expect((await refresh(laptop)).status).toBe(403);
+    expect((await refresh(phone)).status).toBe(403);
+  });
+
+  it('keeps the 10 devices used last', async () => {
+    const devices = [...'0123456789'].map(
+      (char) => `${userId}.${char.repeat(32)}.${char.repeat(80)}`
+    );
+    await signedInOn(...devices);
+    const { token } = await refresh(devices[0]);
+
+    await UserRepository.addSession(
+      userId,
+      tablet.split('.')[1],
+      hash(tablet),
+      new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY)
+    );
+
+    const hashes = await tokenHashes();
+    expect(hashes).toHaveLength(10);
+    expect(hashes).toContain(hash(tablet));
+    expect(hashes).toContain(hash(token));
+  });
+
+  it('never sends sessions to the browser', async () => {
+    await signedInOn(laptop);
+
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', accessTokenCookie(userId));
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).not.toHaveProperty('sessions');
+  });
+});
+
 describe('GET /api/v2/users/me', () => {
   it('returns the authenticated user context (200)', async () => {
     const userId = new mongoose.Types.ObjectId().toString();
@@ -230,6 +452,65 @@ describe('POST /api/v2/users/logout', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('message', 'Logged out successfully');
+  });
+
+  it('after a refresh, clears the cookies and only the caller token hash', async () => {
+    const callerId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+    const users = mongoose.connection.collection('users');
+    const session = (plain: string) => ({
+      refreshToken: TokenProvider.hashRefreshToken(plain),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    await users.insertMany([
+      {
+        _id: callerId,
+        username: 'leaver',
+        email: 'l@example.com',
+        ...session('caller-token'),
+      },
+      {
+        _id: otherId,
+        username: 'stayer',
+        email: 's@example.com',
+        ...session('other-token'),
+      },
+    ]);
+    const { token, cookies } = await getCsrf(global.app);
+    const post = (path: string, sessionCookies: string[]) =>
+      request(global.app)
+        .post(`/api/v2/users/${path}`)
+        .set('Cookie', [...cookies, ...sessionCookies].join('; '))
+        .set('x-csrf-token', token);
+
+    // The access cookie has expired: 401, and nobody is signed out
+    const expired = await post('logout', ['refresh_token=caller-token']);
+    expect(expired.status).toBe(401);
+    expect(
+      await users.countDocuments({ refreshToken: { $exists: true } })
+    ).toBe(2);
+
+    const refreshed = await post('refresh', ['refresh_token=caller-token']);
+    const rotated = (
+      refreshed.headers['set-cookie'] as unknown as string[]
+    ).map((c) => c.split(';')[0]);
+    const res = await post('logout', rotated);
+
+    expect(res.status).toBe(200);
+    const cleared = res.headers['set-cookie'] as unknown as string[];
+    for (const name of ['access_token', 'refresh_token']) {
+      expect(cleared.find((c) => c.startsWith(`${name}=;`))).toMatch(
+        /Expires=Thu, 01 Jan 1970/
+      );
+    }
+    const caller = await users.findOne({ _id: callerId });
+    expect(caller).not.toHaveProperty('refreshToken');
+    expect(caller!.sessions).toEqual([]);
+    const other = await users.findOne({ _id: otherId });
+    expect(other).toHaveProperty(
+      'refreshToken',
+      TokenProvider.hashRefreshToken('other-token')
+    );
   });
 });
 

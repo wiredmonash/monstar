@@ -112,6 +112,8 @@ export class UserService {
 
     return () => {
       console.warn('API failed: rolling back reaction update');
+      // Signed out or switched account in the meantime: don't undo that
+      if (this._currentUser.value?._id !== user._id) return;
       this._currentUser.next(previousState);
     };
   }
@@ -189,11 +191,11 @@ export class UserService {
       );
   }
 
-  logout(): Observable<{ message: string }> {
+  logout(everywhere = false): Observable<{ message: string }> {
     return this.http
       .post<{
         message: string;
-      }>(`${this.url}/logout`, {}, { withCredentials: true })
+      }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
       .pipe(
         tap(() => {
           this._currentUser.next(null);

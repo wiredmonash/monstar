@@ -1,3 +1,4 @@
+@import 'mixins';
 @import 'variables';
 
 :host {
@@ -85,6 +86,30 @@
 
   .edit-hint {
     color: grey;
+  }
+
+  .logout-row {
+    display: flex;
+    gap: 0.5rem;
+
+    app-logout-button {
+      flex: 1;
+    }
+  }
+
+  .logout-everywhere {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 0;
+    border-radius: 1rem;
+    padding: 1rem;
+    color: inherit;
+    background-color: $bg-dark-color;
+
+    &:hover {
+      @include button-hover;
+    }
   }
 
   .field {
