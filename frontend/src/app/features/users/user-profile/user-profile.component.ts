@@ -14,6 +14,7 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
+  distinctUntilChanged,
   map,
   Observable,
   of,
@@ -51,7 +52,12 @@ export class UserProfileComponent {
 
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
-    this.userService.currentUser$,
+    this.userService.currentUser$.pipe(
+      // A like changes the user too, but nothing this page loads
+      distinctUntilChanged(
+        (a, b) => a?._id === b?._id && a?.username === b?.username
+      )
+    ),
     this.refreshReviews$,
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
@@ -118,7 +124,14 @@ export class UserProfileComponent {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not saved',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onDeleteReview(reviewId: string) {
@@ -136,7 +149,14 @@ export class UserProfileComponent {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not deleted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onUsernameSaved(newUsername: string) {

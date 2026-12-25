@@ -1,6 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
+import { Unit } from '@domains/academics/units';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -46,9 +47,78 @@ describe('GET /api/v2/units/popular', () => {
     const res = await request(global.app).get('/api/v2/units/popular');
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeLessThanOrEqual(10);
+    // 10 of the 11 fixture units. Only the first three have distinct counts
+    expect(res.body).toHaveLength(10);
+    expect(res.body.slice(0, 3).map((u: any) => u.unitCode)).toEqual([
+      'acb1120',
+      'acb2420',
+      'fit2095',
+    ]);
   });
+});
+
+describe('units for the unit cards', () => {
+  it.each(['/api/v2/units/popular', '/api/v2/units/filter?limit=100'])(
+    '%s sends what a card shows and leaves out the rest',
+    async (url) => {
+      const badges = {
+        tags: ['most-reviews'],
+        handbookYear: 2025,
+        discontinued: true,
+      };
+      const averages = {
+        avgContentRating: 4,
+        avgFacultyRating: 4,
+        avgRelevancyRating: 4,
+      };
+      await mongoose.connection.collection('units').updateMany(
+        {},
+        {
+          $set: {
+            ...badges,
+            ...averages,
+            description: 'long',
+            requisites: { permission: true },
+            aiOverview: { summary: 'long' },
+            school: 'a school',
+            academicOrg: 'an org',
+            scaBand: '1',
+            creditPoints: 6,
+          },
+        }
+      );
+
+      const res = await request(global.app).get(url);
+
+      expect(res.status).toBe(200);
+      const units = res.body.units ?? res.body;
+      const unit = units.find(
+        (u: any) => u.reviews.length && u.offerings?.length
+      );
+      expect(unit).toMatchObject({
+        unitCode: expect.any(String),
+        name: expect.any(String),
+        avgOverallRating: expect.any(Number),
+        ...badges,
+      });
+      expect(unit.reviews[0]).toEqual(expect.any(String));
+      expect(Object.keys(unit.offerings[0]).sort()).toEqual([
+        'location',
+        'period',
+      ]);
+      for (const field of [
+        ...Object.keys(averages),
+        'description',
+        'requisites',
+        'aiOverview',
+        'school',
+        'academicOrg',
+        'scaBand',
+        'creditPoints',
+      ])
+        expect(unit).not.toHaveProperty(field);
+    }
+  );
 });
 
 describe('GET /api/v2/units/filter', () => {
@@ -117,6 +187,41 @@ describe('GET /api/v2/units/filter', () => {
     expect([...levels].sort()).toEqual([2, 3]);
   });
 
+  it.each([
+    'limit=0',
+    'limit=-1',
+    'limit=abc',
+    'limit=1.5',
+    'limit=5&limit=6',
+    'offset=-1',
+    'offset=abc',
+    'offset=1e300',
+  ])('rejects %s with 400', async (query) => {
+    const res = await request(global.app).get(`/api/v2/units/filter?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('error');
+  });
+
+  it('returns at most 100 units, however many are asked for', async () => {
+    const template = await Unit.findOne({ unitCode: 'fit2095' }).lean();
+    await Unit.collection.insertMany(
+      Array.from({ length: 100 }, (_, i) => ({
+        ...template!,
+        _id: new mongoose.Types.ObjectId(),
+        unitCode: `tst${1000 + i}`,
+      }))
+    );
+
+    const res = await request(global.app).get(
+      '/api/v2/units/filter?limit=1000000'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.units).toHaveLength(100);
+    expect(res.body.total).toBe(111);
+  });
+
   it('matches search text literally and case-insensitively', async () => {
     const search = (text: string) =>
       request(global.app).get(
@@ -155,6 +260,17 @@ describe('GET /api/v2/units/:unitCode', () => {
     expect(authors.length).toBeGreaterThan(0);
     for (const author of authors) expectPublicUserFields(author);
   });
+
+  it('sends review ids only when populateReviews is false', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/acb1120?populateReviews=false&populateReviewsAuthor=false'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.reviews).toHaveLength(7);
+    for (const review of res.body.reviews)
+      expect(review).toEqual(expect.any(String));
+  });
 });
 
 describe('GET /api/v2/units/:unitCode/required-by', () => {
@@ -165,6 +281,21 @@ describe('GET /api/v2/units/:unitCode/required-by', () => {
 
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('sends the code and name of each unit and nothing else', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/acb1120/required-by'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((u: any) => u.unitCode).sort()).toEqual([
+      'acb2120',
+      'acb2220',
+      'acb2420',
+    ]);
+    for (const unit of res.body)
+      expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
   });
 
   it('returns 404 for an unknown unit code', async () => {
