@@ -34,8 +34,13 @@ const reviewSchema = new Schema(
   },
   {
     timestamps: true,
+    // Production holds real data, so its index is built by hand, not at startup
+    autoIndex: false,
   }
 );
+
+// One review per user and unit
+reviewSchema.index({ author: 1, unit: 1 }, { unique: true });
 
 const Review = mongoose.model('Review', reviewSchema);
 export default Review;

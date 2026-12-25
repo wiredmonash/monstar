@@ -1,5 +1,7 @@
 import mongoose, { Types } from 'mongoose';
 
+import { Error409Conflict } from '@shared/errors/errors';
+import ReviewRepository from '@domains/academics/reviews/review.repository';
 import { Review, ReviewService } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
 import { User, UserRepository } from '@domains/identity/users';
@@ -116,6 +118,62 @@ describe(ReviewService.name, () => {
 
       const stored = (await Review.findById(newReview._id))!;
       expect(stored.grade).toBeNull();
+    });
+
+    describe('with the unique index', () => {
+      const author = new Types.ObjectId('678e359d39d199c3f6b3b44f');
+      const write = (unitCode: string) =>
+        ReviewService.createReview(unitCode, {
+          title: 'Testing title',
+          semester: 'Semester 2',
+          year: 2025,
+          overallRating: 5,
+          relevancyRating: 5,
+          contentRating: 5,
+          facultyRating: 5,
+          description: 'The quick brown fox jumps over the lazy dog',
+          author,
+        });
+
+      beforeEach(async () => {
+        // The fixtures hold repeat reviews, which would block the index
+        await Review.deleteMany({});
+        await Review.createIndexes();
+      });
+      afterEach(() => Review.collection.dropIndexes());
+
+      it('should keep one review when two creates overlap', async () => {
+        // Neither request finds the other's review before it saves
+        const lookup = vi
+          .spyOn(ReviewRepository, 'findByAuthorAndUnit')
+          .mockResolvedValue(null);
+
+        const results = await Promise.allSettled([
+          write('fit5145'),
+          write('fit5145'),
+        ]);
+        lookup.mockRestore();
+
+        const refused = results.filter((r) => r.status === 'rejected');
+        expect(refused.map((r) => r.reason)).toEqual([
+          expect.any(Error409Conflict),
+        ]);
+        const reviews = await Review.find({ author });
+        expect(reviews).toHaveLength(1);
+        const user = (await User.findById(author))!;
+        expect(user.reviews.map(String)).toContain(reviews[0].id);
+        const unit = (await Unit.findOne({ unitCode: 'fit5145' }))!;
+        expect(
+          unit.reviews.filter((r) => r.equals(reviews[0]._id))
+        ).toHaveLength(1);
+      });
+
+      it('should let one user review two units', async () => {
+        await write('fit5145');
+        await write('fit1049');
+
+        expect(await Review.countDocuments({ author })).toBe(2);
+      });
     });
   });
 
