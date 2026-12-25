@@ -34,6 +34,7 @@ import {
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
+import { GradeBarsComponent } from './grade-bars/grade-bars.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { BASE_URL } from '@shared/constants';
@@ -55,6 +56,7 @@ import { unitJsonLd } from './unit-json-ld';
     ReviewCardComponent,
     UnitReviewHeaderComponent,
     AiOverviewComponent,
+    GradeBarsComponent,
     ToastModule,
     SkeletonModule,
     ScrollPanelModule,

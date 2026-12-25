@@ -1,0 +1,17 @@
+@if (bars().length) {
+  <section>
+    <h2>
+      Grades <span>from {{ total() }} reviews</span>
+    </h2>
+    <!-- A role, because Safari drops lists without bullets -->
+    <ul role="list">
+      @for (bar of bars(); track bar.grade) {
+        <li>
+          <span class="count">{{ bar.count }}</span>
+          <span class="bar" [style.height.rem]="bar.height * 5"></span>
+          <span class="grade">{{ bar.grade }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

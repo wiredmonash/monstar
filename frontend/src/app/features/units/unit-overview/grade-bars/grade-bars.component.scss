@@ -1,0 +1,61 @@
+@import 'variables';
+
+section {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 1rem auto 0;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: $fg-dark-color;
+  color: #fff;
+  font-family: $poppins;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+
+  span {
+    color: #bdbdbd;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+}
+
+ul {
+  display: flex;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.count {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  width: min(100%, 2.5rem);
+  border-radius: 4px 4px 0 0;
+  background: $primary-color;
+  forced-color-adjust: none; // High contrast mode would hide the bars
+}
+
+.grade {
+  width: 100%;
+  padding-top: 0.25rem;
+  border-top: 1px solid #777; // One line under all bars, with the gaps
+  font-weight: 600;
+  text-align: center;
+}

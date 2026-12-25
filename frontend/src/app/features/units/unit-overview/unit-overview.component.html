@@ -12,6 +12,7 @@
       <!-- Unit review header -->
       @if (unit) {
         <app-unit-review-header [unit]="unit" (sortBy)="setSort($event)" />
+        <app-grade-bars [counts]="unit.gradeCounts" />
       }
 
       <br /><br />

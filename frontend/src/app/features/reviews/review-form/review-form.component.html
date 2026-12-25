@@ -125,6 +125,20 @@
       </div>
 
       <div class="block">
+        <p class="question">What grade did you get?</p>
+        <p class="hint" id="gradeHint">Optional. Others only see totals</p>
+        <app-dropdown
+          name="grade"
+          label="What grade did you get?"
+          describedBy="gradeHint"
+          placeholder="Rather not say"
+          [options]="grades"
+          [(ngModel)]="answers.grade"
+          (ngModelChange)="keepDraft()"
+        />
+      </div>
+
+      <div class="block">
         <label for="contentRating">How much did you enjoy this unit?</label>
         <app-rating
           inputId="contentRating"

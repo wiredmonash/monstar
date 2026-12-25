@@ -34,11 +34,7 @@ import {
   take,
 } from 'rxjs';
 import { RatingComponent } from '../rating/rating.component';
-import {
-  IReviewFullyPopulated,
-  IUpdateReview,
-  REVIEW_MAX_LENGTHS,
-} from '../review.schema';
+import { IMyReview, IUpdateReview, REVIEW_MAX_LENGTHS } from '../review.schema';
 import { ReviewService } from '../review.service';
 import {
   Answers,
@@ -50,11 +46,12 @@ import {
 
 const FORBIDDEN = ['{', '}', '/', '>', '<', '+', '\\', '*'];
 
-const toAnswers = (review?: IReviewFullyPopulated): Answers => ({
+const toAnswers = (review?: IMyReview): Answers => ({
   title: review?.title ?? '',
   description: review?.description ?? '',
   semester: review?.semester ?? '',
   year: review ? String(review.year) : '',
+  grade: review?.grade ?? '',
   contentRating: review?.contentRating ?? 0,
   facultyRating: review?.facultyRating ?? 0,
   relevancyRating: review?.relevancyRating ?? 0,
@@ -84,7 +81,7 @@ export class ReviewFormComponent implements OnInit {
   answers?: Answers;
   /** What the fields held before any typing. */
   private original = toAnswers();
-  private saved?: IReviewFullyPopulated;
+  private saved?: IMyReview;
   private userId = '';
 
   loadFailed = false;
@@ -97,6 +94,11 @@ export class ReviewFormComponent implements OnInit {
   readonly years = Array.from({ length: 11 }, (_, ago) =>
     String(new Date().getFullYear() - ago)
   );
+
+  readonly grades = [
+    { label: 'Rather not say', value: '' },
+    ...['HD', 'D', 'C', 'P', 'N'],
+  ];
 
   private heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -161,7 +163,7 @@ export class ReviewFormComponent implements OnInit {
   private load(userId: string) {
     this.userId = userId;
     return forkJoin({
-      reviews: this.reviewService.getReviewsByUser(userId),
+      reviews: this.reviewService.getMyReviews(),
       // Fails for a unit that does not exist. An edit finds that out below
       unit: this.reviewId
         ? of(null)
@@ -181,7 +183,7 @@ export class ReviewFormComponent implements OnInit {
     );
   }
 
-  private start(reviews: IReviewFullyPopulated[]) {
+  private start(reviews: IMyReview[]) {
     const mine = reviews.filter((r) => r.unit?.unitCode === this.unitCode);
     this.saved = mine.find((r) => r._id === this.reviewId);
 
@@ -355,7 +357,11 @@ export class ReviewFormComponent implements OnInit {
       author: this.userId,
       semester: answers.semester as IUpdateReview['semester'],
       year: Number(answers.year),
-      grade: this.saved?.grade ?? null,
+      // Sent only when it changed, so that no edit can lose it by accident
+      grade:
+        answers.grade === this.original.grade
+          ? undefined
+          : ((answers.grade || null) as IUpdateReview['grade']),
       overallRating: ratings.length
         ? Number((sum / ratings.length).toFixed(1))
         : (this.saved?.overallRating ?? 0),

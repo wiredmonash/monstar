@@ -11,7 +11,7 @@ import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
-import { IReviewFullyPopulated } from '../review.schema';
+import { IMyReview } from '../review.schema';
 import { ReviewService } from '../review.service';
 import { ReviewFormComponent } from './review-form.component';
 
@@ -32,7 +32,7 @@ const saved = {
   facultyRating: 3,
   relevancyRating: 0,
   unit: { unitCode: 'fit1045' },
-} as IReviewFullyPopulated;
+} as IMyReview;
 
 const fail = (status: number) =>
   throwError(() => new HttpErrorResponse({ status }));
@@ -109,11 +109,11 @@ describe('ReviewFormComponent', () => {
     clearDrafts();
     user$ = new BehaviorSubject<IUser | null>(student);
     reviews = jasmine.createSpyObj<ReviewService>([
-      'getReviewsByUser',
+      'getMyReviews',
       'createReview',
       'editReview',
     ]);
-    reviews.getReviewsByUser.and.returnValue(of([]));
+    reviews.getMyReviews.and.returnValue(of([]));
     reviews.createReview.and.returnValue(of({ ...saved, _id: 'new' }));
     reviews.editReview.and.returnValue(of({}));
     getUnit = jasmine
@@ -199,6 +199,7 @@ describe('ReviewFormComponent', () => {
       expect(field('reviewDescription').value).toBe('');
       expect(page().textContent).toContain('Select a semester');
       expect(page().textContent).toContain('Select a year');
+      expect(page().textContent).toContain('Rather not say');
       expect(page().querySelector('.submit')!.textContent).toContain('Post');
     });
 
@@ -218,14 +219,14 @@ describe('ReviewFormComponent', () => {
     });
 
     it('says so when it cannot load', async () => {
-      reviews.getReviewsByUser.and.returnValue(fail(500));
+      reviews.getMyReviews.and.returnValue(fail(500));
       await open('/unit/fit1045/review');
 
       expect(page().textContent).toContain('could not be loaded');
     });
 
     it('opens your review when you already have one for the unit', async () => {
-      reviews.getReviewsByUser.and.returnValue(of([saved]));
+      reviews.getMyReviews.and.returnValue(of([saved]));
       await open('/unit/fit1045/review', { back: true });
       await settle();
 
@@ -239,13 +240,16 @@ describe('ReviewFormComponent', () => {
     });
 
     it('fills every field with the review to edit', async () => {
-      reviews.getReviewsByUser.and.returnValue(of([saved]));
+      reviews.getMyReviews.and.returnValue(of([saved]));
       await open('/unit/fit1045/review/r1');
 
       expect(field('reviewTitle').value).toBe('Good unit');
       expect(field('reviewDescription').value).toBe('Saved text');
       expect(page().textContent).toContain('Second semester');
       expect(page().textContent).toContain('2009');
+      expect(
+        page().querySelector('app-dropdown[name="grade"]')!.textContent!.trim()
+      ).toBe('D');
       expect(field('contentRating').value).toBe('4');
       expect(field('facultyRating').value).toBe('3');
       expect(field('relevancyRating').value).toBe('0');
@@ -257,7 +261,7 @@ describe('ReviewFormComponent', () => {
       ['your review of another unit', '/unit/fit2004/review/r1'],
     ])
       it(`shows the 404 page for ${what}`, async () => {
-        reviews.getReviewsByUser.and.returnValue(of([saved]));
+        reviews.getMyReviews.and.returnValue(of([saved]));
         await open(url);
 
         expect(page().textContent).toContain('404 Not Found');
@@ -318,7 +322,7 @@ describe('ReviewFormComponent', () => {
 
     it('lets an old review keep its long text and characters', async () => {
       const old = { ...saved, description: 'a/b'.repeat(2000) };
-      reviews.getReviewsByUser.and.returnValue(of([old]));
+      reviews.getMyReviews.and.returnValue(of([old]));
       await open('/unit/fit1045/review/r1');
       await type('reviewTitle', 'New title');
       await submit();
@@ -344,7 +348,7 @@ describe('ReviewFormComponent', () => {
           description: 'Lots of labs',
           semester: 'First semester',
           year: thisYear,
-          grade: null,
+          grade: undefined,
           contentRating: 4.5,
           facultyRating: 0,
           relevancyRating: 0,
@@ -365,8 +369,34 @@ describe('ReviewFormComponent', () => {
       expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
     });
 
+    it('posts a grade only when there is one', async () => {
+      await open('/unit/fit1045/review');
+      await fillIn();
+      await pick('grade', 'HD');
+      await submit();
+
+      expect(reviews.createReview).toHaveBeenCalledOnceWith(
+        'fit1045',
+        jasmine.objectContaining({ grade: 'HD' })
+      );
+    });
+
+    it('can change the grade, or take it away', async () => {
+      reviews.getMyReviews.and.returnValue(of([saved]));
+      for (const [option, grade] of [
+        ['C', 'C'],
+        ['Rather not say', null],
+      ] as const) {
+        await open('/unit/fit1045/review/r1');
+        await pick('grade', option);
+        await submit();
+        expect(reviews.editReview.calls.mostRecent().args[0].grade).toBe(grade);
+        await open('/list');
+      }
+    });
+
     it('returns to the profile when an edit began there', async () => {
-      reviews.getReviewsByUser.and.returnValue(of([saved]));
+      reviews.getMyReviews.and.returnValue(of([saved]));
       await open('/user/abcd0001');
       await open('/unit/fit1045/review/r1', { back: true });
       await type('reviewTitle', 'Better title');
@@ -379,7 +409,7 @@ describe('ReviewFormComponent', () => {
           title: 'Better title',
           semester: 'Second semester',
           year: 2009,
-          grade: 'D',
+          grade: undefined,
           overallRating: 3.5,
         })
       );
@@ -483,11 +513,11 @@ describe('ReviewFormComponent', () => {
     });
 
     it('does not undo what was saved on another device since', async () => {
-      reviews.getReviewsByUser.and.returnValue(of([saved]));
+      reviews.getMyReviews.and.returnValue(of([saved]));
       await open('/unit/fit1045/review/r1');
       await type('reviewTitle', 'Better title');
       await open('/start');
-      reviews.getReviewsByUser.and.returnValue(
+      reviews.getMyReviews.and.returnValue(
         of([{ ...saved, description: 'Newer text', year: 2010 }])
       );
       await open('/unit/fit1045/review/r1');
