@@ -53,7 +53,7 @@ const MOST_FROM_BACKEND = 96;
 // How long the first units may wait for the copy on this device
 const LONGEST_WAIT_MS = 500;
 
-const pathOf = (url: string) => url.split(/[?#]/)[0];
+export const pathOf = (url: string) => url.split(/[?#]/)[0];
 
 /**
  * The unit list's search, filters and sort, and the units they match so far.

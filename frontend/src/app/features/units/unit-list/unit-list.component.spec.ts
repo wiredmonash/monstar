@@ -1,9 +1,15 @@
 import { Injector, NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  Event,
+  NavigationStart,
+  Router,
+} from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, Subject } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
 import { UnitIndexService } from './unit-index.service';
 import { UnitListComponent } from './unit-list.component';
@@ -11,6 +17,7 @@ import { UnitListComponent } from './unit-list.component';
 describe('UnitListComponent', () => {
   let unitService: jasmine.SpyObj<GetUnitService>;
   let router: jasmine.SpyObj<Router>;
+  let events: Subject<Event>;
   let component: UnitListComponent;
 
   beforeEach(() => {
@@ -18,15 +25,16 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
+    events = new Subject();
     router = jasmine.createSpyObj<Router>(
       'Router',
       ['navigate', 'getCurrentNavigation', 'createUrlTree', 'serializeUrl'],
-      { events: NEVER }
+      { events, url: '/list' }
     );
     // Each card is a link
     router.serializeUrl.and.returnValue('/unit');
     localStorage.clear();
-    sessionStorage.clear();
+    history.replaceState(null, '');
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(),
@@ -138,25 +146,33 @@ describe('UnitListComponent', () => {
       expect(discovery.filteredUnits.length).toBe(24);
     });
 
-    it('goes back to as many units as it was left with', () => {
+    it('goes back to where it was left, and starts anew from a link', () => {
       const left = draw();
       left.componentInstance.discovery.loadMore();
+      left.detectChanges();
+      events.next(new NavigationStart(2, '/unit/fit30', 'imperative'));
+      const { place } = history.state;
       left.destroy();
+      expect(place).toEqual(
+        jasmine.objectContaining({ shown: 48, unit: 'fit30', opened: true })
+      );
 
       router.getCurrentNavigation.and.returnValue({
-        trigger: 'popstate',
-        // Asked again as the list goes away
-        extractedUrl: '/list',
+        extras: { state: { place } },
       } as never);
       draw();
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 48 });
 
-      router.getCurrentNavigation.and.returnValue({
-        trigger: 'imperative',
-        extractedUrl: '/list',
-      } as never);
+      router.getCurrentNavigation.and.returnValue({ extras: {} } as never);
       draw();
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
+    });
+
+    it('leaves the entry of another page alone when going back to it', () => {
+      history.replaceState({ other: true }, '');
+      draw();
+      events.next(new NavigationStart(2, '/about', 'popstate'));
+      expect(history.state).toEqual({ other: true });
     });
 
     it('slides to the top when a filter changes further down', () => {

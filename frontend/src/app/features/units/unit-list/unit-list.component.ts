@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Event, NavigationStart, Router, Scroll } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
@@ -24,7 +24,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { take } from 'rxjs';
+import { filter, forkJoin, Subscription, take } from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
   META_BASIC_KEYWORDS,
@@ -33,20 +33,18 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
-import { UnitDiscoveryService } from './unit-discovery.service';
+import { pathOf, UnitDiscoveryService } from './unit-discovery.service';
 
-// Where the list was left: the unit to scroll to and how many units to load.
-// Kept for the tab, so that it survives the router and a reload.
-const PLACE = 'unitListPlace';
+// Where the list was left. Kept with its entry in the tab's history, so that
+// back, forward and a reload each find their own.
 interface Place {
-  unit?: string;
+  /** How many units to load */
   shown: number;
+  /** The unit to scroll to and how far down the window it was */
+  unit?: string;
+  top: number;
+  opened: boolean;
 }
-
-const isFreshVisit = () => {
-  const [visit] = performance.getEntriesByType('navigation');
-  return (visit as PerformanceNavigationTiming)?.type === 'navigate';
-};
 
 @Component({
   selector: 'app-unit-list',
@@ -113,15 +111,12 @@ export class UnitListComponent implements OnInit, OnDestroy {
     private injector: Injector,
     private zone: NgZone
   ) {
-    // Back, forward and reload return to the place that was left
-    const arrival = this.router.getCurrentNavigation();
-    this.wentBack = arrival?.trigger === 'popstate';
-    if (this.wentBack || (arrival?.id === 1 && !isFreshVisit()))
-      this.place = JSON.parse(sessionStorage.getItem(PLACE) ?? 'null');
+    this.place = this.router.getCurrentNavigation()?.extras.state?.['place'];
   }
 
-  private place: Place | null = null;
-  private wentBack: boolean;
+  private place?: Place;
+  private untilDestroyed = new Subscription();
+  private scrollPause?: number;
   @ViewChild('end') end?: ElementRef<HTMLElement>;
   // Starts the next load two screens or so before the student gets there
   private nearEnd = new IntersectionObserver(
@@ -136,40 +131,72 @@ export class UnitListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.updateMetaTags();
 
-    this.discovery.loaded$.pipe(take(1)).subscribe(() => {
-      if (this.place?.unit) this.showCard(this.place.unit);
+    // The router scrolls each new page to its top, after the list is drawn
+    const arrived = forkJoin([
+      this.discovery.loaded$.pipe(take(1)),
+      this.router.events.pipe(
+        filter((event: Event) => event instanceof Scroll),
+        take(1)
+      ),
+    ]).subscribe(() => {
+      if (this.place?.unit) this.showCard(this.place);
     });
+    this.untilDestroyed.add(arrived);
     this.discovery.loaded$.subscribe(() => this.watchEnd());
     this.discovery.restarted$.subscribe(() => this.backToTop());
     this.discovery.start(this.place?.shown);
+
+    this.zone.runOutsideAngular(() =>
+      window.addEventListener('scroll', this.onScroll, { passive: true })
+    );
+    const leaving = this.router.events
+      .pipe(filter((event: Event) => event instanceof NavigationStart))
+      .subscribe(({ url, navigationTrigger }) => {
+        clearTimeout(this.scrollPause);
+        // Back and forward have moved on to the other page's entry already
+        if (navigationTrigger === 'popstate') return;
+        if (pathOf(url) !== pathOf(this.router.url))
+          this.savePlace(url.match(/^\/unit\/([^/?#]+)/)?.[1]);
+      });
+    this.untilDestroyed.add(leaving);
   }
 
   ngOnDestroy(): void {
     this.seo.clear();
     this.nearEnd.disconnect();
-
-    // Read off the navigation: the list is gone before a card's click can bubble
-    this.savePlace(
-      this.router
-        .getCurrentNavigation()
-        ?.extractedUrl.toString()
-        .match(/^\/unit\/([^/?#]+)/)?.[1]
-    );
+    window.removeEventListener('scroll', this.onScroll);
+    clearTimeout(this.scrollPause);
+    this.untilDestroyed.unsubscribe();
   }
 
-  private savePlace(unit?: string) {
-    const place: Place = { unit, shown: this.discovery.filteredUnits.length };
-    sessionStorage.setItem(PLACE, JSON.stringify(place));
-  }
+  private onScroll = () => {
+    clearTimeout(this.scrollPause);
+    this.scrollPause = window.setTimeout(() => {
+      if (!this.discovery.loading && !this.router.getCurrentNavigation())
+        this.savePlace();
+    }, 400);
+  };
 
-  /** A reload comes back to the first card in view. */
-  @HostListener('window:pagehide')
-  onPageHide() {
-    const cards = document.querySelectorAll<HTMLElement>('[data-unit]');
-    const first = Array.from(cards).find(
-      (card) => card.getBoundingClientRect().top > 0
+  /** Saves the card that was opened, or else the first one in view. */
+  private savePlace(opened?: string) {
+    const cards = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-unit]')
     );
-    this.savePlace(window.scrollY ? first?.dataset['unit'] : undefined);
+    const card =
+      cards.find(({ dataset }) => opened && dataset['unit'] === opened) ??
+      cards.find((el) => el.getBoundingClientRect().top > 0);
+    const atTop = !opened && !window.scrollY;
+    const place: Place = {
+      shown: cards.length,
+      unit: atTop ? undefined : card?.dataset['unit'],
+      top: card?.getBoundingClientRect().top ?? 0,
+      opened: !!opened,
+    };
+    try {
+      history.replaceState({ ...history.state, place }, '');
+    } catch {
+      // Safari allows 100 of these in 30 seconds
+    }
   }
 
   /* -------------------------- Loading and scrolling ------------------------- */
@@ -210,18 +237,21 @@ export class UnitListComponent implements OnInit, OnDestroy {
       this.slide(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   }
 
-  /** Scrolls to the card that was left. One that was opened flashes once. */
-  private showCard(unitCode: string) {
+  /** Scrolls to where the list was left. An opened card flashes once. */
+  private showCard({ unit, top, opened }: Place) {
     afterNextRender(
       () => {
         const card = document.querySelector(
-          `[data-unit="${CSS.escape(unitCode)}"]`
+          `[data-unit="${CSS.escape(unit!)}"]`
         );
         if (!card) return;
         this.slide(() =>
-          card.scrollIntoView({ block: 'center', behavior: 'instant' })
+          window.scrollBy({
+            top: card.getBoundingClientRect().top - top,
+            behavior: 'instant',
+          })
         );
-        if (!this.wentBack) return;
+        if (!opened) return;
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         card.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], {
           duration: 900,
