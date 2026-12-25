@@ -51,6 +51,33 @@ describe('GET /api/v2/units/popular', () => {
   });
 });
 
+describe('units for the unit cards', () => {
+  it.each(['/api/v2/units/popular', '/api/v2/units/filter?limit=100'])(
+    '%s sends what a card shows and leaves out the rest',
+    async (url) => {
+      const res = await request(global.app).get(url);
+
+      expect(res.status).toBe(200);
+      const units = res.body.units ?? res.body;
+      const unit = units.find(
+        (u: any) => u.reviews.length && u.offerings?.length
+      );
+      expect(unit).toMatchObject({
+        unitCode: expect.any(String),
+        name: expect.any(String),
+        avgOverallRating: expect.any(Number),
+      });
+      expect(unit.reviews[0]).toEqual(expect.any(String));
+      expect(Object.keys(unit.offerings[0]).sort()).toEqual([
+        'location',
+        'period',
+      ]);
+      for (const field of ['description', 'requisites', 'aiOverview'])
+        expect(unit).not.toHaveProperty(field);
+    }
+  );
+});
+
 describe('GET /api/v2/units/filter', () => {
   it('returns a paginated { units, total } payload by default', async () => {
     const res = await request(global.app).get('/api/v2/units/filter');

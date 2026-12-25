@@ -5,6 +5,23 @@ import type { Id } from '@shared/types';
 import Unit from './unit.model';
 import type { IUnit } from './unit.types';
 
+/**
+ * What the lists of unit cards need. The handbook text, requisites and AI
+ * overview are most of a unit's size, and only its own page shows them.
+ */
+const CARD_FIELDS = {
+  unitCode: 1,
+  name: 1,
+  level: 1,
+  avgOverallRating: 1,
+  reviews: 1,
+  'offerings.location': 1,
+  'offerings.period': 1,
+  tags: 1,
+  handbookYear: 1,
+  discontinued: 1,
+} as const;
+
 class UnitRepository {
   static UNIT_CODE_PATTERN = /^[a-zA-Z]{3}\d{4}$/;
 
@@ -69,6 +86,7 @@ class UnitRepository {
       { $sort: { ...sortCriteria, _id: 1 } },
       { $skip: Number(skip) },
       { $limit: Number(limit) },
+      { $project: CARD_FIELDS },
     ];
 
     const [units, countResult] = await Promise.all([
@@ -89,13 +107,8 @@ class UnitRepository {
       { $addFields: { reviewCount: { $size: '$reviews' } } },
       { $sort: { reviewCount: -1 } },
       { $limit: n },
-    ]).then((units) =>
-      Unit.populate(units, {
-        path: 'reviews',
-        select:
-          'title description overallRating relevancyRating facultyRating contentRating likes dislikes',
-      })
-    );
+      { $project: CARD_FIELDS },
+    ]);
   }
 
   /**
