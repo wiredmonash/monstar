@@ -1650,6 +1650,15 @@
                 }
               }
             },
+            "handbookChangedAt": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "date"
+                }
+              }
+            },
             "tags": {
               "type": "object",
               "properties": {

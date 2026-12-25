@@ -134,6 +134,67 @@ describe(UnitSyncService.name, () => {
       expect(listed.map((unit) => unit.unitCode)).not.toContain('fit1049');
     });
 
+    it('should date only the units whose handbook entry changed', async () => {
+      // arrange
+      const changedAt = async (unitCode: string) =>
+        (await Unit.findOne({ unitCode }).lean())!.handbookChangedAt;
+      const { FIT1049: gone, ...scrape } = await scrapeOfDatabase();
+      await UnitSyncService.sync({ ...scrape, FIT1049: gone }, { write: true });
+      const longAgo = new Date('2020-01-01');
+      await Unit.updateMany({}, { handbookChangedAt: longAgo });
+
+      // act
+      // The next year's handbook changes one unit, drops one and adds one
+      const nextYear = Object.fromEntries(
+        Object.keys(scrape).map((code) => [
+          code,
+          scrapedUnit({ handbook_year: 2028 }),
+        ])
+      );
+      nextYear['ACB1120'] = scrapedUnit({
+        requisites: { ...scrapedUnit().requisites!, prohibitions: ['FIT1008'] },
+      });
+      nextYear['FIT2115'] = scrapedUnit();
+      await UnitSyncService.sync(nextYear, { write: true });
+
+      // assert
+      expect(await changedAt('acb1020')).toEqual(longAgo);
+      expect((await Unit.findOne({ unitCode: 'acb1020' }))!.handbookYear).toBe(
+        2028
+      );
+      for (const unitCode of ['acb1120', 'fit1049', 'fit2115']) {
+        expect((await changedAt(unitCode))!.getTime()).toBeGreaterThan(
+          longAgo.getTime()
+        );
+      }
+
+      // A unit that is still gone does not change again, one that returns does
+      await Unit.updateMany({}, { handbookChangedAt: longAgo });
+      await UnitSyncService.sync(nextYear, { write: true });
+      expect(await changedAt('fit1049')).toEqual(longAgo);
+      await UnitSyncService.sync(
+        { ...nextYear, FIT1049: scrapedUnit({ offerings: null }) },
+        { write: true }
+      );
+      expect(await changedAt('fit1049')).not.toEqual(longAgo);
+    });
+
+    it('should not call a unit changed because it was loaded without requisites', async () => {
+      // arrange
+      const scrape = await scrapeOfDatabase();
+      scrape['ACB1120'] = scrapedUnit({ requisites: null });
+      await UnitSyncService.sync(scrape, { write: true });
+      await Unit.collection.updateMany(
+        { unitCode: 'acb1120' },
+        { $unset: { requisites: 1, handbookChangedAt: 1 } }
+      );
+      // act
+      await UnitSyncService.sync(scrape, { write: true });
+      // assert
+      const after = (await Unit.findOne({ unitCode: 'acb1120' }).lean())!;
+      expect(after.handbookChangedAt).toBeUndefined();
+    });
+
     it('should refuse a scrape far smaller than the catalogue', async () => {
       // act + assert
       await expect(
