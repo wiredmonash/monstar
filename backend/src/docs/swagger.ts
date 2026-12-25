@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import { getErrorMessage } from '@shared/utilities/getErrorMessage';
 
 const setupSwagger = async (app: Express) => {
-  if (!process.env.DEVELOPMENT) return;
+  if (process.env.DEVELOPMENT !== 'true') return;
 
   const fs = await import('fs');
   const { default: m2s } = await import('mongoose-to-swagger');
