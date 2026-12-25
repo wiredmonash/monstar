@@ -186,8 +186,12 @@ article {
   }
 
   @media (max-width: 640px) {
-    padding: 0 0.7rem;
-    font-size: 0.75rem;
+    padding: 0 0.6rem;
+    font-size: 0.7rem;
+
+    i {
+      margin-right: 0.2rem;
+    }
   }
 }
 

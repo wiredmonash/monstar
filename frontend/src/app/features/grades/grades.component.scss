@@ -386,8 +386,11 @@ dd {
 
 // Two flags on a line of their own that point away from each other, so that
 // they never cover each other or the grades
-.ruler .tag {
-  bottom: 2.15rem;
+.tag {
+  .ruler > & {
+    bottom: 2.15rem;
+  }
+
   padding: 0.1rem 0.5rem;
   border: 1px solid white;
   border-radius: 8px;
@@ -410,18 +413,21 @@ dd {
     transform: none;
   }
 
-  .swapped &.now {
+  .swapped > &.now {
     border-radius: 8px 8px 8px 0;
     transform: none;
   }
 
-  .swapped &.goal {
+  .swapped > &.goal {
     border-radius: 8px 8px 0;
     transform: translateX(-100%);
   }
 
   @media (max-width: 640px) {
-    bottom: 1.7rem;
+    .ruler > & {
+      bottom: 1.7rem;
+    }
+
     padding: 0.05rem 0.35rem;
     font-size: 0.7rem;
   }
