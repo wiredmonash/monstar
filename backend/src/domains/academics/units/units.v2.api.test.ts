@@ -260,6 +260,17 @@ describe('GET /api/v2/units/:unitCode', () => {
     expect(authors.length).toBeGreaterThan(0);
     for (const author of authors) expectPublicUserFields(author);
   });
+
+  it('sends review ids only when populateReviews is false', async () => {
+    const res = await request(global.app).get(
+      '/api/v2/units/acb1120?populateReviews=false&populateReviewsAuthor=false'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.reviews).toHaveLength(7);
+    for (const review of res.body.reviews)
+      expect(review).toEqual(expect.any(String));
+  });
 });
 
 describe('GET /api/v2/units/:unitCode/required-by', () => {
