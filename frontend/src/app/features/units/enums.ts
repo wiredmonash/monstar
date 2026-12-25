@@ -95,8 +95,8 @@ export const SEMESTER_GROUPS = [
 ] as const;
 export type Semester = (typeof SEMESTER_GROUPS)[number]['items'][number];
 
-// Every campus in the handbook data, under the handbook's own names. The most
-// used come first, the rest are alphabetical. The same backend test covers them.
+// Every campus in the handbook data, under the handbook's own names. The ones
+// after Moe were added later, in alphabetical order. The same test covers them.
 export const CAMPUSES = [
   'Clayton',
   'Caulfield',
