@@ -139,6 +139,30 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
 });
 
 describe('POST /api/v2/reviews/:unit/create', () => {
+  it('returns 404 for a deleted account whose token is still valid', async () => {
+    const { userId } = await seedUserWithReview();
+    const { token, cookies } = await getCsrf(global.app);
+    const deletion = await request(global.app)
+      .delete(`/api/v2/users/delete/${userId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+      .set('x-csrf-token', token);
+    expect(deletion.status).toBe(200);
+
+    const res = await sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', {
+      title: 'Posted after deletion',
+      semester: 'First semester',
+      year: 2025,
+      overallRating: 4,
+      relevancyRating: 4,
+      facultyRating: 4,
+      contentRating: 4,
+      description: 'The author is gone',
+    });
+
+    expect(res.status).toBe(404);
+    expect(await Review.countDocuments({ author: userId })).toBe(0);
+  });
+
   it('creates the review as the logged-in user, ignoring likes in the body', async () => {
     const { userId } = await seedUserWithReview();
 
