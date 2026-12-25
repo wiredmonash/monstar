@@ -2,8 +2,6 @@ import { Review } from '@domains/academics/reviews';
 import { Unit, UnitService } from '@domains/academics/units';
 
 describe(UnitService.name, () => {
-  afterEach(() => vi.clearAllMocks());
-
   describe(UnitService.fetchPaginated.name, () => {
     it('should return the correct number of units based on the limit', async () => {
       // arrange

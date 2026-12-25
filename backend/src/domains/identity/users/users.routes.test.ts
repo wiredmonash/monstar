@@ -22,8 +22,6 @@ vi.mock('multer', () => {
         next();
       },
   });
-  multer.memoryStorage = () => ({});
-  multer.diskStorage = () => ({});
   return { default: multer };
 });
 
