@@ -1,4 +1,5 @@
 import Review from '@domains/academics/reviews/review.model';
+import CacheProvider from '@infrastructure/cache/cache';
 
 import Unit from './unit.model';
 
@@ -9,35 +10,32 @@ class TagManager {
    * the unit added first wins, so the tag does not jump between equal units.
    */
   static async updateMostReviewsTag(threshold = 10) {
-    const session = await Unit.startSession();
-
     try {
-      await session.withTransaction(async () => {
-        const [top] = await Review.aggregate([
-          { $group: { _id: '$unit', reviewCount: { $sum: 1 } } },
-          { $match: { reviewCount: { $gte: threshold } } },
-          { $sort: { reviewCount: -1, _id: 1 } },
-          { $limit: 1 },
-        ]).session(session);
+      const [top] = await Review.aggregate([
+        { $group: { _id: '$unit', reviewCount: { $sum: 1 } } },
+        { $match: { reviewCount: { $gte: threshold } } },
+        { $sort: { reviewCount: -1, _id: 1 } },
+        { $limit: 1 },
+      ]);
 
-        await Unit.updateMany(
-          { tags: 'most-reviews' },
-          { $pull: { tags: 'most-reviews' } },
-          { session }
-        );
+      const topId = top?._id ?? null;
 
-        if (top) {
-          await Unit.findByIdAndUpdate(
-            top._id,
-            { $addToSet: { tags: 'most-reviews' } },
-            { session }
-          );
-        }
-      });
+      // Usually the same unit still leads, and neither update matches anything.
+      // No transaction: it would lock the unit while other requests wait for
+      // the one database connection.
+      const untagged = await Unit.updateMany(
+        { tags: 'most-reviews', _id: { $ne: topId } },
+        { $pull: { tags: 'most-reviews' } }
+      );
+      const tagged = await Unit.updateOne(
+        { _id: topId, tags: { $ne: 'most-reviews' } },
+        { $addToSet: { tags: 'most-reviews' } }
+      );
+      // The home page shows the tag from this list
+      if (untagged.modifiedCount || tagged.modifiedCount)
+        await CacheProvider.invalidate('units:popular');
     } catch (error) {
-      console.error(`[TagManager] Transaction failed: ${error}`);
-    } finally {
-      await session.endSession();
+      console.error(`[TagManager] Update failed: ${error}`);
     }
   }
 }
