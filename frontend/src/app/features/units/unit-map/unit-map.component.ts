@@ -22,6 +22,7 @@ import { Subject } from 'rxjs';
 import { UnitMapEdge, UnitMapNode } from '../unit-map.model';
 import { IUnit } from '../unit.schema';
 import { GetUnitService } from '../get-unit.service';
+import { useCanonical } from '@shared/seo.service';
 
 @Component({
   selector: 'app-unit-map',
@@ -65,7 +66,10 @@ export class UnitMapComponent implements OnInit, OnDestroy {
     private getUnitService: GetUnitService,
     private router: Router,
     private location: Location
-  ) {}
+  ) {
+    // Unit codes are stored in lower case
+    useCanonical(this.router.url.split(/[?#]/)[0].toLowerCase());
+  }
 
   /**
    * * On Init
