@@ -20,6 +20,7 @@ import {
   race,
   Subject,
   Subscription,
+  tap,
   timer,
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
@@ -116,12 +117,15 @@ export class UnitDiscoveryService {
     const opened = this.index.isCached
       ? from(this.index.open())
       : of<void>(undefined);
-    race(opened, timer(LONGEST_WAIT_MS))
+    let late = false;
+    race(opened, timer(LONGEST_WAIT_MS).pipe(tap(() => (late = true))))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.fetchTyped());
-    opened
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.index.refresh());
+    opened.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // Its answer may still beat the backend's
+      if (late && this.index.isReady) this.index.changed$.next();
+      this.index.refresh();
+    });
 
     this.typed$
       .pipe(
