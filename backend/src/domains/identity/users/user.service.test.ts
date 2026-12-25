@@ -108,10 +108,6 @@ describe(UserService.name, () => {
     });
   });
 
-  beforeEach(() => {
-    mockVerifyIdToken.mockClear();
-  });
-
   afterEach(() => vi.clearAllMocks());
 
   // Authentication
