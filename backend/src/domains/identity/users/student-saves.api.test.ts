@@ -140,16 +140,17 @@ describe('student saves', () => {
 
   it('deletes the marks with the account', async () => {
     const userId = await addUser();
-    await put(userId, { version: 0, data: grades });
+    const saved = await put(userId, { version: 0, data: grades });
+    expect(saved.status).toBe(200);
+    const holders = { savedGrades: { $exists: true } };
+    expect(await users().countDocuments(holders)).toBe(1);
     const { token, cookies } = await getCsrf(global.app);
     const res = await request(global.app)
       .delete(`/api/v2/users/delete/${userId}`)
       .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
       .set('x-csrf-token', token);
     expect(res.status).toBe(200);
-    expect(
-      await users().countDocuments({ savedGrades: { $exists: true } })
-    ).toBe(0);
+    expect(await users().countDocuments(holders)).toBe(0);
   });
 });
 
