@@ -1,0 +1,109 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NumberBoxComponent } from './number-box.component';
+
+describe('NumberBoxComponent', () => {
+  let fixture: ComponentFixture<NumberBoxComponent>;
+  let box: HTMLInputElement;
+  let saved: (number | null)[];
+
+  const slip = () =>
+    fixture.nativeElement.querySelector('small')?.textContent ?? null;
+  const set = (name: string, value: unknown) => {
+    fixture.componentRef.setInput(name, value);
+    fixture.detectChanges();
+  };
+  const type = (text: string) => {
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  const leave = () => {
+    box.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(NumberBoxComponent);
+    saved = [];
+    // The parent hands back what the box saved, as the page does
+    fixture.componentInstance.changed.subscribe((value) => {
+      saved.push(value);
+      fixture.componentRef.setInput('value', value);
+    });
+    fixture.componentRef.setInput('label', 'Mark');
+    set('value', null);
+    box = fixture.nativeElement.querySelector('input');
+  });
+
+  it('saves while the student types', () => {
+    type('8');
+    type('83');
+    expect(saved).toEqual([8, 83]);
+  });
+
+  it('rounds a whole number only once the student leaves the box', () => {
+    set('whole', true);
+    type('69.5');
+    expect(saved).toEqual([70]);
+    expect(box.value).toBe('69.5');
+    leave();
+    expect(box.value).toBe('70');
+  });
+
+  it('keeps a number that is too high, says so, and counts nothing', () => {
+    set('max', 20);
+    type('8');
+    type('85');
+    leave();
+    expect(box.value).toBe('85');
+    expect(slip()).toBe('The maximum is 20');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(box.getAttribute('aria-describedby')).toBe(
+      fixture.nativeElement.querySelector('small').id
+    );
+    expect(saved).toEqual([8, null]);
+
+    // The student meant another maximum
+    set('max', 100);
+    expect(slip()).toBeNull();
+    expect(saved).toEqual([8, null, 85]);
+    expect(box.value).toBe('85');
+  });
+
+  it('waits with "too low", which every long number is at first', () => {
+    set('min', 12);
+    type('2');
+    expect(slip()).toBeNull();
+    leave();
+    expect(slip()).toBe('The minimum is 12');
+    expect(saved).toEqual([]);
+  });
+
+  it('brings the old number back when a box that needs one is emptied', () => {
+    set('value', 75);
+    set('required', true);
+    type('');
+    expect(saved).toEqual([]);
+    expect(box.value).toBe('');
+    leave();
+    expect(box.value).toBe('75');
+  });
+
+  it('can wait until the student leaves the box', () => {
+    set('value', 100);
+    set('late', true);
+    type('2');
+    expect(saved).toEqual([]);
+    type('20');
+    leave();
+    expect(saved).toEqual([20]);
+  });
+
+  it('shows a number that changed somewhere else', () => {
+    set('max', 20);
+    type('85');
+    set('value', 15);
+    expect(box.value).toBe('15');
+    expect(slip()).toBeNull();
+  });
+});

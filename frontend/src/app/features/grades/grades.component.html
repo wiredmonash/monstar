@@ -1,28 +1,356 @@
 @let r = record();
-<div class="page" [inert]="!store.ready()">
+<div class="page">
   <header>
-    <h1>Grade Calculator</h1>
+    <h1>Grades</h1>
+    @if (!full()) {
+      <app-unit-search [inert]="!save.ready()" (picked)="add($event)" />
+    }
+  </header>
+
+  <!-- Always in the page, so that screen readers hear what lands in it -->
+  <div class="notices" role="status">
+    @if (repeated(); as found) {
+      <p>
+        <span>{{ found.code }} is in your list already.</span>
+        <button type="button" (click)="showRepeated(found)">Show it</button>
+        <button type="button" class="quiet" (click)="addAnyway(found)">
+          Add it again
+        </button>
+      </p>
+    }
+    @if (save.status() === 'unreached') {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Your
+          marks could not be loaded.</span
+        >
+        <button type="button" (click)="save.retry()">Try again</button>
+      </p>
+    }
+    @if (save.status() === 'clash') {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ save.clashes().join(', ') }}
+          @if (save.moved()) {
+            {{ save.clashes().length === 1 ? 'differs' : 'differ' }} between
+            this browser and your account. Which marks are right?
+          } @else {
+            changed on another device too. Which marks are right?
+          }
+        </span>
+        <button type="button" (click)="save.settle('mine')">
+          {{ save.moved() ? 'This browser' : 'This device' }}
+        </button>
+        <button type="button" (click)="save.settle('theirs')">
+          {{ save.moved() ? 'My account' : 'The other device' }}
+        </button>
+      </p>
+    }
+    @if (save.moved()) {
+      <p class="moved">
+        <span
+          >{{
+            save.status() === 'clash'
+              ? 'This browser has marks saved.'
+              : 'These marks were saved in this browser. They are in your account now.'
+          }}
+          Not yours?</span
+        >
+        <button type="button" (click)="save.undoMove()">Undo</button>
+        @if (save.status() !== 'clash') {
+          <button type="button" class="quiet" (click)="save.keepMove()">
+            They are mine
+          </button>
+        }
+      </p>
+    }
+    @if (save.signInToSave()) {
+      <p>
+        <span
+          >An account has marks in this browser that are not saved yet.</span
+        >
+        <a routerLink="/auth">Sign in to save them</a>
+      </p>
+    }
+    @if (save.damaged() && !damageSeen()) {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Part of
+          your saved marks could not be read. Fill in what is blank.</span
+        >
+        <button type="button" class="quiet" (click)="damageSeen.set(true)">
+          OK
+        </button>
+      </p>
+    }
+    @if (importFailed()) {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> That is
+          not a MonSTAR grades file. Nothing changed.</span
+        >
+        <button type="button" class="quiet" (click)="importFailed.set(false)">
+          OK
+        </button>
+      </p>
+    }
+    @if (store.canUndo()) {
+      <p class="undo">
+        <button type="button" (click)="store.undo()">
+          <i class="pi pi-undo" aria-hidden="true"></i> Undo
+        </button>
+      </p>
+    }
+  </div>
+
+  <section class="score" aria-label="Your score" [inert]="!save.ready()" #score>
+    <dl aria-live="polite">
+      <div class="wam">
+        <dt>Your WAM</dt>
+        <dd>{{ wam() === null ? '–' : (wam() | number: '1.3-3') }}</dd>
+        <dd class="about">
+          <span class="long">Weighted average mark, </span
+          >{{ split().done.length }} finished
+          {{ split().done.length === 1 ? 'unit' : 'units' }}
+        </dd>
+      </div>
+      <div class="gpa">
+        <dt>{{ r.malaysia ? 'CGPA' : 'GPA' }}</dt>
+        <dd>{{ gpa() === null ? '–' : (gpa() | number: '1.3-3') }}</dd>
+        <dd class="about">out of 4</dd>
+      </div>
+    </dl>
+    @if (hasGuess()) {
+      <p class="then" aria-live="polite">
+        @if (whatIfWam() !== null) {
+          With your what-ifs <b>{{ whatIfWam() | number: '1.3-3' }}</b>
+          <span
+            >{{ r.malaysia ? 'CGPA' : 'GPA' }}
+            {{ whatIfGpa() | number: '1.3-3' }}</span
+          >
+        }
+        <button type="button" class="reset" (click)="resetWhatIfs()">
+          <i class="pi pi-replay" aria-hidden="true"></i> Reset
+        </button>
+      </p>
+    }
+
+    @if (r.units.length > 0) {
+      <div class="target">
+        <p class="sentence">
+          {{ unitsLeft() > 0 ? 'To reach' : 'For' }} a WAM of
+          <app-number-box
+            class="goal"
+            required
+            label="Target WAM"
+            [value]="r.targetWam"
+            (changed)="store.update({ targetWam: $event! })"
+          />
+          {{ unitsLeft() > 0 ? 'with' : 'how many units do you have left?' }}
+          <app-number-box
+            class="left"
+            whole
+            required
+            label="Units left"
+            placeholder="?"
+            [min]="unitsNow()"
+            [max]="unitsNow() + 48"
+            [value]="unitsLeft() || null"
+            (changed)="setLeft($event!)"
+          />
+          <span class="answer" aria-live="polite">
+            @if (need(); as n) {
+              {{ unitsLeft() === 1 ? 'unit' : 'units' }} left,
+              @switch (n.status) {
+                @case ('certain') {
+                  you need <b>nothing more</b>. Even zeros get you there.
+                }
+                @case ('impossible') {
+                  you would need more than 100. The best you can reach is
+                  <b>{{ n.best | number: '1.0-3' }}</b
+                  >.
+                }
+                @default {
+                  you need
+                  {{ n.mixed ? 'a weighted average of' : 'to average' }}
+                  <b>{{ needAverage() }}</b
+                  >.
+                }
+              }
+            }
+          </span>
+        </p>
+        @if (unitsNow() > 0) {
+          <p class="about">
+            Units left includes the
+            {{ unitsNow() === 1 ? 'one' : unitsNow() }} you are taking now.
+          </p>
+        }
+      </div>
+    }
+  </section>
+
+  <section
+    class="units"
+    aria-label="Your units"
+    [inert]="!save.ready()"
+    [style.--wam]="wam() === null ? null : placeOf(wam()!)"
+    [style.--has-wam]="wam() === null ? 0 : 1"
+    [style.--target]="placeOf(r.targetWam)"
+  >
+    <div class="top">
+      <h2>Your units</h2>
+      @if (wam() !== null) {
+        <p>
+          Dots right of the white line lift your WAM. Dots left of it pull it
+          down.
+        </p>
+      }
+    </div>
+
+    @if (r.units.length > 0) {
+      <!-- The rows hold the same marks and grades as text -->
+      <div class="axis" aria-hidden="true">
+        <div class="ruler" [class.swapped]="(wam() ?? 0) > r.targetWam">
+          @if (wam() !== null) {
+            <span class="tag now">WAM {{ wam() | number: '1.1-1' }}</span>
+          }
+          <span class="tag goal">Target {{ r.targetWam }}</span>
+          @for (band of bands; track band.grade) {
+            <span
+              [class]="'chip ' + band.grade.toLowerCase()"
+              [style.left]="placeOf(band.middle)"
+              >{{ band.grade }}</span
+            >
+            @if (band.from > 0) {
+              <span class="from" [style.left]="placeOf(band.from)">{{
+                band.from
+              }}</span>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @for (group of groups(); track group.id) {
+      <h3>
+        {{ group.title }}
+        @if (group.id === 'now' && canDrag()) {
+          <small>Drag the circle to try a mark</small>
+        } @else if (group.id === 'half') {
+          <small>These count half, so the dots are smaller</small>
+        }
+      </h3>
+      @for (unit of group.units; track unit.id) {
+        <app-grade-unit
+          [unit]="unit"
+          [open]="openUnit() === unit.id"
+          [whatIfWam]="whatIfWam()"
+          (openChange)="toggle(unit, $event)"
+          (changed)="store.updateUnit($event)"
+          (removed)="store.removeUnit(unit.id)"
+          (focusin)="hold(unit)"
+          (focusout)="regroupSoon()"
+        />
+      }
+    } @empty {
+      @if (save.ready()) {
+        <div class="empty">
+          <i class="pi pi-calculator" aria-hidden="true"></i>
+          <p>
+            Add a unit to start{{ save.status() === 'browser' ? ', or ' : '.' }}
+            @if (save.status() === 'browser') {
+              <a routerLink="/auth">sign in</a> to see yours.
+            }
+          </p>
+        </div>
+      }
+    }
+  </section>
+
+  <footer>
+    <p class="status" aria-live="polite">
+      @switch (save.status()) {
+        @case ('browser') {
+          <i class="pi pi-desktop" aria-hidden="true"></i>
+          <span
+            >Saved in this browser only. Safari deletes it after 7 days without
+            a visit. <a routerLink="/auth">Sign in</a> to have your marks on
+            every device.</span
+          >
+        }
+        @case ('blocked') {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span
+            >Your browser is not saving this.
+            <a routerLink="/auth">Sign in</a> or download a backup to keep
+            it.</span
+          >
+        }
+        @case ('account') {
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          <span>Saved to your account. Only you can see this.</span>
+        }
+        @case ('saving') {
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          <span>Saving…</span>
+        }
+        @case ('waiting') {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>Not saved to your account yet. Trying again soon.</span>
+          <button type="button" (click)="save.retry()">Try now</button>
+        }
+        @case ('refused') {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span
+            >This is too much to save to your account. Remove some units, or
+            download a backup.</span
+          >
+        }
+      }
+    </p>
     <div class="files">
-      <span class="private"
-        ><i class="pi pi-lock" aria-hidden="true"></i> Only on this device</span
-      >
-      <button type="button" title="Export" (click)="exportFile()">
-        <i class="pi pi-download" aria-hidden="true"></i
-        ><span class="visually-hidden">Export to a file</span>
-      </button>
-      <button type="button" title="Import" (click)="file.click()">
-        <i class="pi pi-upload" aria-hidden="true"></i
-        ><span class="visually-hidden">Import from a file</span>
-      </button>
-      <button
-        type="button"
-        title="Clear"
-        [disabled]="r.units.length === 0"
-        (click)="store.clear()"
-      >
-        <i class="pi pi-trash" aria-hidden="true"></i
-        ><span class="visually-hidden">Clear everything</span>
-      </button>
+      @if (clearing()) {
+        <span
+          >Remove all {{ r.units.length }}
+          {{ r.units.length === 1 ? 'unit' : 'units' }}?</span
+        >
+        <button type="button" class="danger" (click)="clear()">
+          Yes, clear
+        </button>
+        <button type="button" (click)="clearing.set(false)">Keep them</button>
+      } @else {
+        <button
+          type="button"
+          class="export"
+          [disabled]="r.units.length === 0"
+          (click)="exportFile()"
+        >
+          <i class="pi pi-download" aria-hidden="true"></i> Download a backup
+        </button>
+        <button type="button" [disabled]="!save.ready()" (click)="file.click()">
+          <i class="pi pi-upload" aria-hidden="true"></i> Load a backup
+        </button>
+        <button
+          type="button"
+          class="clear"
+          [disabled]="r.units.length === 0 || !save.ready()"
+          (click)="clearing.set(true)"
+        >
+          <i class="pi pi-trash" aria-hidden="true"></i> Clear
+        </button>
+      }
+      <label class="malaysia">
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="r.malaysia"
+          [disabled]="!save.ready()"
+          (change)="store.update({ malaysia: $any($event.target).checked })"
+        />
+        Malaysia (CGPA)
+      </label>
       <input
         #file
         type="file"
@@ -31,191 +359,7 @@
         (change)="importFile($event)"
       />
     </div>
-  </header>
-
-  <div class="alerts" role="alert">
-    @if (!store.saved()) {
-      <p>
-        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Your
-        browser is not saving this. Export a file to keep it.
-      </p>
-    }
-    @if (store.damaged()) {
-      <p>
-        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Part of
-        your saved record could not be read. Fill in what is blank.
-      </p>
-    }
-    @if (importFailed()) {
-      <p>
-        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> That is
-        not a MonSTAR grades file. Nothing changed.
-      </p>
-    }
-  </div>
-
-  @if (
-    store.signedIn() && !store.owned() && store.saved() && r.units.length > 0
-  ) {
-    <div class="claim">
-      <span>Entered signed out, so anyone on this device can see it.</span>
-      <button type="button" (click)="store.claim()">Keep as mine</button>
-    </div>
-  }
-
-  <section class="score" aria-label="Your score" #score>
-    <div class="numbers">
-      <dl aria-live="polite">
-        <div class="wam">
-          <dt>WAM</dt>
-          <dd>
-            {{ wam() === null ? '–' : (wam() | number: '1.3-3') }}
-            @if (whatIfWam() !== null) {
-              <span class="then"
-                ><i
-                  class="pi pi-arrow-right"
-                  role="img"
-                  aria-label="What if"
-                ></i>
-                {{ whatIfWam() | number: '1.3-3' }}</span
-              >
-            }
-          </dd>
-        </div>
-        <div class="gpa">
-          <dt>
-            <button
-              type="button"
-              title="GPA, or CGPA for Malaysia"
-              (click)="store.update({ malaysia: !r.malaysia })"
-            >
-              {{ r.malaysia ? 'CGPA (Malaysia)' : 'GPA' }}
-              <i class="pi pi-sync" aria-hidden="true"></i>
-            </button>
-          </dt>
-          <dd>
-            {{ gpa() === null ? '–' : (gpa() | number: '1.3-3') }}
-            @if (whatIfGpa() !== null) {
-              <span class="then"
-                ><i
-                  class="pi pi-arrow-right"
-                  role="img"
-                  aria-label="What if"
-                ></i>
-                {{ whatIfGpa() | number: '1.3-3' }}</span
-              >
-            }
-          </dd>
-        </div>
-      </dl>
-      @if (hasGuess()) {
-        <button type="button" class="reset" (click)="resetWhatIfs()">
-          <i class="pi pi-replay" aria-hidden="true"></i> Reset what-ifs
-        </button>
-      }
-    </div>
-
-    @if (r.units.length > 0) {
-      <app-wam-chart
-        [units]="chart()"
-        [wam]="whatIfWam() ?? wam()"
-        [target]="r.targetWam"
-        (picked)="show($event)"
-      />
-
-      <div class="target">
-        <label class="goal">
-          <i class="pi pi-flag" aria-hidden="true"></i> Target WAM
-          <input
-            type="number"
-            min="0"
-            max="100"
-            step="any"
-            inputmode="decimal"
-            [value]="r.targetWam"
-            (change)="
-              store.update({ targetWam: readNumber($event, r.targetWam) })
-            "
-          />
-        </label>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          step="0.5"
-          aria-label="Target WAM"
-          [value]="r.targetWam"
-          (input)="store.update({ targetWam: readNumber($event, r.targetWam) })"
-        />
-        <label class="later">
-          <input
-            type="number"
-            min="0"
-            max="48"
-            step="1"
-            inputmode="numeric"
-            [value]="r.laterUnits"
-            (change)="setLater($event)"
-          />
-          more units later
-        </label>
-        <p class="answer" aria-live="polite">
-          @if (need(); as n) {
-            @switch (n.status) {
-              @case ('certain') {
-                <i class="pi pi-check" aria-hidden="true"></i>
-                <b>Certain</b> even with 0 from here on
-              }
-              @case ('impossible') {
-                <i class="pi pi-times" aria-hidden="true"></i>
-                <b>Out of reach.</b> {{ n.best | number: '1.0-3' }} at most
-              }
-              @default {
-                <b>{{ needAverage() }}</b>
-                {{ n.mixed ? 'weighted average' : 'average' }} over {{ n.over }}
-                {{ n.over === 1 ? 'unit' : 'units' }} to come
-              }
-            }
-          }
-        </p>
-      </div>
-    }
-  </section>
-
-  @if (!full()) {
-    <app-unit-search (picked)="add($event)" />
-  }
-
-  @if (store.canUndo()) {
-    <div class="undo" role="status">
-      <button type="button" (click)="store.undo()">
-        <i class="pi pi-undo" aria-hidden="true"></i> Undo
-      </button>
-    </div>
-  }
-
-  <section class="units" aria-label="Units">
-    @for (unit of r.units; track unit.id) {
-      <app-grade-unit
-        [unit]="unit"
-        [open]="openUnit() === unit.id"
-        (openChange)="toggle(unit, $event)"
-        (changed)="store.updateUnit($event)"
-        (removed)="store.removeUnit(unit.id)"
-      />
-    } @empty {
-      @if (store.ready()) {
-        <div class="empty">
-          <i class="pi pi-calculator" aria-hidden="true"></i>
-          <p>
-            Add a unit to start{{
-              store.signedIn() ? '.' : ', or sign in to see yours.'
-            }}
-          </p>
-        </div>
-      }
-    }
-  </section>
+  </footer>
 
   <details class="rules">
     <summary>How it counts</summary>
@@ -240,7 +384,10 @@
       </tbody>
     </table>
     <ul>
-      <li>WAM weighs units by credit points. Level 1 units count half.</li>
+      <li>
+        WAM is your weighted average mark. It weighs units by credit points.
+        Level 1 units count half.
+      </li>
       <li>Fails and repeats count. Credit and exemptions don't.</li>
       <li>Unit marks round to whole numbers, so 69.5 is a D.</li>
       <li>One course at a time: leave out units from another course.</li>
@@ -249,13 +396,8 @@
         transcript has the official WAM.
       </li>
       <li>
-        On a shared computer, marks entered signed out show to anyone who opens
-        this page. Marks entered signed in show only to that account, but they
-        stay in the browser until cleared.
-      </li>
-      <li>
-        Safari deletes this record after 7 days of use without a visit here.
-        Export a file to be safe.
+        On a shared computer, sign out when you finish. Marks entered signed out
+        stay in that browser, for anyone who opens this page.
       </li>
     </ul>
     <p>

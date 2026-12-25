@@ -10,20 +10,20 @@ import {
   viewChild,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './grade-math';
+import { BANDS, gpa, SET_FAILS, wam } from './engine/grade-math';
 import {
   finalResult,
-  isSized,
-  MOST_ITEMS,
+  MOST_UNITS,
   parseRecord,
   RecordUnit,
   splitUnits,
   tasksWhatIf,
   wamNeed,
   whatIfResult,
-} from './grade-record';
+} from './engine/grade-record';
 import { GradeStore } from './grade.store';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
@@ -31,12 +31,24 @@ import {
   META_GRADES_KEYWORDS,
   META_GRADES_TITLE,
 } from './grades.seo';
-import { readNumber } from './number-input';
+import { NumberBoxComponent } from './number-box/number-box.component';
+import { placeOf, SCALE_FROM } from './scale';
 import {
   FoundUnit,
   UnitSearchComponent,
 } from './unit-search/unit-search.component';
-import { ChartUnit, WamChartComponent } from './wam-chart/wam-chart.component';
+
+type Group = 'now' | 'done' | 'half' | 'none';
+
+// Long enough for the click that took the focus to land where it was aimed
+const REGROUP_AFTER = 300;
+
+function groupOf(unit: RecordUnit): Group {
+  const result = finalResult(unit);
+  if (result === null) return 'now';
+  if (result === 'uncounted') return 'none';
+  return unit.level === 1 ? 'half' : 'done';
+}
 
 @Component({
   selector: 'app-grades',
@@ -44,14 +56,16 @@ import { ChartUnit, WamChartComponent } from './wam-chart/wam-chart.component';
   imports: [
     DecimalPipe,
     GradeUnitComponent,
+    NumberBoxComponent,
+    RouterLink,
     UnitSearchComponent,
-    WamChartComponent,
   ],
   templateUrl: './grades.component.html',
   styleUrl: './grades.component.scss',
 })
 export class GradesComponent implements OnDestroy {
   protected readonly store = inject(GradeStore);
+  protected readonly save = this.store.save;
   private readonly seo = inject(SeoService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -60,18 +74,23 @@ export class GradesComponent implements OnDestroy {
   protected readonly record = this.store.record;
   protected readonly openUnit = signal<number | null>(null);
   protected readonly importFailed = signal(false);
+  protected readonly damageSeen = signal(false);
+  protected readonly clearing = signal(false);
+  /** A unit that was picked but is in the list already. */
+  protected readonly repeated = signal<FoundUnit | null>(null);
   /** The score has scrolled away, so the bar at the bottom shows it. */
   protected readonly scoreHidden = signal(false);
   private observer?: IntersectionObserver;
 
-  private readonly split = computed(() => splitUnits(this.record().units));
+  /* -------------------------------- The WAM ------------------------------- */
+
+  protected readonly split = computed(() => splitUnits(this.record().units));
   protected readonly scale = computed(() =>
     this.record().malaysia ? 'cgpa' : 'gpa'
   );
   protected readonly wam = computed(() => wam(this.split().done));
   protected readonly gpa = computed(() => gpa(this.split().done, this.scale()));
 
-  private readonly hasWhatIf = computed(() => this.split().guessed.length > 0);
   /** A slider has moved, even if its unit has no result yet. */
   protected readonly hasGuess = computed(() =>
     this.record().units.some(
@@ -83,46 +102,66 @@ export class GradesComponent implements OnDestroy {
   );
   private readonly imagined = computed(() => {
     const { done, guessed } = this.split();
-    return [...done, ...guessed];
+    return guessed.length > 0 ? [...done, ...guessed] : [];
   });
-  protected readonly whatIfWam = computed(() =>
-    this.hasWhatIf() ? wam(this.imagined()) : null
-  );
+  protected readonly whatIfWam = computed(() => wam(this.imagined()));
   protected readonly whatIfGpa = computed(() =>
-    this.hasWhatIf() ? gpa(this.imagined(), this.scale()) : null
+    gpa(this.imagined(), this.scale())
   );
 
+  /* ------------------------------- The target ------------------------------ */
+
+  protected readonly unitsNow = computed(
+    () => this.split().open.filter((unit) => unit.creditPoints > 0).length
+  );
+  protected readonly unitsLeft = computed(
+    () => this.unitsNow() + this.record().laterUnits
+  );
   protected readonly need = computed(() => wamNeed(this.record()));
   protected readonly needAverage = computed(() => {
     const need = this.need();
     return need?.status === 'needed' ? need.average.ceil(1) : null;
   });
 
-  protected readonly chart = computed<ChartUnit[]>(() =>
-    this.record()
-      .units.map((unit): ChartUnit | null => {
-        const final = finalResult(unit);
-        if (final === 'uncounted' || !isSized(unit)) return null;
-        const result = final ?? whatIfResult(unit);
-        return (
-          result && {
-            id: unit.id,
-            code: unit.code,
-            ...result,
-            weight: wamWeight(unit.level, unit.creditPoints).round(2),
-            whatIf: final === null,
-          }
-        );
-      })
-      .filter((unit) => unit !== null)
-      .reverse()
-  );
+  /* -------------------------------- The list ------------------------------- */
 
+  protected readonly placeOf = placeOf;
+  /**
+   * Units being edited stay in their group until the student leaves them. The
+   * first digit of a mark would otherwise move the row away.
+   */
+  private readonly held = signal<ReadonlyMap<number, Group>>(new Map());
+  private regrouping?: ReturnType<typeof setTimeout>;
+
+  protected readonly groups = computed(() => {
+    const held = this.held();
+    const of = (group: Group) =>
+      this.record().units.filter(
+        (unit) => (held.get(unit.id) ?? groupOf(unit)) === group
+      );
+    return [
+      { id: 'now', title: 'This semester', units: of('now') },
+      { id: 'done', title: 'Finished', units: of('done') },
+      { id: 'half', title: 'Finished, level 1', units: of('half') },
+      { id: 'none', title: 'Not counted', units: of('none') },
+    ].filter(({ units }) => units.length > 0);
+  });
+  protected readonly canDrag = computed(() =>
+    this.record().units.some(
+      (unit) =>
+        finalResult(unit) === null &&
+        (unit.tasks.length > 0 || whatIfResult(unit))
+    )
+  );
   protected readonly full = computed(
-    () => this.record().units.length >= MOST_ITEMS
+    () => this.record().units.length >= MOST_UNITS
   );
 
-  protected readonly readNumber = readNumber;
+  /** Where each grade starts, and the middle of its part of the scale. */
+  protected readonly bands = BANDS.map(({ grade, from }, i) => {
+    const to = i === 0 ? 100 : BANDS[i - 1].from;
+    return { grade, from, middle: (Math.max(from, SCALE_FROM) + to) / 2 };
+  });
   protected readonly rules = [
     ...BANDS.map((band, i) => ({
       ...band,
@@ -156,29 +195,69 @@ export class GradesComponent implements OnDestroy {
 
   ngOnDestroy() {
     this.observer?.disconnect();
+    clearTimeout(this.regrouping);
     this.seo.clear();
   }
 
   protected add(found: FoundUnit) {
-    this.openUnit.set(this.store.addUnit(found));
+    const { units } = this.record();
+    this.repeated.set(
+      units.some(({ code }) => code === found.code) ? found : null
+    );
+    if (!this.repeated()) this.addAnyway(found);
+  }
+
+  /** Repeats a unit that is in the list, as after a fail. */
+  protected addAnyway(found: FoundUnit) {
+    this.repeated.set(null);
+    this.show(this.store.addUnit(found));
+  }
+
+  protected showRepeated({ code }: FoundUnit) {
+    this.repeated.set(null);
+    const unit = this.record().units.find((other) => other.code === code);
+    if (unit) this.show(unit.id);
   }
 
   protected toggle(unit: RecordUnit, open: boolean) {
     this.openUnit.set(open ? unit.id : null);
   }
 
-  protected setLater(event: Event) {
-    this.store.update({ laterUnits: readNumber(event, 0) });
+  protected hold(unit: RecordUnit) {
+    if (!this.held().has(unit.id))
+      this.held.update((held) => new Map(held).set(unit.id, groupOf(unit)));
+    this.regroupSoon();
   }
 
-  /** Opens a unit picked in the chart and brings it into view. */
-  protected show(id: number) {
+  /** Lets go of every unit but the one with the focus. */
+  protected regroupSoon() {
+    clearTimeout(this.regrouping);
+    this.regrouping = setTimeout(() => {
+      const focused = document.activeElement?.closest('app-grade-unit article');
+      this.held.update(
+        (held) =>
+          new Map(
+            [...held].filter(([id]) => focused?.id === `grade-unit-${id}`)
+          )
+      );
+    }, REGROUP_AFTER);
+  }
+
+  protected setLeft(units: number) {
+    this.store.update({ laterUnits: units - this.unitsNow() });
+  }
+
+  /** Opens a unit and brings it to the top, ready for the keyboard. */
+  private show(id: number) {
     this.openUnit.set(id);
     afterNextRender(
-      () =>
-        this.host.nativeElement
-          .querySelector(`#grade-unit-${id}`)
-          ?.scrollIntoView({ block: 'center' }),
+      () => {
+        const unit = this.host.nativeElement.querySelector(`#grade-unit-${id}`);
+        unit
+          ?.querySelector<HTMLElement>('.summary')
+          ?.focus({ preventScroll: true });
+        unit?.scrollIntoView({ block: 'start' });
+      },
       { injector: this.injector }
     );
   }
@@ -192,6 +271,12 @@ export class GradesComponent implements OnDestroy {
         tasks: unit.tasks.map((task) => ({ ...task, guess: null })),
       })),
     });
+  }
+
+  protected clear() {
+    this.store.clear();
+    this.clearing.set(false);
+    this.damageSeen.set(true);
   }
 
   protected exportFile() {
@@ -214,7 +299,7 @@ export class GradesComponent implements OnDestroy {
     if (!file) return;
     try {
       this.store.replace(parseRecord(await file.text()));
-      this.store.damaged.set(false);
+      this.damageSeen.set(true);
       this.importFailed.set(false);
       this.openUnit.set(null);
     } catch {

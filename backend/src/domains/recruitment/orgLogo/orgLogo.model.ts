@@ -8,13 +8,5 @@ const orgLogoSchema = new Schema(
   { timestamps: true }
 );
 
-// Normalise org name to lowercase + trimmed before saving
-orgLogoSchema.pre('save', function (next) {
-  if (this.organisation) {
-    this.organisation = this.organisation.toLowerCase().trim();
-  }
-  next();
-});
-
 const OrgLogo = mongoose.model('OrgLogo', orgLogoSchema);
 export default OrgLogo;

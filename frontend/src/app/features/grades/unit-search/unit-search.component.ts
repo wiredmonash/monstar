@@ -11,7 +11,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
-import { knownNumber, RecordUnit } from '../grade-record';
+import { knownNumber, RecordUnit } from '../engine/grade-record';
 
 export type FoundUnit = Pick<
   RecordUnit,
@@ -24,6 +24,12 @@ interface Search {
 }
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
+/** "fit 2014" and "FIT-2014" as the code they mean, or null. */
+const asCode = (text: string) => {
+  const code = text.replace(/[\s-]+/g, '').toUpperCase();
+  // From the first digit on: before it, a word can still become a name
+  return /^[A-Z]{3}[0-9]{1,4}$/.test(code) ? code : null;
+};
 const IDLE: Search = { status: 'idle', units: [] };
 
 @Component({
@@ -53,7 +59,7 @@ export class UnitSearchComponent {
   /** What the list offers: units found, or the typed code when it is not one. */
   protected readonly options = computed<FoundUnit[]>(() => {
     const { status, units } = this.search();
-    const code = this.query().toUpperCase();
+    const code = this.query();
     if (status === 'idle' || status === 'loading' || !UNIT_CODE.test(code)) {
       return units;
     }
@@ -68,7 +74,8 @@ export class UnitSearchComponent {
   );
 
   protected type(event: Event) {
-    this.query.set((event.target as HTMLInputElement).value.trim());
+    const text = (event.target as HTMLInputElement).value.trim();
+    this.query.set(asCode(text) ?? text);
     this.active.set(0);
   }
 

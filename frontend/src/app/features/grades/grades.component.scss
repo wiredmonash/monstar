@@ -1,9 +1,15 @@
 @import 'variables';
+@import './grade-colours';
 
 $muted: rgba(255, 255, 255, 0.7);
-$hairline: rgba(255, 255, 255, 0.12);
+$hairline: rgba(255, 255, 255, 0.15);
+$lilac: #e4c9ff;
+$lilac-deep: #d8baff;
+$ink: #1c1822;
 
 :host {
+  @include grade-colours;
+  @include grade-chip;
   display: block;
   font-family: $poppins;
   color: white;
@@ -12,10 +18,15 @@ $hairline: rgba(255, 255, 255, 0.12);
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  max-width: 1000px;
+  gap: 1.5rem;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 5rem;
+  padding: 2rem 1rem 6rem;
+
+  @media (max-width: 640px) {
+    gap: 1rem;
+    padding-top: 1.25rem;
+  }
 }
 
 button {
@@ -32,200 +43,382 @@ button {
 
 header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 1rem 2.5rem;
+
+  app-unit-search {
+    flex: 1;
+  }
 
   h1 {
     margin: 0;
-    font-size: 1.6rem;
-    font-weight: 600;
+    font-size: 3.1rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    h1 {
+      font-size: 2.4rem;
+    }
   }
 }
 
-.files {
+/* --------------------------------- Notices -------------------------------- */
+
+.notices {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &:empty {
+    margin-top: -1rem;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.75rem 1.1rem;
+    border-radius: 16px;
+    background: $fg-dark-color;
+  }
+
+  span {
+    flex: 1 1 16rem;
+  }
+
+  a {
+    color: $primary-color;
+  }
 
   button {
-    width: 2.75rem;
-    height: 2.75rem;
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
+    background: $primary-color;
+    color: black;
+    font-weight: 500;
+  }
+
+  .quiet {
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+  }
+
+  .problem {
+    background: #4a2a2c;
+  }
+
+  .undo {
+    padding: 0;
     background: none;
-
-    &:hover:not(:disabled) {
-      background: $fg-dark-color;
-    }
-
-    &:disabled {
-      opacity: 0.35;
-    }
   }
-}
-
-.private {
-  margin-right: 0.5rem;
-  color: $muted;
-  font-size: 0.8rem;
-
-  i {
-    color: $primary-color;
-    font-size: 0.8rem;
-  }
-}
-
-// Always in the page, so screen readers hear what lands in it
-.alerts:empty {
-  position: absolute;
-}
-
-.alerts p {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: rgba(217, 96, 91, 0.2);
 }
 
 /* ---------------------------------- Score --------------------------------- */
 
 .score {
-  padding: 1.25rem;
-  border-radius: 16px;
-  background: $fg-dark-color;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 3rem;
+  padding: 2rem 2.5rem;
+  border-radius: 24px 24px 120px 24px;
+  background: $lilac;
+  color: $ink;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -4%;
+    width: 24rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: $lilac-deep;
+  }
+
+  > * {
+    position: relative;
+  }
+
+  :is(button, input):focus-visible {
+    outline-color: $ink;
+  }
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem 1.25rem;
+    border-bottom-right-radius: 80px;
+  }
 }
 
-.numbers,
 dl {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.5rem 2.5rem;
-}
-
-.numbers {
-  margin-bottom: 1.25rem;
-}
-
-dl {
+  gap: 0.5rem 2.75rem;
   margin: 0;
+
+  @media (max-width: 1000px) {
+    justify-content: space-between;
+  }
 }
 
 dt {
-  color: $muted;
-  font-size: 0.85rem;
   font-weight: 500;
-
-  button {
-    padding: 0.25rem 0;
-    border: 0;
-    background: none;
-
-    i {
-      font-size: 0.7rem;
-    }
-  }
 }
 
 dd {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
 .wam dd {
-  font-size: clamp(2.1rem, 9vw, 3.25rem);
-
-  .then {
-    font-size: 0.7em;
-  }
+  font-size: clamp(3.4rem, 15vw, 5rem);
 }
 
 .gpa dd {
-  font-size: 1.6rem;
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
 }
 
-.then {
-  color: $primary-color;
-
-  i {
-    font-size: 0.65em;
-  }
-}
-
-.reset {
-  min-height: 2.5rem;
-  margin-left: auto;
-  padding: 0 0.9rem;
-  border: 1px solid $hairline;
-  border-radius: 999px;
-  background: none;
-  font-size: 0.85rem;
-}
-
-.target {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin-top: 1.25rem;
+.score .about {
+  margin: 0;
+  color: rgba($ink, 0.75);
   font-size: 0.9rem;
-
-  input[type='range'] {
-    width: 100%;
-    height: 2.5rem;
-    accent-color: $primary-color;
-  }
-
-  input[type='number'] {
-    width: 4.25rem;
-    height: 2.5rem;
-    border: 1px solid $hairline;
-    border-radius: 8px;
-    background: $bg-dark-color;
-    color: white;
-    font-size: 1rem;
-    text-align: center;
-  }
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
 
   @media (max-width: 640px) {
-    grid-template-columns: auto 1fr;
-
-    .later {
-      grid-column: 1 / -1;
+    .long {
+      display: none;
     }
   }
 }
 
-.goal,
-.later {
+.score .then {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.answer {
-  grid-column: 1 / -1;
-  min-height: 1.75rem;
+  gap: 0.25rem 0.75rem;
+  grid-column: 1;
   margin: 0;
-  color: $muted;
+  font-size: 0.95rem;
 
   b {
-    color: white;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.reset {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1.5px solid rgba($ink, 0.5);
+  border-radius: 999px;
+  background: none;
+  font-size: 0.85rem;
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
+.target {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  padding-left: 3rem;
+  border-left: 2px solid rgba($ink, 0.18);
+
+  @media (max-width: 1000px) {
+    grid-area: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+
+.sentence {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 2;
+
+  b {
+    font-size: 1.15em;
+    font-weight: 800;
+  }
+
+  app-number-box {
+    width: 3.9rem;
+    margin: 0 0.15rem;
+    vertical-align: baseline;
+    letter-spacing: normal;
+    line-height: 1;
+  }
+
+  ::ng-deep app-number-box {
+    input {
+      height: 2.4rem;
+      border-color: transparent;
+      border-radius: 12px;
+      background: $ink;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    small {
+      color: #8c1d18;
+    }
+  }
+
+  @media (max-width: 640px) {
     font-size: 1.15rem;
-    font-weight: 600;
   }
 }
 
 /* ---------------------------------- Units --------------------------------- */
 
 .units {
+  padding: 1.75rem 2rem 1.25rem;
+  border-radius: 24px;
+  background: $fg-dark-color;
+
+  @media (max-width: 640px) {
+    padding: 1.25rem 0.8rem 0.75rem;
+  }
+
+  h3 {
+    margin: 1.5rem 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    small {
+      margin-left: 0.5rem;
+      color: $muted;
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    @media (max-width: 640px) {
+      small {
+        display: block;
+        margin: 0;
+      }
+    }
+  }
+}
+
+.top {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: $muted;
+    font-size: 0.9rem;
+  }
+}
+
+.axis {
+  @include scale-row;
+}
+
+.ruler {
+  position: relative;
+  grid-column: 2;
+  height: 4.4rem;
+
+  > * {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+
+  .from {
+    bottom: 0.3rem;
+    color: $muted;
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    height: 3.6rem;
+
+    .chip {
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.1rem;
+      border-radius: 6px;
+      font-size: 0.65rem;
+    }
+
+    .from {
+      display: none;
+    }
+  }
+}
+
+// Two flags that meet: the lower number points right, the higher one left
+.tag {
+  bottom: 2.15rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid white;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.now {
+    left: var(--wam);
+    border-bottom-right-radius: 0;
+    background: white;
+    color: black;
+    transform: translateX(-100%);
+  }
+
+  &.goal {
+    left: var(--target);
+    border-style: dashed;
+    border-bottom-left-radius: 0;
+    transform: none;
+  }
+
+  .swapped &.now {
+    border-radius: 8px 8px 8px 0;
+    transform: none;
+  }
+
+  .swapped &.goal {
+    border-radius: 8px 8px 0;
+    transform: translateX(-100%);
+  }
+
+  @media (max-width: 640px) {
+    bottom: 1.7rem;
+    padding: 0.05rem 0.35rem;
+    font-size: 0.7rem;
+  }
 }
 
 .empty {
@@ -234,32 +427,132 @@ dd {
   text-align: center;
 
   i {
-    font-size: 2.5rem;
     color: $primary-color;
+    font-size: 2.5rem;
   }
 
   p {
     margin: 0.75rem 0 0;
   }
+
+  a {
+    color: $primary-color;
+  }
 }
 
-.claim {
+/* --------------------------------- Footer --------------------------------- */
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: $muted;
+  font-size: 0.9rem;
+
+  a {
+    color: $primary-color;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+
+  i {
+    font-size: 0.85rem;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $primary-color;
+    text-decoration: underline;
+  }
+}
+
+.files {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid $hairline;
+    border-radius: 999px;
+    background: none;
+
+    &:hover:not(:disabled) {
+      background: $fg-dark-color;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  .danger {
+    border-color: transparent;
+    background: #d9605b;
+    color: black;
+    font-weight: 500;
+  }
 }
 
-.claim button,
-.undo button {
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  background: $primary-color;
-  color: black;
-  font-weight: 500;
+.malaysia {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  margin-left: auto;
+  cursor: pointer;
+
+  input {
+    position: relative;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    appearance: none;
+    cursor: inherit;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0.2rem;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      transform: translateY(-50%);
+    }
+
+    &:checked {
+      border-color: $primary-color;
+      background: $primary-color;
+
+      &::before {
+        left: auto;
+        right: 0.2rem;
+        background: black;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    margin-left: 0;
+  }
 }
 
 /* ---------------------------------- Rules --------------------------------- */
@@ -314,5 +607,9 @@ dd {
   b {
     font-size: 1.2rem;
     font-weight: 600;
+  }
+
+  .then {
+    color: $primary-color;
   }
 }

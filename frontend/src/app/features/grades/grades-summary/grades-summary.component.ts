@@ -1,11 +1,11 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { gpa, wam } from '../grade-math';
-import { splitUnits } from '../grade-record';
+import { gpa, wam } from '../engine/grade-math';
+import { splitUnits } from '../engine/grade-record';
 import { GradeStore } from '../grade.store';
 
-/** The WAM and GPA on this device, for the student's own profile only. */
+/** The student's WAM and GPA, for their own profile only. */
 @Component({
   selector: 'app-grades-summary',
   standalone: true,
@@ -13,7 +13,9 @@ import { GradeStore } from '../grade.store';
   template: `
     <a routerLink="/grades">
       <i class="pi pi-calculator" aria-hidden="true"></i>
-      @if (owned() && wam() !== null) {
+      @if (toCheck()) {
+        <span>This browser had marks saved. <u>Are they yours?</u></span>
+      } @else if (wam() !== null) {
         <span
           >WAM <b>{{ wam() | number: '1.3-3' }}</b></span
         >
@@ -21,12 +23,10 @@ import { GradeStore } from '../grade.store';
           >{{ malaysia() ? 'CGPA' : 'GPA' }}
           <b>{{ gpa() | number: '1.3-3' }}</b></span
         >
-        <i
-          class="pi pi-lock"
-          role="img"
-          title="Only on this device"
-          aria-label="Only on this device"
-        ></i>
+        <small
+          ><i class="pi pi-lock" aria-hidden="true"></i> Only you can see
+          this</small
+        >
       } @else {
         <span>Grade Calculator</span>
       }
@@ -37,10 +37,10 @@ import { GradeStore } from '../grade.store';
 export class GradesSummaryComponent {
   private readonly store = inject(GradeStore);
   private readonly record = this.store.record;
-  /** A record made signed out could be someone else's. */
-  protected readonly owned = this.store.owned;
   private readonly done = computed(() => splitUnits(this.record().units).done);
 
+  /** Marks that just came from this browser could be someone else's. */
+  protected readonly toCheck = this.store.save.moved;
   protected readonly malaysia = computed(() => this.record().malaysia);
   protected readonly wam = computed(() => wam(this.done()));
   protected readonly gpa = computed(() =>

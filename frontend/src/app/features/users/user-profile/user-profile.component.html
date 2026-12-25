@@ -34,7 +34,7 @@
       }}
     </h2>
     @if (state) {
-      @for (review of state.reviews; track $index) {
+      @for (review of state.reviews; track review._id) {
         <div class="review-group">
           <div class="unit-title-header">
             <h3>{{ review.unit.unitCode.toUpperCase() }}</h3>

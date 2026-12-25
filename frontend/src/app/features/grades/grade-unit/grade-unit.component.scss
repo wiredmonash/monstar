@@ -3,17 +3,14 @@
 
 $muted: rgba(255, 255, 255, 0.7);
 $hairline: rgba(255, 255, 255, 0.12);
+$raised: #363636;
+$warn: #ff9b96;
 
 :host {
   @include grade-colours;
-  --thumb: 22px;
+  @include grade-chip;
+  --thumb: 26px;
   display: block;
-}
-
-.unit {
-  border-radius: 14px;
-  background: $fg-dark-color;
-  scroll-margin: 1rem;
 }
 
 button {
@@ -26,180 +23,605 @@ button {
   outline-offset: 2px;
 }
 
-input:not([type='range']),
+input[type='text'],
 select {
   height: 2.75rem;
-  border: 1px solid $hairline;
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
   background: $bg-dark-color;
   color: white;
+  font-family: inherit;
   font-size: 1rem; // iOS zooms into anything smaller
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.6);
   }
 }
 
-// The arrows take the room that three digits need
-input[type='number'] {
-  appearance: textfield;
-  text-align: center;
+/* ----------------------------------- Row ---------------------------------- */
 
-  &::-webkit-inner-spin-button {
-    display: none;
-  }
+article {
+  scroll-margin-top: 5rem; // below the navbar
 }
 
-/* ---------------------------------- Head --------------------------------- */
-
-.head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-  align-items: center;
-  gap: 0 1rem;
-  padding: 0.5rem 1rem 0.5rem 0.5rem;
-
-  &.settled {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  @media (max-width: 768px) {
-    padding: 0.5rem;
-
-    &:not(.settled) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
+.row {
+  @include scale-row;
+  min-height: 3.25rem;
 }
 
 .summary {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3rem;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: none;
+  line-height: 1.35;
   text-align: left;
+}
 
-  > i {
-    margin-left: auto;
+.code {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  i {
+    margin-left: 0.4rem;
     color: $muted;
+    font-size: 0.6rem;
     transition: transform 0.15s;
   }
 
-  .open & > i {
+  .open & i {
     transform: rotate(180deg);
   }
 
-  @media (max-width: 768px) {
-    > i {
-      margin-right: 0.75rem;
+  @media (max-width: 640px) {
+    font-size: 0.85rem;
+
+    i {
+      margin-left: 0.2rem;
     }
   }
 }
 
-.grade {
-  flex: 0 0 2.75rem;
-  display: grid;
-  place-items: center;
-  height: 2.75rem;
-  padding: 0;
-  border: 2px solid var(--badge, #{$hairline});
-  border-radius: 10px;
-  background: var(--badge, transparent);
-  color: var(--ink, white);
-  font-size: 1rem;
-  font-weight: 600;
+.name {
+  overflow: hidden;
+  color: $muted;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-  // A what-if is only an outline until it is real
-  &.guess {
-    border-style: dashed;
-    background: none;
-    color: white;
+  // Hidden from sight only: the band carries it, and screen readers need it
+  @media (max-width: 640px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 
-.n,
-.nh,
-.wn {
-  --badge: var(--grade-n);
-  --ink: black;
+// Lines for the grades, the WAM and the target run through all rows
+.scale {
+  position: relative;
+  background:
+    linear-gradient($hairline, $hairline) 16.667% 0 / 1px 100% no-repeat,
+    linear-gradient($hairline, $hairline) 33.333% 0 / 1px 100% no-repeat,
+    linear-gradient($hairline, $hairline) 50% 0 / 1px 100% no-repeat,
+    linear-gradient($hairline, $hairline) 66.667% 0 / 1px 100% no-repeat;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    pointer-events: none;
+  }
+
+  &::before {
+    left: var(--wam, 0);
+    opacity: var(--has-wam, 0);
+    border-left: 2px solid white;
+    transform: translateX(-1px);
+  }
+
+  &::after {
+    left: var(--target);
+    border-left: 1px dashed rgba(255, 255, 255, 0.75);
+  }
 }
 
-.p {
-  --badge: var(--grade-p);
+.dot {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--at);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px $fg-dark-color;
+  background: var(--badge);
+  transform: translate(-50%, -50%);
 }
 
-.c {
-  --badge: var(--grade-c);
-  --ink: black;
+// From the WAM to the mark: how far the unit is off
+.stem {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: min(var(--at), var(--wam, var(--at)));
+  width: max(
+    var(--at) - var(--wam, var(--at)),
+    var(--wam, var(--at)) - var(--at)
+  );
+  height: 3px;
+  background: rgba(255, 255, 255, 0.4);
 }
 
-.d {
-  --badge: var(--grade-d);
-  --ink: black;
-}
-
-.hd {
-  --badge: var(--grade-hd);
-  --ink: black;
-}
-
-.title {
-  min-width: 0;
-  line-height: 1.3;
-}
-
-.code {
-  display: block;
-  font-weight: 600;
-}
-
-.half {
+.pill {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 0;
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: $fg-dark-color;
   color: $primary-color;
-}
-
-.name {
-  display: block;
-  overflow: hidden;
-  color: $muted;
   font-size: 0.85rem;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  transform: translateY(-50%);
+
+  i {
+    margin-right: 0.35rem;
+    font-size: 0.7rem;
+  }
+
+  &:hover {
+    background: $raised;
+  }
+
+  @media (max-width: 640px) {
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+  }
 }
 
-.missing {
-  display: block;
-  color: $primary-color;
-  font-size: 0.85rem;
+/* ---------------------------------- Band ---------------------------------- */
+
+.band {
+  position: absolute;
+  top: calc(50% - 1rem);
+  left: var(--from);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(var(--to) - var(--from));
+  min-width: 4px;
+  height: 2rem;
+  padding: 0 0.6rem;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba($primary-color, 0.28);
+  font-size: 0.8rem;
+  font-weight: 500;
+
+  // No room for the numbers
+  &.short {
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    padding: 0 0.35rem;
+    font-size: 0.7rem;
+  }
 }
+
+// A half thumb wider at both ends, so its centre is on the mark
+.circle {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc(var(--thumb) / -2);
+  width: calc(100% + var(--thumb));
+  height: 2.75rem;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+  transform: translateY(-50%);
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  @mixin circle {
+    box-sizing: border-box;
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 5px solid $primary-color;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 0 3px $fg-dark-color;
+  }
+
+  // Not moved yet: hollow, as it says nothing about the mark
+  @mixin unset {
+    border: 2px solid white;
+    background: rgba($fg-dark-color, 0.6);
+    box-shadow: none;
+  }
+
+  &::-webkit-slider-thumb {
+    @include circle;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    @include circle;
+  }
+
+  &.unset::-webkit-slider-thumb {
+    @include unset;
+  }
+
+  &.unset::-moz-range-thumb {
+    @include unset;
+  }
+}
+
+/* ---------------------------------- Entry --------------------------------- */
 
 .entry {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+
+  @media (max-width: 640px) {
+    gap: 0.35rem;
+  }
 }
 
 .final {
-  flex: 0 0 4.5rem;
-  width: 4.5rem;
+  flex: 0 1 auto;
+  width: 5.5rem;
+
+  // With a grade beside it
+  &.known {
+    width: 3.5rem;
+
+    ::ng-deep input::placeholder {
+      color: white;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+  }
+
+  @media (max-width: 640px) {
+    width: 100%;
+
+    &.known {
+      width: 3.4rem;
+    }
+  }
 }
 
-.outcome {
+.set {
+  font-weight: 500;
+}
+
+// A what-if is only an outline until it is real
+.what-if {
+  ::ng-deep app-number-box input {
+    border: 2px dashed $primary-color;
+  }
+
+  .chip {
+    border-style: dashed;
+    border-color: $primary-color;
+    background: none;
+    color: white;
+  }
+}
+
+/* ---------------------------------- Panel --------------------------------- */
+
+.fix {
+  margin: 0;
+  color: $warn;
+  font-size: 0.85rem;
+
+  &:empty {
+    display: none;
+  }
+
+  article > & {
+    padding: 0.15rem 0 0.6rem;
+  }
+}
+
+.panel {
+  margin: 0.25rem 0 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 18px;
+  background: $bg-dark-color;
+
+  @media (max-width: 640px) {
+    padding: 1rem 0.85rem;
+  }
+}
+
+.hint {
+  margin: 0 0 0.5rem;
   color: $muted;
+  font-size: 0.95rem;
+
+  b {
+    color: white;
+    font-weight: 600;
+  }
 }
 
-.projected {
-  color: $primary-color;
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 3rem;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
-/* --------------------------------- Sliders -------------------------------- */
+/* ---------------------------------- Tasks --------------------------------- */
 
-.what-if {
-  flex: 1;
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.9rem 11.5rem;
+  align-items: start;
+  gap: 0 0.75rem;
+  padding-bottom: 0.5rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) 4.25rem 8.6rem;
+    gap: 0 0.4rem;
+  }
+}
+
+.heads {
+  padding-bottom: 0.4rem;
+  color: $muted;
+  font-size: 0.8rem;
+}
+
+.task-name {
+  width: 100%;
+  min-width: 0;
+  padding: 0 0.6rem;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+.amount {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: $muted;
+  font-size: 0.9rem;
+
+  app-number-box {
+    width: 3.6rem;
+  }
+
+  @media (max-width: 640px) {
+    gap: 0.2rem;
+    font-size: 0.8rem;
+
+    app-number-box {
+      width: 3.1rem;
+    }
+  }
+}
+
+.score app-number-box {
+  width: 4.1rem;
+
+  @media (max-width: 640px) {
+    width: 3.3rem;
+  }
+}
+
+.of {
+  white-space: nowrap;
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+}
+
+.met {
+  width: 100%;
+  padding: 0 0.5rem;
+}
+
+.extras {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 2.25rem;
+  color: $muted;
+  font-size: 0.8rem;
+
+  button {
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+
+    &:hover {
+      background: $fg-dark-color;
+    }
+  }
+
+  i {
+    margin-right: 0.15rem;
+    font-size: 0.7rem;
+  }
+}
+
+.hurdle[aria-pressed='true'] {
+  color: $primary-color;
+}
+
+.missed :is(.hurdle, .minimum),
+.note.missed {
+  color: $warn;
+}
+
+.add,
+.remove {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  &:hover {
+    background: $fg-dark-color;
+  }
+}
+
+.add {
+  margin-left: -0.75rem;
+  color: $primary-color;
+  font-weight: 500;
+}
+
+/* ---------------------------------- Ahead --------------------------------- */
+
+.ahead {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.needs {
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 640px) {
+      gap: 0.4rem;
+    }
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem 0.25rem;
+    border-radius: 12px;
+    background: $fg-dark-color;
+  }
+
+  b {
+    font-size: 1.15rem;
+    font-weight: 600;
+
+    @media (max-width: 640px) {
+      font-size: 0.95rem;
+    }
+  }
+
+  small {
+    color: $muted;
+    font-size: 0.75rem;
+  }
+
+  .impossible {
+    color: $muted;
+
+    .chip {
+      opacity: 0.45;
+    }
+  }
+}
+
+.note {
+  margin: 0.6rem 0 0;
+  color: $muted;
+  font-size: 0.85rem;
+}
+
+.story {
+  margin: 0;
+  color: $muted;
+
+  b {
+    color: white;
+    font-weight: 600;
+  }
+}
+
+.try {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  output {
+    color: $primary-color;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 3.1rem;
+    gap: 0.5rem;
+  }
+}
+
+.what-if-slider {
+  --thumb: 22px;
+  width: 100%;
   min-width: 0;
   height: 2.75rem;
   margin: 0;
@@ -218,7 +640,7 @@ input[type='number'] {
     width: var(--thumb);
     height: var(--thumb);
     box-sizing: border-box;
-    border: 3px solid $fg-dark-color;
+    border: 3px solid $bg-dark-color;
     border-radius: 50%;
     background: white;
   }
@@ -249,215 +671,14 @@ input[type='number'] {
   &.unset {
     &::-webkit-slider-thumb {
       border: 2px solid rgba(255, 255, 255, 0.8);
-      background: $fg-dark-color;
+      background: $bg-dark-color;
     }
 
     &::-moz-range-thumb {
       border: 2px solid rgba(255, 255, 255, 0.8);
-      background: $fg-dark-color;
+      background: $bg-dark-color;
     }
   }
-}
-
-.guess:not(.grade) {
-  flex: 0 0 3.25rem;
-  color: $primary-color;
-  font-weight: 600;
-  text-align: right;
-}
-
-/* ---------------------------------- Tasks --------------------------------- */
-
-.details {
-  padding: 0.5rem 1rem 1rem;
-  border-top: 1px solid $hairline;
-}
-
-.tasks {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.task {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 2.5rem 2.5rem;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid $hairline;
-
-  @media (max-width: 640px) {
-    grid-template-columns: auto minmax(0, 1fr) 2.5rem 2.5rem;
-
-    .task-name {
-      grid-column: 1 / -1;
-    }
-  }
-}
-
-.task-name {
-  width: 100%;
-  padding: 0 0.75rem;
-}
-
-.amount {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: $muted;
-
-  input {
-    width: 4rem;
-
-    @media (max-width: 380px) {
-      width: 3.25rem;
-    }
-  }
-}
-
-.met {
-  width: 9rem;
-  padding: 0 0.5rem;
-}
-
-.icon {
-  width: 2.5rem;
-  height: 2.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: $muted;
-
-  &:hover {
-    background: $bg-dark-color;
-  }
-
-  &[aria-pressed='true'] {
-    color: $primary-color;
-  }
-}
-
-.missed .icon.hurdle,
-.missed .minimum {
-  color: var(--grade-n);
-}
-
-.slider {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.minimum {
-  grid-column: 1 / -1;
-  justify-self: end;
-}
-
-.tasks-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3.25rem;
-}
-
-.add,
-.remove {
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-
-  &:hover {
-    background: $bg-dark-color;
-  }
-}
-
-.add {
-  margin-left: -0.75rem;
-  color: $primary-color;
-}
-
-.total {
-  color: $muted;
-
-  &.over {
-    color: var(--grade-n);
-  }
-}
-
-/* ---------------------------------- Needs --------------------------------- */
-
-.needs {
-  margin: 0.5rem 0 1rem;
-  padding: 1rem;
-  border-radius: 12px;
-  background: $bg-dark-color;
-
-  h2 {
-    margin: 0 0 0.75rem;
-    font-size: 0.95rem;
-    font-weight: 500;
-  }
-
-  ol {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    @media (max-width: 480px) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-  }
-
-  b {
-    font-size: 1.15rem;
-    font-weight: 600;
-  }
-
-  small {
-    color: $muted;
-  }
-
-  .impossible {
-    color: $muted;
-
-    .dot {
-      opacity: 0.45;
-    }
-  }
-}
-
-.dot {
-  display: inline-grid;
-  place-items: center;
-  min-width: 2.1rem;
-  height: 1.6rem;
-  border-radius: 6px;
-  background: var(--badge);
-  color: var(--ink, white);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.note {
-  margin: 0.75rem 0 0;
-  color: $muted;
-  font-size: 0.85rem;
 }
 
 /* -------------------------------- Settings -------------------------------- */
@@ -467,25 +688,29 @@ input[type='number'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid $hairline;
   color: $muted;
   font-size: 0.85rem;
 
-  label {
+  label,
+  .setting {
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
-  input {
-    width: 3.5rem;
+  app-number-box {
+    width: 3.25rem;
+  }
 
-    &[aria-invalid] {
-      border-color: $primary-color;
-    }
+  .wanted ::ng-deep input {
+    border-color: $primary-color;
   }
 
   select {
-    max-width: 14rem;
+    max-width: 11rem;
     padding: 0 0.5rem;
   }
 
@@ -499,7 +724,7 @@ input[type='number'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .summary > i {
+  .code i {
     transition: none;
   }
 }

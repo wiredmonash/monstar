@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
-import { CAMPUSES, SEMESTERS } from '../enums';
+import { CAMPUSES, SEMESTER_GROUPS } from '../enums';
 import { ButtonModule } from 'primeng/button';
 import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
@@ -66,7 +66,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
   // Sort options list for dropdown
   sortOptions = SORT_OPTIONS_LIST;
 
-  allSemesters: string[] = [...SEMESTERS];
+  semesterGroups = [...SEMESTER_GROUPS];
   allCampuses: string[] = [...CAMPUSES];
   // Shorter names and a pastel each, so the ten tiles fit one row
   facultyTiles = [
