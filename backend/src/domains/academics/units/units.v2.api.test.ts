@@ -46,8 +46,13 @@ describe('GET /api/v2/units/popular', () => {
     const res = await request(global.app).get('/api/v2/units/popular');
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeLessThanOrEqual(10);
+    // 10 of the 11 fixture units. Only the first three have distinct counts
+    expect(res.body).toHaveLength(10);
+    expect(res.body.slice(0, 3).map((u: any) => u.unitCode)).toEqual([
+      'acb1120',
+      'acb2420',
+      'fit2095',
+    ]);
   });
 });
 
