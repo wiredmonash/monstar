@@ -193,6 +193,10 @@ article {
       margin-right: 0.2rem;
     }
   }
+
+  @media (max-width: 385px) {
+    padding: 0 0.45rem;
+  }
 }
 
 /* ---------------------------------- Band ---------------------------------- */
@@ -318,6 +322,13 @@ article {
 
     &.known {
       width: 3.4rem;
+    }
+  }
+
+  // Leaves room for "Add assessments"
+  @media (max-width: 385px) {
+    &:not(.known) {
+      width: 5rem;
     }
   }
 }
