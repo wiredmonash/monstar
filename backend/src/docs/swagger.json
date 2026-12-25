@@ -2033,6 +2033,15 @@
                 }
               }
             },
+            "liker": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "schemaobjectid"
+                }
+              }
+            },
             "_id": {
               "type": "object",
               "properties": {
