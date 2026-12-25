@@ -30,7 +30,7 @@ import { ConfirmationService, MenuItem } from 'primeng/api';
 import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmPopup, ConfirmPopupModule } from 'primeng/confirmpopup';
-import { MenuModule } from 'primeng/menu';
+import { Menu, MenuModule } from 'primeng/menu';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { HighlightUnitPipe } from '../highlight-unit.pipe';
@@ -84,6 +84,7 @@ export class ReviewCardComponent implements OnInit {
   private _review: IReviewAuthorPopulated | IReviewFullyPopulated | undefined;
   @Input({ required: true })
   set review(value: IReviewAuthorPopulated) {
+    if (value.updatedAt !== this._review?.updatedAt) this.editUnsaved = false;
     this._review = value;
     this.review$.next(value);
   }
@@ -97,6 +98,7 @@ export class ReviewCardComponent implements OnInit {
   @Output() reviewEdited = new EventEmitter<IUpdateReview>();
 
   @ViewChild(ConfirmPopup) confirmPopup!: ConfirmPopup;
+  @ViewChild(Menu) menu!: Menu;
 
   // Child component: write review unit dialog
   @ViewChild(WriteReviewUnitComponent)
@@ -127,24 +129,34 @@ export class ReviewCardComponent implements OnInit {
 
   // Inputted to child in template (write-review-unit)
   reviewEdit: IUpdateReview = emptyReview();
+  // True from submitting an edit until the saved review arrives, so that
+  // reopening the dialog after a failure still has the text
+  private editUnsaved = false;
   startEditReview(review: IReviewAuthorPopulated) {
-    this.reviewEdit = {
-      _id: review._id,
-      title: review.title,
-      description: review.description,
-      semester: review.semester,
-      grade: review.grade ?? null,
-      year: review.year,
-      overallRating: review.overallRating,
-      relevancyRating: review.relevancyRating,
-      facultyRating: review.facultyRating,
-      contentRating: review.contentRating,
-      author:
-        typeof review.author === 'object' ? review.author._id : review.author,
-    };
+    if (!this.editUnsaved) {
+      this.reviewEdit = {
+        _id: review._id,
+        title: review.title,
+        description: review.description,
+        semester: review.semester,
+        grade: review.grade ?? null,
+        year: review.year,
+        overallRating: review.overallRating,
+        relevancyRating: review.relevancyRating,
+        facultyRating: review.facultyRating,
+        contentRating: review.contentRating,
+        author:
+          typeof review.author === 'object' ? review.author._id : review.author,
+      };
+    }
     if (this.writeReviewDialog) {
       this.writeReviewDialog.openDialog();
     }
+  }
+
+  submitEdit(review: IUpdateReview) {
+    this.editUnsaved = true;
+    this.reviewEdited.emit(review);
   }
 
   private userService = inject(UserService);
@@ -190,7 +202,7 @@ export class ReviewCardComponent implements OnInit {
         label: 'Delete',
         icon: 'pi pi-trash',
         command: () => {
-          this.deleteReview();
+          this.confirmDeletion();
         },
       },
     ];
@@ -205,14 +217,17 @@ export class ReviewCardComponent implements OnInit {
     this.confirmPopup.reject();
   }
 
-  confirmDeletion(event: Event) {
+  confirmDeletion() {
+    // The menu closes on click, so the popup points at the button that opened it
+    const target: HTMLElement = this.menu.target;
     this.confirmationService.confirm({
-      target: event.target as EventTarget,
+      target,
       message: 'Are you sure?',
+      closeOnEscape: true,
       accept: () => {
         this.deleteReview();
       },
-      reject: () => {},
+      reject: () => target.focus(),
     });
   }
 
