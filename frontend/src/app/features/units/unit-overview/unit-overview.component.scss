@@ -181,22 +181,6 @@
       .review-column {
         padding-right: 15px;
       }
-
-      // Restore row layout for categories on laptop viewports
-      .main-content-container .categories {
-        display: flex;
-        flex-wrap: nowrap;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .main-content-container .categories > .category {
-        flex: 1 1 33.33%;
-        max-width: 33.33%;
-        text-align: left;
-      }
-      .main-content-container .categories .actions {
-        flex: 0 0 auto;
-      }
     }
   }
 }
