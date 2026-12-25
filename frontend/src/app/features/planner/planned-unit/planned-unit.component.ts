@@ -13,10 +13,14 @@ import { nameOf } from '../planner-text';
 export interface Card {
   item: Item;
   title: string;
+  /** Places of 6 credit points it takes up */
+  width: number;
   level?: Level;
   text?: string;
   /** Issues besides the one in `text` */
   more: number;
+  /** What the auto-planner added it for */
+  reason?: string;
   locked: boolean;
   /** Selected, or how it relates to the unit that is */
   mark?: 'selected' | 'before' | 'after';
@@ -24,33 +28,24 @@ export interface Card {
   carried: boolean;
 }
 
-/**
- * Its own component, so that the drag directive next to it finds the drop list
- * it is used in. In a shared ng-template it would look where that is declared.
- */
+/** The inside of a card, coloured by the level of the unit */
 @Component({
-  selector: 'button[app-planned-unit]',
+  selector: 'app-planned-unit',
   standalone: true,
   templateUrl: './planned-unit.component.html',
   styleUrl: './planned-unit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    type: 'button',
-    'aria-keyshortcuts': 'Space Delete',
-    '[attr.data-code]': 'card().item.code',
-    '[class.error]': "card().level === 'error'",
-    '[class.check]': "card().level === 'check'",
-    '[class.elective]': 'elective()',
-    '[class.selected]': "card().mark === 'selected'",
-    '[class.before]': "card().mark === 'before'",
-    '[class.after]': "card().mark === 'after'",
-    '[class.carried]': 'card().carried',
-    // Space picks the card up, so it must not click it as well
-    '(keyup.space)': '$event.preventDefault()',
-  },
+  host: { '[class]': 'tone()' },
 })
 export class PlannedUnitComponent {
   card = input.required<Card>();
   name = computed(() => nameOf(this.card().item.code));
-  elective = computed(() => this.card().item.code === ELECTIVE);
+  tone = computed(() => toneOf(this.card().item.code));
 }
+
+/** Levels above 4 are postgraduate, and share a colour with 4 */
+export const levelOf = (code: string) =>
+  Math.min(4, Math.max(1, Number(code[3])));
+
+export const toneOf = (code: string) =>
+  code === ELECTIVE ? 'elective' : `level-${levelOf(code)}`;

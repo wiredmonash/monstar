@@ -1,141 +1,253 @@
 @import 'variables';
 @import 'planner';
 
+$side: 21rem;
+$label: 7.5rem;
+
 :host {
   display: block;
   color: #ddd;
   font-family: $poppins;
 }
 
-.page {
-  display: grid;
-  max-width: 1500px;
-  margin: 0 auto;
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: #fff;
+  letter-spacing: -0.03em;
+}
 
-  &.with-panel {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+.page {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+/* ----------------------------------- Top ---------------------------------- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+
+  > div:first-child {
+    flex: 1 1 20rem;
+  }
+
+  h1 {
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.05em;
   }
 }
 
-.main {
-  min-width: 0;
-  padding: 1.25rem 1.5rem 3rem;
+.status {
+  margin: 0.5rem 0 0;
+  color: #b8b8b8;
+
+  b {
+    color: #fff;
+    font-weight: 600;
+  }
 }
 
-.bar {
+.buttons {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.spacer {
-  flex: 1;
+  gap: 0.6rem;
 }
 
 .pill {
-  height: 2.4rem;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 999px;
-  background: $bg-dark-color;
-  box-shadow: 0 0 0 1px #3d3d3d;
-  color: #eee;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.name {
-  min-width: 0;
-  max-width: 20rem;
-  overflow: hidden;
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-}
-
-.campus ::ng-deep {
-  .p-multiselect {
-    height: 2.4rem;
-    align-items: center;
-    border: 0;
-    border-radius: 999px;
-    background: $bg-dark-color;
-    box-shadow: 0 0 0 1px #3d3d3d;
-    font-family: $poppins;
-  }
-
-  .p-multiselect-label {
-    padding: 0 0.4rem 0 1rem;
-    color: #eee;
-    font-size: 0.85rem;
-    font-weight: 500;
-  }
-}
-
-.add {
-  margin: 1.25rem 0;
-}
-
-.search {
-  flex: 1;
-  min-width: 0;
-
-  ::ng-deep {
-    .p-autocomplete {
-      width: 100%;
-    }
-
-    .p-autocomplete-input {
-      width: 100%;
-      height: 3rem;
-      padding: 0 1.25rem;
-      border-radius: 999px;
-      font-family: $poppins;
-    }
-  }
-}
-
-.option {
-  display: block;
-  max-width: 80vw;
-  white-space: normal;
-}
-
-.action {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.4rem;
+  gap: 0.55rem;
+  min-height: 2.6rem;
   padding: 0 1.1rem;
-  border: 0;
+  border: 1px solid #4a4a4a;
   border-radius: 999px;
-  background: $primary-color;
-  color: #1b1b1b;
+  background: none;
+  color: #fff;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 500;
 
   &:hover:not(:disabled) {
-    background: $primary-color-darker;
+    border-color: #fff;
   }
 
   &:disabled {
     opacity: 0.4;
   }
+
+  // The next thing to do
+  &.first {
+    border-color: $primary-color;
+    background: $primary-color;
+    color: #1b1b1b;
+    font-weight: 600;
+  }
 }
 
-.add .action {
-  height: 3rem;
-  padding: 0 1.5rem;
-  font-size: 1rem;
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+
+  > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+  }
+
+  b {
+    color: #fff;
+  }
+
+  select {
+    height: 2rem;
+    padding: 0 0.35rem;
+    border: 0;
+    border-radius: 8px;
+    background: $fg-dark-color;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // Green only when nothing is broken, left to check or still to plan
+  .ok {
+    color: $ok;
+  }
+
+  .error {
+    color: $error;
+  }
+
+  .check {
+    color: $check;
+  }
+
+  .unchecked {
+    color: #b8b8b8;
+  }
 }
+
+/* ------------------------------ Plan, settings ----------------------------- */
+
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b8b8b8;
+  font-size: 0.85rem;
+
+  &:hover {
+    color: #fff;
+  }
+
+  i {
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='true'] i {
+    transform: rotate(180deg);
+  }
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: 0.4rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 16px;
+  background: $fg-dark-color;
+
+  label,
+  .field {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    color: #b8b8b8;
+    font-size: 0.8rem;
+  }
+
+  select,
+  input {
+    max-width: 100%;
+    height: 2.6rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $bg-dark-color;
+    box-shadow: 0 0 0 1px #474747;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+}
+
+.campus ::ng-deep {
+  .p-multiselect {
+    height: 2.6rem;
+    align-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: $bg-dark-color;
+    box-shadow: 0 0 0 1px #474747;
+    font-family: $poppins;
+  }
+
+  .p-multiselect-label {
+    padding: 0 0.4rem 0 1rem;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+}
+
+/* --------------------------------- Notices -------------------------------- */
 
 .notice {
-  margin-bottom: 1rem;
+  margin: 1rem 0;
   padding: 1rem 1.25rem;
-  border-radius: 14px;
+  border-radius: 16px;
   background: $fg-dark-color;
 
   p {
@@ -151,7 +263,6 @@
     align-items: center;
     gap: 0.5rem;
     margin: 0 0 0.6rem;
-    color: #fff;
     font-size: 1rem;
     font-weight: 600;
 
@@ -167,165 +278,131 @@
   }
 }
 
-.fixes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 .found {
-  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
   color: #fff;
+
+  i {
+    color: $primary-color;
+  }
 }
 
-.summary {
+/* --------------------------------- Shelves -------------------------------- */
+
+.shelf {
+  display: grid;
+  grid-template-columns: $label minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  margin-top: 0.9rem;
+
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.15rem;
+    color: #b8b8b8;
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .panel {
+    grid-column: 1 / -1;
+  }
+}
+
+.chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  min-height: 2rem;
-  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 12px;
+
+  .unit {
+    min-width: 6.6rem;
+    min-height: 2.6rem;
+    padding: 0 0.75rem;
+    border-radius: 12px;
+    background: #333;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+
+    &:hover {
+      background: #3d3d3d;
+    }
+  }
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.6rem;
   font-size: 0.9rem;
 
-  b {
-    color: #fff;
-    font-size: 1.1rem;
-  }
-
-  // Green only when nothing is broken, left to check or still to place
-  .ok {
-    color: $ok;
-  }
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2rem;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-weight: 600;
-  }
-
-  .error {
-    color: $error;
-  }
-
-  .check {
-    color: $check;
+  &:disabled {
+    opacity: 0.4;
   }
 }
 
 /* ---------------------------------- Board --------------------------------- */
 
-.board h2,
-.board h3 {
-  margin: 0;
-  color: #fff;
-  letter-spacing: -0.02em;
-}
-
-.tray {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 4rem;
-  margin-bottom: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed #4a4a4a;
-  border-radius: 14px;
-
-  h2 {
-    display: flex;
-    gap: 0.5rem;
-    width: 6.5rem;
-    color: #b0b0b0;
-    font-size: 0.85rem;
-    font-weight: 500;
-  }
-
-  .card {
-    width: auto;
-    max-width: 11rem;
-    background: $fg-dark-color;
-  }
+.body {
+  margin-top: 1.5rem;
 }
 
 .year {
-  margin-top: 1.25rem;
-}
+  position: relative;
+  margin-bottom: 1.75rem;
 
-.year-head {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-
-  h2 {
-    font-size: 1.5rem;
+  > h2 {
+    position: absolute;
+    top: 1.35rem;
+    font-size: 1.9rem;
     font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
   }
 }
 
-.open {
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: $bg-dark-color;
-  box-shadow: 0 0 0 1px #3d3d3d;
-  color: #eee;
-  font-size: 1.1rem;
-  text-align: center;
-  text-align-last: center;
-  appearance: none;
-}
-
-.columns {
+.semester {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: 0.75rem;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-  min-height: 9rem;
-  padding: 0.75rem;
-  border-radius: 14px;
-  background: $fg-dark-color;
-  box-shadow: inset 0 0 0 1px transparent;
-  transition: box-shadow 0.15s;
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-  }
+  grid-template-columns: $label minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
 
   h3 {
-    flex: 1;
+    color: #eee;
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: 0;
   }
-}
 
-.hide {
-  padding: 0.25rem;
-  border: 0;
-  background: none;
-  color: #a0a0a0;
+  // The year stands above the first semester's name
+  &:nth-of-type(1) header {
+    padding-top: 1.75rem;
+  }
+
+  .panel {
+    grid-column: 1 / -1;
+  }
 }
 
 .load {
-  color: #b0b0b0;
+  display: block;
   font-size: 0.75rem;
+  font-weight: 600;
 
   &.error {
     color: $error;
@@ -336,51 +413,171 @@
   }
 }
 
-.meter {
-  flex-basis: 100%;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: #474747;
+.hide {
+  min-height: 1.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
 
-  span {
-    display: block;
-    height: 100%;
-    background: $primary-color;
-    transform-origin: left;
-    transition: transform 0.25s;
+.places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  min-height: 7.75rem;
+  border-radius: 16px;
+}
+
+.unit {
+  border: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: manipulation;
+
+  // Same colours as the unit map: green builds up to it, orange follows
+  &.selected {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px $primary-color;
   }
 
-  &.error span {
-    background: $error;
+  &.before {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px rgb(34, 197, 94);
   }
 
-  &.check span {
-    background: $check;
+  &.after {
+    box-shadow:
+      0 0 0 2px $bg-dark-color,
+      0 0 0 4px rgb(249, 115, 22);
+  }
+
+  &.carried {
+    opacity: 0.5;
   }
 }
 
-// While a unit is on the move, each column shows how well it would fit
-.moving .column {
+.card {
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  background: none;
+
+  &.double {
+    grid-column: span 2;
+  }
+
+  &.full {
+    grid-column: 1 / -1;
+  }
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+
+.gap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 0;
+  border: 1.5px dashed #6a6a6a;
+  border-radius: 16px;
+  background: none;
+  color: #ccc;
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    border-color: #fff;
+    color: #fff;
+  }
+
+  &.active {
+    border: 2px solid $primary-color;
+    background: rgba($primary-color, 0.14);
+    color: #fff;
+  }
+}
+
+.more {
+  max-width: 11rem;
+  height: 2.2rem;
+  margin-left: calc(#{$label} + 1rem);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: $bg-dark-color;
+  color: #b8b8b8;
+  font-size: 0.82rem;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0 0 1.25rem calc(#{$label} + 1rem);
+  padding: 0;
+  color: #b8b8b8;
+  font-size: 0.82rem;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  span {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 5px;
+  }
+}
+
+.level-1 {
+  background: $level-1;
+}
+
+.level-2 {
+  background: $level-2;
+}
+
+.level-3 {
+  background: $level-3;
+}
+
+.level-4 {
+  background: $level-4;
+}
+
+// While a unit is on the move, each semester shows how well it would fit
+.moving .places {
   &.ok {
-    box-shadow: inset 0 0 0 2px $ok;
+    box-shadow: 0 0 0 3px $ok;
   }
 
   &.check {
-    box-shadow: inset 0 0 0 2px $check;
+    box-shadow: 0 0 0 3px $check;
   }
 
   &.error {
-    box-shadow: inset 0 0 0 1px rgba($error, 0.5);
-    opacity: 0.65;
+    box-shadow: 0 0 0 2px rgba($error, 0.5);
+    opacity: 0.6;
   }
 }
 
 .moving .target,
-.column.cdk-drop-list-dragging,
-.tray.cdk-drop-list-dragging {
+.places.cdk-drop-list-dragging,
+.chips.cdk-drop-list-dragging {
   outline: 3px solid #fff;
-  outline-offset: 2px;
+  outline-offset: 4px;
   opacity: 1 !important;
 }
 
@@ -390,6 +587,7 @@
 }
 
 .cdk-drag-preview {
+  border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
@@ -397,92 +595,175 @@
   opacity: 0.4;
 }
 
-.note {
-  margin: 1.5rem 0 0;
-  color: #a0a0a0;
-  font-size: 0.78rem;
-}
+footer {
+  margin-top: 1.5rem;
+  color: #b8b8b8;
+  font-size: 0.82rem;
 
-/* ---------------------------------- Panel --------------------------------- */
-
-// Fixed, as the site's overflow on body keeps sticky elements from sticking
-aside {
-  position: fixed;
-  top: 4.5rem;
-  right: 1rem;
-  z-index: 900;
-  width: 21rem;
-  max-height: calc(100vh - 5.5rem);
-  overflow-y: auto;
-  border-radius: 20px;
-  background: $fg-dark-color;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  overscroll-behavior: contain;
-
-  &.sheet {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 1100;
-    width: auto;
-    max-height: 80vh;
-    border-radius: 20px 20px 0 0;
+  a {
+    color: #fff;
   }
 }
 
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1099;
-  background: rgba(0, 0, 0, 0.55);
+/* --------------------------------- Details -------------------------------- */
+
+.panel {
+  position: relative;
+  min-width: 0;
+  border-radius: 20px;
+  background: $fg-dark-color;
 }
 
-@media (max-width: 768px) {
-  .plans {
-    flex-wrap: nowrap;
-    gap: 0.3rem;
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+  margin-bottom: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 20px;
+  background: $level-3;
+  color: #2a2a2a;
 
-    .round {
-      width: 2.25rem;
-      height: 2.25rem;
+  > div {
+    flex: 1 1 13rem;
+  }
+
+  h2 {
+    color: #1b1b1b;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 0.82rem;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: #1b1b1b;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    &:hover {
+      background: #000;
+    }
+
+    &:focus-visible {
+      outline-color: #1b1b1b;
+    }
+  }
+}
+
+@media (min-width: 1180px) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) $side;
+    gap: 1.75rem;
+  }
+
+  aside {
+    min-width: 0;
+  }
+
+  // Points at the semester it is about
+  .pointed::before {
+    position: absolute;
+    top: 3.4rem;
+    left: -0.7rem;
+    border: 0.75rem solid transparent;
+    border-left-width: 0;
+    border-right-color: $fg-dark-color;
+    content: '';
+  }
+}
+
+@media (max-width: 1179px) {
+  .panel {
+    margin: 0.75rem 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 1.25rem 0.9rem 3rem;
+  }
+
+  .top h1 {
+    font-size: 2.3rem;
+  }
+
+  .top > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .pill {
+    padding: 0 0.95rem;
+  }
+
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
     }
   }
 
-  .main {
-    padding: 0.9rem 0.75rem 3rem;
+  // The name and "Add" share a line until there are units
+  .shelf:not(:has(.unit, app-unit-adder)) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .tray h2 {
-    width: 100%;
+  .chips .unit {
+    min-width: calc((100% - 1.5rem) / 4);
+    padding: 0 0.2rem;
   }
 
-  .columns {
+  .year > h2 {
+    top: 0;
+    font-size: 1.6rem;
+  }
+
+  .semester {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
+
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    &:nth-of-type(1) header {
+      padding: 0.3rem 0 0 4.6rem;
+    }
   }
 
-  .column {
-    padding: 0.55rem;
+  .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
   }
 
-  .add .action {
-    padding: 0 1.1rem;
+  .gap {
+    min-height: 4rem;
+  }
+
+  .more,
+  .legend {
+    margin-left: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .column,
-  .meter span {
+  .fold i {
     transition: none;
-  }
-}
-
-// The name gets a row of its own, there is no room for it beside the buttons
-@media (max-width: 480px) {
-  .plans {
-    flex-wrap: wrap;
-
-    .name {
-      flex: 1 0 100%;
-      max-width: none;
-    }
   }
 }

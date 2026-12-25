@@ -42,6 +42,75 @@ header {
   margin-top: 0.9rem;
 }
 
+.rating i {
+  color: $primary-color;
+  font-size: 0.75rem;
+}
+
+.rating b {
+  color: #fff;
+}
+
+.action {
+  margin-top: 1rem;
+}
+
+.why {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: #fff;
+  font-weight: 600;
+
+  i {
+    color: $primary-color;
+    font-size: 0.8rem;
+  }
+}
+
+.swaps ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0.6rem 0 0;
+  color: #b0b0b0;
+  font-size: 0.75rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  i {
+    font-size: 0.7rem;
+  }
+
+  .ok i {
+    color: $ok;
+  }
+
+  .check i {
+    color: $check;
+  }
+
+  .error i {
+    color: $error;
+  }
+}
+
+.old {
+  margin: 0.5rem 0 0;
+  color: #b0b0b0;
+}
+
 section {
   margin-top: 1.25rem;
 
@@ -119,31 +188,26 @@ a.chip:hover {
 }
 
 .place {
-  position: relative;
-  padding-left: 1.5rem;
-
-  // How well it fits, as a dot
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0.7rem;
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: $ok;
+  // How well it fits, explained below the list
+  i {
+    color: $ok;
   }
 
-  &.check::before {
-    background: $check;
+  &.check i {
+    color: $check;
   }
 
   &.error {
     border-color: #4a4a4a;
     color: #a0a0a0;
 
-    &::before {
-      background: $error;
+    i {
+      color: $error;
     }
+  }
+
+  &.on i {
+    color: inherit;
   }
 }
 

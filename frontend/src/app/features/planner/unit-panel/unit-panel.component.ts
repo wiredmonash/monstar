@@ -5,6 +5,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Unit } from '../engine/catalogue';
@@ -12,17 +13,26 @@ import { countsTowards, ELECTIVE } from '../engine/catalogue';
 import { Item, Place } from '../engine/edit';
 import { periodById } from '../engine/periods';
 import { relationOf } from '../engine/rules';
+import { reasonFor, swapsFor } from '../engine/suggest';
 import { unlocks } from '../engine/unlocks';
-import { issueText, nameOf, optionsOf } from '../planner-text';
+import {
+  issueText,
+  nameOf,
+  oldOptionsOf,
+  optionsOf,
+  plural,
+} from '../planner-text';
 import { PlannerStore } from '../planner.store';
+import { UnitRowComponent } from '../unit-row/unit-row.component';
 
 const SHOWN = 12;
+const SWAPS = 5;
 
 /** Everything about one unit: its rules, where it fits and what it opens up */
 @Component({
   selector: 'app-unit-panel',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, UnitRowComponent],
   templateUrl: './unit-panel.component.html',
   styleUrl: './unit-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,8 +48,13 @@ export class UnitPanelComponent {
   show = output<string>();
   /** The unit changed place */
   moved = output<Place>();
+  /** Take another unit instead of this one */
+  swap = output<string>();
+  /** Pick a unit for the place of this elective */
+  choose = output<void>();
 
   nameOf = nameOf;
+  plural = plural;
   isElective = computed(() => this.code() === ELECTIVE);
   unit = computed<Unit | undefined>(() =>
     this.store.catalogue()?.units.get(this.code())
@@ -89,9 +104,9 @@ export class UnitPanelComponent {
           (!before && (relation === 'with' || relation === 'nearly'));
         (inTime ? have : late).add(code);
       }
-      const options = optionsOf(group, catalogue, campuses).filter(
-        (code) => !have.has(code) && !late.has(code)
-      );
+      const isOpen = (code: string) => !have.has(code) && !late.has(code);
+      const options = optionsOf(group, catalogue, campuses).filter(isOpen);
+      const old = oldOptionsOf(group, catalogue).filter(isOpen);
       return {
         before,
         need: group.need,
@@ -100,9 +115,40 @@ export class UnitPanelComponent {
         late: [...late],
         options: options.slice(0, SHOWN),
         more: Math.max(0, options.length - SHOWN),
+        old: have.size >= group.need ? [] : old.slice(0, SHOWN),
       };
     });
   });
+
+  /** Why it is here, and the units that would do as well */
+  choice = computed(() => {
+    const catalogue = this.store.catalogue();
+    const item = this.item();
+    const plan = this.store.plan();
+    const placement = this.placed() && item && plan.placements[item.index];
+    if (!catalogue || !placement) return undefined;
+    const reason = reasonFor(plan, item.index, catalogue);
+    const found = swapsFor(plan, item.index, catalogue);
+    return {
+      why:
+        placement.added &&
+        (reason
+          ? `Added because ${reason.code} needs ${'credit' in reason ? `${reason.credit} credit points first` : 'it'}`
+          : 'Added for a unit that has left your plan'),
+      for: reason?.code,
+      swaps: (found?.swaps ?? []).map(({ unit, slot, issues }) => ({
+        unit,
+        fits: !!slot,
+        note: slot
+          ? issues.length
+            ? issueText(issues[0], catalogue, plan.campuses)
+            : undefined
+          : 'Moves other units',
+        warn: !!issues.length && !!slot,
+      })),
+    };
+  });
+  shownSwaps = signal(SWAPS);
 
   prohibitions = computed(() =>
     [...(this.unit()?.prohibitions ?? [])]
@@ -158,6 +204,11 @@ export class UnitPanelComponent {
     () =>
       `https://handbook.monash.edu/${this.store.catalogue()?.year}/units/${this.code()}`
   );
+
+  /** Passing it meets the rule, though it cannot be taken any more */
+  passed(code: string) {
+    this.store.add(code, 'done');
+  }
 
   /** "ATS1xxx" stands for many units, so there is nothing to show for it */
   isUnit(code: string) {

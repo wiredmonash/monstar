@@ -2,12 +2,40 @@ import { Fix, Goal } from './engine/auto-plan';
 import { Catalogue, ELECTIVE, Group, Unit } from './engine/catalogue';
 import { periodById, Slot } from './engine/periods';
 import { Issue } from './engine/rules';
+import { Reason } from './engine/suggest';
 
 /** Short sentences for rules, small enough to fit on a unit card */
 
 export const nameOf = (code: string) => (code === ELECTIVE ? 'Elective' : code);
 
-export const slotName = (slot: Slot) => `${slot.period.label} ${slot.year}`;
+export const slotName = (slot: Slot) => `${slot.period.label}, ${slot.year}`;
+
+const WORDS = 'no one two three four five six seven eight nine ten'.split(' ');
+
+export const countWord = (count: number) => WORDS[count] ?? String(count);
+
+export const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** "FIT2014 needs one of five maths units" */
+export const choiceText = (code: string, need: number, options: string[]) => {
+  const areas = new Set(options.map((option) => option.slice(0, 3)));
+  const [area] = areas;
+  const kind = [...areas].every((each) => each === 'MTH' || each === 'MAT')
+    ? 'maths '
+    : areas.size === 1
+      ? `${area} `
+      : '';
+  return `${code} needs ${countWord(need)} of ${countWord(options.length)} ${kind}units`;
+};
+
+/** What stands on the card of a unit that the auto-planner added */
+export const reasonText = (reason?: Reason) => {
+  if (!reason) return 'No longer needed';
+  return 'credit' in reason
+    ? `For ${reason.code}'s ${reason.credit} credit points`
+    : `Needed for ${reason.code}`;
+};
 
 const SHOWN = 3;
 
@@ -40,6 +68,10 @@ export const optionsOf = (
   ];
 };
 
+/** The units of a group that have left the handbook */
+export const oldOptionsOf = (group: Group, catalogue: Catalogue) =>
+  [...group.codes].filter((code) => catalogue.units.get(code)?.gone !== false);
+
 const describeGroup = (
   group: Group,
   catalogue: Catalogue,
@@ -54,7 +86,7 @@ const describeGroup = (
   return all || group.need === 1 ? text : `${group.need} of ${text}`;
 };
 
-const periodNames = (ids: string[]) => {
+export const periodNames = (ids: string[]) => {
   const names = ids.map((id) => periodById(id)!.label);
   return names.length > SHOWN
     ? `${names.slice(0, SHOWN).join(', ')} and ${names.length - SHOWN} more`
@@ -94,7 +126,18 @@ export const issueText = (
     case 'corequisite': {
       const name =
         issue.kind === 'prerequisite' ? 'Prerequisite' : 'Corequisite';
-      if (issue.why === 'gone') return `${name} no longer in the handbook`;
+      if (issue.why === 'gone') {
+        const old = oldOptionsOf(issue.group, catalogue);
+        const names = list(
+          old.length > SHOWN
+            ? [...old.slice(0, SHOWN - 1), `${old.length - SHOWN + 1} more`]
+            : old,
+          'or'
+        );
+        return names
+          ? `Needs ${names}, no longer taught`
+          : `${name} no longer taught`;
+      }
       if (issue.why === 'unclear') return `${name} not clear in our data`;
       if (issue.late.length >= issue.short) {
         const late = list(issue.late, 'and');

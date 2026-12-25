@@ -3,6 +3,12 @@ $ok: #4ade80;
 $check: #fbbf24;
 $error: #fb7185;
 
+// Cards by unit level
+$level-1: #c8efda;
+$level-2: #e3c9ff;
+$level-3: #ffdec8;
+$level-4: #c9e1ff;
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -39,4 +45,40 @@ select:focus-visible,
 input:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+.link {
+  min-height: 2.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: $primary-color;
+  color: #1b1b1b;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    background: $primary-color-darker;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
 }

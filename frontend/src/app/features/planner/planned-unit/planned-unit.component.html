@@ -6,21 +6,22 @@
   }
   @if (card().level) {
     <i
-      class="pi status"
+      class="pi status {{ card().level }}"
       [class.pi-times-circle]="card().level === 'error'"
       [class.pi-question-circle]="card().level === 'check'"
       aria-hidden="true"
     ></i>
   }
 </span>
-@if (card().title) {
-  <span class="title">{{ card().title }}</span>
-}
+<span class="title">{{ card().title }}</span>
 @if (card().text) {
-  <span class="issue"
+  <span class="foot {{ card().level }}"
     >{{ card().text }}
     @if (card().more) {
       +{{ card().more }}
     }
   </span>
+}
+@if (card().reason) {
+  <span class="foot">{{ card().reason }}</span>
 }
