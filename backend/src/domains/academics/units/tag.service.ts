@@ -33,7 +33,7 @@ class TagManager {
       );
       // The home page shows the tag from this list
       if (untagged.modifiedCount || tagged.modifiedCount)
-        await CacheProvider.invalidate('units:popular');
+        await CacheProvider.invalidate('units:popular-cards');
     } catch (error) {
       console.error(`[TagManager] Update failed: ${error}`);
     }

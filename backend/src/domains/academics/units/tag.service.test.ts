@@ -41,7 +41,7 @@ describe(TagManager.name, () => {
       await Unit.updateMany({}, { $pull: { tags: 'most-reviews' } });
 
       await TagManager.updateMostReviewsTag(1);
-      expect(invalidate).toHaveBeenCalledWith('units:popular');
+      expect(invalidate).toHaveBeenCalledWith('units:popular-cards');
 
       invalidate.mockClear();
       await TagManager.updateMostReviewsTag(1);
