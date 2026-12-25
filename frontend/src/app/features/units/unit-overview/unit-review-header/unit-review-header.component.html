@@ -10,11 +10,7 @@
         <!-- Unit Info -->
         <div class="unit-info">
           <!-- Unit code -->
-          <div
-            class="unit-code-wrapper"
-            pTooltip="Open unit handbook"
-            tooltipPosition="top"
-          >
+          <div pTooltip="Open unit handbook" tooltipPosition="top">
             <h1 class="unit-code" (click)="openHandbookNewTab()">
               {{ unit.unitCode | uppercase }}
               <!-- External link icon -->
@@ -83,7 +79,6 @@
             [max]="5"
             [step]="0.1"
           ></p-knob>
-          <!-- <span class="rating-value">{{ unit.avgContentRating | number: '1.1-1' }}</span> -->
         </div>
 
         <!-- Faculty Rating -->
@@ -106,7 +101,6 @@
             [max]="5"
             [step]="0.1"
           ></p-knob>
-          <!-- <span class="rating-value">{{ unit.avgContentRating | number: '1.1-1' }}</span> -->
         </div>
 
         <!-- Relevancy Rating -->
@@ -129,7 +123,6 @@
             [max]="5"
             [step]="0.1"
           ></p-knob>
-          <!-- <span class="rating-value">{{ unit.avgContentRating | number: '1.1-1' }}</span> -->
         </div>
       </div>
 
@@ -160,7 +153,6 @@
           ></p-button>
         </div>
 
-        <!-- Filter Button -->
         <p-button
           label="Sort"
           icon="pi pi-sliders-h"
