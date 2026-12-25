@@ -6,6 +6,7 @@ import {
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { csrfInterceptor } from '@shared/csrf.interceptor';
 import { environment } from 'environments/environment';
 import { IUser } from './user.schema';
 import { UserService } from './user.service';
@@ -240,5 +241,31 @@ describe('authInterceptor', () => {
       expect(status).toBe(500);
       expect(userService.currentUserValue).toEqual(user);
     });
+  });
+});
+
+describe('authInterceptor behind csrfInterceptor', () => {
+  it('fails the request when the CSRF token fetch for the refresh answers 401', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([csrfInterceptor, authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    const httpMock = TestBed.inject(HttpTestingController);
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+    let status = 0;
+    TestBed.inject(HttpClient)
+      .get('/a')
+      .subscribe({ error: (error) => (status = error.status) });
+
+    httpMock.expectOne('/a').flush(null, unauthorized);
+    httpMock
+      .expectOne(`${environment.apiUrl}/csrf-token`)
+      .flush(null, unauthorized);
+
+    // Without the skip, the fetch waits for the refresh that waits for it
+    expect(status).toBe(401);
+    httpMock.verify();
   });
 });
