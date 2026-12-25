@@ -25,7 +25,7 @@ class ReviewRepository {
       .sort({ likes: -1 })
       .limit(n)
       .populate('author', 'username profileImg')
-      .populate('unit');
+      .populate('unit', 'unitCode name');
   }
 
   /**
@@ -39,7 +39,10 @@ class ReviewRepository {
    * Find all reviews by a specific user
    */
   static async findByUserId(userId: Id) {
-    return await Review.find({ author: userId }).populate('unit');
+    return await Review.find({ author: userId }).populate(
+      'unit',
+      'unitCode name'
+    );
   }
 
   /**
