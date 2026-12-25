@@ -14,7 +14,9 @@ const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    // Details of an unexpected error stay in the log above
+    message:
+      statusCode < 500 && err.message ? err.message : 'Internal Server Error',
   });
 };
 

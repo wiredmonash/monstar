@@ -1,7 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { Unit } from '@domains/academics/units';
+import { Unit, UnitService } from '@domains/academics/units';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -54,6 +54,26 @@ describe('GET /api/v2/units/popular', () => {
       'acb2420',
       'fit2095',
     ]);
+  });
+});
+
+describe('an unexpected error', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('answers 500 with a generic message and logs the detail', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(UnitService, 'fetchMostReviewed').mockRejectedValue(
+      new Error('connect ECONNREFUSED db.internal:27017')
+    );
+
+    const res = await request(global.app).get('/api/v2/units/popular');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({
+      success: false,
+      message: 'Internal Server Error',
+    });
+    expect(log.mock.calls.flat().join('\n')).toContain('ECONNREFUSED');
   });
 });
 
