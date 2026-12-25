@@ -14,6 +14,15 @@ import {
 import ReviewRepository from './review.repository';
 import type { IReview } from './review.types';
 
+// Nothing awaits background notification work, so a failure must be handled here
+const logFailure = async (task: Promise<unknown>) => {
+  try {
+    await task;
+  } catch (error) {
+    console.error('[ReviewService] Notification update failed:', error);
+  }
+};
+
 class ReviewService {
   /**
    * Fetch all reviews with optional filter
@@ -201,7 +210,7 @@ class ReviewService {
         operations.push(ReviewRepository.decrementLikes(reviewId));
         operations.push(UserRepository.removeLikedReview(userId, reviewId));
 
-        void NotificationService.delete(review.author, reviewId);
+        void logFailure(NotificationService.delete(review.author, reviewId));
 
         likesDelta = -1;
         finalHasLiked = false;
@@ -210,7 +219,7 @@ class ReviewService {
         operations.push(ReviewRepository.incrementLikes(reviewId));
         operations.push(UserRepository.addLikedReview(userId, reviewId));
 
-        void NotificationService.createLike(user, review);
+        void logFailure(NotificationService.createLike(user, review));
 
         likesDelta = 1;
         finalHasLiked = true;
@@ -246,7 +255,7 @@ class ReviewService {
           operations.push(ReviewRepository.decrementLikes(reviewId));
           operations.push(UserRepository.removeLikedReview(userId, reviewId));
 
-          void NotificationService.delete(review.author, reviewId);
+          void logFailure(NotificationService.delete(review.author, reviewId));
 
           likesDelta = -1;
           finalHasLiked = false;
