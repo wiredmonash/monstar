@@ -302,6 +302,8 @@ describe('markRange', () => {
     expect(markRange(missed)).toEqual({ low: 4, high: 45 });
     const open = [task(80, 90), task(20, null, 100, 50)];
     expect(markRange(open)).toEqual({ low: 45, high: 92 });
+    open[1].hurdle = 0;
+    expect(markRange(open)).toEqual({ low: 72, high: 92 });
   });
 
   it('knows nothing from weights over 100', () => {
@@ -345,6 +347,10 @@ describe('wam', () => {
 
 describe('gpa', () => {
   it('uses the four point scale without the level weighting', () => {
+    const marks = [85, 75, 65, 55, 30];
+    expect(marks.map((mark) => gpa([unit(mark)], 'gpa'))).toEqual([
+      4, 3, 2, 1, 0.3,
+    ]);
     expect(gpa([unit(85, 1), unit(55, 3)], 'gpa')).toBe(2.5);
     expect(gpa([unit(85, 1, 12), unit(30, 3, 6)], 'gpa')).toBe(2.767);
   });

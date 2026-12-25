@@ -2,13 +2,28 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, finalize, map, Observable, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  finalize,
+  map,
+  Observable,
+  skip,
+  tap,
+} from 'rxjs';
 import { markReviewed } from '@features/reviews/reviewed-at';
 
 interface UserResponse {
   message: string;
   data: IUser;
 }
+
+/**
+ * Local storage key for the id of the account signed in on this browser, empty
+ * once signed out. Other tabs only learn of either through it: each has its own
+ * UserService, and keeps its user until a request fails.
+ */
+export const ACCOUNT_KEY = 'signedInAccount';
 
 @Injectable({
   providedIn: 'root',
@@ -28,6 +43,32 @@ export class UserService {
   authState$: Observable<AuthState> = this._authState.asObservable();
   get currentAuthStateValue(): AuthState {
     return this._authState.getValue();
+  }
+
+  private _sessionAnswered = new BehaviorSubject(false);
+  /** False until the first session check ends: no user can mean not known yet. */
+  sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
+
+  constructor() {
+    this._currentUser
+      .pipe(
+        map((user) => user?._id ?? ''),
+        distinctUntilChanged(),
+        // Nobody has signed in or out yet
+        skip(1)
+      )
+      .subscribe((id) => {
+        try {
+          localStorage.setItem(ACCOUNT_KEY, id);
+        } catch {
+          // Storage is blocked or full: no answer is better than an old one
+          try {
+            localStorage.removeItem(ACCOUNT_KEY);
+          } catch {
+            // Blocked, so there is no old answer either
+          }
+        }
+      });
   }
 
   /* -------------------------- Auth state management ------------------------- */
@@ -174,7 +215,8 @@ export class UserService {
         map((response) => response.data),
         tap((user) => {
           this._currentUser.next(user);
-        })
+        }),
+        finalize(() => this._sessionAnswered.next(true))
       );
   }
 

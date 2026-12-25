@@ -65,6 +65,13 @@ export const routes: Routes = [
     data: { hideFooter: true },
   },
   {
+    path: 'grades',
+    loadComponent: () =>
+      import('@features/grades/grades.component').then(
+        (m) => m.GradesComponent
+      ),
+  },
+  {
     path: 'about',
     loadComponent: () =>
       import('@features/info/about/about.component').then(

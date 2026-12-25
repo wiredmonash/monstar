@@ -1,0 +1,67 @@
+<div class="search">
+  <i class="pi pi-search" aria-hidden="true"></i>
+  <input
+    #box
+    type="text"
+    role="combobox"
+    placeholder="Add a unit"
+    aria-label="Add a unit by code or name"
+    aria-autocomplete="list"
+    aria-controls="unit-search-list"
+    autocomplete="off"
+    autocapitalize="characters"
+    spellcheck="false"
+    [attr.aria-expanded]="expanded() && options().length > 0"
+    [attr.aria-activedescendant]="
+      expanded() && options().length > 0 ? 'unit-search-' + active() : null
+    "
+    (input)="type($event)"
+    (keydown)="onKey($event)"
+    (focus)="focused.set(true)"
+    (blur)="focused.set(false)"
+  />
+
+  <!-- mousedown would take the focus away and close the list before the click -->
+  <div
+    class="panel"
+    [hidden]="!expanded()"
+    (mousedown)="$event.preventDefault()"
+  >
+    <ul id="unit-search-list" role="listbox" aria-label="Units">
+      @for (unit of options(); track unit.code; let i = $index) {
+        <li
+          role="option"
+          [id]="'unit-search-' + i"
+          [class.active]="i === active()"
+          [attr.aria-selected]="i === active()"
+          (click)="pick(unit)"
+        >
+          <b>{{ unit.code }}</b>
+          <span>{{ unit.name || 'Add without a name' }}</span>
+          @if (unit.creditPoints !== null) {
+            <small>{{ unit.creditPoints }} cp</small>
+          }
+        </li>
+      }
+    </ul>
+    <p role="status">
+      @switch (search().status) {
+        @case ('loading') {
+          <i
+            class="pi pi-spin pi-spinner"
+            role="img"
+            aria-label="Searching"
+          ></i>
+        }
+        @case ('failed') {
+          Unit search is down. Type a full code to add it.
+        }
+        @case ('done') {
+          @if (options().length === 0) {
+            No match. Type a full code to add it.
+          }
+        }
+      }
+    </p>
+  </div>
+</div>
