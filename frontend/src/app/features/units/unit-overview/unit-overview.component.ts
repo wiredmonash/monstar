@@ -8,6 +8,7 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  TransferState,
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,30 +32,25 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
+  EMPTY,
   exhaustMap,
   filter,
   map,
   Observable,
   of,
   shareReplay,
+  startWith,
   switchMap,
   take,
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
+import { byMostLikes } from '@features/reviews/review-order';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
-import { BASE_URL } from '@shared/constants';
-import {
-  getMetaUnitOverviewDescription,
-  getMetaUnitOverviewKeywords,
-  getMetaUnitOverviewOpenGraphDescription,
-  getMetaUnitOverviewOpenGraphTitle,
-  getMetaUnitOverviewTitle,
-  getMetaUnitOverviewTwitterDescription,
-  getMetaUnitOverviewTwitterTitle,
-} from './unit-overview.seo';
+import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
+import { keepScrollPosition, takePrerenderedUnit } from './prerendered-unit';
 
 @Component({
   selector: 'app-unit-overview',
@@ -93,6 +89,10 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private seo = inject(SeoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private transferState = inject(TransferState);
+
+  // Whether this page arrived with the unit already in its HTML
+  private isPrerendered = false;
 
   loadFailed = false;
 
@@ -112,14 +112,21 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadFailed = false;
       if (!code) return of(null);
 
+      const prerendered = takePrerenderedUnit(this.transferState, code);
+      if (prerendered) {
+        this.isPrerendered = true;
+        this.updateMetaTags(prerendered);
+      }
+
       const populateReviews = true;
       const populateReviewsAuthor = true;
-      return this.getUnitService
+      const unit$ = this.getUnitService
         .getByUnitcode(code, populateReviews, populateReviewsAuthor)
         .pipe(
           tap((unit) => {
             this.updateMetaTags(unit);
-            this.resetScrollPosition();
+            // The visitor may have started reading the prerendered page
+            if (!prerendered) this.resetScrollPosition();
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
@@ -129,11 +136,13 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
                 skipLocationChange: true,
               });
             } else {
+              if (prerendered) return EMPTY; // Keeps what is on the page
               this.loadFailed = true;
             }
             return of(null);
           })
         );
+      return prerendered ? unit$.pipe(startWith(prerendered)) : unit$;
     }),
     // A late 404 must not replace the page the visitor has moved on to
     takeUntilDestroyed(this.destroyRef),
@@ -159,6 +168,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     window.addEventListener('resize', this.resizeHandler);
+    if (this.isPrerendered) keepScrollPosition(this.router);
   }
 
   ngOnDestroy(): void {
@@ -193,9 +203,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'highest-rating':
         return reviewsClone.sort((a, b) => b.overallRating - a.overallRating);
       case 'most-likes':
-        return reviewsClone.sort(
-          (a, b) => b.likes - b.dislikes - (a.likes - a.dislikes)
-        );
+        return reviewsClone.sort(byMostLikes);
       case 'most-dislikes':
         return reviewsClone.sort(
           (a, b) => a.likes - a.dislikes - (b.likes - b.dislikes)
@@ -316,41 +324,11 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   /* -------------------------------- Meta tags ------------------------------- */
 
   updateMetaTags(unit: IUnitDeeplyPopulated): void {
-    const unitReviewsCount: number = unit.reviews.length;
-    const unitAverageRating: number = +unit.avgOverallRating.toFixed(1);
-    const unitCode: string = unit.unitCode.toUpperCase();
-    const unitName: string = unit.name;
-    const pageUrl: string = `${BASE_URL}/unit/${unit.unitCode}`;
+    const { title, tags, url } = getUnitPageMeta(unit);
 
-    this.seo.set(
-      getMetaUnitOverviewTitle(unitCode, unitName),
-      {
-        description: getMetaUnitOverviewDescription(
-          unitReviewsCount,
-          unitCode,
-          unitName
-        ),
-        keywords: getMetaUnitOverviewKeywords(unitCode, unitName),
-        'og:title': getMetaUnitOverviewOpenGraphTitle(unitCode, unitName),
-        'og:description': getMetaUnitOverviewOpenGraphDescription(
-          unitCode,
-          unitAverageRating,
-          unitReviewsCount
-        ),
-        'og:url': pageUrl,
-        'og:type': 'website',
-        'twitter:card': 'summary',
-        'twitter:title': getMetaUnitOverviewTwitterTitle(unitCode),
-        'twitter:description': getMetaUnitOverviewTwitterDescription(
-          unitCode,
-          unitName,
-          unitAverageRating
-        ),
-      },
-      // Canonical URL pointing at this unit (overrides the homepage default in
-      // index.html) so Google indexes each unit page as its own page.
-      pageUrl
-    );
-    this.seo.setJsonLd(unitJsonLd(unit, pageUrl));
+    // The canonical URL points at this unit (overrides the homepage default in
+    // index.html) so Google indexes each unit page as its own page.
+    this.seo.set(title, tags, url);
+    this.seo.setJsonLd(unitJsonLd(unit, url));
   }
 }

@@ -1,0 +1,143 @@
+import { makeStateKey, TransferState } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { NotFoundComponent } from '@features/info/not-found/not-found.component';
+import { ReviewService } from '@features/reviews/review.service';
+import { UserService } from '@features/users/user.service';
+import { of, Subject } from 'rxjs';
+import { GetUnitService } from '../get-unit.service';
+import { unitMayExist } from './prerendered-unit';
+import { UnitOverviewComponent } from './unit-overview.component';
+
+describe('UnitOverviewComponent on a page the server rendered', () => {
+  const unit = (name: string, author?: object) => ({
+    unitCode: 'fit1045',
+    name,
+    avgOverallRating: 4,
+    avgRelevancyRating: 4,
+    avgFacultyRating: 4,
+    avgContentRating: 4,
+    reviews: [
+      {
+        _id: 'r1',
+        title: 'Great',
+        description: 'Loved it',
+        createdAt: '2026-03-02T10:00:00.000Z',
+        author,
+      },
+    ],
+  });
+
+  const open = async (
+    prerendered: object | null,
+    answer: Subject<object>,
+    path = '/unit/FIT1045',
+    user: object | null = null
+  ) => {
+    TestBed.configureTestingModule({
+      imports: [NoopAnimationsModule],
+      providers: [
+        provideRouter([
+          {
+            path: 'unit/:unitcode',
+            component: UnitOverviewComponent,
+            canMatch: [unitMayExist],
+          },
+          { path: '**', component: NotFoundComponent },
+        ]),
+        {
+          provide: GetUnitService,
+          useValue: { getByUnitcode: () => answer, hasMapData: () => of(true) },
+        },
+        { provide: ReviewService, useValue: {} },
+        {
+          provide: UserService,
+          useValue: { currentUser$: of(user), currentUserValue: user },
+        },
+      ],
+    });
+    TestBed.inject(TransferState).set(
+      makeStateKey<object | null>('unit'),
+      prerendered
+    );
+
+    const harness = await RouterTestingHarness.create(path);
+    harness.detectChanges();
+    return harness;
+  };
+
+  const text = (harness: RouterTestingHarness) =>
+    (harness.fixture.nativeElement as HTMLElement).textContent;
+
+  it('shows the unit before the API answers, without calling reviewers Anonymous', async () => {
+    const harness = await open(unit('From HTML'), new Subject());
+
+    expect(text(harness)).toContain('From HTML');
+    expect(text(harness)).toContain('Loved it');
+    expect(text(harness)).not.toContain('Anonymous');
+    expect(
+      harness.fixture.nativeElement.querySelector('p-skeleton')
+    ).toBeNull();
+  });
+
+  it('takes the numbers and authors from the API when it answers', async () => {
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    answer.next(unit('From API', { _id: 'u1', username: 'abcd0001' }));
+    harness.detectChanges();
+
+    expect(text(harness)).toContain('From API');
+    expect(text(harness)).toContain('abcd0001');
+  });
+
+  it('keeps the page when the API fails', async () => {
+    const answer = new Subject<object>();
+    const harness = await open(unit('From HTML'), answer);
+    answer.error({ status: 500 });
+    harness.detectChanges();
+
+    expect(text(harness)).toContain('From HTML');
+  });
+
+  for (const { reviews, who, disabled } of [
+    { reviews: ['r1'], who: 'someone who reviewed the unit', disabled: true },
+    { reviews: ['r2'], who: 'someone who did not', disabled: false },
+  ]) {
+    it(`shows ${who} the right Review button when the API fails`, async () => {
+      const answer = new Subject<object>();
+      const user = {
+        _id: 'u1',
+        reviews,
+        likedReviews: [],
+        dislikedReviews: [],
+        notifications: [],
+      };
+      const harness = await open(unit('From HTML'), answer, undefined, user);
+      answer.error({ status: 500 });
+      harness.detectChanges();
+
+      const button = harness.fixture.nativeElement.querySelector(
+        'p-button[label="Review"] button'
+      ) as HTMLButtonElement;
+      expect(button.disabled).toBe(disabled);
+    });
+  }
+
+  it('ignores a unit that belongs to another page', async () => {
+    const harness = await open(
+      unit('From HTML'),
+      new Subject(),
+      '/unit/fit9999'
+    );
+
+    expect(text(harness)).not.toContain('From HTML');
+  });
+
+  it('goes straight to the 404 page when the server found no unit', async () => {
+    const harness = await open(null, new Subject());
+
+    expect(text(harness)).toContain('404 Not Found');
+  });
+});

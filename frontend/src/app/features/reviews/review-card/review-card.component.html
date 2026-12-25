@@ -69,7 +69,9 @@
             <!-- User -->
             <p
               class="d-flex align-items-center user-section"
-              [routerLink]="['/user', review.author.username]"
+              [routerLink]="
+                review.author._id ? ['/user', review.author.username] : null
+              "
             >
               <!-- Profile picture -->
               <img

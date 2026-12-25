@@ -6,6 +6,9 @@ const selector = (key: string) =>
 
 const JSON_LD_ID = 'page-jsonld';
 
+const defaultHref = (link: HTMLLinkElement | null) =>
+  link?.dataset['default'] ?? link?.getAttribute('href');
+
 @Injectable({
   providedIn: 'root',
 })
@@ -14,11 +17,14 @@ export class SeoService {
   private title = inject(Title);
   private keys: string[] = [];
 
-  // What index.html ships with, read before any page writes its own
-  private defaultTitle = this.title.getTitle();
-  private defaultCanonical = document
-    .querySelector('link[rel="canonical"]')
-    ?.getAttribute('href');
+  // What index.html ships with, read before any page writes its own. A page
+  // that arrives with its own tags keeps the defaults in data-default.
+  private defaultTitle =
+    document.querySelector('title')?.dataset['default'] ??
+    this.title.getTitle();
+  private defaultCanonical = defaultHref(
+    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  );
 
   /**
    * Set the page title and its meta tags. Keys starting with `og:` are written
