@@ -1,13 +1,15 @@
 /**
- * Joins dist/server.js and its packages into one file for Vercel. A cold start
- * then reads one file instead of about a thousand.
+ * Joins dist/server.js and its packages into a few files for Vercel. A cold
+ * start then reads those instead of about a thousand.
  */
 import { build } from 'esbuild';
 
 await build({
   entryPoints: ['dist/server.js'],
-  outfile: 'dist/bundle.js',
+  outdir: 'dist/bundle',
   bundle: true,
+  splitting: true,
+  keepNames: true, // Mongoose checks class names when it words its errors
   platform: 'node',
   target: 'node22',
   format: 'esm',
