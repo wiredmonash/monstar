@@ -40,6 +40,16 @@
     {
       "src": "/(.*)",
       "dest": "/frontend/index.html"
+    },
+    {
+      "handle": "hit"
+    },
+    {
+      "src": "/(?:frontend/)?(?:main|polyfills|styles|chunk)-[A-Z0-9]{8}\\.(?:js|css)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
     }
   ],
   "env": {
