@@ -22,7 +22,14 @@ describe('SeoService', () => {
       l.getAttribute('href')
     );
 
+  const removeCanonicals = () =>
+    document
+      .querySelectorAll('link[rel="canonical"]')
+      .forEach((l) => l.remove());
+
   beforeEach(() => {
+    // Specs of other pages can leave theirs behind
+    removeCanonicals();
     // What index.html ships with
     document.title = 'Default title';
     link = document.createElement('link');
@@ -32,9 +39,7 @@ describe('SeoService', () => {
   });
 
   afterEach(() => {
-    document
-      .querySelectorAll('link[rel="canonical"]')
-      .forEach((l) => l.remove());
+    removeCanonicals();
     document.title = originalTitle;
   });
 
