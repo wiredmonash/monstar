@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { SkeletonModule } from 'primeng/skeleton';
 import { GitHubContributor, GitHubService } from './github.service';
 
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SkeletonModule],
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
 })
