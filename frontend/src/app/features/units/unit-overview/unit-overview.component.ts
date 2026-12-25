@@ -237,7 +237,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.messageService.add({
             severity: 'error',
             summary: 'Review not posted',
-            detail: 'Something went wrong. Your text is still in the form',
+            detail: 'Something went wrong. Please try again',
           }),
       });
   }
@@ -261,7 +261,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.messageService.add({
             severity: 'error',
             summary: 'Review not saved',
-            detail: 'Something went wrong. Your text is still in the form',
+            detail: 'Something went wrong. Please try again',
           }),
       });
   }

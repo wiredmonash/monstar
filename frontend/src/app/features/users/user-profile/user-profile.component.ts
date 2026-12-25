@@ -123,7 +123,7 @@ export class UserProfileComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Review not saved',
-            detail: 'Something went wrong. Your text is still in the form',
+            detail: 'Something went wrong. Please try again',
           }),
       });
   }

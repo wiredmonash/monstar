@@ -37,7 +37,7 @@
       @if (unit) {
         <!-- Review cards -->
         <div class="reviews-container">
-          @for (review of unit.reviews; track $index) {
+          @for (review of unit.reviews; track review._id) {
             <app-review-card
               [unit]="unit"
               [review]="review"

@@ -148,6 +148,16 @@ describe('ReviewCardComponent', () => {
       expect(component.reviewEdit.description).toBe('Text from the server');
     });
 
+    it('drops changes typed after a failed edit but never submitted', () => {
+      write('New text');
+      component.writeReviewDialog.submitReview();
+      write('Abandoned text');
+      component.writeReviewDialog.closeDialog();
+
+      component.startEditReview(component.review!);
+      expect(component.reviewEdit.description).toBe('New text');
+    });
+
     it('drops changes that were never submitted', () => {
       write('Abandoned text');
       component.writeReviewDialog.closeDialog();

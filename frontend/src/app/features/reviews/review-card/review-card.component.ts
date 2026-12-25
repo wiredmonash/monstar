@@ -84,7 +84,8 @@ export class ReviewCardComponent implements OnInit {
   private _review: IReviewAuthorPopulated | IReviewFullyPopulated | undefined;
   @Input({ required: true })
   set review(value: IReviewAuthorPopulated) {
-    if (value.updatedAt !== this._review?.updatedAt) this.editUnsaved = false;
+    if (value.updatedAt !== this._review?.updatedAt)
+      this.unsavedEdit = undefined;
     this._review = value;
     this.review$.next(value);
   }
@@ -129,11 +130,13 @@ export class ReviewCardComponent implements OnInit {
 
   // Inputted to child in template (write-review-unit)
   reviewEdit: IUpdateReview = emptyReview();
-  // True from submitting an edit until the saved review arrives, so that
+  // The last submitted edit, kept until the saved review arrives, so that
   // reopening the dialog after a failure still has the text
-  private editUnsaved = false;
+  private unsavedEdit?: IUpdateReview;
   startEditReview(review: IReviewAuthorPopulated) {
-    if (!this.editUnsaved) {
+    if (this.unsavedEdit?._id === review._id) {
+      this.reviewEdit = { ...this.unsavedEdit };
+    } else {
       this.reviewEdit = {
         _id: review._id,
         title: review.title,
@@ -155,7 +158,7 @@ export class ReviewCardComponent implements OnInit {
   }
 
   submitEdit(review: IUpdateReview) {
-    this.editUnsaved = true;
+    this.unsavedEdit = { ...review };
     this.reviewEdited.emit(review);
   }
 
