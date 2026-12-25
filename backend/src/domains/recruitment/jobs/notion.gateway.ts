@@ -64,10 +64,6 @@ class NotionProvider {
     return (await response.json()) as any;
   }
 
-  /**
-   * @param {string} pageId
-   * @returns {Promise<Object>}
-   */
   static async _loadPageChunk(pageId: string) {
     return await this._post('loadPageChunk', {
       pageId: toUUID(pageId),
@@ -78,13 +74,6 @@ class NotionProvider {
     });
   }
 
-  /**
-   * @param {string} collectionId
-   * @param {string} collectionViewId
-   * @param {string} spaceId
-   * @param {number} [limit=999]
-   * @returns {Promise<Object>}
-   */
   static async _queryCollection(
     collectionId: string,
     collectionViewId: string,
@@ -110,10 +99,6 @@ class NotionProvider {
 
   /* ----------------------------- Metadata Cache ---------------------------- */
 
-  /**
-   * @param {string} pageId
-   * @returns {Promise<{ collectionId: string, collectionViewId: string, spaceId: string, schema: Object }>}
-   */
   static async _getOrLoadMeta(pageId: string): Promise<NotionMeta> {
     if (this._cachedMeta) return this._cachedMeta;
 
@@ -139,11 +124,6 @@ class NotionProvider {
 
   /* ------------------------------ Row Parsing ------------------------------ */
 
-  /**
-   * @param {Object} block
-   * @param {Object} schema
-   * @returns {Object}
-   */
   static _parseRow(block: any, schema: NotionSchema): Job {
     const props =
       block.value?.value?.properties ?? block.value?.properties ?? {};
@@ -178,8 +158,6 @@ class NotionProvider {
 
   /**
    * Fetch all rows from the Notion database page
-   * @param {string} [pageId]
-   * @returns {Promise<Array<Object>>}
    */
   static async fetchDatabase(
     pageId: string | null = this.PAGE_ID
