@@ -12,7 +12,10 @@ describe('NotificationsPopupComponent', () => {
   const user = { _id: 'u1', likedReviews: [] as string[] } as IUser;
   const like = {
     _id: 'n1',
-    data: { message: 'anika liked your review on FIT2004' },
+    data: {
+      message: 'anika liked your review on FIT2004',
+      user: { username: 'anika', profileImg: 'data:,' },
+    },
   } as Notification;
   const failed = () => throwError(() => new Error('500'));
 
