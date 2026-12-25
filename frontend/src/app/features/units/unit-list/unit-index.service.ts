@@ -13,7 +13,8 @@ const CACHE = 'units-1';
 const CACHED_FLAG = 'unitIndexCached';
 
 // The CDN may serve /units/live up to five minutes old (unit.controller.ts in
-// the backend), so for longer than that a review needs its own address
+// the backend), so for longer than that each request needs its own address: one
+// that overtakes the review must not leave its answer to the next
 const REVIEW_SETTLES_MS = 10 * 60 * 1000;
 
 /**
@@ -63,10 +64,10 @@ export class UnitIndexService {
     if (!this.index && connection?.saveData) return;
 
     try {
-      const at = reviewedAt();
-      const ownReview = Date.now() - at < REVIEW_SETTLES_MS;
+      const now = Date.now();
+      const ownReview = now - reviewedAt() < REVIEW_SETTLES_MS;
       const [index, live] = await Promise.all(
-        [INDEX, ownReview ? `${LIVE}?after=${at}` : LIVE].map(async (url) => {
+        [INDEX, ownReview ? `${LIVE}?at=${now}` : LIVE].map(async (url) => {
           const response = await fetch(url);
           if (!response.ok) throw new Error(`${response.status} from ${url}`);
           return response.text();
