@@ -144,6 +144,37 @@ const candidatesFor = (
   return [...found.values()];
 };
 
+/**
+ * How many terms of study should come before a unit whose prerequisites have
+ * left the handbook. Nothing else in the data holds such a unit back, so its
+ * level does: levels 1 to 4 are the years of a bachelor's degree. Units already
+ * passed count as time studied. Undefined for every other unit.
+ */
+const termsBefore = (
+  unit: Unit,
+  goal: Goal,
+  catalogue: Catalogue
+): number | undefined => {
+  const doneCodes = new Set(goal.done);
+  if (
+    !unit.prerequisites.some(
+      (group) => undecidable(group, catalogue, doneCodes) === 'gone'
+    )
+  )
+    return undefined;
+  const level = Number(unit.code[3]);
+  // Whatever the level, the prerequisite took at least a semester
+  const years = level <= 4 ? Math.max(level - 1, 0.5) : 0.5;
+  const passed = goal.done.reduce(
+    // A unit no longer listed has unknown credit points, nearly always 6
+    (sum, code) => sum + (catalogue.units.get(code)?.creditPoints ?? 6),
+    0
+  );
+  return Math.floor(
+    TERM_ORDER.length * Math.max(years - passed / (2 * STANDARD_LOAD), 0)
+  );
+};
+
 /** What tells one group from another, whoever has the rule */
 const groupKey = ({ need, codes, prefixes, unclear }: Group) =>
   // An unclear group rules nothing out, unlike a clear one with the same units
@@ -204,6 +235,7 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       unit.cpRequired,
       unit.creditPoints,
       unit.permission,
+      termsBefore(unit, goal, catalogue),
       slots.map(
         (slot) =>
           offeringIssue(unit, slot, goal.campuses, catalogue.year)?.level ?? 0
@@ -331,6 +363,10 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       rule
     );
 
+  /** How many terms too early a unit is, see termsBefore() */
+  const early: Term[] = [];
+  const firstTerm = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
+
   /** Each one stands for a "check" the plan would carry */
   const checks: Term[] = [];
   const newCheck = () => {
@@ -440,7 +476,11 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       [...unit.prerequisites, ...unit.corequisites].filter(
         (group) => undecidable(group, catalogue, doneCodes) === 'gone'
       ).length;
+    const wait = termsBefore(unit, goal, catalogue) ?? 0;
     for (const { slot, literal } of choices) {
+      const { term, offset } = slot.period.load[0];
+      const tooEarly = firstTerm + wait - termIndex(slot.year + offset, term);
+      if (wait && tooEarly > 0) early.push([tooEarly, literal]);
       const oversized = loadShares(unit, slot).filter(
         ({ credits }) => credits > Math.min(goal.limit, STANDARD_LOAD)
       ).length;
@@ -674,6 +714,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     solver,
     rules,
     checks,
+    early,
     all,
     electives,
     electiveLiterals,
@@ -687,10 +728,13 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
 type Model = ReturnType<typeof build>;
 
-/** Fewest checks, then fewest extra credit points, soonest finish, evenest load */
+/**
+ * Fewest checks, then fewest extra credit points, no unit with lost
+ * prerequisites too early, soonest finish, evenest load
+ */
 const improve = (model: Model, limit: number, deadline: number) => {
-  const { solver, checks, all, electiveLiterals, terms, indexes, wanted } =
-    model;
+  const { solver, checks, early, all, electiveLiterals, terms } = model;
+  const { indexes, wanted } = model;
 
   // A pulled-in unit costs a little more than an elective of the same size,
   // and least when it comes from an area the student already studies
@@ -718,6 +762,7 @@ const improve = (model: Model, limit: number, deadline: number) => {
   };
 
   then(extras);
+  then(early);
 
   // running[i]: something still runs in term i or later
   const running = indexes.map(() => solver.newVariable());
