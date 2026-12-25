@@ -115,4 +115,97 @@ describe('WriteReviewUnitComponent page-wide listeners', () => {
     expect(enter.defaultPrevented).toBeTrue();
     expect(submitted).toHaveBeenCalledTimes(1);
   }));
+
+  describe('with the keyboard', () => {
+    const settle = (ms: number) => {
+      fixture.detectChanges();
+      tick(ms);
+      fixture.detectChanges();
+    };
+    // Other specs can leave a dialog behind, so start from the focus
+    const inDialog = (selector: string) =>
+      document
+        .activeElement!.closest('.p-dialog')!
+        .querySelector<HTMLElement>(selector)!;
+    const key = (name: string) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement!.dispatchEvent(event);
+      return event;
+    };
+
+    it('rates with a slider that has the question as its name', fakeAsync(() => {
+      component.openDialog();
+      component.stateIndex = component.stateList.indexOf('contentRating') - 1;
+      settle(500);
+      press('Enter');
+      settle(300);
+      settle(500);
+
+      const slider = document.activeElement!;
+      expect(slider.getAttribute('role')).toBe('slider');
+      expect(
+        inDialog('#' + slider.getAttribute('aria-labelledby')).textContent
+      ).toContain('How much did you enjoy');
+
+      key('End');
+      key('ArrowRight');
+      key('ArrowLeft');
+      settle(0);
+      expect(component.review!.contentRating).toBe(4.5);
+      expect(slider.getAttribute('aria-valuetext')).toBe('4.5 out of 5');
+      flush();
+    }));
+
+    it('stays on the first step after Enter picks Edit in a menu', fakeAsync(() => {
+      const menu = document.createElement('ul');
+      menu.className = 'p-menu';
+      document.body.append(menu);
+      component.openDialog();
+      menu.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+      settle(500);
+      flush();
+
+      expect(component.stateIndex).toBe(0);
+      menu.remove();
+    }));
+
+    it('does not post with Enter on Maximize', fakeAsync(() => {
+      component.openDialog();
+      component.stateIndex = component.stateList.indexOf('submit');
+      settle(500);
+
+      inDialog('.p-dialog-header-maximize').focus();
+      key('Enter');
+      settle(500);
+      flush();
+
+      expect(submitted).not.toHaveBeenCalled();
+      expect(component.visible).toBeTrue();
+    }));
+
+    it('gives the focus back when Enter on Close closes it', fakeAsync(() => {
+      const opener = document.createElement('button');
+      document.body.append(opener);
+      opener.focus();
+      component.openDialog();
+      component.stateIndex = component.stateList.indexOf('submit');
+      settle(500);
+
+      const close = inDialog('[aria-label="Close"]');
+      close.focus();
+      key('Enter');
+      settle(500);
+      flush();
+
+      expect(component.visible).toBeFalse();
+      expect(document.activeElement).toBe(opener);
+      opener.remove();
+    }));
+  });
 });

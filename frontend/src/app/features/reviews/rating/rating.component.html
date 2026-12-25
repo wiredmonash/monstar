@@ -6,7 +6,16 @@
 
   <!-- Stars Container -->
   <div
+    #slider
     class="rating"
+    role="slider"
+    tabindex="0"
+    aria-valuemin="0"
+    aria-valuemax="5"
+    [attr.aria-labelledby]="labelledBy"
+    [attr.aria-valuenow]="rating"
+    [attr.aria-valuetext]="rating ? rating + ' out of 5' : 'Not rated'"
+    (keydown)="onKeydown($event)"
     (mousemove)="onContainerHover($event)"
     (mouseleave)="onContainerLeave()"
   >
