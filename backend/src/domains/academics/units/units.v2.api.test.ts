@@ -49,6 +49,13 @@ describe('GET /api/v2/units/popular', () => {
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body.length).toBeLessThanOrEqual(10);
   });
+
+  it('lets the CDN keep the list, which it refuses to do with a cookie', async () => {
+    const res = await request(global.app).get('/api/v2/units/popular');
+
+    expect(res.headers['cache-control']).toContain('s-maxage=3600');
+    expect(res.headers).not.toHaveProperty('set-cookie');
+  });
 });
 
 describe('units for the unit cards', () => {
