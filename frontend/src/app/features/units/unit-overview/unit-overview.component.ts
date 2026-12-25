@@ -250,22 +250,13 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
    * Updates unit overview container height
    *
    * Runs on window resize and component initialisation
-   *
-   * - If we're in split view we use 100vh
-   * - If we have 1 review then we use 100vh minus the height of the navbar and
-   * prevent scrolling.
-   * - If we have more than 2 reviews, then we use 100% to grow to full height.
    */
   updateContainerHeight() {
-    // Start of with 100vh to work with split view
-    this.unitOverviewContainer.nativeElement.style.height = '100vh';
-
     // No change if we're in split view
     if (this.isSplitView) {
       this.unitOverviewContainer.nativeElement.style.height = '';
     } else {
       this.unitOverviewContainer.nativeElement.style.height = '100%';
-      this.unitOverviewContainer.nativeElement.style.overflow = '';
     }
   }
 

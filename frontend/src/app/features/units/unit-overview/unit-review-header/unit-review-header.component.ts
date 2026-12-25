@@ -111,13 +111,6 @@ export class UnitReviewHeaderComponent implements OnChanges {
     })
   );
 
-  ngAfterViewInit(): void {
-    // Check if the unit has prerequisites or parent units
-    if (this.unit) {
-      this.evaluateMapEligibility();
-    }
-  }
-
   ngOnChanges(changes: SimpleChanges): void {
     /**
      * Check if:
@@ -147,11 +140,6 @@ export class UnitReviewHeaderComponent implements OnChanges {
    * other units, and enables or disables the unit map button accordingly.
    */
   evaluateMapEligibility(): void {
-    if (!this.unit) {
-      this.isUnitMapButtonEnabled = false;
-      return;
-    }
-
     this.getUnitService.hasMapData(this.unit).subscribe({
       next: (eligible) => {
         this.isUnitMapButtonEnabled = eligible;

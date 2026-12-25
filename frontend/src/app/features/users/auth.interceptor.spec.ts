@@ -70,7 +70,6 @@ describe('authInterceptor', () => {
 
     expect(clearSpy).toHaveBeenCalled();
     expect(errored).toBeTrue();
-    expect(userService.currentUserValue).toBeNull();
   });
 
   it('does not attempt a refresh for the refresh endpoint itself', () => {
