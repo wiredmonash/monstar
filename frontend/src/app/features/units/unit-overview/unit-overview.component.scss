@@ -181,6 +181,11 @@
       .review-column {
         padding-right: 15px;
       }
+
+      // Lets the usual one and two digit like counts stay on the ratings row
+      .main-content-container .categories .actions {
+        padding: 0;
+      }
     }
   }
 }
