@@ -24,7 +24,16 @@ declare const BUILT_SKULL: string;
 export const indexHtml = BUILT_INDEX_HTML;
 
 export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
-  return page(withMeta(indexHtml, unit), unitContent(unit), unit);
+  const fitting = reviewsThatFit(unit);
+  const reviews = fitting.map(({ review }) => review);
+  return page(
+    withMeta(indexHtml, unit, reviews),
+    unitContent(
+      unit,
+      fitting.map(({ card }) => card)
+    ),
+    { ...unit, reviews }
+  );
 }
 
 export function renderNotFoundPage(): string {
@@ -86,7 +95,11 @@ function page(
  * Swaps the site-wide title, meta tags and canonical link for the unit's, near
  * the top of the head because link previews read only the first few kilobytes.
  */
-function withMeta(html: string, unit: IUnitDeeplyPopulated): string {
+function withMeta(
+  html: string,
+  unit: IUnitDeeplyPopulated,
+  reviews: IReviewAuthorPopulated[]
+): string {
   const { title, tags, url } = getUnitPageMeta(unit);
 
   let head = html;
@@ -113,7 +126,7 @@ function withMeta(html: string, unit: IUnitDeeplyPopulated): string {
         )}
         <link rel="canonical" href="${url}" data-default="${defaultCanonical}">
         <script type="application/ld+json" id="page-jsonld">${scriptJson(
-          unitJsonLd(unit, url)
+          unitJsonLd(unit, url, reviews)
         )}</script>`.html
   );
 }
@@ -157,7 +170,7 @@ const navbar = markup`<app-navbar>${component(
 
 /* ---------------------------------- Unit ---------------------------------- */
 
-const unitContent = (unit: IUnitDeeplyPopulated) =>
+const unitContent = (unit: IUnitDeeplyPopulated, cards: Markup[]) =>
   markup`<app-unit-overview>${component(
     '_o',
     markup`
@@ -177,7 +190,7 @@ const unitContent = (unit: IUnitDeeplyPopulated) =>
           'reviews-scroll',
           markup`
             <div class="reviews-container">
-              ${[...unit.reviews].sort(byMostLikes).map(reviewCard)}
+              ${cards}
             </div>
             ${endOfReviews(unit.reviews.length)}
             <div class="spacer" style="height:3rem"></div>`
@@ -330,6 +343,31 @@ const endOfReviews = (count: number) =>
     </h4>`;
 
 /* --------------------------------- Reviews -------------------------------- */
+
+// Vercel answers 500 instead of a function response over 4.5 MB. A review can be
+// 100 KB, and a unit code in it grows 34 times when it becomes a link.
+// https://vercel.com/docs/functions/limitations#response-body-size
+const MAX_REVIEW_BYTES = 2_000_000;
+
+const byteLength = ({ html }: Markup) => new TextEncoder().encode(html).length;
+
+/**
+ * The reviews to put in the page with their cards, most liked first. Skips those
+ * there is no room for: Angular loads every review once it starts.
+ */
+function reviewsThatFit(unit: IUnitDeeplyPopulated) {
+  let room = MAX_REVIEW_BYTES;
+  return [...unit.reviews]
+    .sort(byMostLikes)
+    .map((review) => ({ review, card: reviewCard(review) }))
+    .filter(({ review, card }) => {
+      // The text is in the card, the structured data and Angular's state
+      const size = byteLength(card) + 2 * byteLength(scriptJson(review));
+      if (size > room) return false;
+      room -= size;
+      return true;
+    });
+}
 
 // The review card shows this much of a review until "Show More" is pressed
 const PREVIEW_LENGTH = 350;

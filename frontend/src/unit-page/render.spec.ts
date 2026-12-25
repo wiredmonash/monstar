@@ -139,6 +139,26 @@ describe('renderUnitPage', () => {
     ).toEqual(['Liked', 'Great']);
   });
 
+  it('leaves out reviews that would make the page too big to send', async () => {
+    // As much as the API accepts, in the form that grows the most
+    const huge = (likes: number) =>
+      review({ likes, description: 'FIT1045 '.repeat(12_500) });
+    const { html, page } = await render({
+      reviews: [huge(9), huge(8), review()],
+    });
+    const json = (id: string) =>
+      JSON.parse(page.getElementById(id)?.textContent ?? '');
+
+    expect(new TextEncoder().encode(html).length).toBeLessThan(4_500_000);
+    expect(page.querySelectorAll('app-review-card').length).toBe(1);
+    expect(page.querySelector('.review')?.textContent).toBe('Loved it');
+    expect(json('ng-state').unit.reviews.length).toBe(1);
+    expect(json('page-jsonld').review.length).toBe(1);
+    // Still counts them all
+    expect(page.querySelector('.review-count')?.textContent).toBe('3 reviews');
+    expect(json('page-jsonld').aggregateRating.reviewCount).toBe(3);
+  });
+
   it('says so when there are no reviews', async () => {
     const { page } = await render({ reviews: [], avgOverallRating: 0 });
 
