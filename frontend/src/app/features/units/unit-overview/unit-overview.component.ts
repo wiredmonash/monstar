@@ -135,6 +135,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           })
         );
     }),
+    // A late 404 must not replace the page the visitor has moved on to
+    takeUntilDestroyed(this.destroyRef),
     shareReplay(1)
   );
 
