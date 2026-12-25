@@ -34,9 +34,13 @@ describe('GET /api/v2/units/planner', () => {
         requisites: {
           permission: true,
           prohibitions: ['ZZZ1002'],
-          prerequisites: [{ NumReq: 2, units: ['FIT1045', 'ATS1…'] }],
+          prerequisites: [
+            { NumReq: 2, units: ['FIT1045', 'ATS1…'] },
+            { NumReq: 1, units: ['FIT1008'], loosened: true },
+          ],
           corequisites: [{ NumReq: 1, units: ['FIT1047'] }],
           cpRequired: 48,
+          written: ['A minimum WAM of 70'],
         },
       },
       { ...base, unitCode: 'zzz1002', name: 'Plain', discontinued: true }
@@ -57,11 +61,15 @@ describe('GET /api/v2/units/planner', () => {
         'First semester': ['Clayton', 'Malaysia'],
         'Winter semester': ['Clayton'],
       },
-      prerequisites: [{ need: 2, units: ['FIT1045', 'ATS1…'] }],
+      prerequisites: [
+        { need: 2, units: ['FIT1045', 'ATS1…'] },
+        { need: 1, units: ['FIT1008'], loosened: true },
+      ],
       corequisites: [{ need: 1, units: ['FIT1047'] }],
       prohibitions: ['ZZZ1002'],
       cpRequired: 48,
       permission: true,
+      written: true, // the text itself is not sent
     });
     expect(sent('ZZZ1002')).toEqual({
       code: 'ZZZ1002',
@@ -76,5 +84,36 @@ describe('GET /api/v2/units/planner', () => {
 
     expect(res.headers['cache-control']).toContain('s-maxage=');
     expect(res.headers['set-cookie']).toBeUndefined();
+  });
+});
+
+describe('GET /api/v2/units/planner/:unitCode/written-rules', () => {
+  const get = (code: string) =>
+    request(global.app).get(`/api/v2/units/planner/${code}/written-rules`);
+
+  it('sends the text, in a response the CDN can store', async () => {
+    const written = ['A minimum WAM of 70', '<b>Ask</b> first'];
+    await Unit.create({
+      ...base,
+      unitCode: 'zzz1001',
+      name: 'Ruled',
+      requisites: { written },
+    });
+
+    const res = await get('ZZZ1001');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(written);
+    expect(res.headers['cache-control']).toContain('s-maxage=');
+    expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('sends an empty list for a unit without any, and 404 for no unit', async () => {
+    await Unit.create({ ...base, unitCode: 'zzz1002', name: 'Plain' });
+
+    expect((await get('ZZZ1002')).body).toEqual([]);
+    const missing = await get('ZZZ9999');
+    expect(missing.status).toBe(404);
+    expect(missing.headers['cache-control'] ?? '').not.toContain('s-maxage');
   });
 });
