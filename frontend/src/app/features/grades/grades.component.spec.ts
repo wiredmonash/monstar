@@ -251,6 +251,7 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Out of"]', '100');
     expect(text('.wam dd')).toBe('85.000');
     enter('[aria-label^="Out of"]', '50');
+    fixture.detectChanges(); // the box sets its message in an effect
     expect(text('.wam dd')).toBe('–');
     expect(text('.task [role="alert"]')).toBe('The maximum is 50');
   });
@@ -258,7 +259,8 @@ describe('GradesComponent', () => {
   it('puts the keyboard on the row it adds', async () => {
     await add('FIT2004');
     click('.pill');
-    await fixture.whenStable();
+    // The focus moves after the next render of the whole app
+    await settle(50);
     expect(document.activeElement).toBe(find('.task-name'));
   });
 
