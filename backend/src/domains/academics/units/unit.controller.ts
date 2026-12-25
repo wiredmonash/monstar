@@ -57,6 +57,13 @@ class UnitController {
    */
   static getMostReviewed = asyncHandler(async (req, res) => {
     const mostReviewedUnits = await UnitService.fetchMostReviewed(10);
+    // Same list for everyone, so Vercel's CDN can answer. It never stores a
+    // response that sets a cookie, and csurf sets one on a first request.
+    res.removeHeader('Set-Cookie');
+    res.set(
+      'Cache-Control',
+      'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+    );
     return res.status(200).json(mostReviewedUnits);
   });
 

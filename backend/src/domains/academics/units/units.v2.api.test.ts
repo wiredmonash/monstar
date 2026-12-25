@@ -1,7 +1,8 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { Unit } from '@domains/academics/units';
+import { Unit, UnitService } from '@domains/academics/units';
+import { TokenProvider } from '@domains/identity/users';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -55,6 +56,56 @@ describe('GET /api/v2/units/popular', () => {
       'fit2095',
     ]);
   });
+
+  // The CDN hands one stored response to every visitor
+  it('sends the same cacheable response, without cookies, to everyone', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const refreshToken = 'plain-refresh-token';
+    await mongoose.connection.collection('users').insertOne({
+      _id: userId,
+      username: 'visitor',
+      email: 'v@example.com',
+      admin: true,
+      refreshToken: TokenProvider.hashRefreshToken(refreshToken),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    const visitors = [
+      '', // First visit: csurf wants to set its cookie
+      '_csrf=secret',
+      accessTokenCookie(userId),
+      `_csrf=secret; refresh_token=${refreshToken}`,
+      `_csrf=secret; refresh_token=${refreshToken}; ${accessTokenCookie(userId, true)}`,
+    ];
+
+    const responses = [];
+    for (const cookie of visitors)
+      responses.push(
+        await request(global.app)
+          .get('/api/v2/units/popular')
+          .set('Cookie', cookie)
+      );
+
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe(
+        'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+      );
+      expect(res.headers.vary ?? '').not.toMatch(/cookie|authorization|\*/i);
+      expect(res.headers).not.toHaveProperty('set-cookie');
+      expect(res.body).toEqual(responses[0].body);
+    }
+  });
+
+  it('keeps a failure out of the CDN', async () => {
+    vi.spyOn(UnitService, 'fetchMostReviewed').mockRejectedValueOnce(
+      new Error('database down')
+    );
+
+    const res = await request(global.app).get('/api/v2/units/popular');
+
+    expect(res.status).toBe(500);
+    expect(res.headers).not.toHaveProperty('cache-control');
+  });
 });
 
 describe('units for the unit cards', () => {
@@ -99,6 +150,7 @@ describe('units for the unit cards', () => {
         unitCode: expect.any(String),
         name: expect.any(String),
         avgOverallRating: expect.any(Number),
+        creditPoints: 6,
         ...badges,
       });
       expect(unit.reviews[0]).toEqual(expect.any(String));
@@ -114,7 +166,6 @@ describe('units for the unit cards', () => {
         'school',
         'academicOrg',
         'scaBand',
-        'creditPoints',
       ])
         expect(unit).not.toHaveProperty(field);
     }
