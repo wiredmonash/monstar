@@ -332,6 +332,12 @@ describe('StudentSave', () => {
       other = await open();
     });
 
+    const lookAgain = async (...tabs: StudentSave<Marks>[]) => {
+      jasmine.clock().tick(31_000);
+      tabs.forEach((tab) => tab.wake());
+      await answers();
+    };
+
     it('shows its edits at once, and does not clash with them', async () => {
       await inTab(() => other.set({ FIT1: 70 }), save);
       expect(save.data()).toEqual({ FIT1: 70 });
@@ -341,6 +347,41 @@ describe('StudentSave', () => {
       expect([save.status(), other.status()]).toEqual(['account', 'account']);
       expect(server.of().data).toEqual({ FIT1: 75 });
       expect(leftovers()).toEqual([]);
+    });
+
+    it('merges its edit with a newer save that it does not know of', async () => {
+      server.saveElsewhere({ FIT1: 70, FIT2: 60 });
+      await lookAgain(save, other);
+      // The phone saves, and only this tab looks again
+      server.saveElsewhere({ FIT1: 70, FIT2: 65 });
+      await lookAgain(save);
+      await inTab(() => other.set({ FIT1: 75, FIT2: 60 }), save);
+      await wait(10_000);
+      expect(server.of().data).toEqual({ FIT1: 75, FIT2: 65 });
+    });
+
+    it('asks when that newer save changed the same unit', async () => {
+      server.saveElsewhere({ FIT1: 80 });
+      await lookAgain(save);
+      await inTab(() => other.set({ FIT1: 75 }), save);
+      expect(save.status()).toBe('clash');
+      await wait(10_000);
+      expect(server.of().data).toEqual({ FIT1: 80 });
+    });
+
+    it('does not take a later save for one of its own', async () => {
+      server.saveElsewhere({ FIT1: 70 });
+      await lookAgain(save, other);
+      await inTab(() => other.set({ FIT1: 75 }), save);
+      await inTab(async () => {
+        await other.flush();
+      }, save);
+      await answers();
+      // The phone goes back to 70, which these tabs have both shown
+      server.saveElsewhere({ FIT1: 70 });
+      save.set({ FIT1: 75, FIT2: 60 });
+      await wait(1000);
+      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
     });
 
     it('sends its edits if it was closed too soon', async () => {
@@ -522,6 +563,18 @@ describe('StudentSave', () => {
       expect(save.data()).toEqual({ FIT1: 80 });
       expect(browser()).toEqual({ FIT1: 40 });
       expect((await open()).status()).toBe('account');
+    });
+
+    it('offers no undo while another device clashes, but does after', async () => {
+      await arrive({ FIT1: 40 });
+      server.saveElsewhere({ FIT1: 45 });
+      save.set({ FIT1: 50 });
+      await wait(1000);
+      expect(save.status()).toBe('clash');
+      expect(save.moved()).toBeFalse();
+      save.settle('theirs');
+      await wait();
+      expect(save.moved()).toBeTrue();
     });
 
     it('takes nothing out if the browser cannot have it back', async () => {

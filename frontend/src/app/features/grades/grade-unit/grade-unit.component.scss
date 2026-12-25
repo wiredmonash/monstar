@@ -44,7 +44,8 @@ article {
   scroll-margin-top: 5rem; // below the navbar
 }
 
-.row {
+// Not .row: PrimeNG has one, with margins
+.line {
   @include scale-row;
   min-height: 3.25rem;
 }
@@ -294,6 +295,7 @@ article {
 
 .final {
   flex: 0 1 auto;
+  align-items: flex-end; // a message grows to the left, inside the card
   width: 5.5rem;
 
   // With a grade beside it
@@ -392,14 +394,14 @@ h3 {
 
 .task {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.9rem 11.5rem;
+  grid-template-columns: minmax(0, 1fr) 4.25rem 10.5rem;
   align-items: start;
   gap: 0 0.75rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.25rem;
 
   @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) 4.25rem 8.6rem;
-    gap: 0 0.4rem;
+    grid-template-columns: minmax(0, 1fr) 2.9rem 6.3rem;
+    gap: 0 0.35rem;
   }
 }
 
@@ -412,9 +414,20 @@ h3 {
 .task-name {
   width: 100%;
   min-width: 0;
-  padding: 0 0.6rem;
   box-sizing: border-box;
   text-overflow: ellipsis;
+
+  // Plain text until the student goes to change it
+  &:not(:placeholder-shown, :hover, :focus) {
+    border-color: transparent;
+    background: none;
+  }
+
+  @media (hover: hover) {
+    padding: 0 0.5rem;
+    margin-left: -0.5rem;
+    width: calc(100% + 0.5rem);
+  }
 }
 
 .amount {
@@ -432,17 +445,64 @@ h3 {
     gap: 0.2rem;
     font-size: 0.8rem;
 
-    app-number-box {
-      width: 3.1rem;
+    ::ng-deep app-number-box input {
+      padding: 0;
     }
   }
 }
 
-.score app-number-box {
-  width: 4.1rem;
+.weight {
+  position: relative;
+
+  app-number-box {
+    width: 100%;
+  }
+
+  ::ng-deep app-number-box input {
+    padding-right: 1.1rem;
+  }
+
+  // In the box, behind the number
+  > span {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.55rem;
+    pointer-events: none;
+
+    @media (max-width: 640px) {
+      top: 0.85rem;
+      right: 0.3rem;
+    }
+  }
+}
+
+.score {
+  app-number-box {
+    width: 4.1rem;
+  }
+
+  // Next to the mark it is only its unit
+  .out-of {
+    width: 3rem;
+  }
+
+  ::ng-deep .out-of input:not(:hover, :focus) {
+    border-color: transparent;
+    background: none;
+  }
 
   @media (max-width: 640px) {
-    width: 3.3rem;
+    app-number-box {
+      width: 2.8rem;
+    }
+
+    .out-of {
+      width: 2.3rem;
+    }
+
+    ::ng-deep app-number-box input::placeholder {
+      font-size: 0.7rem;
+    }
   }
 }
 
@@ -693,6 +753,12 @@ h3 {
   border-top: 1px solid $hairline;
   color: $muted;
   font-size: 0.85rem;
+
+  &:first-child {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
 
   label,
   .setting {

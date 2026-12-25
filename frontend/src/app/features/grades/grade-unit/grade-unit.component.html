@@ -1,6 +1,6 @@
 @let u = unit();
 <article [id]="'grade-unit-' + u.id" [class.open]="open()">
-  <div class="row">
+  <div class="line">
     <button
       type="button"
       class="summary"
@@ -50,16 +50,17 @@
         <button type="button" class="pill" (click)="addTask()">
           <i class="pi pi-plus" aria-hidden="true"></i> Add assessments
         </button>
-      } @else if (shown(); as result) {
+      } @else if (shown()) {
+        @let final = shown()!;
         <span
           class="stem"
           aria-hidden="true"
-          [style.--at]="placeOf(result.mark)"
+          [style.--at]="placeOf(final.mark)"
         ></span>
         <span
-          [class]="'dot ' + result.grade.toLowerCase()"
+          [class]="'dot ' + final.grade.toLowerCase()"
           aria-hidden="true"
-          [style.--at]="placeOf(result.mark)"
+          [style.--at]="placeOf(final.mark)"
           [style.--size.px]="dot()"
         ></span>
       }
@@ -354,12 +355,14 @@
                   Then you finish on
                 }
                 <b>{{ then.mark }}</b
-                >, {{ article(then.grade) }} {{ then.grade }}
+                >, {{ article(then.grade) }}
                 @if (!missing() && whatIfWam() !== null) {
-                  , and your WAM becomes
-                  <b>{{ whatIfWam() | number: '1.3-3' }}</b>
+                  {{ then.grade }}, and your WAM becomes
+                  <b>{{ whatIfWam() | number: '1.3-3' }}</b
+                  >.
+                } @else {
+                  {{ then.grade }}.
                 }
-                .
               </p>
             }
           </div>

@@ -55,8 +55,8 @@
               ? 'This browser has marks saved.'
               : 'These marks were saved in this browser. They are in your account now.'
           }}
-          Not yours?</span
-        >
+          Not yours?
+        </span>
         <button type="button" (click)="save.undoMove()">Undo</button>
         @if (save.status() !== 'clash') {
           <button type="button" class="quiet" (click)="save.keepMove()">
@@ -269,7 +269,7 @@
     }
   </section>
 
-  <footer>
+  <div class="foot">
     <p class="status" aria-live="polite">
       @switch (save.status()) {
         @case ('browser') {
@@ -359,7 +359,7 @@
         (change)="importFile($event)"
       />
     </div>
-  </footer>
+  </div>
 
   <details class="rules">
     <summary>How it counts</summary>

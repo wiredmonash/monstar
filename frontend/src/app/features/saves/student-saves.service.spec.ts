@@ -7,7 +7,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { SaveKind, unsentKey } from './save-kind';
+import { movedKey, SaveKind, unsentKey } from './save-kind';
 import { StudentSaves } from './student-saves.service';
 
 type Data = Record<string, number>;
@@ -96,6 +96,20 @@ describe('StudentSaves', () => {
       expect(save.data()).withContext(account).toBeNull();
     }
   }));
+
+  it('drops the way back of an account that is gone, opened or not', () => {
+    for (const name of ['grades', 'plans'] as const)
+      for (const id of ['ann', 'bob'])
+        sessionStorage.setItem(movedKey(name, id), '{}');
+    arriveAs('bob');
+    expect(Object.keys(sessionStorage).sort()).toEqual([
+      movedKey('grades', 'bob'),
+      movedKey('plans', 'bob'),
+    ]);
+    localStorage.setItem(ACCOUNT_KEY, '');
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+    expect(sessionStorage.length).toBe(0);
+  });
 
   describe('before sign-out', () => {
     const unsent = (name: 'grades' | 'plans') =>

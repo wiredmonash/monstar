@@ -159,6 +159,11 @@ header {
     grid-template-columns: minmax(0, 1fr);
     padding: 1.5rem 1.25rem;
     border-bottom-right-radius: 80px;
+
+    &::before {
+      top: -20%;
+      right: -20%;
+    }
   }
 }
 
@@ -379,8 +384,9 @@ dd {
   }
 }
 
-// Two flags that meet: the lower number points right, the higher one left
-.tag {
+// Two flags on a line of their own that point away from each other, so that
+// they never cover each other or the grades
+.ruler .tag {
   bottom: 2.15rem;
   padding: 0.1rem 0.5rem;
   border: 1px solid white;
@@ -442,7 +448,7 @@ dd {
 
 /* --------------------------------- Footer --------------------------------- */
 
-footer {
+.foot {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

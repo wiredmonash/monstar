@@ -99,6 +99,7 @@ describe('units for the unit cards', () => {
         unitCode: expect.any(String),
         name: expect.any(String),
         avgOverallRating: expect.any(Number),
+        creditPoints: 6,
         ...badges,
       });
       expect(unit.reviews[0]).toEqual(expect.any(String));
@@ -114,7 +115,6 @@ describe('units for the unit cards', () => {
         'school',
         'academicOrg',
         'scaBand',
-        'creditPoints',
       ])
         expect(unit).not.toHaveProperty(field);
     }

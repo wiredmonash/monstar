@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, signal } from '@angular/core';
 import { same, Side, textOf } from './merge';
 import {
+  dropMoved,
   Known,
   keysOf,
   local,
@@ -42,6 +43,10 @@ interface Move<T> {
   after: T;
 }
 
+/** The save that an edit made on this version becomes, if it gets there. */
+const becomes = (version: number, data: unknown) =>
+  `${version + 1}:${textOf(data)}`;
+
 type Clash<T> =
   | { moving: false; base: T | null }
   | { moving: true; browser: T; before: T };
@@ -70,7 +75,7 @@ export class StudentSave<T> {
   readonly clashes = this.clashing.asReadonly();
 
   private readonly hasMoved = signal(false);
-  /** Data of this browser went to the account. `undoMove` puts it back. */
+  /** Data of this browser went to the account, and `undoMove` works. */
   readonly moved = this.hasMoved.asReadonly();
 
   private readonly isDamaged = signal(false);
@@ -91,10 +96,10 @@ export class StudentSave<T> {
   private failures = 0;
   private lookedAt = 0;
   /**
-   * The states this tab's edits went through since the last confirmed save. If
-   * the server has one of these, its answer got lost, and nothing clashes.
+   * The saves that edits in this browser may have become without this tab
+   * hearing of it. If the server has one of these, nothing clashes.
    */
-  private readonly passed = new Set<string>();
+  private readonly unheard = new Set<string>();
   private clash: Clash<T> | null = null;
   private move: Move<T> | null = null;
   /** Signed-out data the browser refused to save, so it exists only here. */
@@ -207,9 +212,7 @@ export class StudentSave<T> {
     this.userId = userId;
     // The way back holds account data, so it goes with the account
     const { name } = this.kind;
-    const own = userId && movedKey(name, userId);
-    for (const key of keysOf(session, movedKey(name, '')))
-      if (key !== own) remove(session, key);
+    dropMoved(name, userId);
 
     this.leftUnsent.set(false);
     if (!userId) {
@@ -258,11 +261,18 @@ export class StudentSave<T> {
       const unsent = this.readUnsent();
       if (!unsent) return;
       this.endClash();
-      this.passed.add(textOf(this.state())).add(textOf(unsent.data));
-      if (unsent.base.version >= this.known.version) this.known = unsent.base;
-      this.state.set(unsent.data);
+      const { base, data } = unsent;
+      if (base.version > this.known.version) this.unheard.clear();
+      this.unheard.add(becomes(base.version, data));
+      this.state.set(data);
       this.dirty = true;
       this.current.set('saving');
+      if (base.version < this.known.version) {
+        // Another device has saved since, which that tab does not know yet
+        this.reconcile(base.data);
+        return;
+      }
+      this.known = base;
       this.sendIn(SEND_FOR_OTHER_TAB_AFTER);
       return;
     }
@@ -335,7 +345,7 @@ export class StudentSave<T> {
     this.dirty = false;
     this.sending = null;
     this.failures = 0;
-    this.passed.clear();
+    this.unheard.clear();
     this.clash = null;
     this.move = null;
     this.dropBrowserCopy = false;
@@ -443,11 +453,12 @@ export class StudentSave<T> {
     const { turn, known } = this;
     const data = this.state();
     if (!this.dirty || this.clash || !known || data === null) return;
-    if (same(data, known.data)) {
+    // Back to what the account has, unless an edit in between got there
+    if (same(data, known.data) && this.unheard.size === 0) {
       this.confirmed();
       return;
     }
-    this.passed.add(textOf(data));
+    this.unheard.add(becomes(known.version, data));
     this.current.set('saving');
     let version: number;
     try {
@@ -460,7 +471,7 @@ export class StudentSave<T> {
     if (turn !== this.turn) return;
 
     this.known = { version, data };
-    this.passed.clear();
+    this.unheard.clear();
     this.failures = 0;
     if (same(this.state(), data)) {
       this.confirmed();
@@ -487,8 +498,9 @@ export class StudentSave<T> {
   /** Brings unsent edits, made on `base`, together with the account's copy. */
   private reconcile(base: T | null) {
     const mine = this.state()!;
-    const theirs = this.known!.data;
+    const { version, data: theirs } = this.known!;
     if (same(mine, theirs)) {
+      this.unheard.clear();
       this.confirmed();
       return;
     }
@@ -496,7 +508,7 @@ export class StudentSave<T> {
     if (
       theirs !== null &&
       !same(theirs, base) &&
-      !this.passed.has(textOf(theirs))
+      !this.unheard.has(becomes(version - 1, theirs))
     ) {
       const merged = this.kind.merge(base, mine, theirs);
       if (merged.clashes.length > 0) {
@@ -528,6 +540,8 @@ export class StudentSave<T> {
     clearTimeout(this.timer);
     this.clash = clash;
     this.clashing.set(names);
+    // An earlier move can only be undone once this is settled
+    this.hasMoved.set(clash.moving);
     this.current.set('clash');
   }
 
@@ -535,6 +549,7 @@ export class StudentSave<T> {
     if (!this.clash) return;
     this.clash = null;
     this.clashing.set([]);
+    this.hasMoved.set(this.move !== null);
     this.current.set(this.dirty ? 'saving' : 'account');
     if (this.dirty) this.sendIn(0);
   }
@@ -590,7 +605,6 @@ export class StudentSave<T> {
     }
     const { data, clashes } = this.kind.merge(null, browser, before);
     if (clashes.length > 0) {
-      this.hasMoved.set(true);
       this.startClash({ moving: true, browser, before }, clashes);
     } else this.finishMove({ browser, before, after: data });
   }
