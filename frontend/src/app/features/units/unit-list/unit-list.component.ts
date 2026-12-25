@@ -5,6 +5,7 @@ import {
   ElementRef,
   HostListener,
   Injector,
+  isDevMode,
   NgZone,
   OnDestroy,
   OnInit,
@@ -47,6 +48,7 @@ import {
   META_UNIT_LIST_TITLE,
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
+import { keepForOffline } from './offline';
 import { SORT_OPTIONS_LIST } from './sort-options';
 import { pathOf, UnitDiscoveryService } from './unit-discovery.service';
 
@@ -129,6 +131,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
     this.place = this.router.getCurrentNavigation()?.extras.state?.['place'];
   }
 
+  private offlineTimer?: number;
   private place?: Place;
   private untilDestroyed = new Subscription();
   private scrollPause?: number;
@@ -182,11 +185,21 @@ export class UnitListComponent implements OnInit, OnDestroy {
           this.savePlace(url.match(/^\/unit\/([^/?#]+)/)?.[1]);
       });
     this.untilDestroyed.add(leaving);
+
+    // Only for students who stay on the list, once the page is quiet
+    if (!isDevMode())
+      this.zone.runOutsideAngular(() => {
+        this.offlineTimer = window.setTimeout(() => {
+          const whenIdle = window.requestIdleCallback ?? window.setTimeout;
+          whenIdle(() => keepForOffline());
+        }, 8000);
+      });
   }
 
   ngOnDestroy(): void {
     this.seo.clear();
     this.nearEnd.disconnect();
+    clearTimeout(this.offlineTimer);
     window.removeEventListener('scroll', this.onScroll);
     clearTimeout(this.scrollPause);
     this.untilDestroyed.unsubscribe();
