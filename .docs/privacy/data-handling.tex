@@ -238,9 +238,11 @@ preferences on its servers.
 
 A signed-out user's marks and course plans stay in local storage too.  When
 the user signs in and opens them, they move to the account, and the user can
-undo that.  While a user is signed in, local storage holds only changes the
-account has not saved yet, and the ID of the signed-in account, so that other
-tabs notice a sign-out.
+undo that.  For the undo, session storage keeps a copy until the tab closes or
+the user signs out.  After an undo, local storage keeps the account's ID, so
+that the browser does not move the data again.  While a user is signed in,
+local storage holds only changes the account has not saved yet, and the ID of
+the signed-in account, so that other tabs notice a sign-out.
 
 \section{Where the data lives}
 \label{sec:where}

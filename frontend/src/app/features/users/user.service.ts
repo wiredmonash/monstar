@@ -5,6 +5,7 @@ import { environment } from 'environments/environment';
 import {
   BehaviorSubject,
   distinctUntilChanged,
+  filter,
   finalize,
   map,
   Observable,
@@ -48,13 +49,16 @@ export class UserService {
   /** False until the first session check ends: no user can mean not known yet. */
   sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
 
+  private sessionLost = false;
+
   constructor() {
     this._currentUser
       .pipe(
         map((user) => user?._id ?? ''),
         distinctUntilChanged(),
         // Nobody has signed in or out yet
-        skip(1)
+        skip(1),
+        filter(() => !this.sessionLost)
       )
       .subscribe((id) => {
         try {
@@ -84,7 +88,10 @@ export class UserService {
    * just drop the in-memory user so every caller observes a logged-out state.
    */
   clearSession(): void {
+    // Not for other tabs: one of them may have won the race to refresh
+    this.sessionLost = true;
     this._currentUser.next(null);
+    this.sessionLost = false;
     this._authState.next('logged out');
   }
 
