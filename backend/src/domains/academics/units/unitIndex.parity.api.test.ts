@@ -85,7 +85,10 @@ const toCard = (unit: any) => ({
 });
 
 describe('the unit list in the browser and GET /units/filter', () => {
-  let index: { find: (f: Filters) => any };
+  let index: {
+    find: (f: Filters) => any;
+    reviewedIn: (faculty: string) => number;
+  };
   let units: Record<string, ScrapedUnit>;
   let menus: { SEMESTER_GROUPS: { items: string[] }[]; CAMPUSES: string[] };
 
@@ -181,6 +184,27 @@ describe('the unit list in the browser and GET /units/filter', () => {
     }
     // Most questions must have an answer, or the comparison proves little
     expect(answered).toBeGreaterThan(100);
+  });
+
+  it('count the same units with reviews in each faculty', async () => {
+    const faculties = [
+      ...new Set(Object.values(units).map((unit) => unit.school)),
+    ]
+      .filter((school) => school.startsWith('Faculty of '))
+      .map((school) => school.slice('Faculty of '.length));
+    expect(faculties).toHaveLength(10);
+
+    const counted: number[] = [];
+    for (const faculty of faculties) {
+      const { total } = await askServer({
+        ...NONE,
+        showReviewed: true,
+        selectedFaculties: [faculty],
+      });
+      expect(index.reviewedIn(faculty), faculty).toBe(total);
+      counted.push(total);
+    }
+    expect(Math.max(...counted)).toBeGreaterThan(1);
   });
 
   it('differ only where nothing holds the search as typed', async () => {

@@ -125,11 +125,25 @@ $padding: 40px;
     display: none;
   }
 
+  // How many units have reviews
+  .reviewed {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    color: #a0a0a0;
+    font-weight: 500;
+    line-height: 22px;
+  }
+
   &.on {
     border-color: var(--tone);
     background: var(--tone);
     color: #1b1b1b;
     transform: rotate(-2deg) translateY(-4px);
+
+    .reviewed {
+      color: inherit;
+    }
 
     i {
       background: #1b1b1b

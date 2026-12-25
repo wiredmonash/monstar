@@ -307,6 +307,10 @@ export class UnitDiscoveryService {
     return !!this.filterData[list]?.includes(value);
   }
 
+  reviewedIn(faculty: string) {
+    return this.index.reviewedIn(faculty);
+  }
+
   togglePick(list: 'selectedFaculties' | 'selectedLevels', value: string) {
     const picked = this.filterData[list] ?? [];
     this.filterData[list] = picked.includes(value)

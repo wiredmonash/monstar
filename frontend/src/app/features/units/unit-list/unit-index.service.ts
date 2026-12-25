@@ -43,6 +43,11 @@ export class UnitIndexService {
     return this.index?.find(filters);
   }
 
+  /** How many units of a faculty have reviews, once that is known. */
+  reviewedIn(faculty: string): number | undefined {
+    return this.index?.reviewedIn(faculty);
+  }
+
   /** Reads the copy on this device. Never rejects. */
   async open() {
     try {

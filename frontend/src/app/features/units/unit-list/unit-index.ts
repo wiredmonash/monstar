@@ -47,6 +47,8 @@ export class UnitIndex {
   private cards: UnitCardData[] = [];
   private text: string[];
   private schoolOf: Map<string, number>;
+  /** Units with reviews, per position in `schools` */
+  private reviewed: number[] = [];
   private words?: { all: string[]; of: number[][] };
 
   constructor(private data: IndexColumns) {
@@ -59,8 +61,17 @@ export class UnitIndex {
 
   setLive(live: LiveUnits) {
     this.live = live;
+    this.reviewed = this.data.schools.map(() => 0);
+    this.data.codes.forEach((code, i) => {
+      if (live[code]?.[0]) this.reviewed[this.data.school[i]]++;
+    });
     this.orders.clear();
     this.cards = [];
+  }
+
+  /** How many units of a faculty have reviews. */
+  reviewedIn(faculty: string): number {
+    return this.reviewed[this.schoolOf.get(`Faculty of ${faculty}`) ?? -1] ?? 0;
   }
 
   find(filters: FilterData): FoundUnits {

@@ -101,6 +101,17 @@ describe('UnitIndex', () => {
     expect(first.reviews.length).toBe(9);
   });
 
+  it('counts the units with reviews in each faculty', () => {
+    // Tags or a rating without a review do not count
+    index.setLive({ fit1045: [3, 2.5, []], fit2004: [0, 4, []] });
+    expect(index.reviewedIn('Information Technology')).toBe(1);
+    expect(index.reviewedIn('Arts')).toBe(0);
+    expect(index.reviewedIn('Science')).toBe(0);
+
+    index.setLive({ fit1045: [3, 2.5, []], arts101: [1, 4, []] });
+    expect(index.reviewedIn('Arts')).toBe(1);
+  });
+
   it('finds the nearest units when nothing holds the search as typed', () => {
     const near = (search: string) => {
       const { units, close } = index.find(filters({ search }));

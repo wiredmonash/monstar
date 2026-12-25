@@ -33,6 +33,7 @@ describe('UnitListComponent', () => {
           useValue: {
             changed$: NEVER,
             find: () => undefined,
+            reviewedIn: () => undefined,
             refresh: () => {},
           },
         },
@@ -88,6 +89,27 @@ describe('UnitListComponent', () => {
     expect(tiles[7].getAttribute('aria-label')).toBe(
       'Medicine, Nursing and Health Sciences'
     );
+  });
+
+  it('counts the units with reviews on each tile, none included', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const tile = (n: number): HTMLElement =>
+      page.nativeElement.querySelectorAll('.tile')[n];
+    const said = (n: number) => tile(n).getAttribute('aria-label');
+    // Not known yet
+    expect(said(5)).toBe('Information Technology');
+
+    const counts: Record<string, number> = { Law: 1, Science: 0 };
+    TestBed.inject(UnitIndexService).reviewedIn = (faculty) =>
+      counts[faculty] ?? 42;
+    page.detectChanges();
+
+    expect(tile(5).textContent).toContain('42');
+    expect(tile(9).textContent).toContain('0');
+    expect(said(5)).toBe('Information Technology, 42 units with reviews');
+    expect(said(6)).toBe('Law, 1 unit with reviews');
+    expect(said(9)).toBe('Science, 0 units with reviews');
   });
 
   it('lists each period once under a heading, the usual semesters first', () => {
