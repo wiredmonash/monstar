@@ -18,6 +18,16 @@ import UserRepository from './user.repository';
 
 const googleClient = new OAuth2Client();
 
+// Control, format and other characters that show nothing
+const INVISIBLE =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\u{1d159}]/u;
+
+// Characters of that kind that a name can need. Keycap and flag emoji have
+// their own. Other emoji, and scripts such as Persian, Khmer and Japanese, put
+// up to two after a visible character. Latin letters and digits never need one.
+const NEEDED_INVISIBLE =
+  /[\d#*]\ufe0f\u20e3|\u{1f3f4}[\u{e0020}-\u{e007f}]+|(?![\d\p{Script=Latin}\p{Script=Inherited}\p{Default_Ignorable_Code_Point}])[\p{L}\p{M}\p{Nd}\p{Extended_Pictographic}\p{Emoji_Modifier}](?:(?!\p{Default_Ignorable_Code_Point})\p{M})*[\p{Variation_Selector}\u180e\u200b-\u200f]{0,2}/gu;
+
 class UserService {
   static STUDENT_EMAIL_REGEX = /^[a-zA-Z]{4}\d{4}@student\.monash\.edu$/;
   static STAFF_EMAIL_REGEX = /^[a-zA-Z]+\.[a-zA-Z]+@monash\.edu$/;
@@ -214,6 +224,10 @@ class UserService {
     if (trimmed.length < 3 || trimmed.length > 20)
       throw new Error400BadRequest(
         'Username must be between 3 and 20 characters'
+      );
+    if (INVISIBLE.test(trimmed.replace(NEEDED_INVISIBLE, '')))
+      throw new Error400BadRequest(
+        'Username cannot contain invisible characters'
       );
 
     const existing = await UserRepository.findByUsername(trimmed);
