@@ -34,14 +34,15 @@ class NotificationService {
   };
 
   /**
-   * Delete a notification
+   * Delete the notification for a review, if there is one. There is none when
+   * the author liked their own review or already dismissed the notification.
    */
   static delete = async (authorId: Id, reviewId: Id) => {
     const notification = await NotificationRepository.findByUserAndReview(
       authorId,
       reviewId
     );
-    if (!notification) throw new Error404NotFound('Notification not found');
+    if (!notification) return;
     await Promise.all([
       NotificationRepository.deleteById(notification._id),
       UserRepository.removeNotification(authorId, notification._id),
