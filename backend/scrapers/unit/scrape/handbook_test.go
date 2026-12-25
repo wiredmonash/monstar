@@ -48,7 +48,8 @@ func TestGetContentKeepsWhatToRetry(t *testing.T) {
 		failed, rateLimited int
 	}{
 		{"a page", 200, `{"pageProps": {"pageContent": {"code": "FIT2115"}}}`, 0, 0},
-		{"no page for this item", 404, `{"notFound": true}`, 0, 0},
+		{"no page for this item", 200, `{"pageProps": {"pageErrors": [{"status": "404"}]}}`, 0, 0},
+		{"error page with status 200", 200, `{"pageProps": {"pageErrors": [{"status": "500"}]}}`, 1, 0},
 		{"rate limited", 200, `{"message": "Too Many Requests"}`, 0, 1},
 		{"error page in HTML", 502, `<html></html>`, 1, 0},
 		{"error page in JSON", 500, `{"error": "Internal Server Error"}`, 1, 0},

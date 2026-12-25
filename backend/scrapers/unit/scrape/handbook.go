@@ -202,9 +202,8 @@ func getContent(item string, category string, buildID string, results chan map[s
 	}
 	defer response.Body.Close()
 
-	// An error page can be valid JSON too. A 404 is no reason to retry: a few
-	// indexed items have no page, and the format step counts those.
-	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusNotFound {
+	// An error page can be valid JSON too
+	if response.StatusCode != http.StatusOK {
 		results <- nil
 		failures <- item
 		return
@@ -222,6 +221,19 @@ func getContent(item string, category string, buildID string, results chan map[s
 		results <- nil
 		rate_limited <- item
 		return
+	}
+
+	// The handbook answers 200 for its own error pages and puts the status in
+	// the body. A 404 there means the item has no page, so it is not retried.
+	pageProps, _ := data["pageProps"].(map[string]interface{})
+	pageErrors, _ := pageProps["pageErrors"].([]interface{})
+	if pageProps["pageContent"] == nil && len(pageErrors) > 0 {
+		pageError, _ := pageErrors[0].(map[string]interface{})
+		if fmt.Sprint(pageError["status"]) != "404" {
+			results <- nil
+			failures <- item
+			return
+		}
 	}
 
 	results <- data
