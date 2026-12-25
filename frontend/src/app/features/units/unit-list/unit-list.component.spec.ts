@@ -46,13 +46,38 @@ describe('UnitListComponent', () => {
     );
   });
 
+  it('opens and closes the sort box with Ctrl+F', async () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.autoDetectChanges();
+    await page.whenStable();
+    const find = async () => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'f',
+        ctrlKey: true,
+        cancelable: true,
+      });
+      window.dispatchEvent(event);
+      await page.whenStable();
+      expect(event.defaultPrevented).toBeTrue();
+    };
+
+    await find();
+    expect(document.activeElement!.role).toBe('option');
+    expect(document.activeElement!.textContent!.trim()).toBe('Most Reviews');
+    await find();
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.activeElement!.closest('#sortByDropdown')).not.toBeNull();
+  });
+
   it('offers sorts to pick from, with nowhere to type one', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();
     const sortBox: HTMLElement =
       page.nativeElement.querySelector('#sortByDropdown');
 
-    expect(sortBox.querySelector('[role="combobox"]')).not.toBeNull();
+    expect(
+      sortBox.querySelector('button[aria-haspopup="listbox"]')
+    ).not.toBeNull();
     expect(sortBox.querySelector('input')).toBeNull();
   });
 
@@ -60,15 +85,15 @@ describe('UnitListComponent', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();
     page.nativeElement
-      .querySelector('p-multiselect[arialabel="Semester"] .p-multiselect')
+      .querySelector('app-dropdown[label="Semester"] button')
       .click();
     page.detectChanges();
     const names = (selector: string) =>
-      Array.from(
-        document.querySelectorAll(`.p-multiselect-panel ${selector}`)
-      ).map((el) => el.textContent!.trim());
-    const periods = names('.p-multiselect-item');
-    const headings = names('.p-multiselect-item-group');
+      Array.from(document.querySelectorAll(`[role="listbox"] ${selector}`)).map(
+        (el) => el.textContent!.trim()
+      );
+    const periods = names('[role="option"]');
+    const headings = names('.heading');
     page.destroy();
 
     expect(headings.slice(0, 2)).toEqual(['Common', 'Research']);

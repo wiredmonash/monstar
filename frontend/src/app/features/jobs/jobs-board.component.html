@@ -25,22 +25,18 @@
       </div>
     </div>
     <div class="p-toolbar-group-end filters">
-      <p-dropdown
+      <app-dropdown
+        label="Status"
         [options]="statusOptions"
         [(ngModel)]="statusFilter"
-        optionLabel="label"
-        optionValue="value"
-        (onChange)="applyFilters()"
-        styleClass="filter-dropdown"
-      ></p-dropdown>
-      <p-dropdown
+        (ngModelChange)="applyFilters()"
+      />
+      <app-dropdown
+        label="Role type"
         [options]="roleTypeOptions"
         [(ngModel)]="roleTypeFilter"
-        optionLabel="label"
-        optionValue="value"
-        (onChange)="applyFilters()"
-        styleClass="filter-dropdown"
-      ></p-dropdown>
+        (ngModelChange)="applyFilters()"
+      />
     </div>
   </p-toolbar>
 

@@ -126,6 +126,14 @@ describe('ReviewCardComponent', () => {
       component.writeReviewDialog.review!.description = description;
     };
 
+    // PrimeNG's dialog joins the page as late as here. It would stay there and
+    // take the focus from a later test
+    afterEach(async () => {
+      TestBed.resetTestingModule();
+      await new Promise((resolve) => setTimeout(resolve));
+      document.querySelectorAll('.p-dialog-mask').forEach((el) => el.remove());
+    });
+
     it('reopens with the submitted text until the review is saved', () => {
       write('New text');
       component.writeReviewDialog.submitReview();

@@ -20,15 +20,14 @@ describe('UnitReviewHeaderComponent sort list', () => {
   };
 
   const openSortList = async () => {
-    const button = [...fixture.nativeElement.querySelectorAll('p-button')].find(
-      (b) => b.textContent.trim() === 'Sort'
-    );
-    button.click();
+    fixture.nativeElement
+      .querySelector('app-dropdown[label="Sort reviews"] button')
+      .click();
     await settle();
   };
 
   const options = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('.p-listbox-item'));
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
 
   const selected = () =>
     options()

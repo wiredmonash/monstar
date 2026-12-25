@@ -11,7 +11,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [home/](features/home/): the landing page.
   - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
 - [layout/](layout/): what surrounds every page: navbar, footer and click burst.
-- [shared/](shared/): code that knows nothing about any feature, such as SEO, viewport size, CSRF tokens and site constants.
+- [shared/](shared/): code that knows nothing about any feature, such as the dropdown, SEO, viewport size, CSRF tokens and site constants.
 - [styles/](styles/): SCSS variables and mixins, imported by name (`@import 'variables'`).
 - [app.routes.ts](app.routes.ts): which page each URL opens.
 
