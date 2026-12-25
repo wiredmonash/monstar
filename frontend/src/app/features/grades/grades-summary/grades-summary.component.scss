@@ -13,7 +13,8 @@
   }
 }
 
-.card {
+// Not .card: PrimeNG has one, which stacks its content
+.tile {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -41,7 +42,7 @@
   }
 }
 
-a.card:hover {
+a.tile:hover {
   box-shadow: 0 0 12px rgba($primary-color, 0.25);
 }
 

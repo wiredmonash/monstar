@@ -13,14 +13,14 @@ import { GradeStore } from '../grade.store';
   template: `
     @if (save.moved()) {
       <!-- Someone else could have left these in this browser -->
-      <div class="card">
+      <div class="tile">
         <i class="pi pi-calculator" aria-hidden="true"></i>
         <span>This browser had marks saved. Not yours?</span>
         <button type="button" (click)="save.undoMove()">Undo</button>
         <a routerLink="/grades">See them</a>
       </div>
     } @else {
-      <a class="card" routerLink="/grades">
+      <a class="tile" routerLink="/grades">
         <i class="pi pi-calculator" aria-hidden="true"></i>
         @if (wam() !== null) {
           <span
