@@ -27,8 +27,9 @@ describe('sessionLockInterceptor', () => {
   /** Waits for a request, which is sent once the browser hands over the lock */
   const sent = async (url: string) => {
     for (let i = 0; i < 100; i++) {
-      const [request] = httpMock.match(url);
-      if (request) return request;
+      const requests = httpMock.match(url);
+      expect(requests.length).toBeLessThan(2);
+      if (requests[0]) return requests[0];
       await settle(20);
     }
     throw new Error(`${url} was never sent`);

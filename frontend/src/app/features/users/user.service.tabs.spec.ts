@@ -29,7 +29,9 @@ describe('UserService with other tabs', () => {
   /** What this tab sees after another tab signed in, or out with '' */
   const otherTab = (account: string) => {
     localStorage.setItem(KEY, account);
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: KEY, newValue: account })
+    );
   };
   const answer = (user: IUser) =>
     httpMock.expectOne(validate).flush({ message: '', data: user });
@@ -147,10 +149,46 @@ describe('UserService with other tabs', () => {
     const startup = httpMock.expectOne(validate);
     otherTab('u2');
     startup.flush({ message: '', data: first });
+    // The tab that signed in must not hear of the old account
+    expect(localStorage.getItem(KEY)).toBe('u2');
+    // Another event may cancel the question, not the need to ask
+    document.dispatchEvent(new Event('visibilitychange'));
+    httpMock.match(validate).forEach((question) => {
+      if (!question.cancelled) question.flush({ message: '', data: second });
+    });
+    expect(service.currentUserValue).toEqual(second);
+    expect(localStorage.getItem(KEY)).toBe('u2');
+  });
+
+  it('notices a sign-in that this tab has just written over', () => {
+    answer(first);
+    // The note says u1 again, but the event tells of u2
+    const event = { key: KEY, newValue: 'u2' };
+    window.dispatchEvent(new StorageEvent('storage', event));
     answer(second);
     expect(service.currentUserValue).toEqual(second);
     expect(localStorage.getItem(KEY)).toBe('u2');
   });
+
+  it('keeps asking while it stays visible and nothing answers', fakeAsync(() => {
+    answer(first);
+    otherTab('u2');
+    const hanging = httpMock.expectOne(validate);
+    tick(10_000);
+    expect(hanging.cancelled).toBeTrue();
+    expect(service.currentUserValue).toBeNull();
+
+    tick(30_000);
+    httpMock
+      .expectOne(validate)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    tick(30_000);
+    answer(second);
+    expect(service.currentUserValue).toEqual(second);
+    expect(localStorage.getItem(KEY)).toBe('u2');
+    tick(60_000);
+    httpMock.expectNone(validate);
+  }));
 
   it('does not repeat a post as the account another tab signed in with', () => {
     answer(first);
