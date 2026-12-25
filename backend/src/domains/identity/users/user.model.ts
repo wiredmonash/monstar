@@ -37,6 +37,11 @@ const userSchema = new Schema({
   ],
 });
 
+// Accounts without a username are left out. Production holds real data, so its
+// index is built by hand, not at startup.
+userSchema.index({ username: 1 }, { unique: true, sparse: true });
+userSchema.set('autoIndex', false);
+
 // Middleware to set default username as authcate from email
 userSchema.pre('save', function (next) {
   if (!this.username && this.email && this.isNew) {

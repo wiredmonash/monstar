@@ -47,18 +47,26 @@ class UserService {
 
     let user = await UserRepository.findByEmailOrGoogleId(email, sub);
 
-    if (!user) {
-      let authcate;
-      if (isStudentEmail) authcate = email.split('@')[0];
-      else if (isStaffEmail) authcate = email.split('.')[0];
+    // When an overlapping sign-in took the username first, look for the account
+    // again, because that sign-in may have been for this same person.
+    while (!user) {
+      // An authcate, or the first name of a staff member
+      const defaultUsername = email.split(isStudentEmail ? '@' : '.')[0];
 
-      user = await UserRepository.create({
+      const username = await this.findFreeUsername(defaultUsername);
+      if (username !== defaultUsername)
+        user = await UserRepository.findByEmailOrGoogleId(email, sub);
+
+      user ??= await UserRepository.create({
         email: email,
-        username: authcate,
+        username,
         profileImg: picture,
         isGoogleUser: true,
         googleID: sub,
         verified: true,
+      }).catch((error) => {
+        if (!error.keyPattern?.username) throw error;
+        return UserRepository.findByEmailOrGoogleId(email, sub);
       });
     }
 
@@ -81,6 +89,16 @@ class UserService {
     );
 
     return { accessToken, refreshToken, user };
+  };
+
+  /**
+   * Gives the name itself, or the name with the first free number from 2 up
+   */
+  static findFreeUsername = async (name: string) => {
+    let username = name;
+    for (let n = 2; await UserRepository.isUsernameTaken(username); n++)
+      username = `${name}${n}`;
+    return username;
   };
 
   /**
@@ -217,7 +235,12 @@ class UserService {
       throw new Error409Conflict(`Username '${trimmed}' is already taken`);
 
     targetUser.username = trimmed;
-    await targetUser.save();
+    await targetUser.save().catch((error) => {
+      // An overlapping request took the username after the check above
+      if (error.code === 11000)
+        throw new Error409Conflict(`Username '${trimmed}' is already taken`);
+      throw error;
+    });
 
     return targetUser;
   };
