@@ -138,8 +138,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
   @ViewChild('end') end?: ElementRef<HTMLElement>;
   // Starts the next load two screens or so before the student gets there
   private nearEnd = new IntersectionObserver(
-    ([end]) => {
-      if (end.isIntersecting) this.zone.run(() => this.discovery.loadMore());
+    // One call can bring several changes, the newest last
+    (changes) => {
+      if (changes.at(-1)!.isIntersecting)
+        this.zone.run(() => this.discovery.loadMore());
     },
     { rootMargin: '0px 0px 1200px' }
   );
