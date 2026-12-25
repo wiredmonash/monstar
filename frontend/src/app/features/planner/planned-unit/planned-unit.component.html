@@ -1,0 +1,26 @@
+<span class="code">
+  {{ name() }}
+  @if (card().locked) {
+    <i class="pi pi-lock" aria-hidden="true"></i>
+    <span class="sr-only">locked</span>
+  }
+  @if (card().level) {
+    <i
+      class="pi status"
+      [class.pi-times-circle]="card().level === 'error'"
+      [class.pi-question-circle]="card().level === 'check'"
+      aria-hidden="true"
+    ></i>
+  }
+</span>
+@if (card().title) {
+  <span class="title">{{ card().title }}</span>
+}
+@if (card().text) {
+  <span class="issue"
+    >{{ card().text }}
+    @if (card().more) {
+      +{{ card().more }}
+    }
+  </span>
+}

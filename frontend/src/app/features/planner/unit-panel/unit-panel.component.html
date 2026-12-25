@@ -1,0 +1,210 @@
+<header>
+  <div>
+    <h2 tabindex="-1">{{ nameOf(code()) }}</h2>
+    <p>
+      @if (!isElective()) {
+        {{ unit()?.name }} ·
+      }
+      {{ unit()?.creditPoints }} cp
+    </p>
+  </div>
+  <button
+    type="button"
+    class="round"
+    aria-label="Close unit details"
+    (click)="close.emit()"
+  >
+    <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
+</header>
+
+<div class="actions">
+  @if (placed()) {
+    <button
+      type="button"
+      class="chip"
+      [class.on]="locked()"
+      [attr.aria-pressed]="locked()"
+      (click)="store.toggleLock(item()!)"
+    >
+      <i
+        class="pi"
+        [class.pi-lock]="locked()"
+        [class.pi-lock-open]="!locked()"
+        aria-hidden="true"
+      ></i>
+      Lock
+    </button>
+  }
+  @if (!isElective()) {
+    <a class="chip" [href]="handbookUrl()" target="_blank" rel="noopener">
+      <i class="pi pi-external-link" aria-hidden="true"></i>Handbook
+    </a>
+    <a class="chip" [routerLink]="['/unit', code().toLowerCase()]">
+      <i class="pi pi-star" aria-hidden="true"></i>Reviews
+    </a>
+  }
+  @if (item()) {
+    <button type="button" class="chip" (click)="remove()">
+      <i class="pi pi-trash" aria-hidden="true"></i>Remove
+    </button>
+  }
+</div>
+
+@if (issues().length) {
+  <ul class="issues">
+    @for (issue of issues(); track $index) {
+      <li [class]="issue.level">
+        <i
+          class="pi"
+          [class.pi-times-circle]="issue.level === 'error'"
+          [class.pi-question-circle]="issue.level === 'check'"
+          aria-hidden="true"
+        ></i>
+        <span class="sr-only">{{
+          issue.level === 'error' ? 'Problem:' : 'Check the handbook:'
+        }}</span>
+        {{ issue.text }}
+      </li>
+    }
+  </ul>
+}
+
+<section>
+  <h3>{{ item() ? 'Move to' : 'Add to' }}</h3>
+  <div class="chips">
+    @for (place of places(); track place.key) {
+      <button
+        type="button"
+        class="chip place"
+        [class]="place.fit ?? 'ok'"
+        [class.on]="place.here"
+        [disabled]="place.here"
+        (click)="put(place.key)"
+      >
+        <small>{{ place.year }}</small>
+        {{ place.label }}
+        <span class="sr-only">{{
+          place.fit === 'error'
+            ? ', breaks a rule'
+            : place.fit === 'check'
+              ? ', check the handbook'
+              : ', fits'
+        }}</span>
+      </button>
+    }
+    @if (item()?.place !== 'done') {
+      <button type="button" class="chip" (click)="put('done')">
+        <i class="pi pi-check" aria-hidden="true"></i>Passed
+      </button>
+    }
+    @if (item()?.place !== 'waiting') {
+      <button type="button" class="chip" (click)="put('waiting')">
+        <i class="pi pi-inbox" aria-hidden="true"></i>To place
+      </button>
+    }
+  </div>
+</section>
+
+@for (group of groups(); track $index) {
+  <section>
+    <h3>
+      <i
+        class="pi"
+        [class.pi-check-circle]="group.met"
+        [class.pi-circle]="!group.met"
+        aria-hidden="true"
+      ></i>
+      <span class="sr-only">{{ group.met ? 'Met:' : 'Not met:' }}</span>
+      {{ group.before ? 'Needs' : 'Needs alongside' }}
+      {{ group.need }} of
+    </h3>
+    <div class="chips">
+      @for (code of group.have; track code) {
+        <button type="button" class="chip met" (click)="show.emit(code)">
+          {{ code }}
+        </button>
+      }
+      @for (code of group.late; track code) {
+        <button type="button" class="chip error" (click)="show.emit(code)">
+          <i class="pi pi-clock" aria-hidden="true"></i>{{ code }}
+          <span class="sr-only">, too late</span>
+        </button>
+      }
+      @for (code of group.options; track code) {
+        @if (isUnit(code)) {
+          <button type="button" class="chip" (click)="show.emit(code)">
+            {{ code }}
+          </button>
+        } @else {
+          <span class="chip">{{ code }}</span>
+        }
+      }
+      @if (group.more) {
+        <span class="more">+{{ group.more }}</span>
+      }
+    </div>
+  </section>
+}
+
+@if (unit()?.cpRequired) {
+  <section>
+    <h3>Needs {{ unit()?.cpRequired }} credit points before it</h3>
+  </section>
+}
+
+@if (prohibitions().length) {
+  <section>
+    <h3>Not together with</h3>
+    <div class="chips">
+      @for (code of prohibitions(); track code) {
+        <button type="button" class="chip" (click)="show.emit(code)">
+          {{ code }}
+        </button>
+      }
+    </div>
+  </section>
+}
+
+@if (offerings().length) {
+  <section>
+    <h3>Offered</h3>
+    <dl>
+      @for (offering of offerings(); track offering.label) {
+        <dt>{{ offering.label }}</dt>
+        <dd>{{ offering.campuses }}</dd>
+      }
+    </dl>
+  </section>
+}
+
+@if (unlocks().ready.length || unlocks().partly.length) {
+  <section>
+    <h3><i class="pi pi-lock-open" aria-hidden="true"></i> Unlocks</h3>
+    <div class="chips">
+      @for (other of unlocks().ready; track other.code) {
+        <button
+          type="button"
+          class="chip unlocked"
+          [title]="other.name"
+          (click)="show.emit(other.code)"
+        >
+          {{ other.code }}
+        </button>
+      }
+      @for (other of unlocks().partly; track other.code) {
+        <button
+          type="button"
+          class="chip partly"
+          [title]="other.name"
+          (click)="show.emit(other.code)"
+        >
+          {{ other.code }}<span class="sr-only">, needs more</span>
+        </button>
+      }
+      @if (unlocks().more) {
+        <span class="more">+{{ unlocks().more }}</span>
+      }
+    </div>
+  </section>
+}

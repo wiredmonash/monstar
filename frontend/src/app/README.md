@@ -7,6 +7,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
   - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
+  - [planner/](features/planner/): the course planner. [engine/](features/planner/engine/) holds its rules and auto-planner, which know nothing about Angular.
   - [jobs/](features/jobs/): the student roles board.
   - [home/](features/home/): the landing page.
   - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
