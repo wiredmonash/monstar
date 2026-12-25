@@ -65,9 +65,15 @@ describe('UnitListComponent', () => {
     const frame = window.frameElement as HTMLElement;
     const shownAt = (width: string) => {
       frame.style.width = width;
-      return tiles.map((tile) => tile.innerText.trim());
+      return tiles.map((tile) =>
+        Array.from(tile.querySelectorAll('span'))
+          .filter((span) => span.offsetWidth > 1)
+          .map((span) => span.innerText)
+          .join()
+      );
     };
     const phone = shownAt('390px');
+    const read = tiles[7].innerText.split(/\s*\n\s*/);
     const desktop = shownAt('1440px');
     frame.style.width = '';
 
@@ -75,9 +81,7 @@ describe('UnitListComponent', () => {
       'MADA,Arts,BusEco,Edu,Eng,FIT,Law,MNHS,Pharm,Sci'
     );
     expect(desktop[5]).toBe('Information Technology');
-    expect(tiles[7].getAttribute('aria-label')).toBe(
-      'Medicine, Nursing and Health Sciences'
-    );
+    expect(read).toEqual(['Medicine, Nursing & Health', 'MNHS']);
   });
 
   it('lists each period once under a heading, the usual semesters first', () => {
