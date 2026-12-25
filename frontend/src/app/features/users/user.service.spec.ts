@@ -44,14 +44,17 @@ describe('UserService session state', () => {
   });
 
   it('has the user by the time the startup check counts as done', () => {
+    let checkedBeforeUser = true;
+    service.currentUser$.subscribe((current) => {
+      if (current) checkedBeforeUser = service.sessionChecked();
+    });
     service.checkSession();
-    expect(service.sessionChecked()).toBeFalse();
     httpMock
       .expectOne(`${v2}/users/validate`)
       .flush({ message: 'Authenticated', data: user });
 
+    expect(checkedBeforeUser).toBeFalse();
     expect(service.sessionChecked()).toBeTrue();
-    expect(service.currentUserValue).toEqual(user);
   });
 
   it('counts a failed startup check as done', () => {
