@@ -5,12 +5,11 @@ import { CardModule } from 'primeng/card';
 
 // App specific models
 import { AiOverview, IUnitDeeplyPopulated } from '../../unit.schema';
-import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-ai-overview',
   standalone: true,
-  imports: [CardModule, SkeletonModule],
+  imports: [CardModule],
   templateUrl: './ai-overview.component.html',
   styleUrl: './ai-overview.component.scss',
 })

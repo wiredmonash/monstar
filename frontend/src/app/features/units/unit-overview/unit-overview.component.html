@@ -84,24 +84,13 @@
       } @else {
         <!-- Show review card skeletons if reviews are still loading -->
         <div class="reviews-skeleton-container mt-5">
-          @if (!unit) {
-            @for (i of [1, 2, 3]; track $index) {
-              <p-skeleton
-                width="1057.52px"
-                height="204.4px"
-                borderRadius="20px"
-                [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
-              />
-            }
-          } @else {
-            @for (i of [].constructor(20); track $index) {
-              <p-skeleton
-                width="1057.52px"
-                height="204.4px"
-                borderRadius="20px"
-                [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
-              />
-            }
+          @for (i of [1, 2, 3]; track $index) {
+            <p-skeleton
+              width="1057.52px"
+              height="204.4px"
+              borderRadius="20px"
+              [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
+            />
           }
         </div>
       }
