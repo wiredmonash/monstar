@@ -2,6 +2,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 
 import { UnitService } from '@domains/academics/units';
+import { TokenProvider } from '@domains/identity/users';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -54,11 +55,21 @@ describe('GET /api/v2/units/popular', () => {
   // The CDN hands one stored response to every visitor
   it('sends the same cacheable response, without cookies, to everyone', async () => {
     const userId = new mongoose.Types.ObjectId();
+    const refreshToken = 'plain-refresh-token';
+    await mongoose.connection.collection('users').insertOne({
+      _id: userId,
+      username: 'visitor',
+      email: 'v@example.com',
+      admin: true,
+      refreshToken: TokenProvider.hashRefreshToken(refreshToken),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
     const visitors = [
       '', // First visit: csurf wants to set its cookie
       '_csrf=secret',
       accessTokenCookie(userId),
-      `_csrf=secret; refresh_token=token; ${accessTokenCookie(userId, true)}`,
+      `_csrf=secret; refresh_token=${refreshToken}`,
+      `_csrf=secret; refresh_token=${refreshToken}; ${accessTokenCookie(userId, true)}`,
     ];
 
     const responses = [];
@@ -71,7 +82,10 @@ describe('GET /api/v2/units/popular', () => {
 
     for (const res of responses) {
       expect(res.status).toBe(200);
-      expect(res.headers['cache-control']).toContain('s-maxage=3600');
+      expect(res.headers['cache-control']).toBe(
+        'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+      );
+      expect(res.headers.vary ?? '').not.toMatch(/cookie|authorization|\*/i);
       expect(res.headers).not.toHaveProperty('set-cookie');
       expect(res.body).toEqual(responses[0].body);
     }
