@@ -3,11 +3,9 @@ import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { IUser } from '@features/users/user.schema';
-import { MessageService } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { RippleModule } from 'primeng/ripple';
 import { StyleClassModule } from 'primeng/styleclass';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -32,12 +30,10 @@ interface RailLink {
     RippleModule,
     StyleClassModule,
     AvatarModule,
-    ToastModule,
     TooltipModule,
     NotificationsPopupComponent,
     AsyncPipe,
   ],
-  providers: [MessageService],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
 })
@@ -53,14 +49,11 @@ export class NavbarComponent implements OnInit {
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
   ];
 
-  username: string | undefined = '';
-
   navbarColor: string = 'var(--fg-dark-color)';
   titleColor: string = 'var(--primary-color)';
   hamburgColor: string = 'white';
   profileColor: string = 'white';
 
-  private messageService = inject(MessageService);
   private userService = inject(UserService);
   private router = inject(Router);
 
@@ -120,26 +113,6 @@ export class NavbarComponent implements OnInit {
 
   toggleSidebar(): void {
     this.sidebarExpanded.update((expanded) => !expanded);
-  }
-
-  /**
-   * Method to create a toast
-   *
-   * This method creates a toast with the provided event data.
-   *
-   * @param event The event data for the toast
-   * @event messageService The message service will display the toast.
-   */
-  handleToastEvent(event: {
-    severity: string;
-    summary: string;
-    detail: string;
-  }) {
-    this.messageService.add({
-      severity: event.severity,
-      summary: event.summary,
-      detail: event.detail,
-    });
   }
 
   /**
