@@ -1,7 +1,7 @@
 @import 'variables';
 
 .loading-overlay {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   width: 100%;
@@ -10,7 +10,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
+  z-index: 3; // above the info card and graph, below the sidebar
 
   .loader {
     display: flex;

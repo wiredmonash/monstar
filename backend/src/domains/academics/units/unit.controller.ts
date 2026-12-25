@@ -20,6 +20,9 @@ const cacheOnCdn = (res: Response, fresh: number, stale: number) => {
   );
 };
 
+// The unit list page asks for at most 96
+const MAX_UNITS_PER_REQUEST = 100;
+
 class UnitController {
   /**
    * List all units
@@ -40,7 +43,24 @@ class UnitController {
       });
     }
 
-    const { units, total } = await UnitService.fetchPaginated(req.query);
+    const limit = Number(req.query.limit ?? 10);
+    const offset = Number(req.query.offset ?? 0);
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      return res
+        .status(400)
+        .json({ error: 'limit must be a whole number above 0' });
+    }
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      return res
+        .status(400)
+        .json({ error: 'offset must be a whole number, 0 or above' });
+    }
+
+    const { units, total } = await UnitService.fetchPaginated({
+      ...req.query,
+      limit: Math.min(limit, MAX_UNITS_PER_REQUEST),
+      offset,
+    });
     if (!units.length) {
       return res.status(404).json({ error: 'No units match the given query' });
     }
