@@ -1,14 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  afterNextRender,
   AfterViewInit,
   Component,
   DestroyRef,
-  DoCheck,
   ElementRef,
   inject,
-  Injector,
   OnDestroy,
   OnInit,
   TransferState,
@@ -54,8 +51,9 @@ import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-head
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
 import {
-  holdReview,
+  keepPlaces,
   keepScrollPosition,
+  PlacedReview,
   takePrerenderedUnit,
 } from './prerendered-unit';
 
@@ -75,9 +73,7 @@ import {
   templateUrl: './unit-overview.component.html',
   styleUrl: './unit-overview.component.scss',
 })
-export class UnitOverviewComponent
-  implements OnInit, DoCheck, AfterViewInit, OnDestroy
-{
+export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
 
@@ -85,7 +81,6 @@ export class UnitOverviewComponent
   splitViewMinWidth: number = 1414;
 
   private destroyRef = inject(DestroyRef);
-  private injector = inject(Injector);
 
   private resizeHandler = () => {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
@@ -103,8 +98,8 @@ export class UnitOverviewComponent
 
   // Whether this page arrived with the unit already in its HTML
   private isPrerendered = false;
-  // Whether the API's answer is about to replace that unit on the page
-  private isReplacing = false;
+  // Its reviews in the order of the HTML, until the visitor sorts or changes them
+  private sentReviews: IReviewAuthorPopulated[] = [];
 
   loadFailed = false;
 
@@ -127,6 +122,7 @@ export class UnitOverviewComponent
       const prerendered = takePrerenderedUnit(this.transferState, code);
       if (prerendered) {
         this.isPrerendered = true;
+        this.sentReviews = [...prerendered.reviews].sort(byMostLikes);
         this.updateMetaTags(prerendered);
       }
 
@@ -144,8 +140,10 @@ export class UnitOverviewComponent
           tap((unit) => {
             this.updateMetaTags(unit);
             // The visitor may have started reading the prerendered page
-            if (prerendered) this.isReplacing = true;
-            else this.resetScrollPosition();
+            if (!prerendered) {
+              this.sentReviews = [];
+              this.resetScrollPosition();
+            }
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
@@ -168,31 +166,18 @@ export class UnitOverviewComponent
     shareReplay(1)
   );
 
-  unitData$: Observable<IUnitDeeplyPopulated | null> = combineLatest([
-    this.rawUnit$,
-    this.sortCriteria$,
-  ]).pipe(
+  unitData$: Observable<
+    (IUnitDeeplyPopulated & { cards: PlacedReview[] }) | null
+  > = combineLatest([this.rawUnit$, this.sortCriteria$]).pipe(
     map(([unit, criteria]) => {
       if (!unit) return null;
-      return {
-        ...unit,
-        reviews: this.sortReviews(unit.reviews, criteria),
-      };
+      const reviews = this.sortReviews(unit.reviews, criteria);
+      return { ...unit, reviews, cards: keepPlaces(this.sentReviews, reviews) };
     })
   );
 
   ngOnInit(): void {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
-  }
-
-  ngDoCheck(): void {
-    if (!this.isReplacing) return;
-    this.isReplacing = false;
-    // Measured here, right before the change is drawn: any earlier and what the
-    // visitor scrolls in between would be undone
-    const page = this.unitOverviewContainer.nativeElement;
-    const putBack = holdReview(page, this.isSplitView);
-    afterNextRender(putBack, { injector: this.injector });
   }
 
   ngAfterViewInit(): void {
@@ -207,6 +192,7 @@ export class UnitOverviewComponent
   }
 
   setSort(criteria: string): void {
+    this.sentReviews = [];
     this.sortCriteria$.next(criteria);
   }
 

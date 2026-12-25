@@ -243,6 +243,23 @@
   padding: 0 !important;
 }
 
+// Deleted since the server sent the page
+app-review-card.is-gone {
+  display: block;
+  position: relative;
+  visibility: hidden;
+
+  &::after {
+    content: 'Review deleted';
+    visibility: visible;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    color: var(--text-color-secondary);
+  }
+}
+
 .reviews-skeleton-container {
   display: flex;
   flex-direction: column;

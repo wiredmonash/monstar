@@ -1,5 +1,6 @@
 import { inject, makeStateKey, TransferState } from '@angular/core';
 import { CanMatchFn, Router, Scroll } from '@angular/router';
+import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUser } from '@features/users/user.schema';
 import { asapScheduler, first, observeOn } from 'rxjs';
 import { IUnitDeeplyPopulated } from '../unit.schema';
@@ -75,38 +76,23 @@ export function keepScrollPosition(router: Router) {
     .subscribe(restore);
 }
 
+/** A review on the page. One that is gone holds its place, to move nothing. */
+export type PlacedReview = IReviewAuthorPopulated & { isGone?: boolean };
+
 /**
- * Keeps the review in the middle of the screen where it is while newer reviews
- * replace the ones the page came with. Call it before the change, and what it
- * returns once the change is in the DOM. Browsers hold a place too, but by
- * whatever is at the top of the screen, which can be above the first review.
+ * The API's reviews in the places they had in the HTML, so that nothing moves
+ * under someone reading. New ones go last, and a deleted one leaves a gap.
  */
-export function holdReview(page: HTMLElement, isSplitView: boolean) {
-  const scroller = isSplitView
-    ? page.querySelector(COLUMNS[1])!
-    : document.documentElement;
-  const topOf = (element: Element) => element.getBoundingClientRect().top;
-  const middle = window.innerHeight / 2;
-
-  const isReadingReviews =
-    scroller.scrollTop > 0 &&
-    topOf(page.querySelector('.right-column')!) < middle;
-  const cards = Array.from(page.querySelectorAll('.review-card'));
-  if (!isReadingReviews || !cards.length) return () => undefined;
-
-  const rest = cards.filter((c) => c.getBoundingClientRect().bottom > middle);
-  const held = rest.length ? rest : cards.slice(-1);
-  const top = topOf(held[0]);
-
-  return () => {
-    const card = held.find((c) => c.isConnected);
-    if (!card) return;
-
-    let moved = topOf(card) - top;
-    // The one below takes the place of a review that is gone. It can be too
-    // short to be seen there, so it reaches the middle of the screen at least
-    if (card !== held[0])
-      moved = Math.min(moved, card.getBoundingClientRect().bottom - middle);
-    scroller.scrollBy({ top: moved, behavior: 'instant' });
-  };
+export function keepPlaces(
+  sent: IReviewAuthorPopulated[],
+  reviews: IReviewAuthorPopulated[]
+): PlacedReview[] {
+  const current = new Map(reviews.map((review) => [review._id, review]));
+  const sentIds = new Set(sent.map((review) => review._id));
+  return [
+    ...sent.map(
+      (review) => current.get(review._id) ?? { ...review, isGone: true }
+    ),
+    ...reviews.filter((review) => !sentIds.has(review._id)),
+  ];
 }
