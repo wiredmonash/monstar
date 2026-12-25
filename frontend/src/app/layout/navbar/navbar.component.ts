@@ -3,8 +3,10 @@ import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { IUser } from '@features/users/user.schema';
+import { MessageService } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { RippleModule } from 'primeng/ripple';
+import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -28,10 +30,12 @@ interface RailLink {
     RouterLink,
     RippleModule,
     AvatarModule,
+    ToastModule,
     TooltipModule,
     NotificationsPopupComponent,
     AsyncPipe,
   ],
+  providers: [MessageService],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
 })
