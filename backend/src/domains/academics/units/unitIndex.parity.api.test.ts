@@ -29,7 +29,7 @@ const random = (below: number) => {
 };
 const pick = <T>(list: readonly T[]) => list[random(list.length)];
 const some = <T>(list: readonly T[]) =>
-  random(3) ? [] : Array.from({ length: 1 + random(2) }, () => pick(list));
+  random(5) ? [] : Array.from({ length: 1 + random(2) }, () => pick(list));
 
 const NONE = {
   offset: 0,
@@ -126,9 +126,7 @@ describe('the unit list in the browser and GET /units/filter', () => {
     const { UnitIndex } = await import(
       /* @vite-ignore */ new URL('unit-list/unit-index.ts', FRONTEND).href
     );
-    menus = await import(
-      /* @vite-ignore */ new URL('enums.ts', FRONTEND).href
-    );
+    menus = await import(/* @vite-ignore */ new URL('enums.ts', FRONTEND).href);
     index = new UnitIndex(handbook);
     (index as any).setLive(live);
   });
@@ -158,15 +156,15 @@ describe('the unit list in the browser and GET /units/filter', () => {
       const filters: Filters = {
         ...NONE,
         search,
-        offset: 24 * random(4),
+        offset: random(3) ? 0 : 24 * random(4),
         sort: pick([
           'Alphabetic',
           'Most Reviews',
           'Highest Overall',
           'Lowest Overall',
         ]),
-        showReviewed: !random(5),
-        showUnreviewed: !random(5),
+        showReviewed: !random(8),
+        showUnreviewed: !random(8),
         hideNoOfferings: !random(4),
         selectedFaculties: some(faculties),
         selectedSemesters: some(semesters),

@@ -96,7 +96,7 @@ export class UnitDiscoveryService {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.fetchPaginatedUnits());
     // Only waits where an earlier visit left a copy, which beats the network
-    (this.index.isCached ? from(this.index.open()) : of(null))
+    (this.index.isCached ? from(this.index.open()) : of<void>(undefined))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.fetchFromUrl();
