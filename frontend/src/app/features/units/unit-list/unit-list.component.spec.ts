@@ -1,12 +1,14 @@
-import { Injector, NgZone } from '@angular/core';
+import { ApplicationRef, Injector, NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
   ActivatedRoute,
   convertToParamMap,
   Event,
+  NavigationEnd,
   NavigationStart,
   Router,
+  Scroll,
 } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { NEVER, of, Subject } from 'rxjs';
@@ -194,6 +196,39 @@ describe('UnitListComponent', () => {
       expect(document.activeElement!.id).toBe('searchInput');
       page.destroy();
       checked.unsubscribe();
+    });
+
+    it('scrolls to the unit it was left at, after the router scrolled up', async () => {
+      const place = { shown: 48, unit: 'fit30', top: 100, opened: false };
+      history.replaceState({ place }, '');
+      router.getCurrentNavigation.and.returnValue({
+        extras: { state: { place } },
+      } as never);
+      const scrollBy = spyOn<any>(window, 'scrollBy');
+      const page = draw();
+      expect(scrollBy).not.toHaveBeenCalled();
+
+      const top = page.nativeElement
+        .querySelector('[data-unit="fit30"]')
+        .getBoundingClientRect().top;
+      events.next(
+        new Scroll(new NavigationEnd(1, '/list', '/list'), [0, 0], null)
+      );
+      page.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      expect(scrollBy).toHaveBeenCalledOnceWith({
+        top: top - 100,
+        behavior: 'instant',
+      });
+    });
+
+    it('keeps the place it returns to when left before the units are in', () => {
+      const place = { shown: 48, unit: 'fit30', top: 100, opened: true };
+      history.replaceState({ place }, '');
+      unitService.getUnitsFiltered.and.returnValue(NEVER);
+      draw();
+      events.next(new NavigationStart(2, '/about', 'imperative'));
+      expect(history.state).toEqual({ place });
     });
 
     it('leaves the entry of another page alone when going back to it', () => {
