@@ -74,7 +74,7 @@
     </div>
 
     <div *ngIf="!loading && !error">
-      <div class="contributors-summary">
+      <div class="contributors-summary" *ngIf="totalContributions">
         <div class="summary-item">
           <span class="summary-label">Total Contributors</span>
           <span class="summary-value">{{ contributors.length }}</span>
@@ -104,14 +104,14 @@
             </div>
           </div>
 
-          <div class="contributor-stats">
+          <div class="contributor-stats" *ngIf="totalContributions">
             <div class="stat-item">
               <span class="stat-label">Contributions</span>
               <span class="stat-value">{{ contributor.contributions }}</span>
             </div>
           </div>
 
-          <div class="contribution-progress">
+          <div class="contribution-progress" *ngIf="totalContributions">
             <div class="progress-info">
               <span class="progress-label">Contribution Share</span>
               <span class="progress-percentage"
