@@ -203,6 +203,22 @@ describe('UnitListComponent', () => {
       expect(history.state).toEqual({ place });
     });
 
+    it('keeps the last unit when left from the footer, below every card', () => {
+      draw();
+      spyOnProperty(window, 'scrollY').and.returnValue(5000);
+      spyOn(Element.prototype, 'getBoundingClientRect').and.returnValue(
+        new DOMRect(0, -300, 300, 240)
+      );
+      events.next(new NavigationStart(2, '/privacy', 'imperative'));
+
+      expect(history.state.place).toEqual({
+        shown: 24,
+        unit: 'fit23',
+        top: -300,
+        opened: false,
+      });
+    });
+
     it('leaves the entry of another page alone when going back to it', () => {
       history.replaceState({ other: true }, '');
       draw();
