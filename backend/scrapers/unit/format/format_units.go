@@ -3,6 +3,7 @@ package format
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 	"os"
 	"regexp"
@@ -11,7 +12,11 @@ import (
 	"strings"
 )
 
-var unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
+var (
+	unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
+	inlineTag   = regexp.MustCompile(`(?i)</?(a|abbr|b|em|font|i|s|small|span|strong|sub|sup|u)(\s[^>]*)?>`)
+	otherTag    = regexp.MustCompile(`</?[a-zA-Z][^>]*>`)
+)
 
 func pullHandbookRequisites(handbookDict map[string]interface{}) map[string]bool {
 	prohibitions := make(map[string]bool)
@@ -71,10 +76,28 @@ func containerUnits(container map[string]interface{}, nested bool) []string {
 	return units
 }
 
+// asksForOne says whether passing any one unit in the container is enough
+func asksForOne(container map[string]interface{}) bool {
+	parts := len(containerUnits(container, false))
+	inner, _ := container["containers"].([]interface{})
+	for _, container := range inner {
+		container := container.(map[string]interface{})
+		if len(containerUnits(container, true)) == 0 {
+			continue
+		}
+		if !asksForOne(container) {
+			return false
+		}
+		parts++
+	}
+	connector, _ := container["parent_connector"].(map[string]interface{})
+	return connector["value"] == "OR" || parts < 2
+}
+
 // requisiteGroups flattens a requisite container into the groups MonPlan's
 // messages produce: every group has to be met, each by NumReq of its units.
-// An OR over nested containers cannot be written that way, so it is loosened
-// to "one of all the units in it".
+// An OR over nested containers cannot always be written that way. It is then
+// loosened to "one of all the units in it", and marked as such.
 func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
 	group := func(numReq int, units []string) []map[string]interface{} {
 		if len(units) == 0 {
@@ -85,7 +108,11 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 
 	connector, _ := container["parent_connector"].(map[string]interface{})
 	if connector["value"] == "OR" {
-		return group(1, containerUnits(container, true))
+		groups := group(1, containerUnits(container, true))
+		if len(groups) > 0 && !asksForOne(container) {
+			groups[0]["loosened"] = true
+		}
+		return groups
 	}
 
 	own := containerUnits(container, false)
@@ -95,6 +122,30 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 		groups = append(groups, requisiteGroups(container.(map[string]interface{}))...)
 	}
 	return groups
+}
+
+// writtenRules reads the rules the handbook gives as text, such as a minimum
+// WAM. Each is plain text, with a line for each paragraph or list item.
+func writtenRules(raw_unit map[string]interface{}) []string {
+	written := make([]string, 0)
+	rules, _ := raw_unit["enrolment_rules"].([]interface{})
+	for _, rule := range rules {
+		text, _ := rule.(map[string]interface{})["description"].(string)
+		text = strings.ReplaceAll(text, "\n", " ")
+		text = inlineTag.ReplaceAllString(text, "")
+		text = html.UnescapeString(otherTag.ReplaceAllString(text, "\n"))
+		var lines []string
+		for _, line := range strings.Split(text, "\n") {
+			// Empty paragraphs hold a non-breaking space, which Fields drops too
+			if line = strings.Join(strings.Fields(line), " "); line != "" {
+				lines = append(lines, line)
+			}
+		}
+		if len(lines) > 0 {
+			written = append(written, strings.Join(lines, "\n"))
+		}
+	}
+	return written
 }
 
 // handbookRequisites reads the requisite blocks the handbook itself shows for
@@ -128,6 +179,7 @@ func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} 
 		"prohibitions":  prohibitions,
 		"prerequisites": prerequisites,
 		"corequisites":  corequisites,
+		"written":       writtenRules(raw_unit),
 	}
 }
 
