@@ -228,9 +228,7 @@ class ReviewService {
     if (liked && !hadLiked)
       void logFailure(NotificationService.createLike(before, updatedReview));
     if (hadLiked && !liked)
-      void logFailure(
-        NotificationService.delete(updatedReview.author, reviewId)
-      );
+      void logFailure(NotificationService.delete(before, updatedReview));
 
     return {
       review: updatedReview.toObject(),
