@@ -207,7 +207,10 @@ from their profile page.
 A review holds a title, the review text, the semester and year the student
 took the unit, an optional grade (HD, D, C, P or N), four ratings from 0 to
 5, like and dislike counts, and the times it was created and last edited.
-Reviews are public and show the author's username and profile picture.
+Reviews are public and show the author's username and profile picture.  The
+grade is not: the API sends it only to the author.  A unit page shows how many
+reviews have each grade, once at least five have one and they are not all the
+same.
 
 Like and dislike counts are public; the list of reviews a user voted on is
 private.  Liking a review sends its author a notification with the liker's
@@ -268,7 +271,7 @@ handles.
       & Email address, account ID, name and photo, sent at sign-in
       & Google (global) \\
     Google Gemini API & Writes the AI overview on each unit page
-      & Each unit's review titles, text, semesters, years, grades and
+      & Each unit's review titles, text, semesters, years and
         ratings; no usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units and the jobs board

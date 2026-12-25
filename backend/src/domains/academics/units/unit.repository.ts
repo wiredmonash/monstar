@@ -49,6 +49,7 @@ class UnitRepository {
     return populateReviews
       ? await query.populate({
           path: 'reviews',
+          select: '+grade', // For UnitService to count, not to send
           populate: populateReviewsAuthor
             ? { path: 'author', select: 'username profileImg' }
             : undefined,

@@ -38,6 +38,15 @@ class ReviewController {
   });
 
   /**
+   * Get the logged-in user's reviews, with the grades that nobody else gets
+   */
+  static getOwn = asyncHandler(async (req, res) => {
+    const reviews = await ReviewService.fetchOwn(req.user!.id);
+    res.set('Cache-Control', 'private, no-store');
+    return res.status(200).json(reviews);
+  });
+
+  /**
    * Create a new review for a unit
    */
   static createReview = asyncHandler(async (req, res) => {

@@ -60,6 +60,13 @@ class ReviewService {
   };
 
   /**
+   * Fetch the reviews of the user who asks, with their grades
+   */
+  static fetchOwn = async (userId: Id) => {
+    return await ReviewRepository.findOwn(userId);
+  };
+
+  /**
    * Create a new review for a unit
    */
   static createReview = async (

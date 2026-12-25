@@ -3,6 +3,7 @@ import type { UpdateQuery } from 'mongoose';
 import CacheProvider from '@infrastructure/cache/cache';
 import { Error404NotFound, Error422Unprocessable } from '@shared/errors/errors';
 
+import { countGrades } from './gradeCounts';
 import { getSortCriteria } from './unit.sortOptions';
 import { buildFilterQuery } from './unit.filterHelpers';
 import UnitRepository from './unit.repository';
@@ -47,7 +48,8 @@ class UnitService {
   };
 
   /**
-   * Get a unit by unitcode
+   * Get a unit by unitcode. With its reviews come the counts of their grades,
+   * but not the grade of any one review.
    */
   static fetchByCode = async (
     unitCode: string,
@@ -60,7 +62,16 @@ class UnitService {
       populateReviewsAuthor
     );
     if (!unit) throw new Error404NotFound('Unit not found');
-    return unit;
+    if (!populateReviews) return unit;
+
+    const { reviews, ...fields } = unit.toObject<
+      Omit<IUnit, 'reviews'> & { reviews: { grade?: string | null }[] }
+    >();
+    return {
+      ...fields,
+      reviews: reviews.map((review) => ({ ...review, grade: undefined })),
+      gradeCounts: countGrades(reviews.map((review) => review.grade)),
+    };
   };
 
   /**

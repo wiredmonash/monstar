@@ -4,15 +4,20 @@ import mongoose, { Schema } from 'mongoose';
 const collapseNewlines = (value: unknown) =>
   typeof value === 'string' ? value.replace(/\n{3,}/g, '\n\n') : value;
 
+export const GRADES = ['HD', 'D', 'C', 'P', 'N'] as const;
+
 const reviewSchema = new Schema(
   {
     title: { type: String, required: true },
     semester: { type: String, required: true },
     year: { type: Number, required: true },
+    // Private to the author, so a query has to name it. An aggregate has to
+    // leave it out itself.
     grade: {
       type: String,
-      enum: ['HD', 'D', 'C', 'P', 'N', null],
+      enum: [...GRADES, null],
       default: null,
+      select: false,
     },
 
     overallRating: { type: Number, required: true, min: 0, max: 5 },
