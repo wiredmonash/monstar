@@ -13,7 +13,7 @@ import {
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
-import { IUnit } from '../unit.schema';
+import { UnitCardData } from '../unit.schema';
 
 const URL_FILTER_KEYS = [
   'faculty',
@@ -38,7 +38,7 @@ export class UnitDiscoveryService {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  filteredUnits: IUnit[] = [];
+  filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
   loading: boolean = true;
 

@@ -63,6 +63,25 @@ export interface IUnit extends BaseUnit {
   reviews: (string | IReview)[];
 }
 
+/** What a unit card shows. */
+export type UnitCardData = Pick<
+  IUnit,
+  | 'unitCode'
+  | 'name'
+  | 'reviews'
+  | 'avgOverallRating'
+  | 'tags'
+  | 'handbookYear'
+  | 'discontinued'
+> & { offerings: Pick<IOffering, 'location' | 'period'>[] };
+
 export interface IUnitDeeplyPopulated extends BaseUnit {
   reviews: IReviewAuthorPopulated[];
 }
+
+/**
+ * A unit in the filtered or the popular list. The backend leaves the other
+ * fields out (`NOT_ON_CARDS` in its unit.repository.ts).
+ */
+export type ListedUnit = UnitCardData &
+  Pick<IUnit, '_id' | 'level' | 'creditPoints'>;
