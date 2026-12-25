@@ -50,6 +50,45 @@ describe('DELETE /api/v2/reviews/delete/:reviewId', () => {
     const second = await del();
     expect(second.status).toBe(404);
   });
+
+  it('removes the notifications, likes and dislikes that point to the review', async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    const otherReview = new mongoose.Types.ObjectId();
+    const [gone, kept] = await Notification.create(
+      [reviewId, otherReview].map((review) => ({
+        data: { message: 'liked your review' },
+        navigateTo: '/unit/acb2420',
+        review,
+        user: authorId,
+      }))
+    );
+    await User.updateOne(
+      { _id: authorId },
+      {
+        notifications: [gone._id, kept._id],
+        dislikedReviews: [reviewId, otherReview],
+      }
+    );
+    await User.updateOne(
+      { _id: reactorId },
+      { likedReviews: [reviewId, otherReview] }
+    );
+
+    const { token, cookies } = await getCsrf(global.app);
+    const res = await request(global.app)
+      .delete(`/api/v2/reviews/delete/${reviewId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(authorId)].join('; '))
+      .set('x-csrf-token', token);
+
+    expect(res.status).toBe(200);
+    const notifications = await Notification.find({ user: authorId });
+    expect(notifications.map((n) => n.id)).toEqual([kept.id]);
+    const author = await User.findById(authorId);
+    expect(author!.notifications.map(String)).toEqual([kept.id]);
+    expect(author!.dislikedReviews.map(String)).toEqual([String(otherReview)]);
+    const reactor = await User.findById(reactorId);
+    expect(reactor!.likedReviews.map(String)).toEqual([String(otherReview)]);
+  });
 });
 
 describe('GET /api/v2/reviews/popular', () => {
