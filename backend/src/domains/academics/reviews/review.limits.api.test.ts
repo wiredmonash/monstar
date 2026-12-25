@@ -19,13 +19,15 @@ const sendAs = async (
   userId: string,
   method: 'patch' | 'post' | 'put',
   url: string,
-  body: object
+  body: object | string,
+  type = 'json'
 ) => {
   const { token, cookies } = await getCsrf(global.app);
   return request(global.app)
     [method](url)
     .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
     .set('x-csrf-token', token)
+    .type(type)
     .send(body);
 };
 
@@ -102,6 +104,35 @@ describe('review length limits', () => {
       expect(res.status).toBe(400);
       expect(res.body.message).toContain(message);
       expect(await Review.findById(reviewId).lean()).toEqual(before);
+    });
+  });
+
+  // The API also reads form bodies. There a control character is one byte, but
+  // six in the JSON of a response, so the limit has to count characters.
+  describe('form-encoded bodies', () => {
+    const form = (length: number) =>
+      'title=Form&semester=First+semester&year=2025&overallRating=4' +
+      '&relevancyRating=4&facultyRating=4&contentRating=4' +
+      `&description=${'\u0001'.repeat(length)}`;
+
+    it.each([
+      ['create', 'post', 201],
+      ['update', 'put', 200],
+    ] as const)('get the same limit on %s', async (action, method, status) => {
+      const { userId, reviewId } = await seedUserWithReview();
+      const url =
+        action === 'create'
+          ? '/api/v2/reviews/fit2095/create'
+          : `/api/v2/reviews/update/${reviewId}`;
+
+      const tooLong = await sendAs(userId, method, url, form(5001), 'form');
+      expect(tooLong.status).toBe(400);
+      expect(tooLong.body.message).toContain('description must be at most');
+
+      const full = await sendAs(userId, method, url, form(5000), 'form');
+      expect(full.status).toBe(status);
+      const stored = await Review.findOne({ author: userId, title: 'Form' });
+      expect(stored!.description).toBe('\u0001'.repeat(5000));
     });
   });
 
