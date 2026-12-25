@@ -8,7 +8,9 @@ import { Component, inject } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
+import { UnitIndexService } from './unit-index.service';
 
 @Component({
   standalone: true,
@@ -35,11 +37,29 @@ describe('UnitDiscoveryService', () => {
   let location: Location;
   let harness: RouterTestingHarness;
   let discovery: UnitDiscoveryService;
+  let index: {
+    isReady: boolean;
+    isCached: boolean;
+    changed$: Subject<void>;
+    find: jasmine.Spy;
+    open: () => Promise<void>;
+    refresh: () => void;
+  };
 
   beforeEach(async () => {
     localStorage.clear();
+    // Nothing downloaded yet, so the backend answers
+    index = {
+      isReady: false,
+      isCached: false,
+      changed$: new Subject(),
+      find: jasmine.createSpy('find').and.returnValue(undefined),
+      open: async () => {},
+      refresh: () => {},
+    };
     TestBed.configureTestingModule({
       providers: [
+        { provide: UnitIndexService, useValue: index },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
@@ -351,4 +371,44 @@ describe('UnitDiscoveryService', () => {
 
     expect(location.path()).toBe('/slow');
   }));
+
+  describe('once the index is on this device', () => {
+    const arrive = (...codes: string[]) => {
+      index.isReady = true;
+      index.find.and.returnValue({ ...units(...codes), close: false });
+    };
+
+    it('answers from it when it arrives, in place of the backend', fakeAsync(() => {
+      open('/list');
+      arrive('fit1008');
+      index.changed$.next();
+
+      expect(http.expectOne(toFilter).cancelled).toBeTrue();
+      expect(shown()).toEqual(['fit1008']);
+      expect(discovery.loading).toBeFalse();
+    }));
+
+    it('opens on an earlier visit’s copy without asking the backend', fakeAsync(() => {
+      index.isCached = true;
+      index.open = async () => arrive('fit1008');
+      open('/list');
+
+      http.expectNone(toFilter);
+      expect(shown()).toEqual(['fit1008']);
+    }));
+
+    it('answers each key, and writes the URL after a pause', fakeAsync(() => {
+      arrive('fit1008');
+      open('/list?page=3');
+      arrive('fit2004');
+      type('fit');
+
+      expect(shown()).toEqual(['fit2004']);
+      expect(discovery.filterData.offset).toBe(0);
+      expect(location.path()).toBe('/list?page=3');
+
+      tick(400);
+      expect(location.path()).toBe('/list?sort=Most%20Reviews&search=fit');
+    }));
+  });
 });
