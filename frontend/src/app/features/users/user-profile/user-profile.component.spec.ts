@@ -80,4 +80,13 @@ describe('UserProfileComponent logout', () => {
       jasmine.objectContaining({ severity: 'error' })
     );
   });
+
+  it('deletes only the account on the page, not one from another tab', () => {
+    spyOn(userService, 'getId').and.returnValue('u2');
+    component.deleteAccount('u1');
+    httpMock
+      .expectOne(`${users}/delete/u1`)
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
 });

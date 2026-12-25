@@ -170,8 +170,8 @@ export class UserProfileComponent {
     });
   }
 
-  deleteAccount() {
-    const userId = this.userService.getId();
+  /** Takes the account on the page: another tab may have signed in since. */
+  deleteAccount(userId = this.userService.getId()) {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({
