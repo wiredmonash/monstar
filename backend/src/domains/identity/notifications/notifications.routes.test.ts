@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 
 import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 
+import NotificationService from './notification.service';
+
 /**
  * Characterization tests for the LIVE v2 notifications endpoints (used by the
  * notifications popup in the frontend). Both are guarded by userMiddleware;
@@ -62,5 +64,16 @@ describe('DELETE /api/v2/notifications/:notificationId', () => {
       .set('x-csrf-token', token);
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe('NotificationService.delete', () => {
+  it('does nothing when the review has no notification', async () => {
+    const authorId = new mongoose.Types.ObjectId();
+    const reviewId = new mongoose.Types.ObjectId();
+
+    await expect(
+      NotificationService.delete(authorId, reviewId)
+    ).resolves.toBeUndefined();
   });
 });

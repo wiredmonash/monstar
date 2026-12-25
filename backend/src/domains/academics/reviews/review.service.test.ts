@@ -185,5 +185,24 @@ describe(ReviewService.name, () => {
 
       expect(NotificationService.delete).toHaveBeenCalledTimes(1);
     });
+
+    it('should log a failed notification instead of leaving it unhandled', async () => {
+      // arrange
+      const failure = new Error('notification failed');
+      vi.mocked(NotificationService.createLike).mockRejectedValueOnce(failure);
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // act
+      const { reactions } = await ReviewService.toggleReaction(
+        TEST_REVIEW,
+        TEST_USER,
+        'like'
+      );
+      // assert
+      expect(reactions.liked).toBeTruthy();
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(expect.any(String), failure)
+      );
+      logged.mockRestore();
+    });
   });
 });
