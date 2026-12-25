@@ -20,6 +20,28 @@ describe('GET /api/v2/notifications/user/:userId', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 
+  it('lists the newest notification first', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    await mongoose.connection.collection('notifications').insertMany(
+      ['2026-03-02', '2026-03-03', '2026-03-01'].map((day) => ({
+        data: { message: day },
+        navigateTo: '/unit/acb2420',
+        timestamp: new Date(day),
+        user: userId,
+      }))
+    );
+
+    const res = await request(global.app)
+      .get(`/api/v2/notifications/user/${userId}`)
+      .set('Cookie', accessTokenCookie(userId));
+
+    expect(res.body.map((n: any) => n.data.message)).toEqual([
+      '2026-03-03',
+      '2026-03-02',
+      '2026-03-01',
+    ]);
+  });
+
   it('sends the review as an id, not as a whole review', async () => {
     const userId = new mongoose.Types.ObjectId();
     const reviewId = new mongoose.Types.ObjectId();
@@ -34,9 +56,7 @@ describe('GET /api/v2/notifications/user/:userId', () => {
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
-    expect(res.body.map((n: any) => n.review)).toEqual([
-      reviewId.toString(),
-    ]);
+    expect(res.body.map((n: any) => n.review)).toEqual([reviewId.toString()]);
   });
 
   it("returns 403 when requesting another user's notifications", async () => {
