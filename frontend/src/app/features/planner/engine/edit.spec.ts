@@ -65,6 +65,10 @@ describe('plan edits', () => {
     const midYear = setSpan(plan, { midYear: true });
     expect(codesAt(midYear, 'waiting')).toContain('AAA1003');
     expect(slotsOf(midYear)[0].key).toBe('2027S2');
+    // Summer B is over by then
+    const early = { ...midYear, extraSlots: ['2027SSB', '2028SSB'] };
+    expect(slotsOf(early)[0].key).toBe('2027S2');
+    expect(slotsOf(early).map(({ key }) => key)).toContain('2028SSB');
   });
 
   it('leave other units alone when an item has moved on', () => {

@@ -17,15 +17,17 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { countsTowards, ELECTIVE, Unit } from './engine/catalogue';
-import { findItem, Item, MAIN_PERIODS, Place } from './engine/edit';
-import { MAX_YEARS, PERIODS, Slot, slotByKey } from './engine/periods';
+import { Fix } from './engine/auto-plan';
+import { countsTowards, ELECTIVE, Unit, unitsFor } from './engine/catalogue';
+import { findItem, fitsSpan, Item, MAIN_PERIODS, Place } from './engine/edit';
+import { MAX_YEARS, PERIODS, Slot, slotByKey, slotOf } from './engine/periods';
 import { Issue, Level } from './engine/rules';
 import { encodePlan } from './engine/share';
-import { freePlaces, reasonFor, swapsFor } from './engine/suggest';
+import { freePlaces, reasonFor, swapsFor, unknownIn } from './engine/suggest';
 import {
   choiceText,
   countWord,
@@ -36,6 +38,7 @@ import {
   reasonText,
   ruleText,
   slotName,
+  swapText,
 } from './planner-text';
 import {
   META_PLANNER_DESCRIPTION,
@@ -74,6 +77,9 @@ interface Spot {
 
 type Shelf = 'done' | 'waiting';
 
+const isSame = (a: Item, b?: Item) =>
+  a.code === b?.code && a.place === b.place && a.index === b.index;
+
 const COMMON_PERIODS = ['SSB', 'WS', 'SSA'];
 /** Room for the details next to the board */
 const WIDE = '(min-width: 1180px)';
@@ -92,6 +98,7 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
     MultiSelectModule,
     NgTemplateOutlet,
     PlannedUnitComponent,
+    RouterLink,
     SaveStatusComponent,
     SlotPickerComponent,
     UnitAdderComponent,
@@ -160,8 +167,11 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const semesters = this.years().flatMap((row) => row.semesters);
     const spot = this.spot();
     const place = spot && semesters.find(({ slot }) => slot === spot.slot);
-    // An undo or another plan can take the place away
-    if (spot && place && (spot.instead || place.gaps.length)) return spot;
+    // An undo or another plan can take the place away, or move the elective
+    const open = spot?.instead
+      ? place?.cards.some(({ item }) => isSame(item, spot.instead))
+      : place?.gaps.length;
+    if (spot && open) return spot;
     const progress = this.store.progress();
     if (!this.wide() || this.dismissed()) return undefined;
     if (!progress?.planned || !progress.gaps) return undefined;
@@ -199,6 +209,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const plan = this.store.plan();
     const items = this.store.items();
     const offered = this.offeredPeriods();
+    const catalogue = this.store.catalogue();
     return Array.from({ length: plan.years }, (_, i) => {
       const year = plan.startYear + i;
       const slots = this.store.slots().filter((slot) => slot.year === year);
@@ -215,8 +226,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
           part.term,
           plan.limit
         );
+        const unknown = catalogue ? unknownIn(plan, slot, catalogue) : 0;
         // Other periods have room for one more, but do not ask to be filled
-        const gaps = main ? free : Math.min(1, rest.length || free);
+        const gaps = Math.max(
+          0,
+          main ? free - unknown : Math.min(1, rest.length || free)
+        );
         return {
           slot,
           cards,
@@ -231,9 +246,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
         };
       });
       const unused = PERIODS.filter(
-        ({ id }) =>
-          !MAIN_PERIODS.includes(id) &&
-          !slots.some((slot) => slot.period.id === id)
+        (period) =>
+          !MAIN_PERIODS.includes(period.id) &&
+          !slots.some((slot) => slot.period === period) &&
+          fitsSpan(slotOf(year, period), plan)
       );
       return {
         year,
@@ -271,16 +287,24 @@ export class PlannerComponent implements OnInit, OnDestroy {
         {
           place: 'waiting',
           label: 'Not planned yet',
-          adderLabel: 'Add units you want to take',
+          adderLabel: 'Add units to plan',
         },
       ] as const
-    ).map((shelf) => ({
-      ...shelf,
-      cards: this.store
+    ).map((shelf) => {
+      const cards = this.store
         .items()
         .filter(({ place }) => place === shelf.place)
-        .map((item) => this.cardOf(item)),
-    }))
+        .map((item) => this.cardOf(item));
+      return {
+        ...shelf,
+        cards,
+        /** Only the button to add to it, as there is nothing in it */
+        slim:
+          shelf.place === 'waiting' &&
+          !cards.length &&
+          this.adding() !== shelf.place,
+      };
+    })
   );
 
   /** The unit levels on the board, for the colour key */
@@ -312,10 +336,18 @@ export class PlannerComponent implements OnInit, OnDestroy {
         ...plan.placements.map((placement) => placement.code),
       ].filter((other) => countsTowards(other, reason.group));
       const options = [...members, ...swaps.map(({ unit }) => unit.code)];
+      const all = unitsFor(reason.group, catalogue).every(({ code: other }) =>
+        options.includes(other)
+      );
       return [
         {
           key: `${reason.code} ${code}`,
-          text: choiceText(reason.code, reason.group.need, options),
+          for: reason.code,
+          /** Nothing else needs this unit, so all the others would do */
+          all,
+          text: all
+            ? choiceText(reason.code, reason.group.need, options)
+            : swapText(code, swaps.length),
           count: options.length,
           picked: code,
           item: { code, place: slot.key, index },
@@ -391,7 +423,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     return new Map(
       this.store
         .slots()
-        .map(({ key }) => [key, this.store.fit(item.code, item, key) ?? 'ok'])
+        .map(({ key }) => [key, this.store.fit(item.code, item, key)])
     );
   });
 
@@ -428,6 +460,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     };
   });
 
+  working = computed(() => this.store.auto().status === 'working');
   empty = computed(() => !this.store.items().length);
   canPlan = computed(
     () => !!this.store.catalogue() && this.store.goal().wanted.length > 0
@@ -498,8 +531,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const first = issues.find(({ level }) => level === 'error') ?? issues[0];
     const selected = this.selectedItem();
     const carried = this.carrying()?.item;
-    const isSame = (other?: Item) =>
-      other?.index === item.index && other.place === item.place;
     const placement = placed
       ? this.store.plan().placements[item.index]
       : undefined;
@@ -521,8 +552,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
         placement?.added && catalogue
           ? reasonText(reasonFor(this.store.plan(), item.index, catalogue))
           : undefined,
-      mark: isSame(selected) ? 'selected' : this.related().get(item.code),
-      carried: isSame(carried),
+      mark: isSame(item, selected) ? 'selected' : this.related().get(item.code),
+      carried: isSame(item, carried),
       title: item.code === ELECTIVE ? 'Any unit you like' : (unit?.name ?? ''),
       level: first?.level,
       text:
@@ -566,6 +597,13 @@ export class PlannerComponent implements OnInit, OnDestroy {
       waiting: EXAMPLE.filter((code) => units.has(code)),
     }));
     this.autoPlan();
+    this.focus('.plan');
+  }
+
+  /** The button goes away with the conflict */
+  applyFix(fix: Fix) {
+    this.store.applyFix(fix);
+    this.focus('.plan');
   }
 
   autoPlan() {
@@ -589,7 +627,11 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   drop(item: Item, to: Place) {
-    this.store.move(item, to);
+    if (!this.store.move(item, to)) this.announceOld(item);
+  }
+
+  private announceOld({ code }: Item) {
+    this.announce(`${code} is no longer taught, so it stays in Passed`);
   }
 
   /** Space picks a card up, arrows carry it, space puts it down */
@@ -604,7 +646,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
         );
       } else {
         this.carrying.set(undefined);
-        this.store.move(carrying.item, carrying.to);
+        if (!this.store.move(carrying.item, carrying.to)) {
+          this.announceOld(carrying.item);
+          return;
+        }
         this.focusCard(carrying.item.code, carrying.to);
         this.announce(
           `${nameOf(carrying.item.code)} in ${this.placeName(carrying.to)}`
@@ -615,6 +660,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     if (event.key === 'Delete' && !carrying) {
       event.preventDefault();
       this.store.remove(item);
+      this.focusGap(item.place);
       this.announce(`${nameOf(item.code)} removed`);
       return;
     }
@@ -678,7 +724,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   /** Focus the last of these once it is on the page */
-  private focus(selector: string) {
+  focus(selector: string) {
     afterNextRender(
       () => {
         const found =
@@ -734,6 +780,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
   /** Units stay selected when they move, an elective cannot be followed */
   afterMove() {
     if (this.selectedCode() === ELECTIVE || !this.wide()) this.closePanel();
+    // The button of the new place is off now
+    else this.focusPanel();
   }
 
   isPicking(slot: Slot, gap: number) {
@@ -790,7 +838,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
     if (moved && slotByKey(moved.place)) {
       this.select(code, moved);
       this.announce(`${code} instead of ${item.code}`);
-    } else this.announce(`Looking for an order with ${code}`);
+    } else {
+      this.focus('.plan');
+      this.announce(`Looking for an order with ${code}`);
+    }
   }
 
   private focusPanel() {
@@ -894,6 +945,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
       ...plan,
       extraSlots: plan.extraSlots.filter((other) => other !== key),
     }));
+    this.focus(`[data-year="${key.slice(0, 4)}"]`);
   }
 
   /** An empty plan has nothing to lose, so it goes without asking */

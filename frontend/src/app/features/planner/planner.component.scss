@@ -38,6 +38,7 @@ h3 {
   }
 
   h1 {
+    outline: none;
     font-size: 2.75rem;
     font-weight: 800;
     line-height: 1.1;
@@ -120,7 +121,8 @@ h3 {
     font-weight: 600;
   }
 
-  button {
+  .error,
+  .check {
     padding: 0;
     border: 0;
     background: none;
@@ -151,25 +153,16 @@ h3 {
 
 /* ------------------------------ Plan, settings ----------------------------- */
 
-.setup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
-  margin-top: 0.5rem;
-}
-
 .fold {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
   max-width: 100%;
-  min-height: 2.4rem;
   padding: 0;
   border: 0;
   background: none;
   color: #b8b8b8;
-  font-size: 0.85rem;
 
   &:hover {
     color: #fff;
@@ -284,26 +277,28 @@ h3 {
   }
 }
 
-.found {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0;
-  color: #fff;
+/* --------------------------------- Shelves -------------------------------- */
 
-  i {
-    color: $primary-color;
+.shelves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1rem;
+  margin-top: 0.9rem;
+
+  // "Add units to plan" goes next to the passed units when there is room
+  &:has(.slim) .shelf {
+    flex: 0 1 auto;
   }
 }
 
-/* --------------------------------- Shelves -------------------------------- */
-
 .shelf {
   display: grid;
+  flex: 1 1 100%;
+  min-width: 0;
   grid-template-columns: $label minmax(0, 1fr);
   gap: 0 1rem;
   align-items: center;
-  margin-top: 0.9rem;
 
   h2 {
     font-size: 1.15rem;
@@ -322,6 +317,14 @@ h3 {
 
   .panel {
     grid-column: 1 / -1;
+  }
+
+  &.slim {
+    display: block;
+
+    h2 {
+      @extend .sr-only;
+    }
   }
 }
 

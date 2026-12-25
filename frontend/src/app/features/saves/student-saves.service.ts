@@ -12,6 +12,7 @@ import {
 } from 'rxjs';
 import { same } from './merge';
 import {
+  dropMoved,
   Known,
   local,
   movedKey,
@@ -136,6 +137,8 @@ export class StudentSaves {
   private switchAll() {
     if (this.account === undefined) return;
     const userId = this.stillSignedIn();
+    // Also of kinds whose page this tab has not opened
+    for (const name of NAMES) dropMoved(name, userId);
     this.opened.forEach((save) => save.switchTo(userId));
   }
 

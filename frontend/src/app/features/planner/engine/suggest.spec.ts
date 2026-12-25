@@ -4,13 +4,16 @@ import { slotByKey } from './periods';
 import { checkPlan } from './rules';
 import { SavedPlan } from './share';
 import {
+  breaks,
   codesIn,
+  fitOf,
   progressOf,
   reasonFor,
   searchUnits,
   slotForSwap,
   swapsFor,
   unitsFitting,
+  unitsIn,
 } from './suggest';
 import { catalogueOf, place, rawUnit } from './testing';
 
@@ -66,6 +69,17 @@ describe('plan suggestions', () => {
     ]);
   });
 
+  it('leave out what is no unit in a pasted text', () => {
+    const paste = (text: string) => unitsIn(text, catalogue);
+    expect(paste('From Feb 2027: FIT1045, FIT1008 (fit 2028)')).toEqual([
+      'FIT1045',
+      'FIT1008',
+    ]);
+    // An old unit that nothing mentions, on its own or in a list
+    expect(paste('FIT 1234')).toEqual(['FIT1234']);
+    expect(paste('fit1045, fit 1234')).toEqual(['FIT1045', 'FIT1234']);
+  });
+
   it('say which unit another one is there for', () => {
     const saved = plan({
       '2027S1': `MTH2010 FIT1045 FIT1047 ${ELECTIVE}`,
@@ -109,6 +123,29 @@ describe('plan suggestions', () => {
 
     const tight = plan({ '2027S1': 'MTH2010 FIT1045', '2027S2': 'FIT2014' });
     expect(slotForSwap(tight, 0, 'MTH2141', catalogue)).toBeUndefined();
+  });
+
+  it('swap a unit only for one that all the others can live with', () => {
+    // MTH3000 needs MTH2010 itself, whatever FIT2014 would take
+    const saved = plan({
+      '2027S1': 'MTH2010 FIT1045',
+      '2028S1': 'FIT2014 MTH3000',
+    });
+    expect(swapsFor(saved, 0, catalogue)?.swaps).toEqual([]);
+    // Already met by another one, so it does not hold the swap back
+    const both = plan({ '2027S1': 'MTH2010 MTH2021', '2028S1': 'FIT2014' });
+    expect(swapsFor(both, 0, catalogue)!.swaps.length).toBe(1);
+  });
+
+  it('say that a semester over the limit does not fit', () => {
+    const full = plan({ '2027S1': 'FIT1045 FIT1047 FIT1049' }, { limit: 12 });
+    const fit = fitOf(full, 'MTH2010', slotByKey('2027S1')!, catalogue);
+    expect(breaks(fit)).toBeTrue();
+  });
+
+  it('keep a place for a unit the handbook does not have', () => {
+    const saved = plan({ '2027S1': 'FIT1045 FIT9999', '2027S2': 'FIT1047' });
+    expect(progressOf(saved, catalogue).gaps).toBe(5);
   });
 
   it('offer only units that fit, own areas and good ratings first', () => {

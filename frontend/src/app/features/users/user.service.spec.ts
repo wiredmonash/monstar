@@ -48,8 +48,17 @@ describe('UserService session state', () => {
     validateAs('u1');
     expect(account()).toBe('u2');
 
-    service.clearSession();
+    service.logout().subscribe();
+    httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
     expect(account()).toBe('');
+  });
+
+  it('keeps a session it lost to itself: another tab may still have it', () => {
+    validateAs('u1');
+    service.clearSession();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u1');
+    validateAs('u2');
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u2');
   });
 
   it('leaves no old account behind when the browser will not save', () => {

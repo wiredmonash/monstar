@@ -137,7 +137,7 @@ export const toggleLock = (plan: SavedPlan, item: Item): SavedPlan => ({
 
 type Span = Pick<SavedPlan, 'startYear' | 'years' | 'midYear'>;
 
-const fitsSpan = (slot: Slot, { startYear, years, midYear }: Span) =>
+export const fitsSpan = (slot: Slot, { startYear, years, midYear }: Span) =>
   slot.year >= startYear &&
   slot.year < startYear + years &&
   (!midYear || isAfterMidYear(slot, startYear));
@@ -175,7 +175,10 @@ export const slotsOf = (plan: SavedPlan): Slot[] => {
       const slot = slotOf(plan.startYear + i, periodById(id)!);
       if (fitsSpan(slot, plan)) slots.add(slot);
     }
-  for (const key of plan.extraSlots) slots.add(slotByKey(key)!);
+  for (const key of plan.extraSlots) {
+    const slot = slotByKey(key)!;
+    if (fitsSpan(slot, plan)) slots.add(slot);
+  }
   for (const { slot } of plan.placements) slots.add(slot);
   return [...slots].sort(byTime);
 };

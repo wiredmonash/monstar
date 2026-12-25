@@ -19,35 +19,38 @@ const offering = (period: string, location: string) => ({
 
 describe('GET /api/v2/units/planner', () => {
   it('sends every unit, reduced to what the planner checks', async () => {
-    await Unit.create(
-      {
-        ...base,
-        unitCode: 'zzz1001',
-        name: 'Ruled',
-        description: 'Not sent',
-        handbookYear: 2027,
-        avgOverallRating: 4.25,
-        reviews: [new Types.ObjectId(), new Types.ObjectId()],
-        offerings: [
-          offering('First semester', 'Clayton'),
-          offering('First semester', 'Clayton'),
-          offering('First semester', 'Malaysia'),
-          offering('Winter semester', 'Clayton'),
+    await Unit.create({
+      ...base,
+      unitCode: 'zzz1001',
+      name: 'Ruled',
+      description: 'Not sent',
+      handbookYear: 2027,
+      avgOverallRating: 4.25,
+      reviews: [new Types.ObjectId(), new Types.ObjectId()],
+      offerings: [
+        offering('First semester', 'Clayton'),
+        offering('First semester', 'Clayton'),
+        offering('First semester', 'Malaysia'),
+        offering('Winter semester', 'Clayton'),
+      ],
+      requisites: {
+        permission: true,
+        prohibitions: ['ZZZ1002'],
+        prerequisites: [
+          { NumReq: 2, units: ['FIT1045', 'ATS1…'] },
+          { NumReq: 1, units: ['FIT1008'], loosened: true },
         ],
-        requisites: {
-          permission: true,
-          prohibitions: ['ZZZ1002'],
-          prerequisites: [
-            { NumReq: 2, units: ['FIT1045', 'ATS1…'] },
-            { NumReq: 1, units: ['FIT1008'], loosened: true },
-          ],
-          corequisites: [{ NumReq: 1, units: ['FIT1047'] }],
-          cpRequired: 48,
-          written: ['A minimum WAM of 70'],
-        },
+        corequisites: [{ NumReq: 1, units: ['FIT1047'] }],
+        cpRequired: 48,
+        written: ['A minimum WAM of 70'],
       },
-      { ...base, unitCode: 'zzz1002', name: 'Plain', discontinued: true }
-    );
+    });
+    await Unit.create({
+      ...base,
+      unitCode: 'zzz1002',
+      name: 'Plain',
+      discontinued: true,
+    });
 
     const res = await request(global.app).get('/api/v2/units/planner');
 

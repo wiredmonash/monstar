@@ -72,7 +72,8 @@ describe('PlannerStore', () => {
     expect(store.active().name).toBe('Honours');
     store.add('FIT1045');
     tick(1000);
-    const { request } = savesOf('ann');
+    const save = savesOf('ann');
+    const { request } = save;
     expect(request.method).toBe('PUT');
     expect(request.body).toEqual({
       version: 2,
@@ -83,6 +84,9 @@ describe('PlannerStore', () => {
         ],
       },
     });
+    save.flush({ version: 3 });
+    tick();
+    expect(store.save.status()).toBe('account');
     expect(localStorage.getItem(KEY)).toBeNull();
   }));
 

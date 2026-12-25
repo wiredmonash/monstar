@@ -19,6 +19,7 @@ import {
   map,
   Observable,
   of,
+  finalize,
   shareReplay,
   switchMap,
   tap,
@@ -51,6 +52,7 @@ export class UserProfileComponent {
   private saves = inject(StudentSaves);
   /** The student knows that signing out loses what could not be saved. */
   private losesUnsaved = false;
+  private leaving = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
@@ -173,6 +175,8 @@ export class UserProfileComponent {
   }
 
   async logout() {
+    if (this.leaving) return;
+    this.leaving = true;
     const userId = this.userService.getId();
     // Signing out takes everything of the account off this browser, so what
     // the account has not saved yet would be lost
@@ -185,12 +189,17 @@ export class UserProfileComponent {
           'Your last changes to your marks or plans are not saved. Log out again to lose them.',
         sticky: true,
       });
+      // The second press of a double click is no answer to this
+      setTimeout(() => (this.leaving = false), 1000);
       return;
     }
-    this.userService.logout().subscribe(() => {
-      if (userId) this.saves.forget(userId);
-      this.router.navigate(['/']);
-    });
+    this.userService
+      .logout()
+      .pipe(finalize(() => (this.leaving = false)))
+      .subscribe(() => {
+        if (userId) this.saves.forget(userId);
+        this.router.navigate(['/']);
+      });
   }
 
   deleteAccount() {

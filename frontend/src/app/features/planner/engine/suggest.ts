@@ -12,8 +12,8 @@ import {
   checkPlan,
   findUnit,
   Issue,
+  loadShares,
   offeringIssue,
-  Plan,
   STANDARD_LOAD,
 } from './rules';
 import { SavedPlan } from './share';
@@ -50,6 +50,8 @@ export const matcher = (text: string) => {
     return words.every((word) => name.includes(word)) ? 'name' : undefined;
   };
 };
+
+const areaOf = (code: string) => code.slice(0, 3);
 
 const oldUnitsOf = new WeakMap<Catalogue, Unit[]>();
 
@@ -95,6 +97,26 @@ export const searchUnits = (
   if (!units.length && code === normalise(text))
     return [findUnit(code, catalogue)];
   return units.slice(0, max);
+};
+
+/**
+ * The units in a text that can be units. One the catalogue lacks may be an old
+ * one, but "for 2028" in a sentence is not, although FOR is an area of study.
+ */
+export const unitsIn = (text: string, catalogue: Catalogue): string[] => {
+  const known = new Set(
+    [...catalogue.units.values(), ...oldUnits(catalogue)].map(
+      ({ code }) => code
+    )
+  );
+  const areas = new Set([...known].map(areaOf));
+  const upper = text.toUpperCase();
+  const onlyCodes = !/[A-Z0-9]/.test(upper.replace(LISTED_CODE, ''));
+  return codesIn(text).filter(
+    (code) =>
+      known.has(code) ||
+      (areas.has(areaOf(code)) && (onlyCodes || upper.includes(code)))
+  );
 };
 
 /* --------------------------------- Reasons --------------------------------- */
@@ -146,20 +168,15 @@ export interface Fit {
   unit: Unit;
   /** Problems first. Empty when nothing is wrong. */
   issues: Issue[];
-  /** It would go over the credit point limit */
+  /** The semester would be over the credit point limit */
   heavy: boolean;
 }
 
 export const breaks = ({ issues, heavy }: Fit) =>
   heavy || issues.some(({ level }) => level === 'error');
 
-const overloads = (plan: Plan, catalogue: Catalogue) =>
-  checkPlan(plan, catalogue, -1).loads.filter(({ level }) => level === 'error')
-    .length;
-
 /** How units would do in a slot, on top of what the plan has */
 const fitter = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
-  const before = overloads(plan, catalogue);
   const index = plan.placements.length;
   return (unit: Unit): Fit => {
     const { issues, loads } = checkPlan(
@@ -170,13 +187,17 @@ const fitter = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
       catalogue,
       index
     );
-    const over = loads.filter(({ level }) => level === 'error').length;
+    const shares = loadShares(unit, slot);
     return {
       unit,
       issues: [...issues[index]].sort(
         (a, b) => Number(b.level === 'error') - Number(a.level === 'error')
       ),
-      heavy: over > before,
+      heavy: loads.some(
+        ({ level, year, term }) =>
+          level === 'error' &&
+          shares.some((share) => share.year === year && share.term === term)
+      ),
     };
   };
 };
@@ -192,8 +213,6 @@ export const fitOf = (
 /** Between "one five-star review" and "a hundred good ones", the latter */
 const score = ({ rating = 0, reviews = 0 }: Unit) =>
   (rating * reviews + 3 * 5) / (reviews + 5);
-
-const areaOf = (code: string) => code.slice(0, 3);
 
 /**
  * Units a student could take in a slot: those still to plan come first, then
@@ -241,8 +260,31 @@ export interface Swap extends Fit {
   slot?: Slot;
 }
 
+/** Whether another unit does for everything that depends on this one */
+const standInFor = (plan: SavedPlan, index: number, catalogue: Catalogue) => {
+  const { code } = plan.placements[index];
+  const others = [
+    ...plan.waiting,
+    ...plan.placements.filter((_, i) => i !== index).map((other) => other.code),
+  ];
+  const have = [...plan.done, ...others];
+  const depending = others.flatMap((other) => {
+    const unit = catalogue.units.get(other);
+    return [
+      ...(unit?.prerequisites ?? []),
+      ...(unit?.corequisites ?? []),
+    ].filter(
+      (group) =>
+        countsTowards(code, group) &&
+        have.filter((known) => countsTowards(known, group)).length < group.need
+    );
+  });
+  return (other: string) =>
+    depending.every((group) => countsTowards(other, group));
+};
+
 /**
- * The units that could stand in for this one, and where. Undefined when no
+ * The units that could take the place of this one, and where. Undefined when no
  * other unit asks for it.
  */
 export const swapsFor = (
@@ -259,10 +301,13 @@ export const swapsFor = (
     placements: plan.placements.filter((_, i) => i !== index),
   };
   const fitHere = fitter(without, here, catalogue);
+  const standsIn = standInFor(plan, index, catalogue);
+  const { errors } = checkPlan(plan, catalogue);
   const swaps = unitsFor(reason.group, catalogue)
     .filter(
       (unit) =>
         !planned.has(unit.code) &&
+        standsIn(unit.code) &&
         [...unit.offerings.values()].some(
           (places) =>
             !plan.campuses.length ||
@@ -271,7 +316,13 @@ export const swapsFor = (
     )
     .map((unit): Swap => {
       const fit = fitHere(unit);
-      return breaks(fit) ? fit : { ...fit, slot: here };
+      const placements = plan.placements.map((placement, i) =>
+        i === index ? { code: unit.code, slot: here } : placement
+      );
+      return fit.issues.some(({ level }) => level === 'error') ||
+        checkPlan({ ...plan, placements }, catalogue).errors > errors
+        ? fit
+        : { ...fit, slot: here };
     })
     .sort(
       (a, b) =>
@@ -324,8 +375,13 @@ export const progressOf = (plan: SavedPlan, catalogue: Catalogue) => {
         MAIN_PERIODS.includes(period.id) && finish && end <= finish.end
     )
     .reduce(
-      (total, { year, period }) =>
-        total + freePlaces(plan, loads, year, period.load[0].term),
+      (total, slot) =>
+        total +
+        Math.max(
+          0,
+          freePlaces(plan, loads, slot.year, slot.period.load[0].term) -
+            unknownIn(plan, slot, catalogue)
+        ),
       0
     );
   const missing = Math.max(0, Math.ceil((plan.total - credits) / 6));
@@ -341,6 +397,13 @@ export const progressOf = (plan: SavedPlan, catalogue: Catalogue) => {
     missing: missing - Math.min(room, missing),
   };
 };
+
+/** Units in a slot whose credit points are not known. Each takes one place. */
+export const unknownIn = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) =>
+  plan.placements.filter(
+    (placement) =>
+      placement.slot === slot && !catalogue.units.has(placement.code)
+  ).length;
 
 /** How many 6 credit point units a semester has room for */
 export const freePlaces = (

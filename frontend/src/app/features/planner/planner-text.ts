@@ -29,6 +29,10 @@ export const choiceText = (code: string, need: number, options: string[]) => {
   return `${code} needs ${countWord(need)} of ${countWord(options.length)} ${kind}units`;
 };
 
+/** The same when some of the others would leave another unit without */
+export const swapText = (code: string, count: number) =>
+  `You could take ${countWord(count)} other ${count === 1 ? 'unit' : 'units'} instead of ${code}`;
+
 /** What stands on the card of a unit that the auto-planner added */
 export const reasonText = (reason?: Reason) => {
   if (!reason) return 'No longer needed';

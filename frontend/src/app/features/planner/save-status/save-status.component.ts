@@ -1,9 +1,15 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { StudentSave } from '@features/saves/student-save';
-import { SavedPlans } from '../planner.save';
+import { MOST_PLANS, SavedPlans } from '../planner.save';
 
-/** Where the plans are saved, and what the student can do if they are not */
+/** What went wrong with saving, or needs an answer. Nothing when all is well. */
 @Component({
   selector: 'app-save-status',
   standalone: true,
@@ -14,6 +20,10 @@ import { SavedPlans } from '../planner.save';
 })
 export class SaveStatusComponent {
   save = input.required<StudentSave<SavedPlans>>();
-  /** Nothing to save yet, so only trouble is worth a line */
-  quiet = input(false);
+  /** A notice went away with the button that was pressed */
+  answered = output<void>();
+
+  readonly MOST_PLANS = MOST_PLANS;
+  /** Two devices can have too many together */
+  count = computed(() => this.save().data()?.plans.length ?? 0);
 }

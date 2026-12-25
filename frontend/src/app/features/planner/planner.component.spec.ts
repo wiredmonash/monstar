@@ -108,9 +108,10 @@ describe('PlannerComponent', () => {
 
   it('says where plans are saved, and offers the way back after a move', () => {
     show(addUnit(emptyPlan(2027), 'AAA1001'));
-    expect(textOf('app-save-status')[0]).toBe(
+    expect(textOf('footer')[0]).toContain(
       'Saved in this browser only. Sign in to keep it.'
     );
+    expect(textOf('app-save-status')[0]).toBe('');
 
     const { save } = fixture.componentInstance.store;
     const undo = spyOn(save, 'undoMove');
@@ -148,6 +149,9 @@ describe('PlannerComponent', () => {
     expect(store.plan().done).toEqual(['AAA1001', 'AAA9999']);
     // An old unit cannot be taken any more, only passed
     fixture.componentInstance.addUnits(['AAA1002', 'AAA8888'], 'waiting');
+    const old = { code: 'AAA9999', place: 'done', index: 1 };
+    expect(store.move(old, '2027S1')).toBeFalse();
+    expect(store.fit('AAA9999', old, '2027S1')).toBe('error');
     expect(store.plan().waiting).toEqual(['AAA1002']);
     expect(store.plan().done).toContain('AAA8888');
   });

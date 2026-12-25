@@ -60,6 +60,7 @@ const readPlans = (raw: unknown, repair: boolean): SavedPlans => {
   };
 };
 
+/** Nothing in it that the student put there */
 const isBlank = ({ text }: SavedEntry) => {
   const plan = decodePlan(text);
   return (
@@ -107,9 +108,13 @@ export const PLANS: SaveKind<SavedPlans> = {
       // Ids were given out apart, so only the text tells plans from others
       plans.push(...theirs.plans);
       let { active } = theirs;
+      const matched = new Set<number>();
       for (const plan of mine.plans) {
         if (isBlank(plan)) continue;
-        const known = plans.find(({ text }) => text === plan.text);
+        const known = theirs.plans.find(
+          ({ id, text }) => text === plan.text && !matched.has(id)
+        );
+        if (known) matched.add(known.id);
         const id = known?.id ?? addCopy(plan);
         // The student goes on with the plan they had open
         if (plan.id === mine.active) active = id;
