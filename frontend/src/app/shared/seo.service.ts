@@ -14,6 +14,12 @@ export class SeoService {
   private title = inject(Title);
   private keys: string[] = [];
 
+  // What index.html ships with, read before any page writes its own
+  private defaultTitle = this.title.getTitle();
+  private defaultCanonical = document
+    .querySelector('link[rel="canonical"]')
+    ?.getAttribute('href');
+
   /**
    * Set the page title and its meta tags. Keys starting with `og:` are written
    * as `property` tags, the rest as `name` tags. Pass `canonical` to point the
@@ -31,13 +37,15 @@ export class SeoService {
       );
     }
 
-    if (canonical) {
-      document.querySelector('link[rel="canonical"]')?.remove();
-      const link = document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      link.setAttribute('href', canonical);
-      document.head.appendChild(link);
-    }
+    if (canonical) this.setCanonical(canonical);
+  }
+
+  private setCanonical(href: string) {
+    document.querySelector('link[rel="canonical"]')?.remove();
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
   }
 
   /**
@@ -53,10 +61,12 @@ export class SeoService {
   }
 
   /**
-   * Remove the meta tags and structured data this service wrote. Call when
-   * leaving the page.
+   * Remove the meta tags and structured data this service wrote, and put the
+   * default title and canonical link back. Call when leaving the page.
    */
   clear() {
+    this.title.setTitle(this.defaultTitle);
+    if (this.defaultCanonical) this.setCanonical(this.defaultCanonical);
     document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];
