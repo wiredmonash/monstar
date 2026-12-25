@@ -34,7 +34,13 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toEqual(user);
   });
 
-  it('leaves current user null for a signed-out visitor', () => {
+  it('clears current user when the backend answers that nobody is signed in', () => {
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+    expect(service.currentUserValue).toEqual(user);
+
     service.validateSession().subscribe();
     httpMock
       .expectOne(`${v2}/users/validate`)
