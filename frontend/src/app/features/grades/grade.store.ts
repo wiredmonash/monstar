@@ -125,6 +125,17 @@ export class GradeStore {
     this.damaged.set(false);
   }
 
+  /** Deletes the record of a deleted account, which nobody could open again. */
+  forget(userId: string) {
+    const key = keyOf(userId);
+    try {
+      localStorage.removeItem(key);
+      localStorage.removeItem(unreadable(key));
+    } catch {
+      // With storage blocked there is no record to delete
+    }
+  }
+
   private save(record: GradeRecord) {
     const userId = this.userId();
     this.state.set(record);

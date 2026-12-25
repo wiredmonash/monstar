@@ -2,6 +2,8 @@ import { AsyncPipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GradeStore } from '@features/grades/grade.store';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '../user.service';
@@ -30,6 +32,7 @@ import { State } from './user-profile.state';
   standalone: true,
   imports: [
     AsyncPipe,
+    GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
     SkeletonModule,
@@ -47,6 +50,7 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
+  private gradeStore = inject(GradeStore);
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
@@ -180,6 +184,7 @@ export class UserProfileComponent {
 
     this.userService.deleteAccount(userId).subscribe({
       next: () => {
+        this.gradeStore.forget(userId);
         this.router.navigate(['/']);
       },
       error: () => {

@@ -28,7 +28,10 @@ describe('UserProfileComponent review actions that fail', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({})) },
         },
-        { provide: UserService, useValue: { currentUser$: of(null) } },
+        {
+          provide: UserService,
+          useValue: { currentUser$: of(null), sessionAnswered$: of(true) },
+        },
         {
           provide: ReviewService,
           useValue: { editReview: fail, deleteById: fail },

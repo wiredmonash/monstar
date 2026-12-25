@@ -252,6 +252,23 @@ describe('GradeStore', () => {
     expect(store.canUndo()).toBeTrue();
   });
 
+  it('forgets a deleted account, and only that one', () => {
+    const store = load();
+    for (const id of ['a', 'b']) {
+      signIn(id);
+      store.addUnit(FIT2004);
+    }
+    signIn(null);
+    store.addUnit(FIT2004);
+    localStorage.setItem(`${KEY}.a.unreadable`, '{}');
+    store.forget('a');
+    expect(localStorage.getItem(`${KEY}.a`)).toBeNull();
+    expect(localStorage.getItem(`${KEY}.a.unreadable`)).toBeNull();
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    signIn('b');
+    expect(store.record().units.length).toBe(1);
+  });
+
   it('drops the undo when the account changes', () => {
     const store = load();
     signIn('a');
