@@ -12,7 +12,7 @@ import express, { type RequestHandler } from 'express';
 import { setupSwagger } from '@docs/swagger';
 import errorMiddleware from '@shared/middleware/error.middleware';
 import { dbConnect } from '@infrastructure/database/mongodb';
-import { TagManager, unitsV2Router } from '@domains/academics/units';
+import { unitsV2Router } from '@domains/academics/units';
 import { reviewsV2Router } from '@domains/academics/reviews';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
@@ -98,9 +98,6 @@ setupSwagger(app).catch(console.error);
 /* ------------------------ Error handling middleware ----------------------- */
 app.use(errorMiddleware);
 
-/* -------------------------------- Services -------------------------------- */
-// TODO: Use vercel-cron for jobs, node-cron doesn't work on vercel.
-
 /* ---------------------------- Export for vercel --------------------------- */
 export default app;
 
@@ -109,15 +106,7 @@ if (process.argv[1] === __filename) {
   const PORT = Number(process.env.PORT) || 8080;
 
   dbConnect()
-    .then(async () => {
-      if (!isDevelopment && isProductionMachine) {
-        try {
-          await TagManager.updateMostReviewsTag(1);
-        } catch (e) {
-          console.error('Initial tag update failed', e);
-        }
-      }
-
+    .then(() => {
       app.listen(PORT, (err?: Error) => {
         if (err) console.error(err);
         console.log(`Server running on port ${PORT}`);

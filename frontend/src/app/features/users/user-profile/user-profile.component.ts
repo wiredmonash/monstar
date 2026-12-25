@@ -14,6 +14,7 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
+  distinctUntilChanged,
   filter,
   map,
   Observable,
@@ -52,7 +53,12 @@ export class UserProfileComponent {
 
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
-    this.userService.currentUser$,
+    this.userService.currentUser$.pipe(
+      // A like changes the user too, but nothing this page loads
+      distinctUntilChanged(
+        (a, b) => a?._id === b?._id && a?.username === b?.username
+      )
+    ),
     this.refreshReviews$,
     toObservable(this.userService.sessionChecked).pipe(filter(Boolean)),
   ]).pipe(
