@@ -3,8 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
+import { UnitIndexService } from './unit-index.service';
 import { UnitListComponent } from './unit-list.component';
 
 describe('UnitListComponent', () => {
@@ -17,15 +18,24 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
-    router = jasmine.createSpyObj<Router>('Router', [
-      'navigate',
-      'getCurrentNavigation',
-    ]);
+    router = jasmine.createSpyObj<Router>(
+      'Router',
+      ['navigate', 'getCurrentNavigation'],
+      { events: NEVER }
+    );
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(),
         UnitDiscoveryService,
+        {
+          provide: UnitIndexService,
+          useValue: {
+            changed$: NEVER,
+            find: () => undefined,
+            refresh: () => {},
+          },
+        },
         { provide: GetUnitService, useValue: unitService },
         { provide: Router, useValue: router },
         {
