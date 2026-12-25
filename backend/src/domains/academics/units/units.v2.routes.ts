@@ -28,6 +28,20 @@ router.get(
 );
 
 router.get(
+  '/index',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get the handbook fields the unit list searches, for all units'
+  UnitController.getIndex
+);
+
+router.get(
+  '/live',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get the review count, average rating and tags of units that have any'
+  UnitController.getLive
+);
+
+router.get(
   '/:unitCode',
   // #swagger.tags = ['Units V2']
   // #swagger.summary = 'Get a unit by unit code'
