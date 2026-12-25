@@ -81,12 +81,23 @@ func rulesToRequisites(rules Rule) map[string][]RawRequisite {
 	return unitRequisites
 }
 
+// trimSpaces also drops what is blank, as in a message that names no unit
 func trimSpaces(units []string) []string {
-	trimmedUnits := make([]string, len(units))
-	for i, unit := range units {
-		trimmedUnits[i] = strings.TrimSpace(unit)
+	trimmedUnits := make([]string, 0, len(units))
+	for _, unit := range units {
+		if unit = strings.TrimSpace(unit); unit != "" {
+			trimmedUnits = append(trimmedUnits, unit)
+		}
 	}
 	return trimmedUnits
+}
+
+// addGroup appends a requisite group, unless MonPlan's message named no unit
+func addGroup(groups []map[string]interface{}, numReq int, units []string) []map[string]interface{} {
+	if len(units) == 0 {
+		return groups
+	}
+	return append(groups, map[string]interface{}{"NumReq": numReq, "units": units})
 }
 
 func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*RefinedRequisite {
@@ -110,12 +121,10 @@ func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*Ref
 				)
 
 			case "Have not enrolled in a unit", "Have not completed enough units":
-				parsedRequisites[unit].Prerequisites = append(
+				parsedRequisites[unit].Prerequisites = addGroup(
 					parsedRequisites[unit].Prerequisites,
-					map[string]interface{}{
-						"NumReq": 1,
-						"units":  getNamedUnits(unitRule.Description),
-					},
+					1,
+					getNamedUnits(unitRule.Description),
 				)
 
 			case "Have not passed enough units", "Missing corequisites":
@@ -123,20 +132,16 @@ func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*Ref
 				numberRequiredMsg, unitsMsg := splits[0], splits[1]
 
 				if strings.Contains(unitRule.Title, "Have not passed enough units") {
-					parsedRequisites[unit].Prerequisites = append(
+					parsedRequisites[unit].Prerequisites = addGroup(
 						parsedRequisites[unit].Prerequisites,
-						map[string]interface{}{
-							"NumReq": getNumberFromMsg(numberRequiredMsg),
-							"units":  trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")), // Need to strip here
-						},
+						getNumberFromMsg(numberRequiredMsg),
+						trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")), // Need to strip here
 					)
 				} else {
-					parsedRequisites[unit].Corequisites = append(
+					parsedRequisites[unit].Corequisites = addGroup(
 						parsedRequisites[unit].Corequisites,
-						map[string]interface{}{
-							"NumReq": getNumberFromMsg(numberRequiredMsg),
-							"units":  trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")),
-						},
+						getNumberFromMsg(numberRequiredMsg),
+						trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")),
 					)
 				}
 

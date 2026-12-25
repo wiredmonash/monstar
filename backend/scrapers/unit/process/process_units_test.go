@@ -65,3 +65,20 @@ func TestMergeRequisitesWithNoSourceGivesEmptyLists(t *testing.T) {
 		t.Errorf("expected no requisites: %+v", got)
 	}
 }
+
+func TestRefineRequisitesDropsGroupsThatNameNoUnit(t *testing.T) {
+	got := refineRequisites(map[string][]RawRequisite{"FIT2115": {
+		{Title: "Have not enrolled in a unit", Description: "You must enrol in another unit first"},
+		{Title: "Have not passed enough units", Description: "You must have passed 1 of the following units: "},
+		{Title: "Missing corequisites", Description: "You must also take 2 of the following units: "},
+		{Title: "Have not completed enough units", Description: "You must complete FIT1045 or FIT1053"},
+		{Title: "Missing corequisites", Description: "You must also take 1 of the following units: MAT1830, MAT1841 or ENG1005"},
+	}})["FIT2115"]
+
+	if want := []map[string]interface{}{group(1, "FIT1045", "FIT1053")}; !reflect.DeepEqual(got.Prerequisites, want) {
+		t.Errorf("prerequisites = %v, want %v", got.Prerequisites, want)
+	}
+	if want := []map[string]interface{}{group(1, "MAT1830", "MAT1841", "ENG1005")}; !reflect.DeepEqual(got.Corequisites, want) {
+		t.Errorf("corequisites = %v, want %v", got.Corequisites, want)
+	}
+}
