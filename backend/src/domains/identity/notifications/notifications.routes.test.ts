@@ -1,11 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import {
-  accessTokenCookie,
-  getCsrf,
-  seedUserWithReview,
-} from '@shared/testing/helpers';
+import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 
 /**
  * Characterization tests for the LIVE v2 notifications endpoints (used by the
@@ -25,19 +21,22 @@ describe('GET /api/v2/notifications/user/:userId', () => {
   });
 
   it('sends the review as an id, not as a whole review', async () => {
-    const { userId, reviewId } = await seedUserWithReview();
+    const userId = new mongoose.Types.ObjectId();
+    const reviewId = new mongoose.Types.ObjectId();
     await mongoose.connection.collection('notifications').insertOne({
       data: { message: 'someone liked your review on ACB2420' },
       navigateTo: '/unit/acb2420',
-      review: new mongoose.Types.ObjectId(reviewId),
-      user: new mongoose.Types.ObjectId(userId),
+      review: reviewId,
+      user: userId,
     });
 
     const res = await request(global.app)
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
-    expect(res.body.map((n: any) => n.review)).toEqual([reviewId]);
+    expect(res.body.map((n: any) => n.review)).toEqual([
+      reviewId.toString(),
+    ]);
   });
 
   it("returns 403 when requesting another user's notifications", async () => {
