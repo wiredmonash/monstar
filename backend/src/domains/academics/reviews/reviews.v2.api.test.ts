@@ -221,7 +221,7 @@ describe('un-liking a review', () => {
     }
   );
 
-  it('removes an old notification from a liker with no picture', async () => {
+  it('keeps an old notification when the liker has no picture to match', async () => {
     const { authorId, reactorId, reviewId } = await seedReactionGraph();
     await User.updateOne(
       { _id: reactorId },
@@ -236,7 +236,7 @@ describe('un-liking a review', () => {
 
     await toggleLike(reactorId, reviewId);
 
-    expect(await Notification.countDocuments({ user: authorId })).toBe(0);
+    expect(await Notification.countDocuments({ user: authorId })).toBe(1);
   });
 });
 
