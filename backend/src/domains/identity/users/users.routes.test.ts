@@ -1,6 +1,7 @@
 // Stub multer so the upload middleware injects a fake "uploaded" file instead
 // of streaming to Cloudinary. This keeps the test offline while still
 // exercising the real handler + service (find user, persist profileImg).
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 
@@ -188,6 +189,27 @@ describe('GET /api/v2/users/validate', () => {
     expect(res.status).toBe(404);
     expect(res.body).not.toHaveProperty('data');
   });
+
+  it.each([
+    ['malformed', () => 'not-a-token'],
+    ['wrongly signed', () => jwt.sign({ id: 'x' }, 'another-secret')],
+    [
+      'expired',
+      () =>
+        jwt.sign({ id: 'x' }, process.env.JWT_SECRET as string, {
+          expiresIn: -1,
+        }),
+    ],
+  ])(
+    'returns 401 for a token that is %s, so the client refreshes',
+    async (_, token) => {
+      const res = await request(global.app)
+        .get('/api/v2/users/validate')
+        .set('Cookie', `access_token=${token()}`);
+
+      expect(res.status).toBe(401);
+    }
+  );
 
   it('returns 401 when only the refresh token is left', async () => {
     const res = await request(global.app)
