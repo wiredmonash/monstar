@@ -93,35 +93,27 @@
 
 // GitHub Contributions Section Styles
 .loading-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem;
-  min-height: 200px;
+  pointer-events: none;
 
-  .loading-spinner {
-    width: 40px;
-    height: 40px;
-    border: 4px solid rgba(255, 255, 255, 0.3);
-    border-top: 4px solid var(--primary-color);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    margin-bottom: 1rem;
+  // One line of the text it stands in for; 1em covers browsers without lh
+  p-skeleton {
+    display: inline-block;
+    height: 1em;
+    height: 1lh;
+    vertical-align: top;
   }
 
-  p {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 1rem;
+  .contributor-header > p-skeleton {
+    height: auto;
   }
-}
 
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
+  // Match the loaded name, which is a heading
+  .contributor-name {
+    line-height: 1.2;
   }
-  100% {
-    transform: rotate(360deg);
+
+  .github-link {
+    background-color: rgba(255, 255, 255, 0.05);
   }
 }
 

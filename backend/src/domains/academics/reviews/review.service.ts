@@ -1,6 +1,6 @@
 import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 
-import { UnitRepository } from '@domains/academics/units';
+import { TagManager, UnitRepository } from '@domains/academics/units';
 import { NotificationService } from '@domains/identity/notifications';
 import { UserRepository } from '@domains/identity/users';
 import type { Id } from '@shared/types';
@@ -118,6 +118,7 @@ class ReviewService {
     await ReviewRepository.addReviewToUnit(unit._id, review._id);
     await ReviewRepository.addReviewToUser(reviewData.author, review._id);
     await this._recalculateUnitAverages(unit._id);
+    await TagManager.updateMostReviewsTag(1);
 
     return review;
   };
@@ -203,6 +204,7 @@ class ReviewService {
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
     await this._recalculateUnitAverages(unitId);
+    await TagManager.updateMostReviewsTag(1);
   };
 
   /**
@@ -258,9 +260,7 @@ class ReviewService {
     if (liked && !hadLiked)
       void logFailure(NotificationService.createLike(before, updatedReview));
     if (hadLiked && !liked)
-      void logFailure(
-        NotificationService.delete(updatedReview.author, reviewId)
-      );
+      void logFailure(NotificationService.delete(before, updatedReview));
 
     return {
       review: updatedReview.toObject(),

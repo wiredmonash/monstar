@@ -143,6 +143,15 @@
   }
 }
 
+// Long period names wrap instead of pushing the menu off a phone
+::ng-deep .p-dropdown-panel {
+  max-width: calc(100vw - 1rem);
+
+  .p-dropdown-items .p-dropdown-item {
+    white-space: normal;
+  }
+}
+
 // Animations for the dialog content
 @keyframes slideNextEnter {
   from {
