@@ -189,7 +189,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
     // Only for students who stay on the list, once the page is quiet
     if (environment.production)
       this.zone.runOutsideAngular(() => {
-        this.offlineTimer = window.setTimeout(keepForOffline, 8000);
+        this.offlineTimer = window.setTimeout(() => {
+          const whenIdle = window.requestIdleCallback ?? window.setTimeout;
+          whenIdle(() => keepForOffline());
+        }, 8000);
       });
   }
 

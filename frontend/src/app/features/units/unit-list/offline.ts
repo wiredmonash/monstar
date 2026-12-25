@@ -35,8 +35,13 @@ export async function keepForOffline() {
 
     const cache = await caches.open(CACHE);
     const kept = (await cache.keys()).map(({ url }) => new URL(url).pathname);
-    // A name holds a hash of its content, so a file we have is never outdated
-    await cache.addAll([...files].filter((file) => !kept.includes(file)));
+    // A name holds a hash of its content, so a file we have is never outdated,
+    // and the copy that the browser has needs no check with the server
+    await cache.addAll(
+      [...files]
+        .filter((file) => !kept.includes(file))
+        .map((file) => new Request(file, { cache: 'force-cache' }))
+    );
     await cache.put('/', page);
     await Promise.all(
       kept
