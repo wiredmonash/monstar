@@ -1,7 +1,7 @@
-@let state = state$ | async;
-
 <div class="split-container">
   @if (showLeftPanel) {
+    @let state = state$ | async;
+
     <div class="panel left">
       <div class="scroll-container">
         @if (state && state.reviews) {
