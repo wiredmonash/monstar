@@ -1,6 +1,6 @@
 // Opens the site without a connection. The unit list registers it and fills its
-// cache (offline.ts). It only steps in when the network fails, so it can never
-// serve an old version to someone who is online.
+// cache (offline.ts). It only steps in when the network fails or no longer has a
+// file, so someone who is online never gets an old document.
 const CACHE = 'app-1';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -18,16 +18,23 @@ self.addEventListener('fetch', (event) => {
   )
     return;
 
+  // Every page of the app starts from the same document
+  const isPage = request.mode === 'navigate';
+  const kept = async () =>
+    (await caches.open(CACHE)).match(isPage ? '/' : request, {
+      ignoreVary: true,
+    });
+
   event.respondWith(
-    fetch(request).catch(async (error) => {
-      const cache = await caches.open(CACHE);
-      // Every page of the app starts from the same document
-      const kept = await cache.match(
-        request.mode === 'navigate' ? '/' : request,
-        { ignoreVary: true }
-      );
-      if (kept) return kept;
-      throw error;
-    })
+    fetch(request).then(
+      // A deploy removes the files that a document from before it asks for
+      async (response) =>
+        (!isPage && response.status === 404 && (await kept())) || response,
+      async (error) => {
+        const file = await kept();
+        if (file) return file;
+        throw error;
+      }
+    )
   );
 });
