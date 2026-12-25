@@ -98,9 +98,18 @@ function assume(task: RecordTask): RecordTask {
 export const tasksWhatIf = (unit: RecordUnit): Result | null =>
   resultFromTasks(unit.tasks.map(assume));
 
+/** The unit's own what-if. Marks since then may have put it out of reach. */
+function ownGuess({ guess, tasks }: RecordUnit): number | null {
+  if (guess === null) return null;
+  const { low, high } = markRange(tasks);
+  return Math.min(high, Math.max(low, guess));
+}
+
 /** The result if every what-if comes true, for a unit that is still open. */
-export const whatIfResult = (unit: RecordUnit): Result | null =>
-  tasksWhatIf(unit) ?? (unit.guess === null ? null : resultFor(unit.guess));
+export function whatIfResult(unit: RecordUnit): Result | null {
+  const guess = ownGuess(unit);
+  return tasksWhatIf(unit) ?? (guess === null ? null : resultFor(guess));
+}
 
 const openTasks = (tasks: RecordTask[]) =>
   tasks.filter((task) => task.mark === null && !isPassFail(task));
@@ -136,8 +145,13 @@ export function aimedMark(unit: RecordUnit): number | null {
       ? { ...task, mark: task.outOf }
       : { ...assume(task), hurdle: null }
   );
-  return resultFromTasks(tasks)?.mark ?? unit.guess;
+  return resultFromTasks(tasks)?.mark ?? ownGuess(unit);
 }
+
+/** Whether `aimAt` can move the result: not once only hurdles are open. */
+export const canAim = (unit: RecordUnit): boolean =>
+  finalResult(unit) === null &&
+  (openTasks(unit.tasks).length > 0 || tasksWhatIf(unit) === null);
 
 export type SizedUnit = RecordUnit & { level: number; creditPoints: number };
 
@@ -275,11 +289,19 @@ function text(value: unknown, repair: boolean): string {
   throw new Error('Expected text');
 }
 
-function list(value: unknown, most: number): Record<string, unknown>[] {
-  if (!Array.isArray(value) || value.length > most || !value.every(isObject)) {
+function list(
+  value: unknown,
+  most: number,
+  repair: boolean
+): Record<string, unknown>[] {
+  if (
+    !Array.isArray(value) ||
+    (value.length > most && !repair) ||
+    !value.every(isObject)
+  ) {
     throw new Error('Expected a list');
   }
-  return value;
+  return value.slice(0, most);
 }
 
 /** The saved ids, so that a reload does not mix units up, or fresh ones. */
@@ -358,7 +380,7 @@ function parseUnit(
   const tasks =
     repair && !Array.isArray(raw['tasks'])
       ? []
-      : list(raw['tasks'], MOST_TASKS);
+      : list(raw['tasks'], MOST_TASKS, repair);
   const taskIds = idsOf(tasks);
   const mark = optional(raw['mark'], 0, 100);
   const guess = optional(raw['guess'], 0, 100);
@@ -391,7 +413,7 @@ export function readRecord(raw: unknown, repair = false): GradeRecord {
   const { targetWam, laterUnits } = EMPTY_RECORD;
   const setting = (value: unknown, max: number, usual: number) =>
     repair ? (knownNumber(value, 0, max) ?? usual) : numberIn(value, 0, max);
-  const units = list(raw['units'], MOST_UNITS);
+  const units = list(raw['units'], MOST_UNITS, repair);
   const ids = idsOf(units);
   return {
     version: 1,
