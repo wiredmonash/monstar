@@ -196,17 +196,21 @@ const score = ({ rating = 0, reviews = 0 }: Unit) =>
 const areaOf = (code: string) => code.slice(0, 3);
 
 /**
- * Units a student could take in a slot: areas they study most come first, then
- * units with nothing to check, then the best rated.
+ * Units a student could take in a slot: those still to plan come first, then
+ * areas they study most, units with nothing to check, and the best rated.
  */
 export const unitsFitting = (
   plan: SavedPlan,
   slot: Slot,
   catalogue: Catalogue
 ): Fit[] => {
-  const planned = new Set(itemsOf(plan).map(({ code }) => code));
+  const waiting = new Set(plan.waiting);
+  const planned = new Set([
+    ...plan.done,
+    ...plan.placements.map(({ code }) => code),
+  ]);
   const areas = new Map<string, number>();
-  for (const code of planned)
+  for (const code of [...planned, ...waiting])
     areas.set(areaOf(code), (areas.get(areaOf(code)) ?? 0) + 1);
   const fitOfUnit = fitter(plan, slot, catalogue);
   const areaSize = ({ unit }: Fit) => areas.get(areaOf(unit.code)) ?? 0;
@@ -222,6 +226,7 @@ export const unitsFitting = (
     .filter((fit) => !breaks(fit))
     .sort(
       (a, b) =>
+        Number(waiting.has(b.unit.code)) - Number(waiting.has(a.unit.code)) ||
         areaSize(b) - areaSize(a) ||
         Number(a.issues.length > 0) - Number(b.issues.length > 0) ||
         score(b.unit) - score(a.unit) ||

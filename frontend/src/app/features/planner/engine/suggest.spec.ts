@@ -129,6 +129,9 @@ describe('plan suggestions', () => {
     expect(
       fitting('2028S1', plan({ '2027S1': 'FIT1045', '2027S2': 'MTH2010' }))
     ).toContain('FIT2014');
+    expect(fitting('2027S1', { ...saved, waiting: ['MTH2010'] })[0]).toBe(
+      'MTH2010'
+    );
     // No room left
     expect(fitting('2027S1', { ...saved, limit: 6 })).toEqual([]);
   });
