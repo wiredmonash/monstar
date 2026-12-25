@@ -1,0 +1,160 @@
+import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
+
+// build.mjs puts these in; here a small page stands in for the built one
+Object.assign(globalThis, {
+  BUILT_CSS: '',
+  BUILT_FOOTER: '<footer>WIRED</footer>',
+  BUILT_SKULL: '<svg></svg>',
+  BUILT_INDEX_HTML: `<!doctype html><html><head>
+    <title>MonSTAR | Browse &amp; Review</title>
+    <meta name="description" content="Site description">
+    <meta property="og:title" content="Site">
+    <link rel="canonical" href="https://monstar.wired.org.au/">
+    </head><body><app-root></app-root></body></html>`,
+});
+
+const review = (fields: object = {}) => ({
+  _id: 'r1',
+  title: 'Great',
+  description: 'Loved it',
+  year: 2025,
+  overallRating: 4.5,
+  relevancyRating: 4,
+  facultyRating: 4,
+  contentRating: 5,
+  likes: 3,
+  dislikes: 1,
+  createdAt: '2026-03-02T10:00:00.000Z',
+  ...fields,
+});
+
+const unit = (fields: object = {}) =>
+  ({
+    unitCode: 'fit1045',
+    name: 'Introduction to programming',
+    description: 'Learn Python.',
+    avgOverallRating: 4.25,
+    avgRelevancyRating: 4,
+    avgFacultyRating: 4,
+    avgContentRating: 5,
+    reviews: [review()],
+    ...fields,
+  }) as unknown as IUnitDeeplyPopulated;
+
+describe('renderUnitPage', () => {
+  const render = async (fields?: object) => {
+    const { renderUnitPage } = await import('./render');
+    const html = renderUnitPage(unit(fields));
+    return {
+      html,
+      page: new DOMParser().parseFromString(html, 'text/html'),
+    };
+  };
+
+  it('puts the unit, its ratings and its reviews in the HTML', async () => {
+    const { page } = await render();
+    const text = page.querySelector('app-root main')?.textContent ?? '';
+
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('FIT1045');
+    expect(text).toContain('Introduction to programming');
+    expect(text).toContain('4.3 out of 5');
+    expect(text).toContain('1 review');
+    expect(text).toContain('Loved it');
+  });
+
+  it('replaces the site-wide title, tags and canonical link', async () => {
+    const { page } = await render();
+    const attribute = (selector: string, name: string) =>
+      Array.from(page.querySelectorAll(selector), (e) => e.getAttribute(name));
+
+    expect(page.title).toBe(
+      'FIT1045 (Introduction to programming) Student Reviews at Monash University'
+    );
+    expect(attribute('meta[name="description"]', 'content')).toEqual([
+      'Read 1 student reviews for FIT1045 (Introduction to programming) at Monash University. See ratings, difficulty level, and student experiences.',
+    ]);
+    expect(attribute('meta[property="og:title"]', 'content')).toEqual([
+      'FIT1045 - Introduction to programming | Student Reviews',
+    ]);
+    expect(attribute('link[rel="canonical"]', 'href')).toEqual([
+      'https://monstar.wired.org.au/unit/fit1045',
+    ]);
+  });
+
+  it('keeps the site-wide title and canonical link for SeoService', async () => {
+    const { page } = await render();
+
+    expect(page.querySelector('title')?.dataset['default']).toBe(
+      'MonSTAR | Browse & Review'
+    );
+    expect(
+      page.querySelector<HTMLElement>('link[rel="canonical"]')?.dataset[
+        'default'
+      ]
+    ).toBe('https://monstar.wired.org.au/');
+  });
+
+  it('shows markup in names, reviews and overviews as text', async () => {
+    const attack = `</script></title><img src=x onerror="alert(1)">"'$&$1`;
+    const { page } = await render({
+      name: attack,
+      aiOverview: { summary: attack, model: attack },
+      reviews: [review({ title: attack, description: attack + ' FIT1008' })],
+    });
+
+    expect(page.querySelector('[onerror]')).toBeNull();
+    expect(page.title).toContain(attack);
+    expect(page.querySelector('.unit-name')?.textContent).toBe(attack);
+    expect(page.querySelector('h5')?.textContent).toBe(attack);
+    expect(page.querySelector('.review')?.textContent).toBe(
+      attack + ' FIT1008'
+    );
+    expect(page.querySelector('.ai-overview-content')?.textContent).toBe(
+      attack
+    );
+    const jsonLd = page.getElementById('page-jsonld')?.textContent ?? '';
+    expect(JSON.parse(jsonLd).review[0].name).toBe(attack);
+    const state = page.getElementById('ng-state')?.textContent ?? '';
+    expect(JSON.parse(state).unit.name).toBe(attack);
+  });
+
+  it('ships the whole of a long review', async () => {
+    // The preview ends in the middle of the emoji
+    const description = 'a'.repeat(349) + '\u{1F600}' + ' word'.repeat(50);
+    const { page } = await render({ reviews: [review({ description })] });
+    page.querySelectorAll('.js').forEach((e) => e.remove());
+
+    expect(page.querySelector('.review')?.textContent).toBe(description);
+  });
+
+  it('starts with the most liked review', async () => {
+    const { page } = await render({
+      reviews: [review(), review({ title: 'Liked', likes: 9 })],
+    });
+
+    expect(
+      Array.from(page.querySelectorAll('.main-details h5'), (e) =>
+        e.textContent?.trim()
+      )
+    ).toEqual(['Liked', 'Great']);
+  });
+
+  it('says so when there are no reviews', async () => {
+    const { page } = await render({ reviews: [], avgOverallRating: 0 });
+
+    expect(page.querySelector('.review-count')?.textContent).toBe('No reviews');
+    expect(page.querySelector('app-review-card')).toBeNull();
+    expect(page.body.textContent).toContain('No reviews for this unit...');
+  });
+
+  it('renders a 404 page that tells Angular the unit does not exist', async () => {
+    const { renderNotFoundPage } = await import('./render');
+    const page = new DOMParser().parseFromString(
+      renderNotFoundPage(),
+      'text/html'
+    );
+
+    expect(page.querySelector('main')?.textContent).toContain('404 Not Found');
+    expect(page.getElementById('ng-state')?.textContent).toBe('{"unit":null}');
+  });
+});

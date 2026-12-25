@@ -1,0 +1,52 @@
+// The styles PrimeNG's components add from JavaScript, for the ones on the page
+.p-scrollpanel-wrapper {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  float: left;
+}
+
+.p-scrollpanel-content {
+  height: calc(100% + 18px);
+  width: calc(100% + 18px);
+  padding: 0 18px 18px 0;
+  position: relative;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.p-scrollpanel-bar {
+  position: relative;
+}
+
+.p-scrollpanel-bar-y {
+  width: 9px;
+  top: 0;
+}
+
+.p-scrollpanel-bar-x {
+  height: 9px;
+  bottom: 0;
+}
+
+.p-scrollpanel-hidden {
+  visibility: hidden;
+}
+
+.p-knob-range,
+.p-knob-value {
+  fill: none;
+}
+
+.p-knob-text {
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.p-badge {
+  display: inline-block;
+  border-radius: 10px;
+  text-align: center;
+  padding: 0 0.5rem;
+}

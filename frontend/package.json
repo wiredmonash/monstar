@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "postbuild": "node src/unit-page/build.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "eslint .",
@@ -50,6 +51,7 @@
     "@types/jasmine": "5.1.13",
     "@typescript-eslint/eslint-plugin": "^8.50.1",
     "@typescript-eslint/parser": "^8.50.1",
+    "esbuild": "0.23.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "jasmine-core": "5.12.1",
@@ -59,6 +61,7 @@
     "karma-jasmine": "5.1.0",
     "karma-jasmine-html-reporter": "2.1.0",
     "prettier": "^3.7.4",
+    "sass": "1.77.6",
     "typescript": "5.5.4",
     "typescript-eslint": "^8.50.1"
   },
