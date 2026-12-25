@@ -231,6 +231,64 @@ describe('POST /api/v2/users/logout', () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('message', 'Logged out successfully');
   });
+
+  it('after a refresh, clears the cookies and only the caller token hash', async () => {
+    const callerId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+    const users = mongoose.connection.collection('users');
+    const session = (plain: string) => ({
+      refreshToken: TokenProvider.hashRefreshToken(plain),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    await users.insertMany([
+      {
+        _id: callerId,
+        username: 'leaver',
+        email: 'l@example.com',
+        ...session('caller-token'),
+      },
+      {
+        _id: otherId,
+        username: 'stayer',
+        email: 's@example.com',
+        ...session('other-token'),
+      },
+    ]);
+    const { token, cookies } = await getCsrf(global.app);
+    const post = (path: string, sessionCookies: string[]) =>
+      request(global.app)
+        .post(`/api/v2/users/${path}`)
+        .set('Cookie', [...cookies, ...sessionCookies].join('; '))
+        .set('x-csrf-token', token);
+
+    // The access cookie has expired: 401, and nobody is signed out
+    const expired = await post('logout', ['refresh_token=caller-token']);
+    expect(expired.status).toBe(401);
+    expect(
+      await users.countDocuments({ refreshToken: { $exists: true } })
+    ).toBe(2);
+
+    const refreshed = await post('refresh', ['refresh_token=caller-token']);
+    const rotated = (
+      refreshed.headers['set-cookie'] as unknown as string[]
+    ).map((c) => c.split(';')[0]);
+    const res = await post('logout', rotated);
+
+    expect(res.status).toBe(200);
+    const cleared = res.headers['set-cookie'] as unknown as string[];
+    for (const name of ['access_token', 'refresh_token']) {
+      expect(cleared.find((c) => c.startsWith(`${name}=;`))).toMatch(
+        /Expires=Thu, 01 Jan 1970/
+      );
+    }
+    const caller = await users.findOne({ _id: callerId });
+    expect(caller).not.toHaveProperty('refreshToken');
+    const other = await users.findOne({ _id: otherId });
+    expect(other).toHaveProperty(
+      'refreshToken',
+      TokenProvider.hashRefreshToken('other-token')
+    );
+  });
 });
 
 describe('POST /api/v2/users/upload-avatar', () => {

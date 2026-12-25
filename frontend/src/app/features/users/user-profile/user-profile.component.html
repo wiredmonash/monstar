@@ -9,7 +9,7 @@
       [state]="state"
       (usernameSaved)="onUsernameSaved($event)"
       (logoutPressed)="logout()"
-      (deleteAccountPressed)="deleteAccount()"
+      (deleteAccountPressed)="deleteAccount(state.user?._id)"
     />
   } @else {
     <div class="profile-panel-skeleton">

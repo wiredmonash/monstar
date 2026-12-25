@@ -1,6 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
@@ -15,6 +15,7 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  filter,
   map,
   Observable,
   of,
@@ -59,6 +60,7 @@ export class UserProfileComponent {
       )
     ),
     this.refreshReviews$,
+    toObservable(this.userService.sessionChecked).pipe(filter(Boolean)),
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
     switchMap(([params, currUser]) => {
@@ -169,13 +171,27 @@ export class UserProfileComponent {
   }
 
   logout() {
-    this.userService.logout().subscribe(() => {
-      this.router.navigate(['/']);
+    this.userService.logout().subscribe({
+      next: () => {
+        this.router.navigate(['/']);
+      },
+      error: () => {
+        // The session had already ended, so the interceptor cleared it
+        if (!this.userService.currentUserValue) {
+          this.router.navigate(['/']);
+          return;
+        }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Not logged out',
+          detail: 'Something went wrong. Please try again',
+        });
+      },
     });
   }
 
-  deleteAccount() {
-    const userId = this.userService.getId();
+  /** Takes the account on the page: another tab may have signed in since. */
+  deleteAccount(userId = this.userService.getId()) {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({

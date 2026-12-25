@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -34,14 +35,18 @@ describe('UserProfileComponent review loading', () => {
         { provide: Router, useValue: {} },
         {
           provide: UserService,
-          useValue: { currentUser$, getByUsername: () => of(user) },
+          useValue: {
+            currentUser$,
+            sessionChecked: signal(true),
+            getByUsername: () => of(user),
+          },
         },
         { provide: ReviewService, useValue: { getReviewsByUser } },
       ],
     });
-    TestBed.createComponent(
-      UserProfileComponent
-    ).componentInstance.state$.subscribe((s) => (state = s));
+    const fixture = TestBed.createComponent(UserProfileComponent);
+    fixture.componentInstance.state$.subscribe((s) => (state = s));
+    fixture.detectChanges(); // sends sessionChecked
   });
 
   it('keeps the loaded reviews when the user likes one', () => {

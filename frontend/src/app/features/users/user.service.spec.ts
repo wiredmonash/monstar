@@ -4,11 +4,13 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { finalize } from 'rxjs';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { UserService } from './user.service';
 
 const user = { _id: 'u1', email: 'a@student.monash.edu' } as IUser;
+const other = { _id: 'u2', email: 'b@student.monash.edu' } as IUser;
 
 describe('UserService session state', () => {
   let service: UserService;
@@ -66,6 +68,131 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('has the user by the time the startup check counts as done', () => {
+    let checkedBeforeUser = true;
+    service.currentUser$.subscribe((current) => {
+      if (current) checkedBeforeUser = service.sessionChecked();
+    });
+    service.checkSession();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+
+    expect(checkedBeforeUser).toBeFalse();
+    expect(service.sessionChecked()).toBeTrue();
+  });
+
+  it('counts a failed startup check as done', () => {
+    service.checkSession();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(service.sessionChecked()).toBeTrue();
+    expect(service.currentUserValue).toBeNull();
+  });
+
+  describe('when someone signs in or out while a check is running', () => {
+    const validate = `${v2}/users/validate`;
+    const signIn = `${v2}/users/google/authenticate`;
+
+    it('signs in only after the startup check found another account', () => {
+      service.checkSession();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectNone(signIn);
+
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('signs in only after the startup check failed', () => {
+      service.checkSession();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectNone(signIn);
+
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a sign-in', () => {
+      service.validateSession().subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    // Pages wait for the end of a check before they show anything of the user's
+    it('still ends a check whose late answer it ignores', () => {
+      let ended = false;
+      service
+        .validateSession()
+        .pipe(finalize(() => (ended = true)))
+        .subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      expect(ended).toBeFalse();
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+
+      expect(ended).toBeTrue();
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('still ends a check that fails after a sign-in', () => {
+      let ended = false;
+      service
+        .validateSession()
+        .pipe(finalize(() => (ended = true)))
+        .subscribe({ error: () => undefined });
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      expect(ended).toBeTrue();
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a logout', () => {
+      service.validateSession().subscribe();
+      service.logout().subscribe();
+      httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('ignores an answer that arrives after the account is deleted', () => {
+      service.validateSession().subscribe();
+      service.deleteAccount(user._id).subscribe();
+      httpMock
+        .expectOne(`${v2}/users/delete/${user._id}`)
+        .flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('does not give a new username to another account', () => {
+      service.updateUsername(user._id, 'renamed').subscribe();
+      service.googleAuthenticate('token').subscribe();
+      httpMock.expectOne(signIn).flush({ message: '', data: other });
+      httpMock
+        .expectOne(`${v2}/users/update/${user._id}`)
+        .flush({ message: '', username: 'renamed' });
+
+      expect(service.currentUserValue).toEqual(other);
+    });
+  });
+
   it('clears current user on logout', () => {
     service.validateSession().subscribe();
     httpMock
@@ -105,5 +232,23 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
     expect(service.currentAuthStateValue).toBe('logged out');
     httpMock.expectNone(`${v2}/users/logout`);
+  });
+
+  it('does not restore the previous user when a late reaction rolls back', () => {
+    const signIn = (data: IUser) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data });
+    };
+    const nextUser = { ...user, _id: 'u2' };
+
+    signIn(user);
+    const rollback = service.toggleReaction('r1', 'like');
+    service.clearSession();
+    signIn(nextUser);
+    rollback?.();
+
+    expect(service.currentUserValue).toEqual(nextUser);
   });
 });
