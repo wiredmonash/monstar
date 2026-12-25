@@ -168,6 +168,26 @@ describe('UnitListComponent', () => {
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
     });
 
+    it('checks the page for a shortcut, not for every key', () => {
+      const page = draw();
+      const press = (init: KeyboardEventInit) =>
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { ...init, cancelable: true })
+        );
+      let checks = 0;
+      const checked = TestBed.inject(NgZone).onMicrotaskEmpty.subscribe(
+        () => checks++
+      );
+
+      press({ key: 'f' });
+      expect(checks).toBe(0);
+      press({ key: 'k', ctrlKey: true });
+      expect(checks).toBeGreaterThan(0);
+      expect(document.activeElement!.id).toBe('searchInput');
+      page.destroy();
+      checked.unsubscribe();
+    });
+
     it('leaves the entry of another page alone when going back to it', () => {
       history.replaceState({ other: true }, '');
       draw();
