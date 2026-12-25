@@ -5,7 +5,7 @@ Express API laid out as domain-driven bounded contexts. [server.ts](server.ts) w
 ## Layout
 
 - [domains/](domains/): business logic, one folder per bounded context. Each context has its own README.
-- [infrastructure/](infrastructure/): clients for external systems (MongoDB, Redis cache, Cloudinary storage, Gemini).
+- [infrastructure/](infrastructure/): clients for external systems (MongoDB, Redis cache, Cloudinary storage, Gemini, IndexNow).
 - [shared/](shared/): cross-domain plumbing (error classes and middleware, `asyncHandler`, test setup).
 - [docs/](docs/): Swagger generation. [swagger.json](docs/swagger.json) is generated output; dev boots rewrite it.
 - [scripts/](scripts/): one-off tooling (sitemap generation, dev database seeding).
