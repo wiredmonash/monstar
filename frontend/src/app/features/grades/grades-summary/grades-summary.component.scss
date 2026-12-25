@@ -1,0 +1,49 @@
+@import 'variables';
+
+:host {
+  display: block;
+  grid-column: 1 / -1;
+  margin-bottom: 1.5rem;
+
+  // The profile stacks its panels below this width
+  @media (max-width: 1150px) {
+    margin-top: 1rem;
+  }
+}
+
+a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 1rem;
+  background: $fg-dark-color;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+
+  &:hover {
+    box-shadow: 0 0 12px rgba($primary-color, 0.25);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary-color;
+    outline-offset: 2px;
+  }
+}
+
+b {
+  color: white;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pi-calculator {
+  color: $primary-color;
+  font-size: 1.25rem;
+}
+
+.pi-lock {
+  margin-left: auto;
+}
