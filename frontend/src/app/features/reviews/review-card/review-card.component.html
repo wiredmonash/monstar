@@ -63,7 +63,6 @@
       }
 
       <div class="row">
-        <!-- * Left Side (Anonymous, Semester, Overall Rating) -->
         <div class="col-md-4 review-column header-container">
           <div class="main-details">
             <!-- Title -->
@@ -167,11 +166,9 @@
               <!-- Category header -->
               <h6 class="category-header">Enjoyment</h6>
               <!-- Circles for Content Rating -->
-              <div>
-                <app-rating-circles
-                  [rating]="review.contentRating"
-                ></app-rating-circles>
-              </div>
+              <app-rating-circles
+                [rating]="review.contentRating"
+              ></app-rating-circles>
             </div>
 
             <!-- Faculty Category -->
@@ -231,7 +228,6 @@
                             ? 'Login to like'
                             : ''
                       "
-                      fitContent="true"
                     ></i>
                     <!-- Dislike count -->
                     <span

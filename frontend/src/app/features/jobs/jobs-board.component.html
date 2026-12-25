@@ -188,11 +188,7 @@
 
   <!-- Mobile Full-Screen Detail Overlay -->
   @if (mobileDetailOpen && selectedJob) {
-    <div
-      class="mobile-detail-overlay"
-      (wheel)="$event.stopPropagation()"
-      (touchmove)="$event.stopPropagation()"
-    >
+    <div class="mobile-detail-overlay">
       <button class="mobile-close-btn" (click)="closeDetail()">
         <i class="pi pi-times"></i>
       </button>

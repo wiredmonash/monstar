@@ -45,15 +45,11 @@
       [numVisible]="3"
       [numScroll]="1"
       [circular]="true"
-      [showNavigators]="true"
-      [showIndicators]="true"
       [responsiveOptions]="responsiveOptions"
       styleClass="custom-carousel"
     >
       <ng-template let-unit pTemplate="item">
-        <div class="carousel-item-wrapper">
-          <app-unit-card [unit]="unit"></app-unit-card>
-        </div>
+        <app-unit-card [unit]="unit"></app-unit-card>
       </ng-template>
     </p-carousel>
   } @else {

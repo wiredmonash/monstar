@@ -43,14 +43,6 @@
     </div>
   }
 
-  <!-- <p class="bio">
-    My name is jenul how are you?
-  </p>
-  <div class="field">
-    <i class="pi pi-graduation-cap"></i>
-    Bachelor of Computer Science
-  </div> -->
-
   @if (state.isCurrentUser) {
     <app-logout-button (click)="logoutPressed.emit()"></app-logout-button>
     <app-delete-account-button
