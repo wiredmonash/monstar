@@ -187,11 +187,11 @@ export class UserService {
       );
   }
 
-  logout(): Observable<{ message: string }> {
+  logout(everywhere = false): Observable<{ message: string }> {
     return this.http
       .post<{
         message: string;
-      }>(`${this.url}/logout`, {}, { withCredentials: true })
+      }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
       .pipe(
         tap(() => {
           this._currentUser.next(null);

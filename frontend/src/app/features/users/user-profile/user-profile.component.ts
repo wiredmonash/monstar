@@ -148,8 +148,8 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  logout() {
-    this.userService.logout().subscribe({
+  logout(everywhere = false) {
+    this.userService.logout(everywhere).subscribe({
       next: () => {
         this.router.navigate(['/']);
       },
