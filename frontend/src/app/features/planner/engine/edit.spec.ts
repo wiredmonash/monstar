@@ -8,6 +8,7 @@ import {
   goalOf,
   itemsOf,
   moveItem,
+  openPeriods,
   removeItem,
   setSpan,
   slotsOf,
@@ -69,6 +70,11 @@ describe('plan edits', () => {
     const early = { ...midYear, extraSlots: ['2027SSB', '2028SSB'] };
     expect(slotsOf(early)[0].key).toBe('2027S2');
     expect(slotsOf(early).map(({ key }) => key)).toContain('2028SSB');
+    // So it opens in the next year, where it can be closed again
+    expect(openPeriods(midYear, ['S1', 'SSB', 'SSA']).extraSlots).toEqual([
+      '2028SSB',
+      '2027SSA',
+    ]);
   });
 
   it('leave other units alone when an item has moved on', () => {

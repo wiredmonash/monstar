@@ -94,7 +94,7 @@
           class="pill"
           title="Ctrl+Z"
           [disabled]="!store.canUndo()"
-          (click)="store.undo()"
+          (click)="undo()"
         >
           <i class="pi pi-undo" aria-hidden="true"></i>Undo
         </button>
@@ -226,7 +226,10 @@
           </button>
         </div>
         @if (store.full()) {
-          <p>{{ store.plans().length }} plans is the most. Delete one first.</p>
+          <p>
+            {{ MOST_PLANS }} plans is the most. Delete
+            {{ store.plans().length - MOST_PLANS + 1 }} to add another.
+          </p>
         }
       </section>
     }
@@ -290,7 +293,11 @@
     @if (store.failed()) {
       <div class="notice" role="alert">
         <p><i class="pi pi-wifi" aria-hidden="true"></i> Units did not load</p>
-        <button type="button" class="action" (click)="store.load()">
+        <button
+          type="button"
+          class="action"
+          (click)="store.load(); focus('h1')"
+        >
           Try again
         </button>
       </div>
@@ -348,7 +355,7 @@
       [attr.aria-busy]="!store.catalogue() || !store.save.ready()"
       [attr.inert]="store.save.ready() ? null : ''"
     >
-      <div class="shelves">
+      <div class="shelves" [class.filled]="shelves()[0].cards.length">
         @for (shelf of shelves(); track shelf.place) {
           <section
             class="shelf"

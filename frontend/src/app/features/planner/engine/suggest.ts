@@ -196,7 +196,10 @@ const fitter = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
       heavy: loads.some(
         ({ level, year, term }) =>
           level === 'error' &&
-          shares.some((share) => share.year === year && share.term === term)
+          shares.some(
+            (share) =>
+              share.credits > 0 && share.year === year && share.term === term
+          )
       ),
     };
   };

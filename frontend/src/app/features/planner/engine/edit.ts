@@ -183,6 +183,23 @@ export const slotsOf = (plan: SavedPlan): Slot[] => {
   return [...slots].sort(byTime);
 };
 
+/** Open periods, each in the first year of the plan that has it */
+export const openPeriods = (plan: SavedPlan, ids: string[]): SavedPlan => {
+  const opened = ids.flatMap((id) => {
+    const period = periodById(id);
+    if (!period || MAIN_PERIODS.includes(id)) return [];
+    return [plan.startYear, plan.startYear + 1]
+      .map((year) => slotOf(year, period))
+      .filter((slot) => fitsSpan(slot, plan))
+      .slice(0, 1)
+      .map(({ key }) => key);
+  });
+  return {
+    ...plan,
+    extraSlots: [...new Set([...plan.extraSlots, ...opened])],
+  };
+};
+
 /**
  * What the auto-planner should do: place everything that is not locked. Units
  * it added before are not wanted for themselves, so it is free to change them.
@@ -207,7 +224,10 @@ export const goalOf = (plan: SavedPlan, catalogue: Catalogue): Goal => {
     open: [
       ...new Set([
         ...MAIN_PERIODS,
-        ...plan.extraSlots.map((key) => slotByKey(key)!.period.id),
+        ...plan.extraSlots
+          .map((key) => slotByKey(key)!)
+          .filter((slot) => fitsSpan(slot, plan))
+          .map(({ period }) => period.id),
       ]),
     ],
   };
