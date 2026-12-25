@@ -55,10 +55,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
    * Skip interceptor logic for authentication endpoints to prevent infinite loops.
    * These endpoints manage tokens themselves and should not trigger refresh attempts.
    * Logout is not one of them: it needs a valid access token.
+   * A refresh waits for the CSRF token, so that fetch must never wait for a refresh.
    */
   const isAuthEndpoint =
     req.url.includes('/users/google/authenticate') ||
-    req.url.includes('/users/refresh');
+    req.url.includes('/users/refresh') ||
+    req.url.endsWith('/csrf-token');
   if (isAuthEndpoint) {
     return next(req);
   }
