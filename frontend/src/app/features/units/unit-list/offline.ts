@@ -1,10 +1,25 @@
 const CACHE = 'app-1';
+const WORKER = '/offline-worker.js';
 
 // How the build names its files: with a hash of their content
 const FILE_NAMES =
   /(?:main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(?:js|css)|media\/[\w.-]+\.(?:woff2|ttf)(?:\?[\w.=-]+)?/g;
-const filesIn = (text: string) =>
-  (text.match(FILE_NAMES) ?? []).map((name) => `/${name}`);
+const HASH = /-[A-Z0-9]{8}\..*/;
+
+function filesIn(text: string) {
+  const names = text.match(FILE_NAMES) ?? [];
+  // Browsers never use a font's .ttf when its .woff2 is there too
+  const small = names
+    .filter((name) => name.includes('.woff2'))
+    .map((name) => name.replace(HASH, ''));
+  return names
+    .filter(
+      (name) =>
+        !name.includes('.ttf') || !small.includes(name.replace(HASH, ''))
+    )
+    .map((name) => `/${name}`);
+}
+
 const isFont = (file: string) => file.startsWith('/media/');
 
 const isOnPage = (file: string) =>
@@ -33,6 +48,22 @@ export async function keepForOffline() {
     // After a deploy, the next visit loads the new version and keeps it
     if (!page.ok || !named.length || !named.every(isOnPage)) return;
 
+    // Without a worker nothing would serve the files, or ever delete them.
+    // Registering alone does not tell: it skips a file the browser knows
+    const script = await fetch(WORKER, { method: 'HEAD', cache: 'no-store' });
+    const isScript =
+      script.ok && script.headers.get('content-type')?.includes('javascript');
+    const hasWorker =
+      isScript &&
+      (await serviceWorker.register(WORKER).then(
+        () => true,
+        () => false
+      ));
+    if (!hasWorker) {
+      await caches.delete(CACHE);
+      return;
+    }
+
     const cache = await caches.open(CACHE);
     // Also visits the files that are added on the way
     for (const file of files) {
@@ -55,7 +86,6 @@ export async function keepForOffline() {
       if (pathname !== '/' && !files.has(pathname + search))
         await cache.delete(url);
     }
-    await serviceWorker.register('/offline-worker.js');
   } catch {
     // Private window, full disk or a dropped connection: next visit, perhaps
   }

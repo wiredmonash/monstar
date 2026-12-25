@@ -3,10 +3,15 @@
 // network fails or no longer has a file, so someone who is online never gets an
 // old document.
 //
-// To remove it, delete this file, for example with a git revert. Browsers keep
-// a worker whose file is gone, so it looks for the file itself each time a page
-// loads, and deletes its cache and unregisters once the site no longer has it.
-// Someone who never comes back online gets rid of it after LONGEST_MS.
+// To remove it, delete this file and offline.ts, for example with a git revert.
+// Browsers keep a worker whose file is gone, so it looks for the file itself each
+// time a page loads, and deletes its cache and unregisters once the site no
+// longer has it. If offline.ts stays behind, it finds no worker and keeps
+// nothing. Someone who never comes back online still sees the kept page until it
+// is older than LONGEST_MS.
+//
+// A sign-in page that a network puts in place of every file also counts as gone.
+// That only costs the offline copy: the next visit to the list keeps a new one.
 const CACHE = 'app-1';
 const LONGEST_MS = 14 * 24 * 60 * 60 * 1000;
 const PAGES = ['/', '/list'];
@@ -21,6 +26,9 @@ self.addEventListener('fetch', (event) => {
   const { origin, pathname } = new URL(request.url);
   if (
     request.method !== 'GET' ||
+    // The page's own requests, such as those that fill the cache, want the
+    // network's answer. What the browser loads for a page says what it is for
+    !request.destination ||
     origin !== self.location.origin ||
     pathname.startsWith('/api/')
   )
@@ -32,7 +40,7 @@ self.addEventListener('fetch', (event) => {
   if (isPage && !PAGES.includes(pathname)) return;
 
   // Every page of the app starts from the same document
-  const kept = () => findKept(isPage ? '/' : request);
+  const kept = () => (isPage ? findPage() : find(request));
   event.respondWith(
     fetch(request).then(
       // A deploy removes the files that a document from before it asks for
@@ -47,12 +55,16 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-async function findKept(request) {
-  const cache = await caches.open(CACHE);
-  const page = await cache.match('/');
-  const age = Date.now() - Number(page?.headers.get('kept-at'));
-  if (page && age < LONGEST_MS)
-    return cache.match(request, { ignoreVary: true });
+const find = (request) =>
+  caches.match(request, { cacheName: CACHE, ignoreVary: true });
+
+// Only a page that is there and too old ends it. A page that is missing may
+// still be on its way, and the next visit to the list brings it back.
+async function findPage() {
+  const page = await find('/');
+  if (!page) return;
+  if (Date.now() - Number(page.headers.get('kept-at')) < LONGEST_MS)
+    return page;
   await leave();
 }
 
@@ -66,7 +78,6 @@ async function leaveIfRemoved() {
   if (file.status === 404 || (file.ok && !isScript)) await leave();
 }
 
-async function leave() {
-  await caches.delete(CACHE);
-  await self.registration.unregister();
-}
+// Unregisters even if the files cannot be deleted
+const leave = () =>
+  Promise.allSettled([caches.delete(CACHE), self.registration.unregister()]);
