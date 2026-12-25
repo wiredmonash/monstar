@@ -151,8 +151,22 @@ export class UserProfileComponent {
   }
 
   logout() {
-    this.userService.logout().subscribe(() => {
-      this.router.navigate(['/']);
+    this.userService.logout().subscribe({
+      next: () => {
+        this.router.navigate(['/']);
+      },
+      error: () => {
+        // The session had already ended, so the interceptor cleared it
+        if (!this.userService.currentUserValue) {
+          this.router.navigate(['/']);
+          return;
+        }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Not logged out',
+          detail: 'Something went wrong. Please try again',
+        });
+      },
     });
   }
 
