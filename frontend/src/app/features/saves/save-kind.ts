@@ -104,5 +104,12 @@ export function keysOf(storage: () => Storage, start: string): string[] {
   }
 }
 
+/** Drops every way back but this account's: it holds what an account has. */
+export function dropMoved(name: SaveName, userId: string | null) {
+  const own = userId && movedKey(name, userId);
+  for (const key of keysOf(session, movedKey(name, '')))
+    if (key !== own) remove(session, key);
+}
+
 export const local = () => localStorage;
 export const session = () => sessionStorage;
