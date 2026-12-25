@@ -1,11 +1,12 @@
-import { Review } from '@domains/academics/reviews';
+import Review from '@domains/academics/reviews/review.model';
 
 import Unit from './unit.model';
 
 class TagManager {
   /**
    * Move the `most-reviews` tag to the unit with the most reviews, provided it
-   * has at least `threshold` of them. Otherwise no unit keeps the tag.
+   * has at least `threshold` of them. Otherwise no unit keeps the tag. On a tie
+   * the unit added first wins, so the tag does not jump between equal units.
    */
   static async updateMostReviewsTag(threshold = 10) {
     const session = await Unit.startSession();
@@ -15,7 +16,7 @@ class TagManager {
         const [top] = await Review.aggregate([
           { $group: { _id: '$unit', reviewCount: { $sum: 1 } } },
           { $match: { reviewCount: { $gte: threshold } } },
-          { $sort: { reviewCount: -1 } },
+          { $sort: { reviewCount: -1, _id: 1 } },
           { $limit: 1 },
         ]).session(session);
 
