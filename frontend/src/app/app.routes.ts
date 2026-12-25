@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requestCatalogue } from '@features/planner/catalogue-request';
 
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
@@ -69,6 +70,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@features/grades/grades.component').then(
         (m) => m.GradesComponent
+      ),
+  },
+  {
+    path: 'planner',
+    canMatch: [
+      () => {
+        // The page shows its own message when this fails
+        requestCatalogue().catch(() => undefined);
+        return true;
+      },
+    ],
+    loadComponent: () =>
+      import('@features/planner/planner.component').then(
+        (m) => m.PlannerComponent
       ),
   },
   {

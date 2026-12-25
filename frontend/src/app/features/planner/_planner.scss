@@ -1,0 +1,42 @@
+// Shared by the planner's components
+$ok: #4ade80;
+$check: #fbbf24;
+$error: #fb7185;
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: $bg-dark-color;
+  box-shadow: 0 0 0 1px #3d3d3d;
+  color: #eee;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px #fff;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
