@@ -121,6 +121,10 @@ $padding: 40px;
     background: var(--tone);
   }
 
+  .code {
+    display: none;
+  }
+
   &.on {
     border-color: var(--tone);
     background: var(--tone);
@@ -143,6 +147,34 @@ $padding: 40px;
       border: 2px solid #1b1b1b;
       border-radius: 50%;
       opacity: 0.3;
+    }
+  }
+}
+
+// Ten names no longer fit: short codes, in tiles that scroll sideways
+@media (max-width: 1150px) {
+  .tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(4.5rem, 1fr);
+    // Room for the focus ring, which scrolling would cut off
+    margin: 1.4rem (-$padding) 0 -6px;
+    padding: 12px $padding 8px 6px;
+    overflow-x: auto;
+  }
+
+  .tile {
+    .name {
+      display: none;
+    }
+
+    .code {
+      display: inline;
+    }
+
+    // No room for the ring beside the tick
+    &.on::after {
+      display: none;
     }
   }
 }
@@ -392,14 +424,9 @@ $padding: 40px;
     gap: 1rem;
   }
 
-  // Tiles scroll sideways instead of stacking
   .tiles {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 6.75rem;
     margin-right: -1.25rem;
-    padding: 6px 1.25rem 6px 0;
-    overflow-x: auto;
+    padding-right: 1.25rem;
   }
 
   .results .sort {

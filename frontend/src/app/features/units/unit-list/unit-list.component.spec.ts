@@ -56,6 +56,30 @@ describe('UnitListComponent', () => {
     expect(sortBox.querySelector('input')).toBeNull();
   });
 
+  it('shortens the faculties to codes on small screens, not for screen readers', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const tiles: HTMLElement[] = Array.from(
+      page.nativeElement.querySelectorAll('.tile')
+    );
+    const frame = window.frameElement as HTMLElement;
+    const shownAt = (width: string) => {
+      frame.style.width = width;
+      return tiles.map((tile) => tile.innerText.trim());
+    };
+    const phone = shownAt('390px');
+    const desktop = shownAt('1440px');
+    frame.style.width = '';
+
+    expect(phone.join()).toBe(
+      'MADA,Arts,BusEco,Edu,Eng,FIT,Law,MNHS,Pharm,Sci'
+    );
+    expect(desktop[5]).toBe('Information Technology');
+    expect(tiles[7].getAttribute('aria-label')).toBe(
+      'Medicine, Nursing and Health Sciences'
+    );
+  });
+
   it('lists each period once under a heading, the usual semesters first', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();

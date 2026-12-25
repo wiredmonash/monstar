@@ -44,10 +44,13 @@
         [attr.aria-pressed]="
           discovery.isPicked('selectedFaculties', faculty.value)
         "
+        [attr.aria-label]="faculty.value"
         [style.--tone]="faculty.tone"
         (click)="discovery.togglePick('selectedFaculties', faculty.value)"
       >
-        <i aria-hidden="true"></i>{{ faculty.label }}
+        <i aria-hidden="true"></i>
+        <span class="name">{{ faculty.label }}</span>
+        <span class="code">{{ faculty.code }}</span>
       </button>
     }
   </div>

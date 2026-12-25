@@ -68,23 +68,29 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
   semesterGroups = [...SEMESTER_GROUPS];
   allCampuses: string[] = [...CAMPUSES];
-  // Shorter names and a pastel each, so the ten tiles fit one row
+  // A shorter name, a code for small screens and a pastel each
   facultyTiles = [
-    ['Art, Design and Architecture', 'Art, Design & Architecture', '#ffd3c2'],
-    ['Arts', 'Arts', '#ffd6e7'],
-    ['Business and Economics', 'Business & Economics', '#fff0a3'],
-    ['Education', 'Education', '#c8eed9'],
-    ['Engineering', 'Engineering', '#ffc9a8'],
-    ['Information Technology', 'Information Technology', '#dad4ff'],
-    ['Law', 'Law', '#f0dcc0'],
+    [
+      'Art, Design and Architecture',
+      'Art, Design & Architecture',
+      'MADA',
+      '#ffd3c2',
+    ],
+    ['Arts', 'Arts', 'Arts', '#ffd6e7'],
+    ['Business and Economics', 'Business & Economics', 'BusEco', '#fff0a3'],
+    ['Education', 'Education', 'Edu', '#c8eed9'],
+    ['Engineering', 'Engineering', 'Eng', '#ffc9a8'],
+    ['Information Technology', 'Information Technology', 'FIT', '#dad4ff'],
+    ['Law', 'Law', 'Law', '#f0dcc0'],
     [
       'Medicine, Nursing and Health Sciences',
       'Medicine, Nursing & Health',
+      'MNHS',
       '#ffc4cc',
     ],
-    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', '#dfe8b8'],
-    ['Science', 'Science', '#c9e4ff'],
-  ].map(([value, label, tone]) => ({ value, label, tone }));
+    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', 'Pharm', '#dfe8b8'],
+    ['Science', 'Science', 'Sci', '#c9e4ff'],
+  ].map(([value, label, code, tone]) => ({ value, label, code, tone }));
   allLevels: string[] = ['1', '2', '3', '4', '5', '6'];
 
   get viewportType() {
