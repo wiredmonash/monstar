@@ -69,27 +69,40 @@ class UserService {
 
     const accessToken = TokenProvider.generateAccessToken(user._id, user.admin);
     const refreshToken = TokenProvider.generateRefreshToken();
-    const hashedRefreshToken = TokenProvider.hashRefreshToken(refreshToken);
-    const refreshTokenExpiry = new Date(
-      Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY
-    );
-    await UserRepository.updateRefreshToken(
+    await UserRepository.addSession(
       user._id,
-      hashedRefreshToken,
-      refreshTokenExpiry
+      TokenProvider.hashRefreshToken(refreshToken),
+      new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY)
     );
 
     return { accessToken, refreshToken, user };
   };
 
   /**
-   * Rotate and create new access token and refresh token for a user
+   * Swap a refresh token for the next one, with a new access token.
+   *
+   * Two tabs can send the same token at once, and a reload can lose the answer.
+   * For a minute after the swap the old token therefore still gets the same new
+   * one. After that it can only be a copy, so it ends the session.
    */
   static refreshUserToken = async (refreshToken: string) => {
-    const hashedRefreshToken = TokenProvider.hashRefreshToken(refreshToken);
+    const newRefreshToken = TokenProvider.nextRefreshToken(refreshToken);
+    const tokenHash = TokenProvider.hashRefreshToken(refreshToken);
+    const swap = [
+      tokenHash,
+      TokenProvider.hashRefreshToken(newRefreshToken),
+      new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY),
+    ] as const;
+
     const user =
-      await UserRepository.findByHashedRefreshToken(hashedRefreshToken);
+      (await UserRepository.rotateSession(...swap)) ??
+      (await UserRepository.moveOldSession(...swap)) ??
+      (await UserRepository.findByReplacedToken(
+        tokenHash,
+        new Date(Date.now() - TokenProvider.REFRESH_TOKEN_OVERLAP)
+      ));
     if (!user) {
+      await UserRepository.endSession(tokenHash);
       throw new Error403Forbidden('Invalid or expired refresh token');
     }
 
@@ -97,26 +110,22 @@ class UserService {
       user._id,
       user.admin
     );
-    const newRefreshToken = TokenProvider.generateRefreshToken();
-    const newHashedRefreshToken =
-      TokenProvider.hashRefreshToken(newRefreshToken);
-    const newRefreshTokenExpiry = new Date(
-      Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY
-    );
-    await UserRepository.updateRefreshToken(
-      user._id,
-      newHashedRefreshToken,
-      newRefreshTokenExpiry
-    );
-
     return { newAccessToken, newRefreshToken };
   };
 
   /**
-   * Invalidates the refresh token to logout a user
+   * Log out one device, or every device of the user
    */
-  static invalidateRefreshToken = async (userId: Id) => {
-    await UserRepository.invalidateRefreshToken(userId);
+  static logout = async (
+    userId: Id,
+    refreshToken?: string,
+    everywhere = false
+  ) => {
+    if (everywhere) await UserRepository.endAllSessions(userId);
+    else if (refreshToken)
+      await UserRepository.endSession(
+        TokenProvider.hashRefreshToken(refreshToken)
+      );
   };
 
   /**

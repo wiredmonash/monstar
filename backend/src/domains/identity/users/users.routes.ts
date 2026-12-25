@@ -50,7 +50,7 @@ router.post(
   '/logout',
   userMiddleware,
   // #swagger.tags = ['User']
-  // #swagger.summary = 'Clear the token cookies and invalidate refresh token in database'
+  // #swagger.summary = 'Log out this device, or every device with everywhere: true in the body'
   UserController.logout
 );
 

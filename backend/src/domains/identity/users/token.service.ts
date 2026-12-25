@@ -8,6 +8,7 @@ class TokenProvider {
 
   static ACCESS_TOKEN_EXPIRY = 15 * 60 * 1000; // 15 minutes
   static REFRESH_TOKEN_EXPIRY = 180 * 24 * 60 * 60 * 1000; // 180 days
+  static REFRESH_TOKEN_OVERLAP = 60 * 1000; // 1 minute
 
   static generateAccessToken(
     userId: string | Types.ObjectId,
@@ -26,6 +27,17 @@ class TokenProvider {
 
   static generateRefreshToken() {
     return crypto.randomBytes(this.REFRESH_TOKEN_BYTE_LENGTH).toString('hex');
+  }
+
+  /**
+   * The token that replaces the given one. The same input gives the same
+   * output, so requests that overlap a refresh all get the same new cookie.
+   */
+  static nextRefreshToken(token: string) {
+    return crypto
+      .createHmac('sha256', process.env.JWT_SECRET as string)
+      .update(`next-refresh-token:${token}`)
+      .digest('hex');
   }
 
   static hashRefreshToken(token: string) {

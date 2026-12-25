@@ -117,13 +117,17 @@ class UserController {
   });
 
   /**
-   * Logs out a user
+   * Logs out this device, or every device with `everywhere: true`
    */
   static logout = asyncHandler(async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: 'You are not authenticated' });
     }
-    await UserService.invalidateRefreshToken(req.user.id);
+    await UserService.logout(
+      req.user.id,
+      req.cookies.refresh_token,
+      req.body.everywhere === true
+    );
 
     res.clearCookie('access_token', {
       httpOnly: true,

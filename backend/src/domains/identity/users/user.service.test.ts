@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { Review } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
 import { Notification } from '@domains/identity/notifications';
-import { User, UserService } from '@domains/identity/users';
+import { TokenProvider, User, UserService } from '@domains/identity/users';
 import {
   Error403Forbidden,
   Error404NotFound,
@@ -102,7 +102,7 @@ describe(UserService.name, () => {
       ).rejects.toThrow(Error403Forbidden);
     });
 
-    it('should login an existing Google user and update refresh token', async () => {
+    it('should login an existing Google user and keep their other sessions', async () => {
       // arrange
       const email = 'jdoe6969@student.monash.edu';
       const googleID = 'google-123';
@@ -112,19 +112,22 @@ describe(UserService.name, () => {
         googleID,
         isGoogleUser: true,
         verified: true,
-        refreshToken: 'old-token',
+        sessions: [{ tokenHash: 'laptop', expires: new Date() }],
       });
       setupGoogleMock(email, 'Existing User', googleID);
 
       // act
       const result = await UserService.googleAuthenticate(fakeIdTokenString);
       const updatedUser = (await User.findById(existingUser._id).select(
-        '+refreshToken'
+        '+sessions'
       ))!;
 
       // assert
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
-      expect(updatedUser.refreshToken).not.toBe('old-token');
+      expect(updatedUser.sessions!.map((s) => s.tokenHash)).toEqual([
+        'laptop',
+        TokenProvider.hashRefreshToken(result.refreshToken),
+      ]);
     });
 
     it('should match an existing Google user by Google ID when the email differs', async () => {

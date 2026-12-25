@@ -62,40 +62,114 @@ class UserRepository {
   /* ----------------------------- Authentication ----------------------------- */
 
   /**
-   * Update the refresh token of a user
+   * Add a session for a device that signed in, keeping the 10 used most recently
    */
-  static async updateRefreshToken(
-    userId: Id,
-    hashedToken: string,
-    expiry: Date | number
-  ) {
-    return await User.findByIdAndUpdate(
-      userId,
+  static async addSession(userId: Id, tokenHash: string, expires: Date) {
+    return await User.updateOne(
+      { _id: userId },
       {
-        refreshToken: hashedToken,
-        refreshTokenExpires: expiry,
-      },
-      { new: true }
+        $push: {
+          sessions: {
+            $each: [{ tokenHash, expires }],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+      }
     );
   }
 
   /**
-   * Find a user by their hashed refresh token
+   * Swap a session's token for the next one. One atomic update, so of two
+   * overlapping calls only one swaps. Returns null if the token is not current.
    */
-  static async findByHashedRefreshToken(hashedRefreshToken: string) {
+  static async rotateSession(
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      { sessions: { $elemMatch: { tokenHash, expires: { $gt: now } } } },
+      {
+        $set: {
+          'sessions.$.tokenHash': nextTokenHash,
+          'sessions.$.previousHash': tokenHash,
+          'sessions.$.rotatedAt': now,
+          'sessions.$.expires': expires,
+        },
+      }
+    );
+  }
+
+  /**
+   * Move a sign-in from before `sessions` existed into a session, with its
+   * next token. Returns null if no account holds the token.
+   */
+  static async moveOldSession(
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      { refreshToken: tokenHash, refreshTokenExpires: { $gt: now } },
+      {
+        $push: {
+          sessions: {
+            tokenHash: nextTokenHash,
+            previousHash: tokenHash,
+            rotatedAt: now,
+            expires,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
+    );
+  }
+
+  /**
+   * Find the user whose session replaced this token after the given time
+   */
+  static async findByReplacedToken(tokenHash: string, since: Date) {
     return await User.findOne({
-      refreshToken: hashedRefreshToken,
-      refreshTokenExpires: { $gt: Date.now() },
+      sessions: {
+        $elemMatch: { previousHash: tokenHash, rotatedAt: { $gt: since } },
+      },
     });
   }
 
   /**
-   * Unsets the refreshToken and expiry fields
+   * End the session that uses this token or has just replaced it
    */
-  static async invalidateRefreshToken(userId: Id) {
-    return await User.findByIdAndUpdate(userId, {
-      $unset: { refreshToken: 1, refreshTokenExpires: 1 },
-    });
+  static async endSession(tokenHash: string) {
+    await User.updateOne(
+      {
+        $or: [
+          { 'sessions.tokenHash': tokenHash },
+          { 'sessions.previousHash': tokenHash },
+        ],
+      },
+      {
+        $pull: {
+          sessions: { $or: [{ tokenHash }, { previousHash: tokenHash }] },
+        },
+      }
+    );
+    await User.updateOne(
+      { refreshToken: tokenHash },
+      { $unset: { refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  /**
+   * End every session of a user
+   */
+  static async endAllSessions(userId: Id) {
+    return await User.updateOne(
+      { _id: userId },
+      { $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 } }
+    );
   }
 
   /* --------------------------------- Removal -------------------------------- */
