@@ -7,6 +7,11 @@ const CACHE = 'app-1';
  * The files come from the browser's own cache, as this page just loaded them.
  */
 export async function keepForOffline() {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData: boolean };
+  };
+  if (connection?.saveData) return;
+
   try {
     // Every page's script arrives after the first one (PreloadAllModules)
     const files = new Set(
@@ -15,7 +20,10 @@ export async function keepForOffline() {
         .map(({ name }) => new URL(name))
         .filter(
           ({ origin, pathname }) =>
-            origin === location.origin && /\.(js|css|woff2)$/.test(pathname)
+            origin === location.origin &&
+            /\.(js|css|woff2)$/.test(pathname) &&
+            // Vercel's analytics, which ad blockers stop
+            !pathname.startsWith('/_vercel/')
         )
         .map(({ pathname }) => pathname)
     );
