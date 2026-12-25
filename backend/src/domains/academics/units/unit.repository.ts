@@ -131,6 +131,50 @@ class UnitRepository {
     );
   }
 
+  /**
+   * The handbook fields the unit list searches, filters and shows, for all units
+   */
+  static async findAllForIndex() {
+    return await Unit.find(
+      {},
+      'unitCode name level school offerings.period offerings.location handbookYear discontinued'
+    )
+      .sort({ _id: 1 })
+      .lean()
+      .exec();
+  }
+
+  /**
+   * Review count, average rating and tags of every unit that has any
+   */
+  static async findAllLive() {
+    return await Unit.aggregate<{
+      unitCode: string;
+      reviewCount: number;
+      avgOverallRating: number;
+      tags?: string[];
+    }>([
+      {
+        $match: {
+          $or: [
+            { 'reviews.0': { $exists: true } },
+            { avgOverallRating: { $gt: 0 } },
+            { 'tags.0': { $exists: true } },
+          ],
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          unitCode: 1,
+          avgOverallRating: 1,
+          tags: 1,
+          reviewCount: { $size: '$reviews' },
+        },
+      },
+    ]);
+  }
+
   /* -------------------------------- Creation -------------------------------- */
 
   /**

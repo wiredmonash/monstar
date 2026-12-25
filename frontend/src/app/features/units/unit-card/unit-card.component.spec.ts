@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { UnitCardData } from '../unit.schema';
+import { UnitCardComponent } from './unit-card.component';
+
+const unit = (changes: Partial<UnitCardData> = {}): UnitCardData => ({
+  unitCode: 'fit2004',
+  name: 'Algorithms and data structures',
+  avgOverallRating: 3.4,
+  reviews: ['', ''],
+  tags: [],
+  offerings: [{ location: 'Clayton', period: 'First semester' }],
+  ...changes,
+});
+
+describe('UnitCardComponent', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+
+  /** Draws a card for each unit, then waits until their chips are measured. */
+  async function draw(...units: UnitCardData[]) {
+    const cards = units.map((data) => {
+      const card = TestBed.createComponent(UnitCardComponent);
+      card.componentInstance.unit = data;
+      card.detectChanges();
+      return card.nativeElement as HTMLElement;
+    });
+    await nextFrame();
+    return cards;
+  }
+  const chips = (card: HTMLElement, row: number) =>
+    Array.from(card.querySelectorAll('.chips-row')[row].children).map((chip) =>
+      chip.textContent!.trim()
+    );
+
+  it('is a link to the unit, so keyboards and new tabs work', async () => {
+    const [card] = await draw(unit());
+
+    expect(card.querySelector('a')!.getAttribute('href')).toBe('/unit/fit2004');
+  });
+
+  it('shows the rating in halves, and as text to screen readers', async () => {
+    const [card] = await draw(unit());
+
+    expect(card.querySelectorAll('.bi-star-fill').length).toBe(3);
+    expect(card.querySelectorAll('.bi-star-half').length).toBe(1);
+    expect(card.querySelectorAll('.bi-star').length).toBe(1);
+    expect(card.querySelector('.stars')!.getAttribute('aria-label')).toBe(
+      '3.4 / 5'
+    );
+  });
+
+  it('cuts only the rows that do not fit, on every card drawn at once', async () => {
+    const places = [
+      'Clayton',
+      'Monash Medical School - Alfred Hospital',
+      'Monash Suzhou Research Institute',
+    ];
+    const [short, long] = await draw(
+      unit(),
+      unit({
+        offerings: places.map((location) => ({
+          location,
+          period: 'First semester',
+        })),
+      })
+    );
+
+    expect(chips(short, 0)).toEqual(['Clayton']);
+    expect(chips(long, 0)).toEqual(['Clayton', '+2']);
+    expect(chips(long, 1)).toEqual(['Sem 1']);
+  });
+
+  it('shows a new review without being drawn again', async () => {
+    const card = TestBed.createComponent(UnitCardComponent);
+    card.componentRef.setInput('unit', unit());
+    card.detectChanges();
+    card.componentRef.setInput('unit', unit({ reviews: ['', '', ''] }));
+    card.detectChanges();
+
+    expect(card.nativeElement.textContent).toContain('3 reviews');
+  });
+});
