@@ -233,10 +233,12 @@
     }
 
     .actions {
-      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
 
       ::ng-deep .p-button {
-        scale: 0.9;
+        zoom: 0.9; // Unlike scale, also shrinks the space the button takes
       }
     }
   }
