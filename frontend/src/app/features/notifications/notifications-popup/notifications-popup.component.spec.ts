@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { IUser } from '@features/users/user.schema';
@@ -80,6 +81,25 @@ describe('NotificationsPopupComponent', () => {
     );
     expect(api.getByUser).toHaveBeenCalledTimes(2);
     expect(page().querySelector('app-notification-card')).not.toBeNull();
+  });
+
+  it('drops one the server no longer has, without a toast', () => {
+    const gone = () => throwError(() => new HttpErrorResponse({ status: 404 }));
+    open(of([like]));
+    api.deleteById.and.returnValue(gone());
+    click('.dismiss');
+
+    expect(toast).not.toHaveBeenCalled();
+    expect(page().querySelector('app-notification-card')).toBeNull();
+  });
+
+  it('never shows one user the notifications of another', () => {
+    open(of([like]));
+    api.getByUser.and.returnValue(failed());
+    currentUser$.next({ ...user, _id: 'u2' });
+    fixture.detectChanges();
+
+    expect(page().querySelector('app-notification-card')).toBeNull();
   });
 
   it('shows a toast when clearing all fails', () => {
