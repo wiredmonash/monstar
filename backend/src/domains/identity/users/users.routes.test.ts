@@ -173,8 +173,17 @@ describe('GET /api/v2/users/validate', () => {
     expect(res.body.data).toHaveProperty('username', 'v2validuser');
   });
 
-  it('returns 401 without an access token', async () => {
+  it('returns no user when signed out, so the client does not refresh', async () => {
     const res = await request(global.app).get('/api/v2/users/validate');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toBeNull();
+  });
+
+  it('returns 401 when only the refresh token is left', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', 'refresh_token=some-token');
 
     expect(res.status).toBe(401);
   });
