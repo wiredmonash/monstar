@@ -203,7 +203,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not deleted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onAddReview(review: ICreateReview) {
@@ -225,7 +232,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not posted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onEditReview(review: IUpdateReview) {
@@ -242,7 +256,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not saved',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   /* ------------------------------- UI updates ------------------------------- */
