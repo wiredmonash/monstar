@@ -62,7 +62,7 @@ describe('UnitListComponent', () => {
     });
     component = new UnitListComponent(
       TestBed.inject(UnitDiscoveryService),
-      jasmine.createSpyObj('SeoService', ['set']),
+      jasmine.createSpyObj('SeoService', ['set', 'clear']),
       null!,
       router,
       TestBed.inject(Injector),
@@ -224,6 +224,7 @@ describe('UnitListComponent', () => {
 
       component.ngOnInit();
       component.discovery.togglePick('selectedLevels', '1');
+      component.ngOnDestroy();
       navbar.remove();
       results.remove();
 
