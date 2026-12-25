@@ -140,6 +140,7 @@ const navbar = markup`<app-navbar>${component(
   '_n',
   markup`
     <nav class="navbar navbar-expand-lg" style="background-color:var(--fg-dark-color)">
+      <span class="shimmer" aria-hidden="true"></span>
       <div class="container-fluid d-flex justify-content-center position-relative">
         <div class="hamburger-menu position-absolute start-0 ml-2 js" style="color:white">
           <i class="pi pi-bars"></i>

@@ -1,4 +1,16 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Routes } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { AboutComponent } from '@features/info/about/about.component';
+import { ChangelogComponent } from '@features/info/changelog/changelog.component';
+import { PrivacyComponent } from '@features/info/privacy/privacy.component';
+import { TermsAndCondsComponent } from '@features/info/terms-and-conds/terms-and-conds.component';
+import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
+import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
+import { BASE_URL } from './constants';
 import { SeoService } from './seo.service';
 
 describe('SeoService', () => {
@@ -53,6 +65,42 @@ describe('SeoService', () => {
 
     seo.clear();
     expect(document.title).toBe('Default title');
+    expect(canonicals()).toEqual(['https://site/']);
+  });
+
+  it('gives each page its own canonical link, and only while it is open', async () => {
+    const routes: Routes = [
+      { path: 'about', component: AboutComponent },
+      { path: 'changelog', component: ChangelogComponent },
+      { path: 'privacy', component: PrivacyComponent },
+      { path: 'terms-and-conditions', component: TermsAndCondsComponent },
+      { path: 'jobs', component: JobsBoardComponent },
+      { path: 'map/:unitcode', component: UnitMapComponent },
+      { path: '**', children: [] },
+    ];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+
+    for (const [url, path] of [
+      ['/about', '/about'],
+      ['/changelog', '/changelog'],
+      ['/privacy', '/privacy'],
+      ['/terms-and-conditions', '/terms-and-conditions'],
+      ['/jobs', '/jobs'],
+      ['/map/FIT1045', '/map/fit1045'],
+    ]) {
+      await harness.navigateByUrl(url);
+      expect(canonicals()).toEqual([BASE_URL + path]);
+    }
+
+    await harness.navigateByUrl('/elsewhere');
     expect(canonicals()).toEqual(['https://site/']);
   });
 });

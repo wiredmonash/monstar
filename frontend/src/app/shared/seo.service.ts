@@ -1,5 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { BASE_URL } from './constants';
 
 const selector = (key: string) =>
   key.startsWith('og:') ? `property='${key}'` : `name='${key}'`;
@@ -46,7 +47,7 @@ export class SeoService {
     if (canonical) this.setCanonical(canonical);
   }
 
-  private setCanonical(href: string) {
+  setCanonical(href: string) {
     document.querySelector('link[rel="canonical"]')?.remove();
     const link = document.createElement('link');
     link.setAttribute('rel', 'canonical');
@@ -77,4 +78,14 @@ export class SeoService {
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];
   }
+}
+
+/**
+ * Point the canonical link at `path` until the page is left. Call it from the
+ * page's constructor.
+ */
+export function useCanonical(path: string) {
+  const seo = inject(SeoService);
+  seo.setCanonical(BASE_URL + path);
+  inject(DestroyRef).onDestroy(() => seo.clear());
 }
