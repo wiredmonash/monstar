@@ -133,7 +133,7 @@
 
   .retry-btn {
     background-color: var(--primary-color);
-    color: white;
+    color: black;
     border: none;
     padding: 0.75rem 1.5rem;
     border-radius: 6px;
@@ -144,6 +144,7 @@
 
     &:hover {
       background-color: #0056b3;
+      color: white;
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
     }
@@ -357,6 +358,10 @@
       transparent
     );
     animation: shimmer 2s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 }
 
@@ -375,7 +380,7 @@
   justify-content: center;
   gap: 0.5rem;
   background-color: var(--primary-color);
-  color: white;
+  color: black;
   text-decoration: none;
   padding: 0.75rem 1rem;
   border-radius: 6px;

@@ -121,6 +121,7 @@ export class HeroComponent implements OnInit, OnDestroy {
    * Starts the subheader rotation animation
    */
   private startSubheaderRotation() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.intervalId = setInterval(() => {
       this.subheaderState = 'out';
 
