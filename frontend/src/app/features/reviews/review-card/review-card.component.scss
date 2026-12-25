@@ -61,6 +61,7 @@
       width: fit-content;
 
       span {
+        overflow-wrap: anywhere;
         color: purple;
         text-decoration: underline;
         text-decoration-color: rgba(purple, 0.45);
@@ -132,6 +133,7 @@
 
       .review {
         white-space: pre-wrap;
+        overflow-wrap: anywhere;
         background-color: $primary-color-darker;
         border-radius: 20px;
         flex: 1;
