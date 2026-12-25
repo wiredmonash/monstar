@@ -41,17 +41,23 @@ describe(UnitService.name, () => {
 
   describe(UnitService.modifyByUnitcode.name, () => {
     it('should return a updated unit', async () => {
-      // arrange: grab some unit
-      const unit = (await Unit.findOne({ unitCode: 'fit1049' }))!;
-      // act: call the service to modify a separate one
-      const updatedUnit = await UnitService.modifyByUnitcode('fit1049', {
+      // arrange: a different value per field, so a mix-up shows
+      const before = (await Unit.findOne({ unitCode: 'fit1049' }))!.toObject();
+      const changes = {
         name: 'A new name for this unit',
-        avgContentRating: 5,
-        avgFacultyRating: 5,
-        avgRelevancyRating: 5,
-      });
-      // assert: compare the two
-      expect(unit.toObject()).not.toEqual(updatedUnit.toObject());
+        avgContentRating: 1,
+        avgFacultyRating: 2,
+        avgRelevancyRating: 3,
+      };
+      // act
+      const updatedUnit = await UnitService.modifyByUnitcode(
+        'fit1049',
+        changes
+      );
+      // assert: only those fields changed, in the result and in the database
+      const stored = (await Unit.findOne({ unitCode: 'fit1049' }))!;
+      expect(updatedUnit.toObject()).toEqual({ ...before, ...changes });
+      expect(stored.toObject()).toEqual({ ...before, ...changes });
     });
 
     it('should prevent modification to disallowed fields', async () => {
