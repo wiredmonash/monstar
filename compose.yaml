@@ -76,6 +76,9 @@ services:
       # These point at the local redis + SRH pair instead.
       MONSTAR_SERVERLESS_CACHE_KV_REST_API_URL: http://redis-http:80
       MONSTAR_SERVERLESS_CACHE_KV_REST_API_TOKEN: local-dev-token
+      MONSTAR_SERVERLESS_CACHE_KV_REST_API_READ_ONLY_TOKEN: ''
+      MONSTAR_SERVERLESS_CACHE_KV_URL: ''
+      MONSTAR_SERVERLESS_CACHE_REDIS_URL: ''
     ports:
       - '8080:8080'
     depends_on:
