@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from 'environments/environment';
+import { IUser } from './user.schema';
 import { UserService } from './user.service';
 import { authInterceptor } from './auth.interceptor';
 
@@ -81,5 +82,118 @@ describe('authInterceptor', () => {
       .expectOne(`${v2}/users/refresh`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     httpMock.expectNone(`${v2}/users/refresh`);
+  });
+
+  describe('while signed in', () => {
+    const user = { _id: 'u1' } as IUser;
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+
+    beforeEach(() => {
+      userService.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data: user });
+    });
+
+    it('keeps the session when the retried request fails', () => {
+      let status = 0;
+      userService
+        .updateUsername('u1', 'taken')
+        .subscribe({ error: (error) => (status = error.status) });
+
+      httpMock.expectOne(`${v2}/users/update/u1`).flush(null, unauthorized);
+      httpMock.expectOne(`${v2}/users/refresh`).flush({});
+      httpMock
+        .expectOne(`${v2}/users/update/u1`)
+        .flush(null, { status: 409, statusText: 'Conflict' });
+
+      expect(status).toBe(409);
+      expect(userService.currentUserValue).toEqual(user);
+    });
+
+    for (const count of [2, 5]) {
+      it(`shares one refresh between ${count} parallel 401s`, () => {
+        const urls = Array.from({ length: count }, (_, i) => `${v2}/r/${i}`);
+        const results: string[] = [];
+        const errors: unknown[] = [];
+        for (const url of urls) {
+          http.get<string>(url).subscribe({
+            next: (res) => results.push(res),
+            error: (error) => errors.push(error),
+          });
+        }
+
+        for (const url of urls) {
+          httpMock.expectOne(url).flush(null, unauthorized);
+        }
+        // expectOne fails if a second refresh was sent
+        httpMock.expectOne(`${v2}/users/refresh`).flush({});
+        expect(errors).toEqual([]);
+        for (const url of urls) httpMock.expectOne(url).flush(url);
+
+        expect(results).toEqual(urls);
+        expect(userService.currentUserValue).toEqual(user);
+      });
+    }
+
+    it('finishes the refresh when the request that started it is cancelled', () => {
+      const first = http.get(`${v2}/first`).subscribe();
+      httpMock.expectOne(`${v2}/first`).flush(null, unauthorized);
+      const refresh = httpMock.expectOne(`${v2}/users/refresh`);
+
+      first.unsubscribe();
+      // Aborting it could lose the rotated cookies
+      expect(refresh.cancelled).toBeFalse();
+
+      let second: unknown;
+      http.get(`${v2}/second`).subscribe((res) => (second = res));
+      httpMock.expectOne(`${v2}/second`).flush(null, unauthorized);
+      refresh.flush({});
+      httpMock.expectOne(`${v2}/second`).flush('ok');
+      expect(second).toBe('ok');
+      httpMock.expectNone(`${v2}/first`);
+
+      // A later 401 can refresh again
+      http.get(`${v2}/third`).subscribe();
+      httpMock.expectOne(`${v2}/third`).flush(null, unauthorized);
+      httpMock.expectOne(`${v2}/users/refresh`).flush({});
+      httpMock.expectOne(`${v2}/third`).flush('ok');
+    });
+
+    it('signs out once and fails every waiting request when the refresh is rejected', () => {
+      const clearSpy = spyOn(userService, 'clearSession').and.callThrough();
+      const statuses: number[] = [];
+      const urls = [`${v2}/a`, `${v2}/b`, `${v2}/c`];
+      for (const url of urls) {
+        http
+          .get(url)
+          .subscribe({ error: (error) => statuses.push(error.status) });
+      }
+
+      for (const url of urls) {
+        httpMock.expectOne(url).flush(null, unauthorized);
+      }
+      httpMock
+        .expectOne(`${v2}/users/refresh`)
+        .flush(null, { status: 403, statusText: 'Forbidden' });
+
+      expect(statuses).toEqual([403, 403, 403]);
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      expect(userService.currentUserValue).toBeNull();
+    });
+
+    it('keeps the session when the refresh fails without being rejected', () => {
+      let status = 0;
+      http
+        .get(`${v2}/a`)
+        .subscribe({ error: (error) => (status = error.status) });
+      httpMock.expectOne(`${v2}/a`).flush(null, unauthorized);
+      httpMock
+        .expectOne(`${v2}/users/refresh`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(status).toBe(500);
+      expect(userService.currentUserValue).toEqual(user);
+    });
   });
 });
