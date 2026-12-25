@@ -106,4 +106,22 @@ describe('UserService session state', () => {
     expect(service.currentAuthStateValue).toBe('logged out');
     httpMock.expectNone(`${v2}/users/logout`);
   });
+
+  it('does not restore the previous user when a late reaction rolls back', () => {
+    const signIn = (data: IUser) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data });
+    };
+    const nextUser = { ...user, _id: 'u2' };
+
+    signIn(user);
+    const rollback = service.toggleReaction('r1', 'like');
+    service.clearSession();
+    signIn(nextUser);
+    rollback?.();
+
+    expect(service.currentUserValue).toEqual(nextUser);
+  });
 });
