@@ -103,9 +103,10 @@ describe('PlannerComponent', () => {
 
   it('says where plans are saved, and offers the way back after a move', () => {
     show(addUnit(emptyPlan(2027), 'AAA1001'));
-    expect(textOf('app-save-status')[0]).toBe(
+    expect(textOf('footer')[0]).toContain(
       'Saved in this browser only. Sign in to keep it.'
     );
+    expect(textOf('app-save-status')[0]).toBe('');
 
     const { save } = fixture.componentInstance.store;
     const undo = spyOn(save, 'undoMove');

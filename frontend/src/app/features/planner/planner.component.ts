@@ -17,6 +17,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -92,6 +93,7 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
     MultiSelectModule,
     NgTemplateOutlet,
     PlannedUnitComponent,
+    RouterLink,
     SaveStatusComponent,
     SlotPickerComponent,
     UnitAdderComponent,
@@ -271,16 +273,24 @@ export class PlannerComponent implements OnInit, OnDestroy {
         {
           place: 'waiting',
           label: 'Not planned yet',
-          adderLabel: 'Add units you want to take',
+          adderLabel: 'Add units to plan',
         },
       ] as const
-    ).map((shelf) => ({
-      ...shelf,
-      cards: this.store
+    ).map((shelf) => {
+      const cards = this.store
         .items()
         .filter(({ place }) => place === shelf.place)
-        .map((item) => this.cardOf(item)),
-    }))
+        .map((item) => this.cardOf(item));
+      return {
+        ...shelf,
+        cards,
+        /** Only the button to add to it, as there is nothing in it */
+        slim:
+          shelf.place === 'waiting' &&
+          !cards.length &&
+          this.adding() !== shelf.place,
+      };
+    })
   );
 
   /** The unit levels on the board, for the colour key */

@@ -61,12 +61,3 @@
     }
   }
 </div>
-@if (save().status() === 'browser' && !quiet()) {
-  <p class="line">
-    <i class="pi pi-desktop" aria-hidden="true"></i>
-    <span
-      >Saved in this browser only. <a routerLink="/auth">Sign in</a> to keep
-      it.</span
-    >
-  </p>
-}

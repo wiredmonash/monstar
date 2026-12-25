@@ -94,54 +94,56 @@
     }
   </header>
 
-  @if (store.progress(); as progress) {
-    @if (!empty()) {
-      <div class="summary">
-        <span class="credits">
-          <b>{{ progress.credits }}</b> of
-          <select
-            aria-label="Credit points of your whole degree"
-            (change)="setTotal($any($event.target).value)"
-          >
-            @for (total of totalChoices(); track total) {
-              <option [value]="total" [selected]="store.plan().total === total">
-                {{ total }}
-              </option>
-            }
-          </select>
-          credit points
-        </span>
-        @if (problemCount(); as count) {
-          <button type="button" class="error" (click)="nextProblem('error')">
-            <i class="pi pi-times-circle" aria-hidden="true"></i
-            >{{ plural(count, 'problem') }}
-          </button>
-        }
-        @if (checkCount(); as count) {
-          <button type="button" class="check" (click)="nextProblem('check')">
-            <i class="pi pi-question-circle" aria-hidden="true"></i>{{ count }}
-            to check
-          </button>
-        }
-        @if (allGood()) {
-          <span class="ok"
-            ><i class="pi pi-check-circle" aria-hidden="true"></i>Fits the rules
-            we have</span
-          >
-        }
-        <span class="unchecked"
-          ><i class="pi pi-info-circle" aria-hidden="true"></i>Not checked:
-          course requirements</span
-        >
-      </div>
-    }
-  }
+  <app-save-status [save]="store.save" />
 
-  <app-save-status [save]="store.save" [quiet]="empty()" />
-
-  <!-- Which plan, when and where -->
   @if (store.save.status() !== 'unreached') {
-    <div class="setup" [attr.inert]="store.save.ready() ? null : ''">
+    <!-- How the plan is doing, then which plan it is, when and where -->
+    <div class="summary" [attr.inert]="store.save.ready() ? null : ''">
+      @if (store.progress(); as progress) {
+        @if (!empty()) {
+          <span class="credits">
+            <b>{{ progress.credits }}</b> of
+            <select
+              aria-label="Credit points of your whole degree"
+              (change)="setTotal($any($event.target).value)"
+            >
+              @for (total of totalChoices(); track total) {
+                <option
+                  [value]="total"
+                  [selected]="store.plan().total === total"
+                >
+                  {{ total }}
+                </option>
+              }
+            </select>
+            credit points
+          </span>
+          @if (problemCount(); as count) {
+            <button type="button" class="error" (click)="nextProblem('error')">
+              <i class="pi pi-times-circle" aria-hidden="true"></i
+              >{{ plural(count, 'problem') }}
+            </button>
+          }
+          @if (checkCount(); as count) {
+            <button type="button" class="check" (click)="nextProblem('check')">
+              <i class="pi pi-question-circle" aria-hidden="true"></i
+              >{{ count }}
+              to check
+            </button>
+          }
+          @if (allGood()) {
+            <span class="ok"
+              ><i class="pi pi-check-circle" aria-hidden="true"></i>Fits the
+              rules we have</span
+            >
+          }
+          <span class="unchecked"
+            ><i class="pi pi-info-circle" aria-hidden="true"></i>Not checked:
+            course requirements</span
+          >
+        }
+      }
+
       <button
         type="button"
         class="fold"
@@ -332,9 +334,7 @@
         </div>
       }
       @if (addedText(); as text) {
-        <p class="found">
-          <i class="pi pi-sparkles" aria-hidden="true"></i>{{ text }}
-        </p>
+        <p class="sr-only found">{{ text }}</p>
       }
     </div>
 
@@ -344,70 +344,83 @@
       [attr.aria-busy]="!store.catalogue() || !store.save.ready()"
       [attr.inert]="store.save.ready() ? null : ''"
     >
-      @for (shelf of shelves(); track shelf.place) {
-        <section class="shelf" [attr.aria-label]="shelf.label">
-          <h2>
-            {{ shelf.label }}
-            @if (shelf.cards.length; as count) {
-              <small>{{ plural(count, 'unit') }}</small>
-            }
-          </h2>
-          <div
-            class="chips"
-            cdkDropList
-            [cdkDropListData]="shelf.place"
-            cdkDropListSortingDisabled
-            (cdkDropListDropped)="drop($event.item.data, shelf.place)"
-            [attr.data-place]="shelf.place"
-            [class.target]="carrying()?.to === shelf.place"
+      <div class="shelves">
+        @for (shelf of shelves(); track shelf.place) {
+          <section
+            class="shelf"
+            [class.slim]="shelf.slim"
+            [attr.aria-label]="shelf.label"
           >
-            @for (card of shelf.cards; track card.item.code + card.item.index) {
-              <button
-                type="button"
-                class="unit"
-                [class.carried]="card.carried"
-                [class]="card.mark ?? ''"
-                [title]="card.title"
-                [attr.data-code]="card.item.code"
-                aria-keyshortcuts="Space Delete"
-                cdkDrag
-                [cdkDragData]="card.item"
-                [cdkDragStartDelay]="dragDelay"
-                (cdkDragStarted)="startDrag(card.item)"
-                (cdkDragEnded)="endDrag()"
-                (click)="select(card.item.code, card.item)"
-                (keydown)="cardKey($event, card.item)"
-                (keyup.space)="$event.preventDefault()"
-              >
-                {{ nameOf(card.item.code) }}
-              </button>
-            }
-            @if (adding() === shelf.place && store.catalogue(); as catalogue) {
-              <app-unit-adder
-                [catalogue]="$any(catalogue)"
-                [label]="shelf.adderLabel"
-                (pick)="addUnits($event, shelf.place)"
-                (close)="closeAdder(shelf.place)"
-              />
-            } @else {
-              <button
-                type="button"
-                class="link add"
-                [attr.aria-label]="shelf.adderLabel"
-                [disabled]="!store.catalogue()"
-                (click)="adding.set(shelf.place)"
-              >
-                <i class="pi pi-plus" aria-hidden="true"></i>Add
-              </button>
-            }
-          </div>
-          @if (!wide() && panelPlace() === shelf.place) {
-            <div class="panel">
-              <ng-container [ngTemplateOutlet]="panel" />
+            <h2>
+              {{ shelf.label }}
+              @if (shelf.cards.length; as count) {
+                <small>{{ plural(count, 'unit') }}</small>
+              }
+            </h2>
+            <div
+              class="chips"
+              cdkDropList
+              [cdkDropListData]="shelf.place"
+              cdkDropListSortingDisabled
+              (cdkDropListDropped)="drop($event.item.data, shelf.place)"
+              [attr.data-place]="shelf.place"
+              [class.target]="carrying()?.to === shelf.place"
+            >
+              @for (
+                card of shelf.cards;
+                track card.item.code + card.item.index
+              ) {
+                <button
+                  type="button"
+                  class="unit"
+                  [class.carried]="card.carried"
+                  [class]="card.mark ?? ''"
+                  [title]="card.title"
+                  [attr.data-code]="card.item.code"
+                  aria-keyshortcuts="Space Delete"
+                  cdkDrag
+                  [cdkDragData]="card.item"
+                  [cdkDragStartDelay]="dragDelay"
+                  (cdkDragStarted)="startDrag(card.item)"
+                  (cdkDragEnded)="endDrag()"
+                  (click)="select(card.item.code, card.item)"
+                  (keydown)="cardKey($event, card.item)"
+                  (keyup.space)="$event.preventDefault()"
+                >
+                  {{ nameOf(card.item.code) }}
+                </button>
+              }
+              @if (
+                adding() === shelf.place && store.catalogue();
+                as catalogue
+              ) {
+                <app-unit-adder
+                  [catalogue]="$any(catalogue)"
+                  [label]="shelf.adderLabel"
+                  (pick)="addUnits($event, shelf.place)"
+                  (close)="closeAdder(shelf.place)"
+                />
+              } @else {
+                <button
+                  type="button"
+                  class="link add"
+                  [attr.aria-label]="shelf.adderLabel"
+                  [disabled]="!store.catalogue()"
+                  (click)="adding.set(shelf.place)"
+                >
+                  <i class="pi pi-plus" aria-hidden="true"></i
+                  >{{ shelf.slim ? shelf.adderLabel : 'Add' }}
+                </button>
+              }
             </div>
-          }
-        </section>
-      }
+            @if (!wide() && panelPlace() === shelf.place) {
+              <div class="panel">
+                <ng-container [ngTemplateOutlet]="panel" />
+              </div>
+            }
+          </section>
+        }
+      </div>
 
       @if (!wide() && empty()) {
         <ng-container [ngTemplateOutlet]="example" />
@@ -557,6 +570,12 @@
               >.
             </p>
             @switch (store.save.status()) {
+              @case ('browser') {
+                <p>
+                  <i class="pi pi-desktop" aria-hidden="true"></i> Saved in this
+                  browser only. <a routerLink="/auth">Sign in</a> to keep it.
+                </p>
+              }
               @case ('account') {
                 <p>
                   <i class="pi pi-check-circle" aria-hidden="true"></i> Saved to
