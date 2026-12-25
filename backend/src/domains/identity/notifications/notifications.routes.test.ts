@@ -44,6 +44,23 @@ describe('GET /api/v2/notifications/user/:userId', () => {
     ]);
   });
 
+  it('sends the review as an id, not as a whole review', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const reviewId = new mongoose.Types.ObjectId();
+    await mongoose.connection.collection('notifications').insertOne({
+      data: { message: 'someone liked your review on ACB2420' },
+      navigateTo: '/unit/acb2420',
+      review: reviewId,
+      user: userId,
+    });
+
+    const res = await request(global.app)
+      .get(`/api/v2/notifications/user/${userId}`)
+      .set('Cookie', accessTokenCookie(userId));
+
+    expect(res.body.map((n: any) => n.review)).toEqual([reviewId.toString()]);
+  });
+
   it("returns 403 when requesting another user's notifications", async () => {
     const res = await request(global.app)
       .get(`/api/v2/notifications/user/${new mongoose.Types.ObjectId()}`)
