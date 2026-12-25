@@ -37,7 +37,12 @@
 
       <!-- Profile -->
       @if (state) {
-        <div class="profile mr-2" type="button" (click)="clickedProfileIcon()">
+        <div
+          class="profile mr-2"
+          type="button"
+          [style.visibility]="sessionChecked() ? null : 'hidden'"
+          (click)="clickedProfileIcon()"
+        >
           @if (state.isAuthenticated && state.user) {
             <!-- Avatar shown if logged in -->
             <div
@@ -97,6 +102,7 @@
   <hr class="mx-2 border-top-1 border-none surface-border" />
   <a
     pRipple
+    [style.visibility]="sessionChecked() ? null : 'hidden'"
     (click)="sidebarExpanded.set(false); clickedProfileIcon()"
     class="rail-item text-700 hover:surface-100 transition-duration-150 transition-colors p-ripple"
     [pTooltip]="state?.user?.username || 'Login (Guest)'"

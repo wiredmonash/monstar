@@ -43,6 +43,27 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('has the user by the time the startup check counts as done', () => {
+    service.checkSession();
+    expect(service.sessionChecked()).toBeFalse();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+
+    expect(service.sessionChecked()).toBeTrue();
+    expect(service.currentUserValue).toEqual(user);
+  });
+
+  it('counts a failed startup check as done', () => {
+    service.checkSession();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(service.sessionChecked()).toBeTrue();
+    expect(service.currentUserValue).toBeNull();
+  });
+
   it('clears current user on logout', () => {
     service.validateSession().subscribe();
     httpMock
