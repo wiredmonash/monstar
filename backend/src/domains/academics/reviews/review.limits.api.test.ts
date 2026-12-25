@@ -45,7 +45,7 @@ const TOO_LONG: [string, object, string][] = [
     { description: `${FULL_DESCRIPTION}d` },
     'description must be at most 5000',
   ],
-  ['semester', { semester: 's'.repeat(51) }, 'semester must be at most 50'],
+  ['semester', { semester: 's'.repeat(101) }, 'semester must be at most 100'],
   [
     'description inside an object',
     { description: { _id: `${FULL_DESCRIPTION}d` } },

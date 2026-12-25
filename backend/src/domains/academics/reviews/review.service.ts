@@ -17,7 +17,7 @@ import type { IReview } from './review.types';
 
 // Longest text a review may hold, in characters as a browser's maxlength counts
 // them. The write-review form has the same title and description limits.
-const MAX_LENGTHS = { title: 100, description: 5000, semester: 50 };
+const MAX_LENGTHS = { title: 100, description: 5000, semester: 100 };
 
 /**
  * Reject text over its limit. The schema has no maxlength on purpose: it would
