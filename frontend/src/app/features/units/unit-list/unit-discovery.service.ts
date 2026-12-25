@@ -168,24 +168,18 @@ export class UnitDiscoveryService {
 
   /** Saves the filters and fetches the first page of the new search or filters. */
   filterUnits() {
-    localStorage.removeItem('selectedFaculty');
-    localStorage.removeItem('selectedSemesters');
-    localStorage.removeItem('selectedCampuses');
-    if (this.filterData.selectedFaculties)
-      localStorage.setItem(
-        'selectedFaculty',
-        JSON.stringify(this.filterData.selectedFaculties)
-      );
-    if (this.filterData.selectedSemesters)
-      localStorage.setItem(
-        'selectedSemesters',
-        JSON.stringify(this.filterData.selectedSemesters)
-      );
-    if (this.filterData.selectedCampuses)
-      localStorage.setItem(
-        'selectedCampuses',
-        JSON.stringify(this.filterData.selectedCampuses)
-      );
+    localStorage.setItem(
+      'selectedFaculty',
+      JSON.stringify(this.filterData.selectedFaculties)
+    );
+    localStorage.setItem(
+      'selectedSemesters',
+      JSON.stringify(this.filterData.selectedSemesters)
+    );
+    localStorage.setItem(
+      'selectedCampuses',
+      JSON.stringify(this.filterData.selectedCampuses)
+    );
 
     this.filterData.offset = 0;
     this.syncUrl(this.filterData.search);

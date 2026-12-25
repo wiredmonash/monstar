@@ -10,7 +10,7 @@
     (mousemove)="onContainerHover($event)"
     (mouseleave)="onContainerLeave()"
   >
-    @for (star of starsArray; track $index) {
+    @for (star of [1, 2, 3, 4, 5]; track $index) {
       <div
         class="star"
         (click)="onStarClick($event, $index)"

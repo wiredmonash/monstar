@@ -1,4 +1,3 @@
-import { animate, style, transition, trigger } from '@angular/animations';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -41,15 +40,6 @@ import { RatingComponent } from '../rating/rating.component';
   providers: [MessageService],
   templateUrl: './write-review-unit.component.html',
   styleUrl: './write-review-unit.component.scss',
-  animations: [
-    trigger('fadeAnimation', [
-      transition(':enter', [
-        style({ opacity: 0 }),
-        animate('300ms ease-in', style({ opacity: 1 })),
-      ]),
-      transition(':leave', [animate('300ms ease-out', style({ opacity: 0 }))]),
-    ]),
-  ],
 })
 export class WriteReviewUnitComponent {
   // View children for the input fields and buttons
@@ -57,9 +47,6 @@ export class WriteReviewUnitComponent {
   @ViewChild('semesterInput') semesterInput?: Dropdown;
   @ViewChild('yearInput') yearInput?: Dropdown;
   @ViewChild('descriptionInput') descriptionInput?: ElementRef;
-  @ViewChild('relevancyRatingInput') relevancyRatingInput!: ElementRef;
-  @ViewChild('facultyRatingInput') facultyRatingInput!: ElementRef;
-  @ViewChild('contentRatingInput') contentRatingInput!: ElementRef;
   @ViewChild('submitReviewButton', { read: ElementRef })
   submitReviewButton?: ElementRef<HTMLElement>;
 
@@ -81,7 +68,6 @@ export class WriteReviewUnitComponent {
     items: items.map((s) => ({ label: s, value: s })),
   }));
 
-  slideDirection: 'next' | 'prev' = 'next';
   isAnimating: boolean = false;
   stateList = [
     'title',
@@ -97,9 +83,6 @@ export class WriteReviewUnitComponent {
 
   // Stores the last key pressed, used for resetting the rating
   lastKeyPressed: string = '';
-
-  // List of rating types
-  ratingTypes = ['relevancyRating', 'facultyRating', 'contentRating'];
 
   // List of dangerous characters
   dangerousChars = ['{', '}', '/', '>', '<', '+', '\\', '*'];

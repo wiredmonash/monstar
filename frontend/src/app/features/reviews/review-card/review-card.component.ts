@@ -110,14 +110,6 @@ export class ReviewCardComponent implements OnInit {
   // Expand state
   expanded: boolean = false;
 
-  liked: boolean = false;
-  hoveringLike: boolean = false;
-  likes: number = 0;
-  // Disliking
-  disliked: boolean = false;
-  hoveringDislike: boolean = false;
-  dislikes: number = 0;
-
   // Delete button visibility state
   deleteButtonState: 'visible' | 'hidden' = 'hidden';
 
@@ -175,9 +167,6 @@ export class ReviewCardComponent implements OnInit {
       if (!user) return null;
       if (!review) return null;
       return {
-        reviewLikes: review.likes,
-        reviewDislikes: review.dislikes,
-
         liked: user.likedReviews.includes(review._id) ?? false,
         disliked: user.dislikedReviews.includes(review._id) ?? false,
         isAuthor:
@@ -185,8 +174,6 @@ export class ReviewCardComponent implements OnInit {
           (typeof review.author === 'object'
             ? review.author._id
             : review.author),
-        profileImg: review.author.profileImg,
-        username: review.author.username,
       };
     })
   );
