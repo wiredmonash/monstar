@@ -9,7 +9,7 @@ import NotificationRepository from './notification.repository';
 
 class NotificationService {
   /**
-   * List all notifications belonging to a user (populated, newest first)
+   * List all notifications belonging to a user (newest first)
    */
   static getForUser = async (userId: Id) => {
     return await NotificationRepository.findByUserId(userId);

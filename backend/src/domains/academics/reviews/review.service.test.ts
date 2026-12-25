@@ -174,12 +174,19 @@ describe(ReviewService.name, () => {
       expect(reactions.liked).toBeTruthy();
       expect(reactions.disliked).not.toBeTruthy();
       // act
+      const { likes, dislikes } = reviewBefore;
       reviewBefore = (await Review.findOne({ _id: reviewId }))!;
+      expect(reviewBefore.likes).toBe(likes + 1);
       const { review: review2, reactions: reactions2 } =
         await ReviewService.toggleReaction(reviewId, userId, reactionFlow[1]);
       // assert
-      expect(reviewBefore.dislikes).toBeLessThan(review2.dislikes);
-      expect(reviewBefore.likes).not.toBeLessThan(review.likes); // like should've been removed
+      expect(review2).toMatchObject({ likes, dislikes: dislikes + 1 });
+      // Reload, because the returned counts are computed and not read back
+      const stored = await Review.findOne({ _id: reviewId }).lean();
+      expect(stored).toMatchObject({ likes, dislikes: dislikes + 1 }); // like should've been removed
+      const user = (await User.findById(userId))!;
+      expect(user.likedReviews.map(String)).not.toContain(reviewId);
+      expect(user.dislikedReviews.map(String)).toContain(reviewId);
       expect(reactions2.disliked).toBeTruthy();
       expect(reactions2.liked).not.toBeTruthy();
 

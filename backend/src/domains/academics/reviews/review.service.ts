@@ -1,6 +1,6 @@
 import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 
-import { UnitRepository } from '@domains/academics/units';
+import { TagManager, UnitRepository } from '@domains/academics/units';
 import { NotificationService } from '@domains/identity/notifications';
 import { UserRepository } from '@domains/identity/users';
 import type { Id } from '@shared/types';
@@ -70,6 +70,10 @@ class ReviewService {
     if (!unit)
       throw new Error404NotFound(`Unit with code ${unitCode} not found in DB`);
 
+    // An access token outlives a deleted account by up to 15 minutes
+    const author = await UserRepository.findById(reviewData.author);
+    if (!author) throw new Error404NotFound('User not found');
+
     const existingReview = await ReviewRepository.findByAuthorAndUnit(
       reviewData.author,
       unit._id
@@ -86,6 +90,7 @@ class ReviewService {
     await ReviewRepository.addReviewToUnit(unit._id, review._id);
     await ReviewRepository.addReviewToUser(reviewData.author, review._id);
     await this._recalculateUnitAverages(unit._id);
+    await TagManager.updateMostReviewsTag(1);
 
     return review;
   };
@@ -171,6 +176,7 @@ class ReviewService {
     await this._recalculateUnitAverages(unitId);
     await UserRepository.removeReviewReactions(reviewId);
     await NotificationService.deleteForReview(review);
+    await TagManager.updateMostReviewsTag(1);
   };
 
   /**

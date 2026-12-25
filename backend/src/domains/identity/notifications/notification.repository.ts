@@ -50,9 +50,7 @@ class NotificationRepository {
    * Find all notifications for a user
    */
   static async findByUserId(userId: Id) {
-    return await Notification.find({ user: userId })
-      .populate('review')
-      .sort({ createdAt: -1 });
+    return await Notification.find({ user: userId }).sort({ timestamp: -1 });
   }
 
   /* -------------------------------- Creation -------------------------------- */
