@@ -7,3 +7,62 @@
   --grade-d: #c67ac6;
   --grade-hd: #f0a8f0;
 }
+
+@mixin grade-chip {
+  .chip {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.25rem;
+    height: 1.75rem;
+    padding: 0 0.35rem;
+    border: 2px solid var(--badge, rgba(255, 255, 255, 0.3));
+    border-radius: 8px;
+    background: var(--badge, transparent);
+    color: var(--ink, white);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .n,
+  .nh,
+  .wn {
+    --badge: var(--grade-n);
+    --ink: black;
+  }
+
+  .p {
+    --badge: var(--grade-p);
+  }
+
+  .c {
+    --badge: var(--grade-c);
+    --ink: black;
+  }
+
+  .d {
+    --badge: var(--grade-d);
+    --ink: black;
+  }
+
+  .hd {
+    --badge: var(--grade-hd);
+    --ink: black;
+  }
+}
+
+// The columns of the shared scale: the header and every row use them
+@mixin scale-row {
+  display: grid;
+  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) 8.5rem;
+  gap: 0 2.5rem;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 8rem;
+    gap: 0 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 4.4rem minmax(0, 1fr) 6.4rem;
+    gap: 0 0.7rem;
+  }
+}

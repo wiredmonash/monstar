@@ -1,27 +1,22 @@
+export interface NumberLimits {
+  min: number;
+  max: number;
+  /** Round to a whole number, as Monash does with unit marks. */
+  whole?: boolean;
+}
+
 /**
- * The number typed into an input, held inside its min and max, and whole when
- * its step is 1. When it is empty, the fallback, or null without one. Writes the
- * number back, so the box shows what was saved.
+ * The number typed into a box. One outside the limits is no number yet: `slip`
+ * says why, so the student can put right what they typed.
  */
-export function readNumber(event: Event, fallback: number): number;
 export function readNumber(
-  event: Event,
-  fallback?: number | null
-): number | null;
-export function readNumber(
-  event: Event,
-  fallback?: number | null
-): number | null {
-  const input = event.target as HTMLInputElement;
-  if (input.value === '' || Number.isNaN(input.valueAsNumber)) {
-    input.value = String(fallback ?? '');
-    return fallback ?? null;
-  }
-  const min = input.min === '' ? -Infinity : Number(input.min);
-  const max = input.max === '' ? Infinity : Number(input.max);
-  const typed =
-    input.step === '1' ? Math.round(input.valueAsNumber) : input.valueAsNumber;
-  const value = Math.min(max, Math.max(min, typed));
-  input.value = String(value);
-  return value;
+  text: string,
+  { min, max, whole }: NumberLimits
+): { value: number | null; slip: string | null } {
+  const typed = text.trim() === '' ? NaN : Number(text);
+  if (Number.isNaN(typed)) return { value: null, slip: null };
+  const value = whole ? Math.round(typed) : typed;
+  if (value > max) return { value: null, slip: `The maximum is ${max}` };
+  if (value < min) return { value: null, slip: `The minimum is ${min}` };
+  return { value, slip: null };
 }

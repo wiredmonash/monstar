@@ -1,4 +1,7 @@
+import { markRange } from './grade-math';
 import {
+  aimAt,
+  aimedMark,
   EMPTY_RECORD,
   finalResult,
   GradeRecord,
@@ -280,7 +283,8 @@ describe('parseRecord', () => {
       { ...full, units: [{ ...first, guess: 101 }] },
       { ...full, units: [{ ...first, level: 10 }] },
       { ...full, units: [{ ...first, creditPoints: 97 }] },
-      { ...full, units: Array(201).fill(first) },
+      { ...full, units: Array(101).fill(first) },
+      { ...full, units: [{ ...first, tasks: Array(51).fill(task()) }] },
       { ...full, targetWam: 101 },
       { ...full, laterUnits: 49 },
     ];
@@ -410,6 +414,17 @@ describe('parseRecord', () => {
     expect(read.guess).toBe(70);
   });
 
+  it('keeps the ids it can use, so that a reload mixes nothing up', () => {
+    const [first, second] = full.units;
+    const units = [
+      { ...first, id: 7 },
+      { ...second, id: 3 },
+    ];
+    expect(parseRecord(JSON.stringify({ ...full, units })).units).toEqual(
+      units
+    );
+  });
+
   it('drops fields it does not know and hands out fresh ids', () => {
     const odd = {
       ...full,
@@ -417,5 +432,39 @@ describe('parseRecord', () => {
       units: full.units.map((u) => ({ ...u, id: 9, extra: 1 })),
     };
     expect(parseRecord(JSON.stringify(odd))).toEqual(full);
+  });
+});
+
+describe('aimAt', () => {
+  const half = task({ weight: 50, mark: 80 });
+  const open = task({ id: 2, weight: 30 });
+  const other = task({ id: 3, weight: 20 });
+
+  it('ends on every mark in the range the unit can still reach', () => {
+    const { low, high } = markRange([half, open, other]);
+    expect([low, high]).toEqual([40, 90]);
+    for (let mark = low; mark <= high; mark++) {
+      const aimed = aimAt(unit({ tasks: [half, open, other] }), mark);
+      expect(whatIfResult(aimed)?.mark).withContext(`${mark}`).toBe(mark);
+      expect(aimedMark(aimed)).withContext(`${mark}`).toBe(mark);
+      expect(aimed.tasks[0]).toEqual(half);
+      expect(aimed.tasks[1].guess).toBe(aimed.tasks[2].guess);
+    }
+  });
+
+  it('is kept on the unit while its tasks can not say', () => {
+    expect(aimAt(unit(), 77).guess).toBe(77);
+    const short = aimAt(unit({ tasks: [half, open] }), 77);
+    expect(short.guess).toBe(77);
+    expect(short.tasks[1].guess).toBeNull();
+    expect(aimedMark(short)).toBe(77);
+  });
+
+  it('shows where the circle is even when a hurdle lowers the result', () => {
+    const exam = task({ id: 2, weight: 50, hurdle: 50 });
+    const aimed = aimAt(unit({ tasks: [half, exam] }), 60);
+    expect(aimed.tasks[1].guess).toBe(40);
+    expect(aimedMark(aimed)).toBe(60);
+    expect(whatIfResult(aimed)?.grade).toBe('NH');
   });
 });
