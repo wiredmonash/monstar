@@ -22,6 +22,7 @@ import {
   Item,
   itemsOf,
   moveItem,
+  openPeriods,
   Place,
   removeItem,
   setSpan,
@@ -425,17 +426,7 @@ export class PlannerStore implements OnDestroy {
         case 'years':
           return setSpan(plan, { years: fix.years });
         case 'open':
-          return {
-            ...plan,
-            extraSlots: [
-              ...new Set([
-                ...plan.extraSlots,
-                ...fix.open
-                  .filter((id) => id !== 'S1' && id !== 'S2')
-                  .map((id) => `${plan.startYear}${id}`),
-              ]),
-            ],
-          };
+          return openPeriods(plan, fix.open);
         case 'campuses':
           return { ...plan, campuses: [] };
         case 'unlock':
