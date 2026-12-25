@@ -57,6 +57,7 @@ func containerUnits(container map[string]interface{}, nested bool) []string {
 	relationships, _ := container["relationships"].([]interface{})
 	for _, relationship := range relationships {
 		code, _ := relationship.(map[string]interface{})["academic_item_code"].(string)
+		code = strings.TrimSpace(code) // some arrive with trailing spaces or tabs
 		if unitPattern.MatchString(code) {
 			units = append(units, code)
 		}
