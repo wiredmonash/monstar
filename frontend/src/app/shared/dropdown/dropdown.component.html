@@ -1,0 +1,64 @@
+<button
+  #trigger
+  type="button"
+  class="pill"
+  [class.set]="multiple() && value().length"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-label]="name()"
+  [disabled]="disabled()"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+  (blur)="onTouched()"
+>
+  <span class="text">{{ value()[0] ?? placeholder() }}</span>
+  @if (more()) {
+    <span>{{ more() }}</span>
+  }
+  <i class="chevron pi pi-chevron-down" aria-hidden="true"></i>
+</button>
+
+@if (isOpen()) {
+  <div
+    #panel
+    popover="manual"
+    class="panel"
+    (click)="onPanelClick($event)"
+    (keydown)="onPanelKeydown($event)"
+    (focusout)="onPanelFocusout($event)"
+  >
+    <div
+      cdkListbox
+      class="list"
+      [cdkListboxMultiple]="multiple()"
+      [cdkListboxValue]="offered()"
+      (cdkListboxValueChange)="onPick($event.value)"
+      [attr.aria-label]="label()"
+    >
+      @for (group of groups(); track $index) {
+        <div
+          class="group"
+          [attr.role]="group.label ? 'group' : null"
+          [attr.aria-label]="group.label"
+        >
+          @if (group.label) {
+            <!-- A press on a heading leaves the focus on the option that has it -->
+            <div
+              class="heading"
+              aria-hidden="true"
+              (mousedown)="$event.preventDefault()"
+            >
+              {{ group.label }}
+            </div>
+          }
+          @for (item of group.items; track item) {
+            <div class="option" [cdkOption]="item">
+              {{ item }}
+              <i class="tick" aria-hidden="true"></i>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
