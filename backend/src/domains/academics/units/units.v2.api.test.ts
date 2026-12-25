@@ -1,6 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
+import { UnitService } from '@domains/academics/units';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -50,11 +51,41 @@ describe('GET /api/v2/units/popular', () => {
     expect(res.body.length).toBeLessThanOrEqual(10);
   });
 
-  it('lets the CDN keep the list, which it refuses to do with a cookie', async () => {
+  // The CDN hands one stored response to every visitor
+  it('sends the same cacheable response, without cookies, to everyone', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const visitors = [
+      '', // First visit: csurf wants to set its cookie
+      '_csrf=secret',
+      accessTokenCookie(userId),
+      `_csrf=secret; refresh_token=token; ${accessTokenCookie(userId, true)}`,
+    ];
+
+    const responses = [];
+    for (const cookie of visitors)
+      responses.push(
+        await request(global.app)
+          .get('/api/v2/units/popular')
+          .set('Cookie', cookie)
+      );
+
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toContain('s-maxage=3600');
+      expect(res.headers).not.toHaveProperty('set-cookie');
+      expect(res.body).toEqual(responses[0].body);
+    }
+  });
+
+  it('keeps a failure out of the CDN', async () => {
+    vi.spyOn(UnitService, 'fetchMostReviewed').mockRejectedValueOnce(
+      new Error('database down')
+    );
+
     const res = await request(global.app).get('/api/v2/units/popular');
 
-    expect(res.headers['cache-control']).toContain('s-maxage=3600');
-    expect(res.headers).not.toHaveProperty('set-cookie');
+    expect(res.status).toBe(500);
+    expect(res.headers).not.toHaveProperty('cache-control');
   });
 });
 
