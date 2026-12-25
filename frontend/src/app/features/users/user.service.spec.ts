@@ -86,11 +86,15 @@ describe('UserService session state', () => {
       .flush({ message: 'Authenticated', data: user });
     expect(service.currentUserValue).toEqual(user);
 
+    const draft = `reviewDraft:${user._id}:fit1045`;
+    localStorage.setItem(draft, '{"title":"Half a review"}');
+
     service.deleteAccount(user._id).subscribe();
     const req = httpMock.expectOne(`${v2}/users/delete/${user._id}`);
     expect(req.request.method).toBe('DELETE');
     req.flush({ message: 'User successfully deleted' });
 
+    expect(localStorage.getItem(draft)).toBeNull();
     expect(service.currentUserValue).toBeNull();
   });
 

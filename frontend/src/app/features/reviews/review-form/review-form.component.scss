@@ -1,0 +1,211 @@
+@import 'variables';
+
+$muted: #a0a0a0;
+$line: #3d3d3d;
+$field-line: #777; // Enough contrast to see an empty field
+$error: #ff9b9b;
+
+form {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(640px + 2rem);
+  margin: 0 auto;
+  padding: 2rem 1rem 6rem;
+  color: #eee;
+  font-family: $poppins;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  outline: none; // Only code focuses it, on arrival
+}
+
+button {
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+}
+
+.back {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: $fg-dark-color;
+  color: #fff;
+
+  &:hover {
+    background: $line;
+  }
+}
+
+.draft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+  color: $muted;
+  font-size: 0.85rem;
+
+  button {
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    background: $fg-dark-color;
+    color: #fff;
+
+    &:hover {
+      background: $line;
+    }
+  }
+}
+
+.block {
+  display: block;
+  margin-bottom: 2.75rem;
+}
+
+label,
+.question {
+  display: block;
+  margin: 0 0 0.6rem;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hint {
+  display: flex;
+  justify-content: space-between;
+  margin: -0.4rem 0 0.6rem;
+  color: $muted;
+  font-size: 0.9rem;
+
+  &:empty {
+    margin: 0;
+  }
+}
+
+.count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+
+  &.over {
+    color: $error;
+  }
+}
+
+input,
+textarea,
+.grow::after {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 20px;
+  background: $bg-dark-color;
+  box-shadow: 0 0 0 1px $field-line;
+  color: #eee;
+  font: 1rem/1.6 $poppins; // Smaller text makes iPhones zoom in
+}
+
+input,
+textarea {
+  &:hover {
+    box-shadow: 0 0 0 1px #aaa;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  .invalid & {
+    box-shadow: 0 0 0 1.5px $error;
+  }
+}
+
+.grow {
+  display: grid;
+
+  &::after {
+    content: attr(data-text) ' ';
+    visibility: hidden;
+  }
+
+  &::after,
+  textarea {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 12rem;
+    max-height: max(12rem, 70vh);
+    overflow: hidden auto;
+    overflow-wrap: anywhere;
+    resize: none;
+    scrollbar-color: #555 transparent;
+    scrollbar-width: thin; // The site hides scrollbars, but this text goes on
+    white-space: pre-wrap;
+  }
+}
+
+app-dropdown {
+  --dropdown-line: #{$field-line};
+
+  width: 100%;
+}
+
+.error {
+  margin: 0;
+  color: $error;
+  font-size: 0.9rem;
+
+  &:not(:empty) {
+    margin-top: 0.6rem;
+  }
+}
+
+.submit {
+  min-width: 9rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  background: $primary-color;
+  color: #1b1b1b;
+  font-weight: 600;
+
+  &:hover {
+    background: $primary-color-darker;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+  }
+
+  .pi-spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submit .pi-spinner {
+    animation: none;
+  }
+}

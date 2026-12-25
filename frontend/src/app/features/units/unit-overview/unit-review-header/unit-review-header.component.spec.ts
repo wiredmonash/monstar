@@ -1,15 +1,13 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
-import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
+import { provideRouter, Router } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { of } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { UnitReviewHeaderComponent } from './unit-review-header.component';
 
-describe('UnitReviewHeaderComponent sort list', () => {
+describe('UnitReviewHeaderComponent', () => {
   let fixture: ComponentFixture<UnitReviewHeaderComponent>;
   let sorts: string[];
 
@@ -46,13 +44,12 @@ describe('UnitReviewHeaderComponent sort list', () => {
       imports: [UnitReviewHeaderComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { currentUser$: of(null) } },
+        {
+          provide: UserService,
+          useValue: { currentUser$: of({ _id: 'u1' }) },
+        },
         { provide: GetUnitService, useValue: { hasMapData: () => of(true) } },
       ],
-    });
-    TestBed.overrideComponent(UnitReviewHeaderComponent, {
-      remove: { imports: [WriteReviewUnitComponent] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     fixture = TestBed.createComponent(UnitReviewHeaderComponent);
     fixture.componentRef.setInput('unit', {
@@ -67,6 +64,17 @@ describe('UnitReviewHeaderComponent sort list', () => {
     sorts = [];
     fixture.componentInstance.sortBy.subscribe((sort) => sorts.push(sort));
     await settle();
+  });
+
+  it('opens the review form, which returns here', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate');
+    Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Review')!
+      .click();
+
+    expect(navigate).toHaveBeenCalledOnceWith(['/unit', 'fit1045', 'review'], {
+      state: { back: true },
+    });
   });
 
   it('opens on the order the page starts in', async () => {

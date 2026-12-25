@@ -6,6 +6,7 @@
   aria-haspopup="listbox"
   [attr.aria-expanded]="isOpen()"
   [attr.aria-label]="name()"
+  [attr.aria-describedby]="describedBy()"
   [disabled]="disabled()"
   (click)="toggle()"
   (keydown)="onTriggerKeydown($event)"

@@ -63,6 +63,8 @@ export class DropdownComponent implements ControlValueAccessor {
   icon = input('');
   /** Shown while nothing is picked. */
   placeholder = input('');
+  /** The id of an element to read out with the pill, such as an error. */
+  describedBy = input<string>();
   multiple = input(false, { transform: booleanAttribute });
 
   isOpen = signal(false);

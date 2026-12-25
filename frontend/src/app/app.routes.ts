@@ -36,6 +36,22 @@ export const routes: Routes = [
     data: { hideFooter: true },
   },
   {
+    path: 'unit/:unitcode/review',
+    loadComponent: () =>
+      import('@features/reviews/review-form/review-form.component').then(
+        (m) => m.ReviewFormComponent
+      ),
+    data: { hideFooter: true },
+  },
+  {
+    path: 'unit/:unitcode/review/:reviewId',
+    loadComponent: () =>
+      import('@features/reviews/review-form/review-form.component').then(
+        (m) => m.ReviewFormComponent
+      ),
+    data: { hideFooter: true },
+  },
+  {
     path: 'map/:unitcode',
     loadComponent: () =>
       import('@features/units/unit-map/unit-map.component').then(

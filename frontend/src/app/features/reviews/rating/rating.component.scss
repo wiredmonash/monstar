@@ -1,44 +1,80 @@
-/* Rating Container */
-.rating-container {
+@import 'variables';
+
+:host {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  color: #eee;
 }
-.reset-icon {
+
+input {
   position: absolute;
-  left: -40px;
-  top: 3px;
-  opacity: 0;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  font-size: 3rem;
-  display: flex;
-  align-items: center;
+  width: 11rem;
   height: 100%;
-  line-height: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
 }
-.rating-container:hover .reset-icon {
-  opacity: 1;
-  transform: translateX(-5px);
-}
-/* Ratings */
-.rating {
-  cursor: pointer;
+
+.stars {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.2rem;
-}
-/* Singular Star */
-.star {
-  display: inline-flex;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
 
+  input:focus-visible + & {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  // Space inside each star, so that a click between two of them counts
   i {
-    opacity: 0.83;
+    padding: 0 0.15rem;
     font-size: 2rem;
+    line-height: 1;
+  }
 
-    &:hover {
-      opacity: 1;
+  .bi-star-fill,
+  .bi-star-half {
+    color: $primary-color;
+  }
+
+  .bi-star {
+    color: #a0a0a0;
+  }
+
+  @media (pointer: coarse) {
+    i {
+      font-size: 2.4rem;
     }
+  }
+}
+
+.value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #a0a0a0;
+  font-size: 1.4rem;
+  line-height: 1;
+
+  &:hover {
+    background: $fg-dark-color;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
   }
 }

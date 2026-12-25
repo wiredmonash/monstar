@@ -6,9 +6,11 @@ import {
   trigger,
 } from '@angular/animations';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
+  AfterViewInit,
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -19,11 +21,9 @@ import {
 import { ReviewService } from '../review.service';
 import { UserService } from '@features/users/user.service';
 import {
-  emptyReview,
   IReview,
   IReviewAuthorPopulated,
   IReviewFullyPopulated,
-  IUpdateReview,
 } from '../review.schema';
 import { IUnit } from '@features/units/unit.schema';
 import { ConfirmationService, MenuItem } from 'primeng/api';
@@ -36,7 +36,6 @@ import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { HighlightUnitPipe } from '../highlight-unit.pipe';
 import { RatingCirclesComponent } from '../rating-circles/rating-circles.component';
 import { ViewportService } from '@shared/viewport.service';
-import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit.component';
 
 @Component({
   selector: 'app-review-card',
@@ -48,7 +47,6 @@ import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit
     MenuModule,
     TooltipModule,
     BadgeModule,
-    WriteReviewUnitComponent,
     RatingCirclesComponent,
     HighlightUnitPipe,
     RouterLink,
@@ -75,7 +73,7 @@ import { WriteReviewUnitComponent } from '../write-review-unit/write-review-unit
     ]),
   ],
 })
-export class ReviewCardComponent implements OnInit {
+export class ReviewCardComponent implements OnInit, AfterViewInit {
   Math = Math;
 
   @Input() variant: 'default' | 'compact' | 'profile' = 'default';
@@ -84,8 +82,6 @@ export class ReviewCardComponent implements OnInit {
   private _review: IReviewAuthorPopulated | IReviewFullyPopulated | undefined;
   @Input({ required: true })
   set review(value: IReviewAuthorPopulated) {
-    if (value.updatedAt !== this._review?.updatedAt)
-      this.unsavedEdit = undefined;
     this._review = value;
     this.review$.next(value);
   }
@@ -96,14 +92,11 @@ export class ReviewCardComponent implements OnInit {
   @Input({ required: true }) unit: IUnit | undefined;
 
   @Output() reviewDeleted = new EventEmitter<string>();
-  @Output() reviewEdited = new EventEmitter<IUpdateReview>();
 
   @ViewChild(ConfirmPopup) confirmPopup!: ConfirmPopup;
   @ViewChild(Menu) menu!: Menu;
 
-  // Child component: write review unit dialog
-  @ViewChild(WriteReviewUnitComponent)
-  writeReviewDialog!: WriteReviewUnitComponent;
+  @ViewChild('card') private card?: ElementRef<HTMLElement>;
 
   dropdownMenuItems: MenuItem[] | undefined;
 
@@ -128,40 +121,7 @@ export class ReviewCardComponent implements OnInit {
     return this.viewportService.type();
   }
 
-  // Inputted to child in template (write-review-unit)
-  reviewEdit: IUpdateReview = emptyReview();
-  // The last submitted edit, kept until the saved review arrives, so that
-  // reopening the dialog after a failure still has the text
-  private unsavedEdit?: IUpdateReview;
-  startEditReview(review: IReviewAuthorPopulated) {
-    if (this.unsavedEdit?._id === review._id) {
-      this.reviewEdit = { ...this.unsavedEdit };
-    } else {
-      this.reviewEdit = {
-        _id: review._id,
-        title: review.title,
-        description: review.description,
-        semester: review.semester,
-        grade: review.grade ?? null,
-        year: review.year,
-        overallRating: review.overallRating,
-        relevancyRating: review.relevancyRating,
-        facultyRating: review.facultyRating,
-        contentRating: review.contentRating,
-        author:
-          typeof review.author === 'object' ? review.author._id : review.author,
-      };
-    }
-    if (this.writeReviewDialog) {
-      this.writeReviewDialog.openDialog();
-    }
-  }
-
-  submitEdit(review: IUpdateReview) {
-    this.unsavedEdit = { ...review };
-    this.reviewEdited.emit(review);
-  }
-
+  private router = inject(Router);
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private confirmationService = inject(ConfirmationService);
@@ -196,10 +156,7 @@ export class ReviewCardComponent implements OnInit {
       {
         label: 'Edit',
         icon: 'pi pi-pencil',
-        command: () => {
-          if (!this.review) return;
-          this.startEditReview(this.review);
-        },
+        command: () => this.edit(),
       },
       {
         label: 'Delete',
@@ -209,6 +166,23 @@ export class ReviewCardComponent implements OnInit {
         },
       },
     ];
+  }
+
+  ngAfterViewInit() {
+    // The student comes from the form, which just saved this review
+    if (!this.review || this.reviewService.savedId !== this.review._id) return;
+    this.reviewService.savedId = undefined;
+    const card = this.card?.nativeElement;
+    card?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    card?.focus({ preventScroll: true });
+  }
+
+  edit() {
+    if (!this.review || !this.unit) return;
+    this.router.navigate(
+      ['/unit', this.unit.unitCode, 'review', this.review._id],
+      { state: { back: true } }
+    );
   }
 
   /* ----------------------------- Review deletion ---------------------------- */

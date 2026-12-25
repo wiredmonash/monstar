@@ -6,6 +6,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
@@ -15,11 +16,14 @@ import { filter } from 'rxjs';
 import { inject as injectAnalytics } from '@vercel/analytics';
 import type { BeforeSendEvent } from '@vercel/analytics';
 
-// Profile URLs carry usernames, which default to a student's authcate, so
-// replace them before the page view leaves the browser.
+// Profile URLs carry usernames, which default to a student's authcate, and the
+// address of an edit names the review and so its author. Replace both before the
+// page view leaves the browser.
 export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   ...event,
-  url: event.url.replace(/\/user\/[^/?#]+/g, '/user/[username]'),
+  url: event.url
+    .replace(/\/user\/[^/?#]+/g, '/user/[username]')
+    .replace(/\/review\/[^/?#]+/g, '/review/[id]'),
 });
 
 @Component({
@@ -30,6 +34,7 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
     NavbarComponent,
     FooterComponent,
     ClickBurstComponent,
+    ToastModule,
   ],
   providers: [MessageService],
   templateUrl: './app.component.html',

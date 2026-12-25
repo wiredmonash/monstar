@@ -4,7 +4,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
 
 - [features/](features/): one folder per topic, holding its pages, components, services, models and pipes.
   - [units/](features/units/): the unit list, unit page, unit map and unit card.
-  - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
+  - [reviews/](features/reviews/): the page to write or edit a review, the review card and ratings.
   - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
   - [jobs/](features/jobs/): the student roles board.

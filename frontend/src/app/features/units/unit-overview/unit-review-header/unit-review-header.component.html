@@ -1,6 +1,3 @@
-<!-- Toast -->
-<p-toast></p-toast>
-
 @if (unit$ | async; as unit) {
   @if (userState$ | async; as state) {
     <!-- Unit Review Header Container -->
@@ -150,7 +147,7 @@
             pRipple
             label="Review"
             icon="pi pi-pencil"
-            (click)="showDialog()"
+            (click)="writeReview()"
             rounded="true"
             [style]="{
               'background-color': 'var(--primary-color)',
@@ -198,10 +195,3 @@
     borderRadius="16px"
   />
 }
-
-<!-- Child Component: Write Review -->
-<app-write-review-unit
-  [unit]="unit"
-  [editMode]="false"
-  (reviewSubmit)="this.reviewAdded.emit($event)"
-></app-write-review-unit>

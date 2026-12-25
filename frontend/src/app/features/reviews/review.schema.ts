@@ -49,19 +49,5 @@ export interface IUpdateReview extends ICreateReview {
   _id: string;
 }
 
-/**
- * A blank review for the write-review form to start from.
- */
-export const emptyReview = (): IUpdateReview => ({
-  _id: '',
-  author: '',
-  title: 'Enter your title',
-  description: 'Enter your description',
-  semester: 'First semester',
-  grade: null,
-  year: new Date().getFullYear(),
-  overallRating: 0,
-  relevancyRating: 0,
-  facultyRating: 0,
-  contentRating: 0,
-});
+/** Longest title and description that the review form lets through. */
+export const REVIEW_MAX_LENGTHS = { title: 100, description: 5000 };

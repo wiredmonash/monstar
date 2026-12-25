@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { dropDraftsOf } from '@features/reviews/review-form/review-draft';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { BehaviorSubject, map, Observable, tap } from 'rxjs';
@@ -184,6 +185,7 @@ export class UserService {
       }>(`${this.url}/delete/${userId}`, { withCredentials: true })
       .pipe(
         tap(() => {
+          dropDraftsOf(userId);
           this._currentUser.next(null);
         })
       );
