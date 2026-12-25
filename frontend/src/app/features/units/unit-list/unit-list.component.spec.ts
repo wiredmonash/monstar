@@ -145,12 +145,15 @@ describe('UnitListComponent', () => {
 
       router.getCurrentNavigation.and.returnValue({
         trigger: 'popstate',
+        // Asked again as the list goes away
+        extractedUrl: '/list',
       } as never);
       draw();
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 48 });
 
       router.getCurrentNavigation.and.returnValue({
         trigger: 'imperative',
+        extractedUrl: '/list',
       } as never);
       draw();
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
