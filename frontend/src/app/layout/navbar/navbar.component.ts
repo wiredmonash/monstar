@@ -12,16 +12,11 @@ import { TooltipModule } from 'primeng/tooltip';
 import { Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { NotificationsPopupComponent } from '@features/notifications/notifications-popup/notifications-popup.component';
+import { RAIL_LINKS } from './rail-links';
 
 export interface State {
   isAuthenticated: boolean;
   user: IUser | null;
-}
-
-interface RailLink {
-  label: string;
-  icon: string;
-  route: string;
 }
 
 @Component({
@@ -44,14 +39,7 @@ interface RailLink {
 export class NavbarComponent implements OnInit {
   sidebarExpanded = signal(false);
 
-  readonly railLinks: RailLink[] = [
-    { label: 'Home', icon: 'pi pi-home', route: '/' },
-    { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
-    { label: 'Student Roles', icon: 'pi pi-briefcase', route: '/jobs' },
-    { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
-    { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
-    { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
-  ];
+  readonly railLinks = RAIL_LINKS;
 
   username: string | undefined = '';
 

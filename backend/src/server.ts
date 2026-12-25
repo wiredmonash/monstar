@@ -13,6 +13,7 @@ import { setupSwagger } from '@docs/swagger';
 import errorMiddleware from '@shared/middleware/error.middleware';
 import { dbConnect } from '@infrastructure/database/mongodb';
 import { unitsV2Router } from '@domains/academics/units';
+import { getUnitPage } from '@domains/academics/units/unitPage.controller';
 import { reviewsV2Router } from '@domains/academics/reviews';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
@@ -46,6 +47,10 @@ if (isDevelopment) {
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(cookieParser());
+
+/* ------------------------------- Unit pages ------------------------------- */
+// Before CSRF, whose cookie would stop the CDN from caching the page
+app.get('/unit/:unitcode', getUnitPage);
 
 /* ---------------------------------- CSRF ---------------------------------- */
 app.use(

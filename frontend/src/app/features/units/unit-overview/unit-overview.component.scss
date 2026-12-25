@@ -232,6 +232,27 @@
   padding: 0 !important;
 }
 
+// Deleted since the server sent the page
+app-review-card.is-gone {
+  display: block;
+  position: relative;
+  visibility: hidden;
+
+  &::after {
+    content: 'Review deleted';
+    visibility: visible;
+    position: absolute;
+    inset: 0;
+    max-width: 1100px; // As wide as a card
+    margin-inline: auto;
+    display: grid;
+    place-content: center;
+    border: 2px dashed $fg-dark-color;
+    border-radius: 20px;
+    color: var(--text-color-secondary);
+  }
+}
+
 .reviews-skeleton-container {
   display: flex;
   flex-direction: column;

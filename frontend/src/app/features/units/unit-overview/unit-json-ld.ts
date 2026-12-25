@@ -2,9 +2,14 @@ import { IUnitDeeplyPopulated } from '../unit.schema';
 
 /**
  * schema.org Course markup for a unit page, with its rating and reviews, so
- * search engines can show star ratings in results.
+ * search engines can show star ratings in results. A page that shows only some
+ * of the reviews passes those.
  */
-export function unitJsonLd(unit: IUnitDeeplyPopulated, url: string) {
+export function unitJsonLd(
+  unit: IUnitDeeplyPopulated,
+  url: string,
+  reviews = unit.reviews
+) {
   const rating = (ratingValue: number) => ({
     '@type': 'Rating',
     ratingValue,
@@ -31,15 +36,14 @@ export function unitJsonLd(unit: IUnitDeeplyPopulated, url: string) {
         '@type': 'AggregateRating',
         reviewCount: unit.reviews.length,
       },
-      review: unit.reviews.map((review) => ({
+      review: reviews.map((review) => ({
         '@type': 'Review',
         name: review.title,
         reviewBody: review.description,
         datePublished: new Date(review.createdAt).toISOString().split('T')[0],
-        author: {
-          '@type': 'Person',
-          name: review.author?.username || 'Anonymous',
-        },
+        // Google requires an author. Usernames stay out: they default to a
+        // student's authcate, and search engines keep what they read.
+        author: { '@type': 'Person', name: 'Anonymous' },
         reviewRating: rating(review.overallRating),
       })),
     }),

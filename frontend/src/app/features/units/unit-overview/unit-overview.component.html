@@ -37,8 +37,9 @@
       @if (unit) {
         <!-- Review cards -->
         <div class="reviews-container">
-          @for (review of unit.reviews; track review._id) {
+          @for (review of unit.cards; track review._id) {
             <app-review-card
+              [class.is-gone]="review.isGone"
               [unit]="unit"
               [review]="review"
               (reviewDeleted)="onDeleteReview($event)"

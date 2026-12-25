@@ -36,6 +36,7 @@ export class AiOverviewComponent {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone: 'Australia/Melbourne', // The same date as in the server's HTML
     });
   }
 

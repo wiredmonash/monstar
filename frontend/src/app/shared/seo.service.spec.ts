@@ -55,6 +55,19 @@ describe('SeoService', () => {
     expect(canonicals()).toEqual(['https://site/']);
   });
 
+  it('reads the defaults of a page that arrives with its own tags', () => {
+    document.title = 'FIT1045 reviews';
+    document.querySelector('title')!.dataset['default'] = 'Default title';
+    link.setAttribute('href', 'https://site/unit/fit1045');
+    link.dataset['default'] = 'https://site/';
+    const seo = TestBed.inject(SeoService);
+    delete document.querySelector('title')!.dataset['default'];
+
+    seo.clear();
+    expect(document.title).toBe('Default title');
+    expect(canonicals()).toEqual(['https://site/']);
+  });
+
   it('gives each page its own canonical link, and only while it is open', async () => {
     const routes: Routes = [
       { path: 'about', component: AboutComponent },
