@@ -9,10 +9,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
-import { PrimeNgSeverity } from './types';
 import { CardModule } from 'primeng/card';
 import { ChipModule } from 'primeng/chip';
-import { TagModule } from 'primeng/tag';
+import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { IOffering, IUnit } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
@@ -63,7 +62,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   tagMapping: Record<
     IUnitCardEnum,
-    { name: string; severity: PrimeNgSeverity; icon: string }
+    { name: string; severity: Tag['severity']; icon: string }
   > = {
     'most-reviews': { name: 'Popular', severity: 'info', icon: 'pi pi-star' },
     controversial: {
