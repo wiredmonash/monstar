@@ -16,7 +16,6 @@ const NOT_ON_CARDS = {
   school: 0,
   academicOrg: 0,
   scaBand: 0,
-  creditPoints: 0,
   avgContentRating: 0,
   avgFacultyRating: 0,
   avgRelevancyRating: 0,
