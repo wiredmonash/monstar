@@ -121,7 +121,7 @@ export class WriteReviewUnitComponent {
       this.messageService.add({
         key: 'helper-toast',
         severity: 'contrast',
-        summary: 'Use thee keyboard shortcuts!',
+        summary: 'Use the keyboard shortcuts!',
         detail: 'Enter: Next , [ or ]: Navigate , 1-0: Keyboard rate',
         sticky: true,
         closable: false,
