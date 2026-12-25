@@ -100,7 +100,7 @@ func TestWrittenRulesGivesPlainText(t *testing.T) {
 		"54 credit points of law study\nWAM < 60 & more\nAsk first",
 		"Either:\nFIT1008\nFIT1045\nDistinction",
 	}
-	if got := writtenRules(unit); !reflect.DeepEqual(got, want) {
-		t.Errorf("writtenRules() = %q, want %q", got, want)
+	if got := handbookRequisites(unit)["written"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("written = %q, want %q", got, want)
 	}
 }
