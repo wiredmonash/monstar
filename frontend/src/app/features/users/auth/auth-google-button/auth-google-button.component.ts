@@ -3,9 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   EventEmitter,
-  HostBinding,
   inject,
-  Input,
   OnInit,
   Output,
   ViewChild,
@@ -25,12 +23,6 @@ export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
   @Output() error = new EventEmitter<string>();
 
-  @Input() size: string = '1.3rem';
-  @HostBinding('style.--font-size')
-  get fontSize() {
-    return this.size;
-  }
-
   @ViewChild('hiddenGoogleBtn', { static: true }) hiddenGoogleBtn!: ElementRef;
 
   private clientId =
@@ -40,7 +32,6 @@ export class AuthGoogleButtonComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   isLoading = true;
-  hasError = false;
   private initialised = false;
 
   ngOnInit(): void {
@@ -68,7 +59,6 @@ export class AuthGoogleButtonComponent implements OnInit {
       this.isLoading = false;
     } catch (err) {
       console.error('Failed to initialise the google auth button', err);
-      this.hasError = true;
       this.isLoading = true;
       this.error.emit('Failed to intialise google sign in');
     }
