@@ -294,26 +294,26 @@ $padding: 40px;
   color: #a0a0a0;
   font-family: $poppins;
   text-align: center;
+}
 
-  .more {
-    padding: 0.6rem 1.4rem;
-    border: 0;
-    border-radius: 999px;
-    background: $bg-dark-color;
-    box-shadow: 0 0 0 1px #3d3d3d;
-    color: #ccc;
-    font-size: 0.85rem;
-    font-weight: 500;
+.more {
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: $bg-dark-color;
+  box-shadow: 0 0 0 1px #3d3d3d;
+  color: #ccc;
+  font-size: 0.85rem;
+  font-weight: 500;
 
-    &:hover {
-      background: #333;
-      color: #fff;
-    }
+  &:hover {
+    background: #333;
+    color: #fff;
+  }
 
-    &:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: 2px;
-    }
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
 }
 
@@ -327,6 +327,12 @@ $padding: 40px;
   text-align: center;
   padding-top: 20px;
   padding-bottom: 20rem;
+
+  .failed {
+    margin-top: 10vh;
+    color: #a0a0a0;
+    font-size: 4rem;
+  }
 
   // Emoji styles
   .emoji {

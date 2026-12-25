@@ -77,6 +77,8 @@ export class UnitDiscoveryService {
   close = false;
   loading: boolean = true;
   loadingMore = false;
+  /** The units could not be loaded, so nobody knows what matches. */
+  failed = false;
   // Scrolling loads units up to this many
   private scrollsTo = BEFORE_BUTTON;
   // How many units the student had here before, 0 on a new visit
@@ -281,6 +283,7 @@ export class UnitDiscoveryService {
   private fetchUnits() {
     // Only the latest request may win
     this.request?.unsubscribe();
+    this.failed = false;
 
     const found = this.index.find(this.filterData);
     if (found) {
@@ -305,15 +308,19 @@ export class UnitDiscoveryService {
           this.loaded$.next();
         },
         error: (error: HttpErrorResponse) => {
-          // How the backend says that no unit matches
-          if (error.status === 404) {
-            this.filteredUnits = [];
-            this.totalRecords = 0;
-            this.close = false;
-          }
+          // 404 is how the backend says that no unit matches
+          this.failed = error.status !== 404;
+          this.filteredUnits = [];
+          this.totalRecords = 0;
+          this.close = false;
           this.loading = false;
         },
       });
+  }
+
+  /** Tries again after the units failed to load. */
+  retry() {
+    this.restart(this.returnsTo);
   }
 
   onSearchInput() {
