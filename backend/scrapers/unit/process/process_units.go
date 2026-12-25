@@ -15,7 +15,12 @@ import (
 var (
 	unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
 	numPattern  = regexp.MustCompile(`[0-9]{1,3}`)
+	// What is left of "Prohibitions: FIT1008 and FIT1054" without its codes
+	prohibitionOnly = regexp.MustCompile(`(?i)^\W*prohibit(ion|ions|ed)(\W|\b(and|or|units?)\b)*$`)
 )
+
+// The most characters of written rules kept for a unit. The handbook has the rest.
+const maxWritten = 2000
 
 type References struct {
 	TeachingPeriodCode         string `json:"teachingPeriodCode"`
@@ -46,6 +51,8 @@ type RefinedRequisite struct {
 	Corequisites  []map[string]interface{} `json:"corequisites"`
 	Prerequisites []map[string]interface{} `json:"prerequisites"`
 	CPRequired    int                      `json:"cp_required"`
+	// Rules the fields above cannot hold, as text
+	Written []string `json:"written,omitempty"`
 }
 
 func getNumberFromMsg(msg string) int {
@@ -92,12 +99,18 @@ func trimSpaces(units []string) []string {
 	return trimmedUnits
 }
 
-// addGroup appends a requisite group, unless MonPlan's message named no unit
-func addGroup(groups []map[string]interface{}, numReq int, units []string) []map[string]interface{} {
+// addGroup appends a requisite group to one of the lists in requisites. A
+// message that names no unit is kept as text instead.
+func (requisites *RefinedRequisite) addGroup(groups *[]map[string]interface{}, numReq int, units []string, message RawRequisite) {
 	if len(units) == 0 {
-		return groups
+		requisites.keepMessage(message)
+		return
 	}
-	return append(groups, map[string]interface{}{"NumReq": numReq, "units": units})
+	*groups = append(*groups, map[string]interface{}{"NumReq": numReq, "units": units})
+}
+
+func (requisites *RefinedRequisite) keepMessage(message RawRequisite) {
+	requisites.Written = append(requisites.Written, strings.Trim(message.Title+": "+message.Description, ": "))
 }
 
 func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*RefinedRequisite {
@@ -121,10 +134,11 @@ func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*Ref
 				)
 
 			case "Have not enrolled in a unit", "Have not completed enough units":
-				parsedRequisites[unit].Prerequisites = addGroup(
-					parsedRequisites[unit].Prerequisites,
+				parsedRequisites[unit].addGroup(
+					&parsedRequisites[unit].Prerequisites,
 					1,
 					getNamedUnits(unitRule.Description),
+					unitRule,
 				)
 
 			case "Have not passed enough units", "Missing corequisites":
@@ -132,16 +146,18 @@ func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*Ref
 				numberRequiredMsg, unitsMsg := splits[0], splits[1]
 
 				if strings.Contains(unitRule.Title, "Have not passed enough units") {
-					parsedRequisites[unit].Prerequisites = addGroup(
-						parsedRequisites[unit].Prerequisites,
+					parsedRequisites[unit].addGroup(
+						&parsedRequisites[unit].Prerequisites,
 						getNumberFromMsg(numberRequiredMsg),
 						trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")), // Need to strip here
+						unitRule,
 					)
 				} else {
-					parsedRequisites[unit].Corequisites = addGroup(
-						parsedRequisites[unit].Corequisites,
+					parsedRequisites[unit].addGroup(
+						&parsedRequisites[unit].Corequisites,
 						getNumberFromMsg(numberRequiredMsg),
 						trimSpaces(strings.Split(strings.ReplaceAll(unitsMsg, " or", ","), ", ")),
+						unitRule,
 					)
 				}
 
@@ -150,6 +166,9 @@ func refineRequisites(requsiteResults map[string][]RawRequisite) map[string]*Ref
 
 			case "Permission is required for this unit":
 				parsedRequisites[unit].Permission = true
+
+			default:
+				parsedRequisites[unit].keepMessage(unitRule)
 			}
 		}
 
@@ -198,6 +217,32 @@ func ProcessRequisites() map[string]*RefinedRequisite {
 
 }
 
+// keepWritten returns the written rules that say more than the prohibitions
+// already do, cut off after maxWritten characters. A rule is dropped as a whole
+// or not at all, as its lines can depend on each other.
+func keepWritten(rules []string, prohibited map[string]bool) []string {
+	var kept []string
+	left := maxWritten
+	for _, rule := range rules {
+		codes := getNamedUnits(rule)
+		known := len(codes) > 0 && prohibitionOnly.MatchString(unitPattern.ReplaceAllString(rule, ""))
+		for _, code := range codes {
+			known = known && prohibited[code]
+		}
+		if known {
+			continue
+		}
+
+		text := []rune(rule)
+		if len(text) > left {
+			return append(kept, strings.TrimSpace(string(text[:left]))+"…")
+		}
+		left -= len(text)
+		kept = append(kept, rule)
+	}
+	return kept
+}
+
 // requisiteGroups reads requisite groups back from formatted_units.json
 func requisiteGroups(formatted interface{}) []map[string]interface{} {
 	groups := make([]map[string]interface{}, 0)
@@ -236,6 +281,14 @@ func mergeRequisites(unitCode string, requisites *RefinedRequisite, handbook map
 		requisites.Prohibitions = append(requisites.Prohibitions, code)
 	}
 	sort.Strings(requisites.Prohibitions)
+
+	// The handbook's written rules come first, then what MonPlan added
+	written := make([]string, 0)
+	handbookWritten, _ := handbook["written"].([]interface{})
+	for _, rule := range handbookWritten {
+		written = append(written, rule.(string))
+	}
+	requisites.Written = keepWritten(append(written, requisites.Written...), prohibited)
 
 	// The handbook's own blocks stand in where MonPlan has nothing, which
 	// is the case for a unit that is new in next year's handbook
