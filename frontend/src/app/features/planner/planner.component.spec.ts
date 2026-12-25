@@ -25,6 +25,10 @@ describe('PlannerComponent', () => {
         }),
         rawUnit('AAA2001', {
           prerequisites: [{ need: 1, units: ['AAA1001'] }],
+        }),
+        rawUnit('AAA2002', { written: true }),
+        rawUnit('AAA2003', {
+          prerequisites: [{ need: 1, units: ['AAA1001'], loosened: true }],
         })
       )
     );
@@ -55,8 +59,9 @@ describe('PlannerComponent', () => {
     expect(broken.green).toBeFalse();
     expect(broken.text).toContain('1 problem');
 
-    // Needs permission, and a prerequisite that has left the handbook
-    for (const code of ['AAA1002', 'AAA1003']) {
+    // Needs permission, a prerequisite that has left the handbook, a rule that
+    // is only text, and a rule that is stricter than the data
+    for (const code of ['AAA1002', 'AAA1003', 'AAA2002', 'AAA2003']) {
       const unsure = verdict(code, '2027S2');
       expect(unsure.green).toBeFalse();
       expect(unsure.text).toContain('1 to check');

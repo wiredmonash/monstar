@@ -52,8 +52,26 @@ section {
     font-weight: 500;
   }
 
+  h3 a {
+    color: inherit;
+  }
+
+  h3 .pi-external-link {
+    font-size: 0.7rem;
+  }
+
   .pi-check-circle {
     color: $ok;
+  }
+
+  .pi-question-circle {
+    color: $check;
+  }
+
+  .written {
+    margin: 0 0 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
   }
 }
 

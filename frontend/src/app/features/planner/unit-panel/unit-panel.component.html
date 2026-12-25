@@ -111,13 +111,20 @@
     <h3>
       <i
         class="pi"
-        [class.pi-check-circle]="group.met"
+        [class.pi-check-circle]="group.met && !group.loosened"
+        [class.pi-question-circle]="group.met && group.loosened"
         [class.pi-circle]="!group.met"
         aria-hidden="true"
       ></i>
-      <span class="sr-only">{{ group.met ? 'Met:' : 'Not met:' }}</span>
+      <span class="sr-only">{{
+        !group.met
+          ? 'Not met:'
+          : group.loosened
+            ? 'Check the handbook:'
+            : 'Met:'
+      }}</span>
       {{ group.before ? 'Needs' : 'Needs alongside' }}
-      {{ group.need }} of
+      {{ group.loosened ? 'at least ' : '' }}{{ group.need }} of
     </h3>
     <div class="chips">
       @for (code of group.have; track code) {
@@ -150,6 +157,19 @@
 @if (unit()?.cpRequired) {
   <section>
     <h3>Needs {{ unit()?.cpRequired }} credit points before it</h3>
+  </section>
+}
+
+@if (unit()?.written) {
+  <section>
+    <h3>
+      <a [href]="handbookUrl()" target="_blank" rel="noopener"
+        >Written rules <i class="pi pi-external-link" aria-hidden="true"></i
+      ></a>
+    </h3>
+    @for (rule of written(); track $index) {
+      <p class="written">{{ rule }}</p>
+    }
   </section>
 }
 
