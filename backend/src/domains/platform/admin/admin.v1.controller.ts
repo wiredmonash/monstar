@@ -58,14 +58,9 @@ class AdminV1Controller {
    */
   static async regenerateUnitOverview(req: Request, res: Response) {
     try {
-      const unitCode = req.params.unitcode.toLowerCase();
       const { force = true } = req.body || {};
 
-      // NOTE: preserves v1 behavior — UnitRepository.findOneByUnitcode on an
-      // already-lowercased code is exactly Unit.findOne({ unitCode }) (its
-      // internal re-lowercase is an idempotent no-op); routed through the units
-      // barrel instead of touching the Unit model from the controller.
-      const unit = await UnitRepository.findOneByUnitcode(unitCode);
+      const unit = await UnitRepository.findOneByUnitcode(req.params.unitcode);
       if (!unit) return res.status(404).json({ error: 'Unit not found' });
 
       const result = await AiOverviewService.generateOverviewForUnit(unit, {
@@ -78,7 +73,6 @@ class AdminV1Controller {
           .json({ message: 'No regeneration required', result });
       }
       if (result.status === 'updated') {
-        await unit.populate('reviews', '_id');
         return res.status(200).json({
           message: 'AI overview updated',
           overview: unit.aiOverview,

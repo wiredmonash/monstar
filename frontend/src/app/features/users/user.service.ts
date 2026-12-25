@@ -162,9 +162,13 @@ export class UserService {
     return this.http.post(`${this.url}/refresh`, {}, { withCredentials: true });
   }
 
-  validateSession(): Observable<IUser> {
+  /** Emits null for a visitor who is signed out. */
+  validateSession(): Observable<IUser | null> {
     return this.http
-      .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
+      .get<{
+        message: string;
+        data: IUser | null;
+      }>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
         map((response) => response.data),
         tap((user) => {

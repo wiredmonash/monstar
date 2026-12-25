@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
+import { MessageService } from 'primeng/api';
 import { Notification } from '../notification.model';
 import { NotificationsPopupComponent } from './notifications-popup.component';
 
@@ -21,6 +22,7 @@ describe('NotificationsPopupComponent clear all', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        MessageService,
         provideHttpClient(),
         provideHttpClientTesting(),
       ],

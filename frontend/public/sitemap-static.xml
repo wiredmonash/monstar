@@ -25,15 +25,21 @@
     <lastmod>2026-03-03</lastmod>
   </url>
   <url>
+    <loc>https://monstar.wired.org.au/changelog</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://monstar.wired.org.au/privacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
     <loc>https://monstar.wired.org.au/terms-and-conditions</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
-    <lastmod>2026-03-03</lastmod>
-  </url>
-  <url>
-    <loc>https://monstar.wired.org.au/map</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
     <lastmod>2026-03-03</lastmod>
   </url>
 </urlset>

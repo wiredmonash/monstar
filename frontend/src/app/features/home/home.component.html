@@ -38,7 +38,7 @@
         ></p-skeleton>
       </ng-template>
     </p-carousel>
-  } @else {
+  } @else if (popularUnits.length > 0) {
     <!-- Show popular units if loaded -->
     <p-carousel
       [value]="popularUnits"
@@ -56,6 +56,10 @@
         </div>
       </ng-template>
     </p-carousel>
+  } @else {
+    <p class="text-center text-white mb-5">
+      No popular units to show right now.
+    </p>
   }
 
   <!-- Another button to go to unit list -->
