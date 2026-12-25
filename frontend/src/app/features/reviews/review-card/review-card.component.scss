@@ -17,6 +17,10 @@
     }
   }
 
+  .top-right-button:focus-visible {
+    opacity: 1 !important;
+  }
+
   .review-card {
     font-family: $poppins;
     margin-top: 20px;
@@ -32,6 +36,7 @@
     h5 {
       padding-top: 10px;
       font-weight: bold;
+      overflow-wrap: anywhere;
     }
 
     // * Top right button for deleting/modifying review (hidden unless hovered)
@@ -61,6 +66,7 @@
       width: fit-content;
 
       span {
+        overflow-wrap: anywhere;
         color: purple;
         text-decoration: underline;
         text-decoration-color: rgba(purple, 0.45);
@@ -132,6 +138,7 @@
 
       .review {
         white-space: pre-wrap;
+        overflow-wrap: anywhere;
         background-color: $primary-color-darker;
         border-radius: 20px;
         flex: 1;
@@ -264,20 +271,24 @@ h6 {
     font-size: 28px;
   }
 
-  // Ensure categories are displayed in a horizontal row
+  // Categories in a horizontal row, with the like and dislike buttons on their
+  // own line when the card is too narrow for both
   .main-content-container .categories {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    row-gap: 1rem;
     align-items: center;
     justify-content: space-between;
   }
   .main-content-container .categories > .category {
-    flex: 1 1 33.33%;
+    flex: 1 1 max-content;
     max-width: 33.33%;
     text-align: left;
   }
   .main-content-container .categories .actions {
     flex: 0 0 auto;
+    min-width: max-content;
+    margin: 0 auto;
   }
 }
 
@@ -320,17 +331,20 @@ h6 {
   // Restore row layout for categories on laptop viewports
   .main-content-container .categories {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    row-gap: 1rem;
     align-items: center;
     justify-content: space-between;
   }
   .main-content-container .categories > .category {
-    flex: 1 1 33.33%;
+    flex: 1 1 max-content;
     max-width: 33.33%;
     text-align: left;
   }
   .main-content-container .categories .actions {
     flex: 0 0 auto;
+    min-width: max-content;
+    margin: 0 auto;
   }
 }
 // ? Makes sure that the two stars overflow into the next line

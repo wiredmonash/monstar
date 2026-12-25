@@ -8,7 +8,8 @@ import {
   slotsFor,
 } from './auto-plan';
 import { Catalogue, countsTowards, ELECTIVE } from './catalogue';
-import { checkPlan, Placement } from './rules';
+import { TERM_ORDER, termIndex } from './periods';
+import { checkPlan, Placement, undecidable } from './rules';
 import { catalogueOf, place, randomFrom, rawUnit } from './testing';
 
 const NO_LIMIT: Budget = {
@@ -132,6 +133,32 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
   return reach;
 };
 
+/** Terms that units with lost prerequisites come before the year of their level */
+const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
+  const start = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
+  const passed = goal.done
+    .map((code) => catalogue.units.get(code)?.creditPoints ?? 6)
+    .reduce((sum, credits) => sum + credits, 0);
+  const yearsBefore: Record<string, number> = { 1: 0.5, 2: 1 };
+  let early = 0;
+  for (const { code, slot } of plan) {
+    const lost = catalogue.units
+      .get(code)!
+      .prerequisites.some(
+        (group) => undecidable(group, catalogue, new Set(goal.done)) === 'gone'
+      );
+    if (!lost) continue;
+    const years = yearsBefore[code[3]] - passed / 48;
+    const { term, offset } = slot.period.load[0];
+    const studied = termIndex(slot.year + offset, term) - start;
+    early += Math.max(
+      0,
+      Math.floor(Math.max(0, years) * TERM_ORDER.length) - studied
+    );
+  }
+  return early;
+};
+
 /** Every plan there is, each with the rules it breaks */
 const everyPlan = (goal: Goal, catalogue: Catalogue) => {
   const done = new Set(goal.done);
@@ -197,7 +224,8 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
           (sum, { code }) => sum + catalogue.units.get(code)!.creditPoints,
           0
         );
-      return { broken, checks: report.checks, extra };
+      const early = earlyIn(plan, goal, catalogue);
+      return { broken, checks: report.checks, extra, early };
     });
 };
 
@@ -227,7 +255,7 @@ const conflictOfSize = (
 
 describe('autoPlan', () => {
   it('matches trying every plan, on random small cases', () => {
-    const seen = { found: 0, impossible: 0, timeout: 0 };
+    const seen = { found: 0, impossible: 0, timeout: 0, early: 0 };
     for (let seed = 0; seed < 400; seed++) {
       const { goal, catalogue } = randomCase(seed);
       const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
@@ -270,6 +298,15 @@ describe('autoPlan', () => {
           );
         if (added !== extra)
           fail(`seed ${seed}: adds ${added} credit points, best is ${extra}`);
+        const early = Math.min(
+          ...possible
+            .filter((plan) => plan.checks === checks && plan.extra === extra)
+            .map((plan) => plan.early)
+        );
+        const placed = earlyIn(result.placements, goal, catalogue);
+        if (early) seen.early++;
+        if (placed !== early)
+          fail(`seed ${seed}: ${placed} terms too early, best is ${early}`);
       } else if (result.status === 'impossible') {
         if (possible.length) fail(`seed ${seed}: a plan does exist`);
         if (!conflictsIn(result.conflict, plans))
@@ -285,6 +322,73 @@ describe('autoPlan', () => {
     expect(seen.timeout).toBe(0);
     expect(seen.found).toBeGreaterThan(100);
     expect(seen.impossible).toBeGreaterThan(100);
+    expect(seen.early).toBeGreaterThan(10);
+  });
+
+  describe('a unit whose prerequisites have left the handbook', () => {
+    const lost = { prerequisites: [{ need: 1, units: ['OLD2004'] }] };
+    const catalogue = catalogueOf(
+      ...Array.from({ length: 16 }, (_, i) => rawUnit(`AAA${1000 + i}`)),
+      rawUnit('AAA2001', lost),
+      rawUnit('AAA3001', lost),
+      rawUnit('AAA3002'),
+      rawUnit('AAA3003', {
+        ...lost,
+        offerings: { 'First semester': ['Clayton'] },
+      }),
+      rawUnit('AAA5001', lost)
+    );
+    const passed = (count: number) =>
+      Array.from({ length: count }, (_, i) => `AAA${1000 + i}`);
+    const planned = (wanted: string, more: Partial<Goal> = {}) => {
+      const goal = goalOf(wanted, { years: 3, ...more });
+      const result = autoPlan(goal, catalogue, NO_LIMIT);
+      if (result.status !== 'found') throw new Error(result.status);
+      expect(result.proven).toBeTrue();
+      return {
+        checks: check(result.placements, goal, catalogue).checks,
+        slotOf: (code: string) =>
+          result.placements.find((item) => item.code === code)?.slot.key,
+      };
+    };
+
+    it('waits for the year of its level, and stays a check', () => {
+      const plan = planned('AAA3001');
+      expect(plan.slotOf('AAA3001')).toBe('2029S1');
+      expect(plan.checks).toBe(1);
+      expect(planned('AAA2001').slotOf('AAA2001')).toBe('2028S1');
+      // Levels above 4 are not years of a degree
+      expect(planned('AAA5001').slotOf('AAA5001')).toBe('2027S2');
+    });
+
+    it('goes as late as a shorter plan allows', () => {
+      const slot = (code: string, more: Partial<Goal>) =>
+        planned(code, more).slotOf(code);
+      expect(slot('AAA3001', { years: 1 })).toBe('2027S2');
+      expect(slot('AAA3001', { years: 2 })).toBe('2028S2');
+      expect(slot('AAA3003', { years: 1 })).toBe('2027S1');
+    });
+
+    it('counts units already passed as time studied', () => {
+      const slot = (done: string[]) =>
+        planned('AAA3001', { done }).slotOf('AAA3001');
+      expect(slot(passed(8))).toBe('2028S1');
+      expect(slot(passed(16))).toBe('2027S1');
+      // Passing the old unit meets the rule
+      expect(slot(['OLD2004'])).toBe('2027S1');
+    });
+
+    it('leaves the other units where they were', () => {
+      const plan = planned('AAA3001 AAA3002');
+      expect(plan.slotOf('AAA3001')).toBe('2029S1');
+      expect(planned('AAA3002').slotOf('AAA3002')).toBe('2027S1');
+      expect(plan.slotOf('AAA3002')! < '2029S1').toBeTrue();
+    });
+
+    it('stays where the student locked it', () => {
+      const locked = place({ '2027S1': 'AAA3001' });
+      expect(planned('', { locked }).slotOf('AAA3001')).toBe('2027S1');
+    });
   });
 
   it('finds a way through hundreds of alternatives', () => {
