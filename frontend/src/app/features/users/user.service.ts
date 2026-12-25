@@ -139,7 +139,8 @@ export class UserService {
         }),
         catchError((error: HttpErrorResponse) => {
           // Unknown is safer than the old account, whose cookies are gone
-          if (session === this.sessionNumber) this._currentUser.next(null);
+          if (session === this.sessionNumber && this.getId())
+            this._currentUser.next(null);
           // Say so only if the server did, or tabs could keep correcting others
           if ([401, 403, 404].includes(error.status))
             this.noteAccount(this.getId() ?? '');
