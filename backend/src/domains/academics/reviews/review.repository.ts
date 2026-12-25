@@ -25,7 +25,7 @@ class ReviewRepository {
       .sort({ likes: -1 })
       .limit(n)
       .populate('author', 'username profileImg')
-      .populate('unit');
+      .populate('unit', 'unitCode name');
   }
 
   /**
@@ -39,7 +39,10 @@ class ReviewRepository {
    * Find all reviews by a specific user
    */
   static async findByUserId(userId: Id) {
-    return await Review.find({ author: userId }).populate('unit');
+    return await Review.find({ author: userId }).populate(
+      'unit',
+      'unitCode name'
+    );
   }
 
   /**
@@ -133,45 +136,16 @@ class ReviewRepository {
   /* -------------------------------- Reactions ------------------------------- */
 
   /**
-   * Increment likes count for a review
+   * Add to a review's like and dislike counts, returning the updated review
    */
-  static async incrementLikes(reviewId: Id) {
+  static async changeReactionCounts(
+    reviewId: Id,
+    likes: number,
+    dislikes: number
+  ) {
     return await Review.findByIdAndUpdate(
       reviewId,
-      { $inc: { likes: 1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Decrement likes count for a review
-   */
-  static async decrementLikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { likes: -1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Increment dislikes count for a review
-   */
-  static async incrementDislikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { dislikes: 1 } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Decrement dislikes count for a review
-   */
-  static async decrementDislikes(reviewId: Id) {
-    return await Review.findByIdAndUpdate(
-      reviewId,
-      { $inc: { dislikes: -1 } },
+      { $inc: { likes, dislikes } },
       { new: true }
     );
   }
