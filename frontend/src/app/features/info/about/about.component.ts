@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { SkeletonModule } from 'primeng/skeleton';
 import { GitHubContributor, GitHubService } from './github.service';
+import { useCanonical } from '@shared/seo.service';
 
 @Component({
   selector: 'app-about',
@@ -16,7 +17,9 @@ export class AboutComponent implements OnInit {
   error: string = '';
   totalContributions: number = 0;
 
-  constructor(private githubService: GitHubService) {}
+  constructor(private githubService: GitHubService) {
+    useCanonical('/about');
+  }
 
   ngOnInit(): void {
     this.loadContributors();

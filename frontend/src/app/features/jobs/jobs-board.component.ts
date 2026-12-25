@@ -242,20 +242,24 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   }
 
   private updateMetaTags(): void {
-    this.seo.set(META_JOBS_TITLE, {
-      description: META_JOBS_DESCRIPTION,
-      keywords: META_JOBS_KEYWORDS,
-      author: META_AUTHOR,
-      'og:site_name': META_SITENAME,
-      'og:title': META_JOBS_TITLE,
-      'og:description': META_JOBS_OPEN_GRAPH_DESCRIPTION,
-      'og:url': BASE_URL + '/jobs',
-      'og:type': 'website',
-      'og:locale': 'en_AU',
-      'twitter:card': 'summary_large_image',
-      'twitter:title': META_JOBS_TITLE,
-      'twitter:description': META_JOBS_TWITTER_DESCRIPTION,
-    });
+    this.seo.set(
+      META_JOBS_TITLE,
+      {
+        description: META_JOBS_DESCRIPTION,
+        keywords: META_JOBS_KEYWORDS,
+        author: META_AUTHOR,
+        'og:site_name': META_SITENAME,
+        'og:title': META_JOBS_TITLE,
+        'og:description': META_JOBS_OPEN_GRAPH_DESCRIPTION,
+        'og:url': BASE_URL + '/jobs',
+        'og:type': 'website',
+        'og:locale': 'en_AU',
+        'twitter:card': 'summary_large_image',
+        'twitter:title': META_JOBS_TITLE,
+        'twitter:description': META_JOBS_TWITTER_DESCRIPTION,
+      },
+      BASE_URL + '/jobs'
+    );
   }
 
   private injectJsonLd(jobs: IJob[]): void {
