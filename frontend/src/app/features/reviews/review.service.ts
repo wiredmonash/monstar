@@ -7,7 +7,7 @@ import {
   IUpdateReview,
 } from './review.schema';
 import { environment } from 'environments/environment';
-import { map, Observable, tap } from 'rxjs';
+import { finalize, map, Observable } from 'rxjs';
 import { markReviewed } from './reviewed-at';
 
 @Injectable({
@@ -30,6 +30,9 @@ export class ReviewService {
     );
   }
 
+  // The review calls also mark one whose page closed before the answer: the
+  // server may have saved it
+
   createReview(unitCode: string, review: ICreateReview): Observable<IReview> {
     return this.http
       .post<IReview>(
@@ -37,7 +40,7 @@ export class ReviewService {
         { ...this.editableFields(review), author: review.author },
         { withCredentials: true }
       )
-      .pipe(tap(markReviewed));
+      .pipe(finalize(markReviewed));
   }
 
   editReview(review: IUpdateReview) {
@@ -45,7 +48,7 @@ export class ReviewService {
       .put(`${this.url}/update/${review._id}`, this.editableFields(review), {
         withCredentials: true,
       })
-      .pipe(tap(markReviewed));
+      .pipe(finalize(markReviewed));
   }
 
   deleteById(id: string) {
@@ -53,7 +56,7 @@ export class ReviewService {
       .delete(`${this.url}/delete/${id}`, {
         withCredentials: true,
       })
-      .pipe(tap(markReviewed));
+      .pipe(finalize(markReviewed));
   }
 
   toggleReaction(

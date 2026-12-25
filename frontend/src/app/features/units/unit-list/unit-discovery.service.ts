@@ -1,7 +1,14 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  Event,
+  NavigationStart,
+  Router,
+  UrlCreationOptions,
+} from '@angular/router';
 import {
   debounceTime,
   distinctUntilChanged,
@@ -10,8 +17,10 @@ import {
   from,
   map,
   of,
+  race,
   Subject,
   Subscription,
+  timer,
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
 import { FilterData, FilteredUnitsResponse } from '../unit.model';
@@ -41,6 +50,11 @@ const BEFORE_BUTTON = 120;
 // The most units the backend sends at once, less than its limit of 100
 const MOST_FROM_BACKEND = 96;
 
+// How long the first units may wait for the copy on this device
+const LONGEST_WAIT_MS = 500;
+
+export const pathOf = (url: string) => url.split(/[?#]/)[0];
+
 /**
  * The unit list's search, filters and sort, and the units they match so far.
  * Keeps them in step with the URL and the choices saved on this device.
@@ -53,6 +67,7 @@ export class UnitDiscoveryService {
   private index = inject(UnitIndexService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private location = inject(Location);
   private destroyRef = inject(DestroyRef);
 
   filteredUnits: UnitCardData[] = [];
@@ -120,13 +135,18 @@ export class UnitDiscoveryService {
         );
         this.fetchUnits();
       });
-    // Only waits where an earlier visit left a copy, which beats the network
-    (this.index.isCached ? from(this.index.open()) : of<void>(undefined))
+    this.readUrl();
+    // Only waits where an earlier visit left a copy, which beats the network.
+    // Not for long: opening it needs a script the network may be slow to send
+    const opened = this.index.isCached
+      ? from(this.index.open())
+      : of<void>(undefined);
+    race(opened, timer(LONGEST_WAIT_MS))
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.fetchFromUrl(shown);
-        this.index.refresh();
-      });
+      .subscribe(() => this.restart(shown));
+    opened
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.index.refresh());
 
     this.typed$
       .pipe(
@@ -151,7 +171,30 @@ export class UnitDiscoveryService {
         filter((search) => search !== this.filterData.search),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => this.fetchFromUrl());
+      .subscribe(() => {
+        this.readUrl();
+        this.restart();
+      });
+
+    // A card clicked while the URL still waits for a pause in the typing:
+    // going back must find the search that showed the card
+    this.router.events
+      .pipe(
+        filter((event: Event) => event instanceof NavigationStart),
+        filter(({ navigationTrigger }) => navigationTrigger !== 'popstate'),
+        filter(({ url }) => pathOf(url) !== pathOf(this.router.url)),
+        filter(() => this.filterData.search !== this.urlSearch),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() =>
+        this.location.replaceState(
+          this.router.serializeUrl(
+            this.router.createUrlTree([], this.urlWith(this.filterData.search))
+          ),
+          '',
+          this.location.getState()
+        )
+      );
   }
 
   /** Keeps the current sort if this one is unknown, which the backend rejects. */
@@ -159,8 +202,8 @@ export class UnitDiscoveryService {
     if (sort && SORT_OPTIONS_LIST.includes(sort)) this.filterData.sort = sort;
   }
 
-  /** Fetches the search and filters named in the URL. */
-  private fetchFromUrl(shown = 0) {
+  /** Takes the search and filters named in the URL. */
+  private readUrl() {
     const url = this.route.snapshot.queryParamMap;
     this.filterData.search = this.urlSearch;
     // A shared link's filters win over the ones saved on this device
@@ -174,8 +217,6 @@ export class UnitDiscoveryService {
       this.filterData.hideNoOfferings = url.has('offered');
       this.useSort(url.get('sort'));
     }
-
-    this.restart(shown);
   }
 
   /** Fetches the first units of a new search, filter or sort. */
@@ -304,8 +345,15 @@ export class UnitDiscoveryService {
    * A new search gets its own history entry, anything else replaces this one.
    */
   syncUrl(search = this.urlSearch) {
-    const f = this.filterData;
     this.router.navigate([], {
+      ...this.urlWith(search),
+      replaceUrl: search === this.urlSearch,
+    });
+  }
+
+  private urlWith(search: string): UrlCreationOptions {
+    const f = this.filterData;
+    return {
       relativeTo: this.route,
       queryParams: {
         search: search || null,
@@ -320,8 +368,7 @@ export class UnitDiscoveryService {
         page: null,
       },
       queryParamsHandling: 'merge',
-      replaceUrl: search === this.urlSearch,
-    });
+    };
   }
 
   isPicked(list: 'selectedFaculties' | 'selectedLevels', value: string) {
