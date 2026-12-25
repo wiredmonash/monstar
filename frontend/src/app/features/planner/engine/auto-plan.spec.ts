@@ -256,9 +256,11 @@ const conflictOfSize = (
 };
 
 describe('autoPlan', () => {
-  it('matches trying every plan, on random small cases', () => {
+  it('matches trying every plan, on random small cases', async () => {
     const seen = { found: 0, impossible: 0, timeout: 0, early: 0 };
     for (let seed = 0; seed < 400; seed++) {
+      // Karma drops a browser that is too busy to answer for 15 seconds
+      if (seed % 20 === 0) await new Promise((resolve) => setTimeout(resolve));
       const { goal, catalogue } = randomCase(seed);
       const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
       const plans = everyPlan(goal, catalogue);
@@ -325,7 +327,7 @@ describe('autoPlan', () => {
     expect(seen.found).toBeGreaterThan(100);
     expect(seen.impossible).toBeGreaterThan(100);
     expect(seen.early).toBeGreaterThan(10);
-  });
+  }, 60000);
 
   describe('a unit whose prerequisites have left the handbook', () => {
     const lost = { prerequisites: [{ need: 1, units: ['OLD2004'] }] };
