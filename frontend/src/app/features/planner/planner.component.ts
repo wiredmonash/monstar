@@ -585,7 +585,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   problemCount = computed(() => this.store.report()?.errors ?? 0);
   checkCount = computed(() => this.store.report()?.checks ?? 0);
-  /** Units still to be placed are not checked, so nothing is said about them */
+  /**
+   * Nothing is broken, left to check or still to place. Rules the data lacks,
+   * such as a minimum WAM, can still apply, so the page never says "valid".
+   */
   allGood = computed(
     () =>
       !this.empty() &&

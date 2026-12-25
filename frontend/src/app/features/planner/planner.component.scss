@@ -170,10 +170,9 @@
   gap: 0.5rem;
 }
 
-.found,
-.ok {
+.found {
   margin: 0 0 0.75rem;
-  color: $ok;
+  color: #fff;
 }
 
 .summary {
@@ -190,8 +189,9 @@
     font-size: 1.1rem;
   }
 
+  // Green only when nothing is broken, left to check or still to place
   .ok {
-    margin: 0;
+    color: $ok;
   }
 
   button {

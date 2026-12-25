@@ -260,7 +260,7 @@
       @if (store.auto(); as auto) {
         @if (auto.status === 'found') {
           <p class="found">
-            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            <i class="pi pi-sparkles" aria-hidden="true"></i>
             Planned
             @if (auto.prerequisites > 0) {
               · {{ auto.prerequisites }}
@@ -295,8 +295,8 @@
       }
       @if (allGood()) {
         <span class="ok"
-          ><i class="pi pi-check-circle" aria-hidden="true"></i> No problems
-          found</span
+          ><i class="pi pi-check-circle" aria-hidden="true"></i> Fits the rules
+          we have</span
         >
       }
     </div>
@@ -446,7 +446,8 @@
 
     <p class="note">
       Unit rules from the {{ store.catalogue()?.year }} handbook. Later
-      offerings can change. Course requirements are not checked.
+      offerings can change. Not checked: course requirements, and written rules
+      such as a minimum WAM.
     </p>
   </div>
 
