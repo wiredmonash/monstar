@@ -109,7 +109,7 @@ export class UnitDiscoveryService {
 
     this.index.changed$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.fetchPaginatedUnits());
+      .subscribe(() => this.fetchTyped());
     this.readUrl();
     // Only waits where an earlier visit left a copy, which beats the network.
     // Not for long: opening it needs a script the network may be slow to send
@@ -118,7 +118,7 @@ export class UnitDiscoveryService {
       : of<void>(undefined);
     race(opened, timer(LONGEST_WAIT_MS))
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.fetchPaginatedUnits());
+      .subscribe(() => this.fetchTyped());
     opened
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.index.refresh());
@@ -157,15 +157,16 @@ export class UnitDiscoveryService {
         filter(() => this.filterData.search !== this.urlSearch),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() =>
+      .subscribe(() => {
+        this.filterData.offset = 0;
         this.location.replaceState(
           this.router.serializeUrl(
             this.router.createUrlTree([], this.urlWith(this.filterData.search))
           ),
           '',
           this.location.getState()
-        )
-      );
+        );
+      });
   }
 
   /** Keeps the current sort if this one is unknown, which the backend rejects. */
@@ -190,6 +191,12 @@ export class UnitDiscoveryService {
       this.filterData.hideNoOfferings = url.has('offered');
       this.useSort(url.get('sort'));
     }
+  }
+
+  /** Fetches the search as typed so far. One not in the URL has no page yet. */
+  private fetchTyped() {
+    if (this.filterData.search !== this.urlSearch) this.filterData.offset = 0;
+    this.fetchPaginatedUnits();
   }
 
   private fetchPaginatedUnits() {
@@ -232,8 +239,7 @@ export class UnitDiscoveryService {
 
   onSearchInput() {
     // The index answers each key. The URL and the backend wait for a pause
-    this.filterData.offset = 0;
-    if (this.index.isReady) this.fetchPaginatedUnits();
+    if (this.index.isReady) this.fetchTyped();
     this.typed$.next();
   }
 

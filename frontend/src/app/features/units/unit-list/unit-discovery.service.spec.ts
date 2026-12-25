@@ -424,6 +424,19 @@ describe('UnitDiscoveryService', () => {
       expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
     }));
 
+    it('shows the first page of a search typed before it arrived', fakeAsync(() => {
+      open('/list?page=3');
+      answer();
+      type('fit');
+      expect(discovery.filterData.offset).toBe(48);
+
+      arrive('fit2004');
+      index.changed$.next();
+      expect(index.find.calls.mostRecent().args[0].offset).toBe(0);
+      tick(400);
+      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
+    }));
+
     it('goes back to a search whose card was clicked at once', fakeAsync(() => {
       arrive('fit2004');
       open('/list');
