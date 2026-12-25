@@ -2,7 +2,8 @@ import { Catalogue, countsTowards, ELECTIVE, Group, Unit } from './catalogue';
 
 /**
  * Units that list `code` among their prerequisites, split by whether the other
- * units in the plan already meet the rest of their prerequisites.
+ * units in the plan already meet the rest of their prerequisites. A loosened
+ * group never surely does.
  */
 export const unlocks = (
   code: string,
@@ -13,7 +14,7 @@ export const unlocks = (
   const met = (group: Group, codes: ReadonlySet<string>) => {
     let count = 0;
     for (const other of codes) if (countsTowards(other, group)) count++;
-    return count >= group.need;
+    return count >= group.need && !group.loosened;
   };
   const ready: Unit[] = [];
   const partly: Unit[] = [];

@@ -42,6 +42,8 @@ export type Issue = { code: string; rule: string; level: Level } & (
   | { kind: 'gone' }
   | { kind: 'unknown' }
   | { kind: 'permission' }
+  /** The handbook has rules that are only text */
+  | { kind: 'written' }
   /** The handbook lists no offering at all */
   | { kind: 'unoffered' }
   | { kind: 'period'; periods: string[] }
@@ -53,7 +55,7 @@ export type Issue = { code: string; rule: string; level: Level } & (
       short: number;
       /** Units in the plan that count, but come too late */
       late: string[];
-      why?: 'overlap' | 'unclear' | 'gone';
+      why?: 'overlap' | 'unclear' | 'gone' | 'loosened';
     }
   | { kind: 'prohibition'; other: string }
   | { kind: 'credit'; need: number; have: number }
@@ -213,6 +215,7 @@ export const findUnit = (code: string, catalogue: Catalogue): Unit =>
     prohibitions: new Set(),
     cpRequired: 0,
     permission: false,
+    written: false,
     gone: true,
   };
 
@@ -264,17 +267,19 @@ export const checkPlan = (plan: Plan, catalogue: Catalogue): Report => {
           if (!credit.sure && countsTowards(other.code, group))
             late.push(other.code);
         }
-        if (sure >= group.need) return;
-        const why =
-          undecidable(group, catalogue, doneCodes) ??
-          (maybe >= group.need ? 'overlap' : undefined);
+        const met = sure >= group.need;
+        if (met && !group.loosened) return;
+        const why = met
+          ? 'loosened'
+          : (undecidable(group, catalogue, doneCodes) ??
+            (maybe >= group.need ? 'overlap' : undefined));
         found.push({
           code,
           rule: `${kind}:${code}:${g}`,
           level: why ? 'check' : 'error',
           kind,
           group,
-          short: group.need - sure,
+          short: Math.max(0, group.need - sure),
           late,
           why,
         });
@@ -326,6 +331,14 @@ export const checkPlan = (plan: Plan, catalogue: Catalogue): Report => {
         rule: `permission:${code}`,
         level: 'check',
         kind: 'permission',
+      });
+
+    if (unit.written)
+      found.push({
+        code,
+        rule: `written:${code}`,
+        level: 'check',
+        kind: 'written',
       });
 
     return found;

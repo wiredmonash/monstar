@@ -54,7 +54,11 @@ const randomCase = (seed: number) => {
           [...codes.filter((code) => code !== self), 'AAA9999', 'AAA1…', '?'],
           0.3
         );
-        return { need: 1 + random.below(2), units };
+        return {
+          need: 1 + random.below(2),
+          units,
+          loosened: random.chance(0.15) || undefined,
+        };
       })
       .filter(({ units }) => units.length > 0);
   const catalogue = catalogueOf(
@@ -85,6 +89,7 @@ const randomCase = (seed: number) => {
         ),
         cpRequired: random.chance(0.2) ? 6 * (1 + random.below(3)) : 0,
         permission: random.chance(0.1) || undefined,
+        written: random.chance(0.1) || undefined,
         discontinued: random.chance(0.04) || undefined,
       })
     )
@@ -311,6 +316,36 @@ describe('autoPlan', () => {
     if (result.status !== 'found') return fail(result.status);
     expect(check(result.placements, goal, catalogue).errors).toBe(0);
     expect(result.placements.length).toBe(17);
+  });
+
+  it('does not take a unit to check when a like one has nothing to check', () => {
+    const others = Array.from({ length: 20 }, (_, i) => `AAA${1000 + i}`);
+    const goal = goalOf('AAA2001', { done: ['AAA9999'] });
+    for (const doubt of [
+      { written: true as const },
+      {
+        prerequisites: [
+          { need: 1, units: ['AAA9999'], loosened: true as const },
+        ],
+      },
+    ]) {
+      const catalogue = catalogueOf(
+        rawUnit('AAA9999'),
+        ...others.map((code) =>
+          rawUnit(code, {
+            prerequisites: [{ need: 1, units: ['AAA9999'] }],
+            ...doubt,
+          })
+        ),
+        rawUnit('AAA1999', {
+          prerequisites: [{ need: 1, units: ['AAA9999'] }],
+        }),
+        rawUnit('AAA2001', { prerequisites: [{ need: 1, units: ['AAA1…'] }] })
+      );
+      const result = autoPlan(goal, catalogue, NO_LIMIT);
+      if (result.status !== 'found') return fail(result.status);
+      expect(check(result.placements, goal, catalogue).checks).toBe(0);
+    }
   });
 
   it('names the limit even when it is above the standard load', () => {

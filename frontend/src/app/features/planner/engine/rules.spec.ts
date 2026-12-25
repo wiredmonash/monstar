@@ -116,6 +116,28 @@ describe('checkPlan', () => {
     ).toEqual([]);
   });
 
+  it('leaves rules the data only knows of to the student', () => {
+    const catalogue = catalogueOf(
+      rawUnit('AAA1001'),
+      rawUnit('AAA2001', { written: true }),
+      rawUnit('AAA2002', {
+        prerequisites: [{ need: 1, units: ['AAA1001'], loosened: true }],
+      })
+    );
+    expect(
+      issuesOf('AAA2001', planOf({ '2027S1': 'AAA2001' }), catalogue)
+    ).toEqual(['written check']);
+
+    // One of its units is needed at least, and may not be enough
+    const met = planOf({ '2027S1': 'AAA1001', '2027S2': 'AAA2002' });
+    expect(issuesOf('AAA2002', met, catalogue)).toEqual(['prerequisite check']);
+    expect(checkPlan(met, catalogue).checks).toBe(1);
+    const unmet = planOf({ '2027S1': 'AAA2002' });
+    expect(issuesOf('AAA2002', unmet, catalogue)).toEqual([
+      'prerequisite error',
+    ]);
+  });
+
   it('takes corequisites in the same semester or earlier', () => {
     const catalogue = catalogueOf(
       rawUnit('AAA1001'),
