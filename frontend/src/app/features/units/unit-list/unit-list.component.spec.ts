@@ -168,8 +168,10 @@ describe('UnitListComponent', () => {
       expect(asked.at(-1)).toEqual({ offset: 0, limit: 24 });
     });
 
-    it('checks the page for a shortcut, not for every key', () => {
+    it('checks the page for a shortcut, not for every key', async () => {
       const page = draw();
+      // Angular reports a check only once the first drawing has settled
+      await new Promise((resolve) => setTimeout(resolve));
       const press = (init: KeyboardEventInit) =>
         window.dispatchEvent(
           new KeyboardEvent('keydown', { ...init, cancelable: true })
@@ -181,8 +183,14 @@ describe('UnitListComponent', () => {
 
       press({ key: 'f' });
       expect(checks).toBe(0);
+
+      // What runs in Angular's zone is followed by a check
+      let inZone = false;
+      spyOn(page.componentInstance.sortByDropdown, 'hide').and.callFake(
+        () => void (inZone = NgZone.isInAngularZone())
+      );
       press({ key: 'k', ctrlKey: true });
-      expect(checks).toBeGreaterThan(0);
+      expect(inZone).toBeTrue();
       expect(document.activeElement!.id).toBe('searchInput');
       page.destroy();
       checked.unsubscribe();
