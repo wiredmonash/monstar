@@ -85,13 +85,6 @@
         border-radius: 50%;
         object-fit: cover;
       }
-
-      // Review year in user part
-      .review-year {
-        color: #474b4f;
-        font-size: 0.85rem;
-        margin-left: 5px;
-      }
     }
 
     // * Overall rating section with heading & stars
@@ -121,10 +114,6 @@
         i {
           color: $primary-color;
           font-size: 30px;
-        }
-
-        .filled {
-          color: $primary-color;
         }
       }
     }
@@ -161,22 +150,6 @@
           }
         }
 
-        // Rating stars
-        .stars {
-          display: flex;
-          justify-content: space-between;
-          width: 100%;
-
-          i {
-            color: #000;
-            font-size: 24px;
-          }
-
-          .filled {
-            color: #000;
-          }
-        }
-
         // Like and Dislike buttons
         .action-buttons-container {
           display: flex;
@@ -203,10 +176,6 @@
         }
       }
     }
-
-    .border-end {
-      border-right: 2px solid rgba(0, 0, 0, 0.2);
-    }
   }
 }
 
@@ -218,11 +187,6 @@
   &:hover {
     text-decoration: underline;
   }
-}
-
-.more-link {
-  color: #6c757d;
-  text-decoration: underline;
 }
 
 // Paragraph
@@ -290,19 +254,10 @@ h6 {
   .review-card {
     margin-left: 4%;
     margin-right: 4%;
-    padding: 15px;
-  }
-
-  .stars i {
-    font-size: 24px;
   }
 
   .stars-overall {
     width: 220px;
-
-    i {
-      font-size: 26px;
-    }
   }
 
   h5 {
@@ -349,22 +304,11 @@ h6 {
   .review-card {
     margin-left: 3%;
     margin-right: 3%;
-    padding: 12px;
   }
 
   .review-column {
     border-right: none;
     padding-right: 0;
-  }
-
-  .stars {
-    margin: 0;
-    padding-right: 0;
-    width: 170px;
-
-    i {
-      font-size: 22px;
-    }
   }
 
   .stars-overall {
@@ -393,12 +337,6 @@ h6 {
     padding-left: 24px;
     padding-right: 24px;
 
-    .left-details {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
     .overall-section {
       flex: 0 0 auto;
       margin-left: 1rem;
@@ -407,9 +345,6 @@ h6 {
 
   .main-content-container {
     .review {
-      min-height: 8rem;
-      margin-right: 0.5rem;
-      margin-left: 0;
       margin-right: 0 !important;
     }
 
@@ -418,7 +353,6 @@ h6 {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      padding: 0.75rem;
 
       .overall-category-container {
         flex: 0 0 100%;
@@ -427,10 +361,6 @@ h6 {
 
         .overall {
           display: inline-block;
-
-          .category-header {
-            font-size: 16px;
-          }
 
           app-rating-circles {
             --circle-size: 16px;
@@ -468,7 +398,6 @@ h6 {
   .review-card {
     margin-left: 1%;
     margin-right: 1%;
-    padding: 10px;
   }
 
   .review-column {
@@ -504,7 +433,6 @@ h6 {
 
     .main-details h5 {
       font-size: 14px;
-      margin-bottom: 0;
       padding-top: 0;
       padding-bottom: 2px;
     }
@@ -515,9 +443,6 @@ h6 {
     padding: 0;
 
     .review {
-      min-height: 6rem;
-      padding: 0.5rem;
-      margin-left: 0;
       margin-right: 0 !important;
     }
 
@@ -531,7 +456,6 @@ h6 {
       grid-template-columns: 1fr 1fr;
       grid-auto-rows: auto;
       gap: 0.5rem;
-      padding: 0.3rem;
       margin-left: 0.25rem;
       margin-right: 0.25rem;
 
@@ -542,10 +466,6 @@ h6 {
         // Overall (top Center)
         .overall {
           display: inline-block;
-
-          .category-header {
-            font-size: 14px;
-          }
 
           app-rating-circles {
             --circle-size: 14px;
@@ -593,17 +513,6 @@ h6 {
       }
     }
   }
-
-  .user-section {
-    .profile-picture {
-      width: 28px;
-      height: 28px;
-    }
-
-    .review-year {
-      font-size: 0.75rem;
-    }
-  }
 }
 
 // * Compact + Profile variants - smaller, simplified card
@@ -629,10 +538,6 @@ h6 {
       font-size: 13px !important;
       padding-top: 4px;
       margin-bottom: 4px;
-    }
-
-    .top-right-button {
-      display: none;
     }
 
     .user-section {
@@ -712,10 +617,6 @@ h6 {
 
 // * Profile-only: show delete button, smaller reaction buttons to fit two-column grid
 .review-card-container.profile {
-  .review-card .top-right-button {
-    display: block;
-  }
-
   .thumb-buttons {
     .thumbs {
       font-size: 1rem;

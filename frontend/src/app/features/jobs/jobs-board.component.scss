@@ -201,13 +201,6 @@
   flex: 1;
 }
 
-.job-card-org {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.8rem;
-  margin-top: 0.25rem;
-  display: block;
-}
-
 .job-card-chips {
   display: flex;
   flex-wrap: wrap;
@@ -398,14 +391,11 @@
   .left-panel {
     flex: 0 0 35%;
     border-right: 4px solid $fg-dark-color;
-    border-top: none;
-    overflow: hidden;
   }
 
   .right-panel.desktop-only {
     display: block;
     flex: 1;
-    border-top: none;
     overflow: hidden;
   }
 
@@ -414,9 +404,6 @@
   }
 
   :host ::ng-deep .job-list-scroll {
-    width: 100%;
-    height: 100%;
-
     .p-scrollpanel-wrapper .p-scrollpanel-content {
       padding-right: 1.2rem !important;
     }
@@ -427,9 +414,6 @@
   }
 
   :host ::ng-deep .job-detail-scroll {
-    width: 100%;
-    height: 100%;
-
     .p-scrollpanel-bar-y {
       margin-top: 0.5rem;
     }

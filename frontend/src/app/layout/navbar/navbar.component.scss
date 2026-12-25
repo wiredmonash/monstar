@@ -2,7 +2,6 @@
 
 // * Top Navigation Bar
 .navbar {
-  //background-color: $primary-color; // Background color of the navbar
   padding: 0.35rem;
   position: relative;
 
@@ -38,11 +37,6 @@
 
     i {
       transition: transform 0.3s ease-in-out;
-
-      &:focus {
-        outline: none;
-        box-shadow: none;
-      }
 
       &:hover {
         transform: scale(1.05);
@@ -210,17 +204,4 @@ $rail-expanded-width: 260px;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.4);
   z-index: 999;
-}
-
-// * Prevents user selection
-.prevent-select {
-  -webkit-user-select: none; // Safari
-  -ms-user-select: none; // IE 10 and IE 11
-  user-select: none; // Standard syntax
-}
-
-// Makes the element disabled
-.disabled {
-  pointer-events: none;
-  opacity: 0.5;
 }
