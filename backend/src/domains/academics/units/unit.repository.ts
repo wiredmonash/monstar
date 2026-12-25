@@ -117,13 +117,16 @@ class UnitRepository {
    * E.g., (given) FIT1045 -> FIT1008 (find these ones)
    */
   static async findRequiredBy(unitCode: string) {
-    return await Unit.find({
-      'requisites.prerequisites': {
-        $elemMatch: {
-          units: { $in: [unitCode.toUpperCase(), unitCode.toLowerCase()] },
+    return await Unit.find(
+      {
+        'requisites.prerequisites': {
+          $elemMatch: {
+            units: { $in: [unitCode.toUpperCase(), unitCode.toLowerCase()] },
+          },
         },
       },
-    });
+      'unitCode name'
+    );
   }
 
   /* -------------------------------- Creation -------------------------------- */
