@@ -42,13 +42,16 @@ describe('offline-worker.js', () => {
   }
 
   /** The worker's answer, or undefined where it leaves the request alone. */
-  async function ask(path: string, mode = 'navigate') {
+  async function ask(path: string, destination = 'document') {
     let answer: Promise<Response> | undefined;
     const rest: Promise<unknown>[] = [];
-    const url = location.origin + path;
+    const request = new Request(path);
+    // Only the browser can make these
+    Object.defineProperty(request, 'destination', { value: destination });
+    if (destination === 'document')
+      Object.defineProperty(request, 'mode', { value: 'navigate' });
     handlers['fetch']({
-      request:
-        mode === 'navigate' ? { method: 'GET', url, mode } : new Request(url),
+      request,
       respondWith: (response: Promise<Response>) => (answer = response),
       waitUntil: (work: Promise<unknown>) => rest.push(work),
     });
@@ -71,13 +74,15 @@ describe('offline-worker.js', () => {
   it('opens the list and the home page without a connection', async () => {
     expect(await ask('/list?search=fit')).toBe('200 app');
     expect(await ask('/')).toBe('200 app');
-    expect(await ask('/main-1.js', 'no-cors')).toBe('200 main');
+    expect(await ask('/main-1.js', 'script')).toBe('200 main');
   });
 
   it('leaves every other page and the API to the browser', async () => {
     expect(await ask('/unit/fit2004')).toBeUndefined();
     expect(await ask('/listing')).toBeUndefined();
-    expect(await ask('/api/v2/units/live', 'cors')).toBeUndefined();
+    expect(await ask('/api/v2/units/live', '')).toBeUndefined();
+    // What the page itself fetches, such as the files to keep
+    expect(await ask('/main-1.js', '')).toBeUndefined();
   });
 
   it('shows the new page to someone online', async () => {
@@ -91,7 +96,25 @@ describe('offline-worker.js', () => {
   it('serves a file that a deploy removed', async () => {
     network.and.callFake(async () => new Response('', { status: 404 }));
 
-    expect(await ask('/main-1.js', 'no-cors')).toBe('200 main');
+    expect(await ask('/main-1.js', 'script')).toBe('200 main');
+  });
+
+  it('stays when only a file fails, however old its copy', async () => {
+    await keep(15);
+    await ask('/other.js', 'script');
+
+    expect(unregister).not.toHaveBeenCalled();
+    expect(await caches.has(CACHE)).toBeTrue();
+  });
+
+  it('unregisters even if its files cannot be deleted', async () => {
+    await keep(15);
+    const remove = spyOn(CacheStorage.prototype, 'delete');
+    remove.and.rejectWith(new Error('disk'));
+
+    expect(await ask('/list')).toBe('failed');
+    remove.and.callThrough();
+    expect(unregister).toHaveBeenCalled();
   });
 
   it('never serves a copy older than two weeks, and deletes it', async () => {

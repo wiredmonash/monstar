@@ -12,11 +12,13 @@ describe('keepForOffline', () => {
 
   /** Puts a version on the server. */
   function deploy(main: string, styles: string, search: string) {
+    // It names the search, so its own name changes along
+    const list = `LIST${search.slice(-4)}`;
     site = {
       // The build copies the first styles into the document, fonts included
       '/': `<style>url("./media/icons-AAAAAAAA.woff2?v=3.19")</style><link href="styles-${styles}.css"><script src="main-${main}.js"></script>`,
-      [`/main-${main}.js`]: `import("./chunk-LIST0000.js")`,
-      '/chunk-LIST0000.js': `import("./chunk-${search}.js")`,
+      [`/main-${main}.js`]: `import("./chunk-${list}.js")`,
+      [`/chunk-${list}.js`]: `import("./chunk-${search}.js")`,
       [`/chunk-${search}.js`]: 'find',
       [`/styles-${styles}.css`]: `url("./media/icons-AAAAAAAA.woff2?v=3.19")`,
       [FONT]: 'font',
@@ -44,6 +46,10 @@ describe('keepForOffline', () => {
     const answer = async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       const file = request.url.slice(location.origin.length);
+      if (file === '/offline-worker.js')
+        return new Response(null, {
+          headers: { 'content-type': 'text/javascript' },
+        });
       asked.push({ file, cache: request.cache });
       if (request.cache === 'only-if-cached' && !hasFont)
         throw new TypeError('Failed to fetch');
@@ -135,6 +141,15 @@ describe('keepForOffline', () => {
     const date = Number(page!.headers.get('kept-at'));
     expect(date).toBeGreaterThanOrEqual(start);
     expect(date).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('keeps nothing when the worker cannot be installed', async () => {
+    (navigator.serviceWorker.register as jasmine.Spy).and.rejectWith(
+      new TypeError('404')
+    );
+    await keepForOffline();
+
+    expect(await caches.has(CACHE)).toBeFalse();
   });
 
   it('keeps nothing where no worker can serve it', async () => {
