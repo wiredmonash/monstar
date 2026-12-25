@@ -64,9 +64,9 @@ describe('UnitListComponent', () => {
       .click();
     page.detectChanges();
     const names = (selector: string) =>
-      [...document.querySelectorAll(`.p-multiselect-panel ${selector}`)].map(
-        (el) => el.textContent!.trim()
-      );
+      Array.from(
+        document.querySelectorAll(`.p-multiselect-panel ${selector}`)
+      ).map((el) => el.textContent!.trim());
     const periods = names('.p-multiselect-item');
     const headings = names('.p-multiselect-item-group');
     page.destroy();
