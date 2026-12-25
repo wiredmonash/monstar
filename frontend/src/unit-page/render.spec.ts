@@ -163,31 +163,39 @@ describe('renderUnitPage', () => {
     expect(json('ng-state').unit).toBeUndefined();
   });
 
-  ['a'.repeat(100_000), '\u5b57'.repeat(33_000)].forEach((description) => {
-    it(`fits reviews full of "${description[0]}" by their size in bytes`, async () => {
-      const { html, page } = await render({
-        reviews: Array.from({ length: 40 }, () => review({ description })),
+  describe('with many big reviews', () => {
+    let rendered = 0;
+    const big = (description: string) =>
+      // Only the card reads this: JSON leaves out what is not enumerable
+      Object.defineProperty(review({ description, likes: 9 }), 'year', {
+        enumerable: false,
+        get: () => ++rendered,
+      });
+    const many = (description: string) =>
+      Array.from({ length: 40 }, () => big(description));
+
+    beforeEach(() => (rendered = 0));
+
+    ['a'.repeat(100_000), '\u5b57'.repeat(33_000)].forEach((description) => {
+      it(`fits those full of "${description[0]}" by their size in bytes`, async () => {
+        const { html, page } = await render({ reviews: many(description) });
+
+        expect(byteLength(html)).toBeLessThan(2_100_000);
+        expect(page.querySelectorAll('app-review-card').length).toBe(6);
+        // The rest are plainly too big, without rendering them
+        expect(rendered).toBe(6);
+      });
+    });
+
+    it('renders only a few that turn out too big, and still the small ones', async () => {
+      const { page } = await render({
+        reviews: [...many('FIT1045 '.repeat(12_500)), review()],
       });
 
-      expect(byteLength(html)).toBeLessThan(2_100_000);
-      expect(page.querySelector('app-review-card')).not.toBeNull();
+      expect(rendered).toBe(5);
+      expect(page.querySelector('.review')?.textContent).toBe('Loved it');
+      expect(page.body.textContent).toContain('And 40 more...');
     });
-  });
-
-  it('stops rendering reviews after a few that turn out too big', async () => {
-    let cards = 0;
-    const reviews = Array.from({ length: 40 }, () =>
-      // Only the card reads this: JSON leaves out what is not enumerable
-      Object.defineProperty(
-        review({ description: 'FIT1045 '.repeat(12_500) }),
-        'year',
-        { enumerable: false, get: () => ++cards }
-      )
-    );
-    const { page } = await render({ reviews });
-
-    expect(cards).toBe(5);
-    expect(page.body.textContent).toContain('And 40 more...');
   });
 
   it('says so when there are no reviews', async () => {
