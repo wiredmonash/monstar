@@ -79,31 +79,6 @@ describe('GET /api/v2/notifications/user/:userId', () => {
   });
 });
 
-describe('DELETE /api/v2/notifications/:notificationId', () => {
-  it('returns 404 for an unknown notification (auth + CSRF satisfied)', async () => {
-    const { token, cookies } = await getCsrf(global.app);
-    const userId = new mongoose.Types.ObjectId().toString();
-
-    const res = await request(global.app)
-      .delete(`/api/v2/notifications/${new mongoose.Types.ObjectId()}`)
-      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
-      .set('x-csrf-token', token);
-
-    expect(res.status).toBe(404);
-  });
-
-  it('returns 401 when unauthenticated', async () => {
-    const { token, cookies } = await getCsrf(global.app);
-
-    const res = await request(global.app)
-      .delete(`/api/v2/notifications/${new mongoose.Types.ObjectId()}`)
-      .set('Cookie', cookies.join('; '))
-      .set('x-csrf-token', token);
-
-    expect(res.status).toBe(401);
-  });
-});
-
 describe('POST /api/v2/notifications/clear', () => {
   const clear = async (body: object, userId?: mongoose.Types.ObjectId) => {
     const { token, cookies } = await getCsrf(global.app);
@@ -159,5 +134,30 @@ describe('POST /api/v2/notifications/clear', () => {
 
   it('returns 401 when unauthenticated', async () => {
     expect((await clear({ ids: [] })).status).toBe(401);
+  });
+});
+
+describe('DELETE /api/v2/notifications/:notificationId', () => {
+  it('returns 404 for an unknown notification (auth + CSRF satisfied)', async () => {
+    const { token, cookies } = await getCsrf(global.app);
+    const userId = new mongoose.Types.ObjectId().toString();
+
+    const res = await request(global.app)
+      .delete(`/api/v2/notifications/${new mongoose.Types.ObjectId()}`)
+      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+      .set('x-csrf-token', token);
+
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 401 when unauthenticated', async () => {
+    const { token, cookies } = await getCsrf(global.app);
+
+    const res = await request(global.app)
+      .delete(`/api/v2/notifications/${new mongoose.Types.ObjectId()}`)
+      .set('Cookie', cookies.join('; '))
+      .set('x-csrf-token', token);
+
+    expect(res.status).toBe(401);
   });
 });
