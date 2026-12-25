@@ -253,6 +253,8 @@ describe('GradesComponent', () => {
     // The unit is open again, and stays where it is while that is unsolved
     find('[aria-label^="Out of"]').focus();
     enter('[aria-label^="Out of"]', '50');
+    // The box sets its message after a render, as the app does on its own
+    fixture.detectChanges();
     find('[aria-label^="Out of"]').blur();
     await settle(500);
     expect(text('.wam dd')).toBe('–');
