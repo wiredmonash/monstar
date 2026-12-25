@@ -37,6 +37,9 @@ interface UserResponse {
  */
 export const ACCOUNT_KEY = 'signedInAccount';
 
+/** Leaves room for a token refresh that itself waits for another tab. */
+const MAX_ANSWER_WAIT = 2 * MAX_SESSION_WAIT;
+
 /** How long a tab waits to ask again whose cookies it has. */
 const ASK_AGAIN_AFTER = 30_000;
 
@@ -103,6 +106,7 @@ export class UserService {
         // Each event replaces a question about an account that is now an old one
         switchMap(() =>
           (this.sessionCheck$ ?? EMPTY).pipe(
+            timeout({ first: MAX_ANSWER_WAIT, with: () => of(null) }),
             filter(() => this.accountInDoubt || this.accountChanged()),
             switchMap(() => this.followAccount())
           )
@@ -151,7 +155,7 @@ export class UserService {
     return this.http
       .get<UserResponse>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
-        timeout(MAX_SESSION_WAIT),
+        timeout(MAX_ANSWER_WAIT),
         map((response) => response.data),
         tap((user) => {
           if (session !== this.sessionNumber) return;
@@ -192,7 +196,9 @@ export class UserService {
   clearSession(): void {
     const session = this.refreshingSession ?? this.sessionNumber;
     if (session !== this.sessionNumber) return;
-    this.changeSession(null);
+    if (!this.accountInDoubt) this.changeSession(null);
+    // The question about the new account is still open, and tells the other tabs
+    else if (this.getId()) this._currentUser.next(null);
     this._authState.next('logged out');
   }
 
@@ -202,6 +208,8 @@ export class UserService {
     this.accountInDoubt = false;
     // Open pages load again on every value, so don't repeat that nobody is here
     if (user || this.getId()) this._currentUser.next(user);
+    // Also when this tab showed the same before, but another tab did not
+    if (user || this.latestAccount()) this.noteAccount(user?._id ?? '');
     this.sessionChecked.set(true);
   }
 

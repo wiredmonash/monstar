@@ -125,11 +125,10 @@ describe('UserService with other tabs', () => {
     expect(service.currentUserValue).toEqual(second);
   });
 
-  it('asks once, not on every visit, about a session that has expired', () => {
+  it('does not keep asking about a session that has expired', () => {
     localStorage.setItem(KEY, 'u1');
     answerNobody();
-    document.dispatchEvent(new Event('visibilitychange'));
-    answerNobody();
+    expect(localStorage.getItem(KEY)).toBe('');
     document.dispatchEvent(new Event('visibilitychange'));
     httpMock.expectNone(validate);
     expect(shown).toEqual([null]);
@@ -174,7 +173,10 @@ describe('UserService with other tabs', () => {
     answer(first);
     otherTab('u2');
     const hanging = httpMock.expectOne(validate);
-    tick(10_000);
+    // A refresh that waits for another tab may take over 10 seconds
+    tick(15_000);
+    expect(hanging.cancelled).toBeFalse();
+    tick(5_000);
     expect(hanging.cancelled).toBeTrue();
     expect(service.currentUserValue).toBeNull();
 
@@ -188,6 +190,27 @@ describe('UserService with other tabs', () => {
     expect(localStorage.getItem(KEY)).toBe('u2');
     tick(60_000);
     httpMock.expectNone(validate);
+  }));
+
+  it('tells other tabs of a sign-out while it does not know the account', () => {
+    answer(first);
+    otherTab('u2');
+    httpMock.expectOne(validate).error(new ProgressEvent('error'));
+    service.logout().subscribe();
+    httpMock
+      .expectOne(`${environment.apiV2Url}/users/logout`)
+      .flush({ message: '' });
+    expect(localStorage.getItem(KEY)).toBe('');
+  });
+
+  it('follows another tab even if the startup check never ends', fakeAsync(() => {
+    const startup = httpMock.expectOne(validate);
+    otherTab('u2');
+    tick(20_000);
+    answer(second);
+    startup.flush({ message: '', data: first });
+    expect(service.currentUserValue).toEqual(second);
+    expect(localStorage.getItem(KEY)).toBe('u2');
   }));
 
   it('does not repeat a post as the account another tab signed in with', () => {
