@@ -1,5 +1,7 @@
 const CACHE = 'app-1';
 
+const addressOf = ({ pathname, search }: URL) => pathname + search;
+
 /**
  * Keeps the files of the running version on this device, so that the unit list
  * opens without a connection. Never rejects: offline is an extra.
@@ -21,11 +23,12 @@ export async function keepForOffline() {
         .filter(
           ({ origin, pathname }) =>
             origin === location.origin &&
-            /\.(js|css|woff2)$/.test(pathname) &&
+            /\.(js|css|woff2|ttf)$/.test(pathname) &&
             // Vercel's analytics, which ad blockers stop
             !pathname.startsWith('/_vercel/')
         )
-        .map(({ pathname }) => pathname)
+        // Icon fonts carry a query, and another address is another file
+        .map(addressOf)
     );
 
     // After a deploy the document names files that this page never loaded
@@ -34,7 +37,7 @@ export async function keepForOffline() {
     if (!main || !(await page.clone().text()).includes(main.slice(1))) return;
 
     const cache = await caches.open(CACHE);
-    const kept = (await cache.keys()).map(({ url }) => new URL(url).pathname);
+    const kept = (await cache.keys()).map(({ url }) => addressOf(new URL(url)));
     // A name holds a hash of its content, so a file we have is never outdated,
     // and the copy that the browser has needs no check with the server
     await cache.addAll(
