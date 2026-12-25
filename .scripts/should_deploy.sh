@@ -31,8 +31,6 @@ if git diff "$VERCEL_GIT_PREVIOUS_SHA" "$VERCEL_GIT_COMMIT_SHA" --quiet -- . \
   ':(exclude).gitattributes' \
   ':(exclude).prettierrc*' \
   ':(exclude).prettierignore' \
-  ':(exclude).eslintrc*' \
-  ':(exclude).eslintignore' \
   ':(exclude).editorconfig' \
   ':(exclude)processed_units.json' \
   ':(exclude).env.template' \
@@ -40,7 +38,6 @@ if git diff "$VERCEL_GIT_PREVIOUS_SHA" "$VERCEL_GIT_COMMIT_SHA" --quiet -- . \
   ':(exclude).claude/**' \
   ':(exclude).vscode/**' \
   ':(exclude).idea/**' \
-  ':(exclude)bruno/**' \
   ':(exclude).docs/**'; then
   echo "Only documentation/config files changed. Skipping deployment."
   exit 0
