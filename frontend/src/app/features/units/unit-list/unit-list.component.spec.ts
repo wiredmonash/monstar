@@ -18,10 +18,11 @@ describe('UnitListComponent', () => {
       'getUnitsFiltered',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
-    router = jasmine.createSpyObj<Router>('Router', [
-      'navigate',
-      'getCurrentNavigation',
-    ]);
+    router = jasmine.createSpyObj<Router>(
+      'Router',
+      ['navigate', 'getCurrentNavigation'],
+      { events: NEVER }
+    );
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [

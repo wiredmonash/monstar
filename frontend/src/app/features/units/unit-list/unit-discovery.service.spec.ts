@@ -397,6 +397,46 @@ describe('UnitDiscoveryService', () => {
       expect(shown()).toEqual(['fit1008']);
     }));
 
+    it('asks the backend when the copy takes long to open', fakeAsync(() => {
+      index.isCached = true;
+      index.open = () => new Promise(() => {});
+      open('/list');
+      http.expectNone(toFilter);
+
+      tick(500);
+      answer('fit1008');
+      expect(shown()).toEqual(['fit1008']);
+    }));
+
+    it('keeps what was typed while the copy opened', fakeAsync(() => {
+      let opened = () => {};
+      index.isCached = true;
+      index.open = () => new Promise((resolve) => (opened = resolve));
+      open('/list');
+      type('fit');
+      arrive('fit2004');
+      opened();
+      tick();
+
+      expect(discovery.filterData.search).toBe('fit');
+      expect(shown()).toEqual(['fit2004']);
+      tick(400);
+      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
+    }));
+
+    it('goes back to a search whose card was clicked at once', fakeAsync(() => {
+      arrive('fit2004');
+      open('/list');
+      type('fit2004');
+      harness.navigateByUrl('/unit/fit2004');
+      tick(400);
+      expect(location.path()).toBe('/unit/fit2004');
+
+      location.back();
+      tick();
+      expect(location.path()).toBe('/list?search=fit2004&sort=Most%20Reviews');
+    }));
+
     it('answers each key, and writes the URL after a pause', fakeAsync(() => {
       arrive('fit1008');
       open('/list?page=3');
