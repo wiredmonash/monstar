@@ -18,15 +18,14 @@ def record(url, out):
     raw = Path(out).with_suffix(".webm")
     with sync_playwright() as p:
         page = p.chromium.launch().new_page(viewport=SIZE)
-        page.set_default_timeout(120_000)  # a cold dev server can take over 30 s
+        page.set_default_timeout(120_000)
         page.goto(url, wait_until="networkidle")
         page.screencast.start(path=raw, size=SIZE)
         page.screencast.show_actions(position="bottom-right")
-        page.wait_for_timeout(1000)  # show the page before the first red box
+        page.wait_for_timeout(1000)
         yield page
-        page.wait_for_timeout(1500)  # hold the last frame
+        page.wait_for_timeout(1500)
         page.screencast.stop()
-    # GitHub recommends H.264, which Playwright can't write
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-c:v", "libx264",
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", out],
@@ -37,14 +36,12 @@ def record(url, out):
 def point_out(locator, text, ms=2500):
     """Show a red box and a label on one element."""
     locator.scroll_into_view_if_needed()
-    # show_overlay returns once the duration is over
     locator.page.screencast.show_overlay(callout(locator.bounding_box(), text), duration=ms)
 
 
 def callout(box, text):
     x, y, w, h = box["x"] - 6, box["y"] - 6, box["width"] + 12, box["height"] + 12
     width, height = SIZE["width"], SIZE["height"]
-    # Below the element, or above when there is no room; lined up with its nearer side.
     side = f"left:{max(x, 8)}px" if x < width / 2 else f"right:{max(width - x - w, 8)}px"
     edge = f"top:{y + h + 8}px" if y + h + 70 < height else f"bottom:{min(height - y + 8, height - 70)}px"
     return (
