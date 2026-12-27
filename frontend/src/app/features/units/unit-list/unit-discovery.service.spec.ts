@@ -463,5 +463,17 @@ describe('UnitDiscoveryService', () => {
       tick(400);
       expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
     }));
+
+    it('returns to the page in the URL when a typed letter is deleted at once', fakeAsync(() => {
+      arrive('fit1008');
+      open('/list?search=fit&page=3');
+      type('fit1');
+      expect(discovery.filterData.offset).toBe(0);
+
+      type('fit');
+      expect(index.find.calls.mostRecent().args[0].offset).toBe(48);
+      tick(400);
+      expect(location.path()).toBe('/list?search=fit&page=3');
+    }));
   });
 });

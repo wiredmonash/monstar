@@ -238,7 +238,11 @@ export class UnitDiscoveryService {
 
   onSearchInput() {
     // The index answers each key. The URL and the backend wait for a pause
-    if (this.index.isReady) this.fetchTyped();
+    if (this.index.isReady) {
+      // The URL's search again, so back to its page
+      if (this.filterData.search === this.urlSearch) this.readUrl();
+      this.fetchTyped();
+    }
     this.typed$.next();
   }
 
