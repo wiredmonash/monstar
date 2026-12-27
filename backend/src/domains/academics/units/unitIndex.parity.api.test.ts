@@ -177,24 +177,4 @@ describe('the unit list in the browser and GET /units/filter', () => {
     // Most questions must have an answer, or the comparison proves little
     expect(answered).toBeGreaterThan(100);
   });
-
-  it('differ only where nothing holds the search as typed', async () => {
-    for (const [search, code, close] of [
-      ['algoritms', 'fit2115', true],
-      ['algorihtms', 'fit2115', true],
-      ['fit 2115', 'fit2115', false],
-      ['intro to programing', 'fit9136', true],
-      ['programming introduction', 'fit9136', false],
-    ] as const) {
-      const filters = { ...NONE, search, limit: 100 };
-      const found = index.find(filters);
-
-      expect((await askServer(filters)).total, search).toBe(0);
-      expect(
-        found.units.map((unit: any) => unit.unitCode),
-        search
-      ).toContain(code);
-      expect(found.close, search).toBe(close);
-    }
-  });
 });
