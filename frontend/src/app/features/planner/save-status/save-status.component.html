@@ -1,37 +1,18 @@
-@if (save().moved()) {
-  <div class="note" role="status">
-    <p>These plans were saved in this browser. Not yours?</p>
-    <button
-      type="button"
-      class="action"
-      (click)="save().undoMove(); answered.emit()"
-    >
-      Undo
-    </button>
-    <button
-      type="button"
-      class="link"
-      (click)="save().keepMove(); answered.emit()"
-    >
-      They are mine
-    </button>
-  </div>
-}
-@if (save().signInToSave()) {
-  <div class="note">
-    <p>An account has plans in this browser that are not saved yet.</p>
-    <a routerLink="/auth">Sign in to save them</a>
-  </div>
-}
-@if (save().damaged()) {
-  <p class="line trouble" role="status">
-    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>Some of your
-    plans could not be read.
-  </p>
-}
-
 <div aria-live="polite">
   @switch (save().status()) {
+    @case ('signedOut') {
+      <div class="note">
+        @if (save().signInToSave()) {
+          <p>An account has plans in this browser that are not saved yet.</p>
+          <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
+        } @else {
+          <p>You are signed out.</p>
+          <a routerLink="/auth" [state]="returnHere"
+            >Sign in to see your plans</a
+          >
+        }
+      </div>
+    }
     @case ('unreached') {
       <div class="note">
         <p>
@@ -42,15 +23,6 @@
           Try again
         </button>
       </div>
-    }
-    @case ('blocked') {
-      <p class="line trouble">
-        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-        <span
-          >Your browser is not saving this. <a routerLink="/auth">Sign in</a> to
-          keep it.</span
-        >
-      </p>
     }
     @case ('waiting') {
       <p class="line trouble">

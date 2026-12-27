@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { requestCatalogue } from './catalogue-request';
 import { Fix } from './engine/auto-plan';
 import { AutoPlanReply, AutoPlanRequest } from './engine/auto-plan.messages';
@@ -60,8 +60,8 @@ const UNDO_STEPS = 50;
 
 /**
  * The student's plans, the unit catalogue they are checked against and the
- * auto-planner. Plans are saved to the account of a signed-in student and in
- * the browser of anyone else. Checking and planning happen in the browser.
+ * auto-planner. Plans are saved to the student's account. Checking and planning
+ * happen in the browser.
  */
 @Injectable()
 export class PlannerStore implements OnDestroy {
@@ -75,7 +75,7 @@ export class PlannerStore implements OnDestroy {
   );
   readonly failed = signal(false);
 
-  readonly save = inject(StudentSaves).open(PLANS);
+  readonly save = inject(AutoSaveService).open(PLANS);
   /** By their text. Reading that again could change the order in a semester. */
   private written = new Map<string, SavedPlan>();
   readonly plans = computed(() => {

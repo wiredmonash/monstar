@@ -102,9 +102,11 @@
     }
   </header>
 
-  <app-save-status [save]="store.save" (answered)="focus('h1')" />
+  <app-save-status [save]="store.save" />
 
-  @if (store.save.status() !== 'unreached') {
+  @if (
+    store.save.status() !== 'unreached' && store.save.status() !== 'signedOut'
+  ) {
     <!-- How the plan is doing, then which plan it is, when and where -->
     <div class="summary" [attr.inert]="store.save.ready() ? null : ''">
       @if (store.progress(); as progress) {
@@ -582,12 +584,6 @@
               >.
             </p>
             @switch (store.save.status()) {
-              @case ('browser') {
-                <p>
-                  <i class="pi pi-desktop" aria-hidden="true"></i> Saved in this
-                  browser only. <a routerLink="/auth">Sign in</a> to keep it.
-                </p>
-              }
               @case ('account') {
                 <p>
                   <i class="pi pi-check-circle" aria-hidden="true"></i> Saved to

@@ -17,7 +17,6 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -99,7 +98,6 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
     MultiSelectModule,
     NgTemplateOutlet,
     PlannedUnitComponent,
-    RouterLink,
     SaveStatusComponent,
     SlotPickerComponent,
     UnitAdderComponent,
