@@ -214,6 +214,19 @@ describe('PlannerComponent', () => {
     ]);
   });
 
+  it('says when there may be a better plan than the one it found', () => {
+    const found = (proven: boolean) => {
+      const { auto } = fixture.componentInstance.store;
+      auto.set({ status: 'found', units: 0, electives: 0, proven });
+      fixture.detectChanges();
+      return textOf('[aria-live] .status');
+    };
+    expect(found(true)).toEqual([]);
+    expect(found(false)).toEqual([
+      'This plan works, but there may be a better one.',
+    ]);
+  });
+
   it('fills a gap from the units that fit it', () => {
     show(emptyPlan(2027));
     expect(page().querySelectorAll('[data-place="2027S1"] .gap').length).toBe(

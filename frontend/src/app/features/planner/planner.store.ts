@@ -48,7 +48,7 @@ export type Suits = 'ok' | Level | undefined;
 export type AutoState =
   | { status: 'idle' | 'working' | 'timeout' }
   /** How many units and electives other units needed */
-  | { status: 'found'; units: number; electives: number }
+  | { status: 'found'; units: number; electives: number; proven: boolean }
   | {
       status: 'impossible';
       conflict: string[];
@@ -409,6 +409,7 @@ export class PlannerStore implements OnDestroy {
       status: 'found',
       units: added.length - electives,
       electives,
+      proven: reply.proven,
     });
   }
 

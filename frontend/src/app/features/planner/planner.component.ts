@@ -400,6 +400,11 @@ export class PlannerComponent implements OnInit, OnDestroy {
     return `We added ${parts.join(' and ')} that others need first.`;
   });
 
+  mayBeBetter = computed(() => {
+    const auto = this.store.auto();
+    return auto.status === 'found' && !auto.proven;
+  });
+
   settingsText = computed(() => {
     const { startYear, midYear, years, campuses } = this.store.plan();
     const places =

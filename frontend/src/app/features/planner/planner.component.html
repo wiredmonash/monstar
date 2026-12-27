@@ -349,6 +349,9 @@
       @if (addedText(); as text) {
         <p class="sr-only found">{{ text }}</p>
       }
+      @if (mayBeBetter()) {
+        <p class="status">This plan works, but there may be a better one.</p>
+      }
     </div>
 
     <div
