@@ -3,7 +3,7 @@ import { environment } from 'environments/environment';
 import { Subject } from 'rxjs';
 import { reviewedAt } from '@features/reviews/reviewed-at';
 import { FilterData } from '../unit.model';
-import type { FoundUnits, UnitIndex } from './unit-index';
+import { FoundUnits, UnitIndex } from './unit-index';
 
 const INDEX = `${environment.apiV2Url}/units/index`;
 const LIVE = `${environment.apiV2Url}/units/live`;
@@ -44,7 +44,7 @@ export class UnitIndexService {
       const [index, live] = await Promise.all(
         [INDEX, LIVE].map(async (url) => (await cache.match(url))?.text())
       );
-      if (index && live) await this.show(index, live);
+      if (index && live) this.show(index, live);
     } catch {
       // Storage is blocked or damaged: the download below replaces it
     }
@@ -67,8 +67,7 @@ export class UnitIndexService {
           return response.text();
         })
       );
-      const changed = await this.show(index, live);
-      if (!changed) return;
+      if (!this.show(index, live)) return;
 
       this.changed$.next();
       const cache = await caches.open(CACHE);
@@ -82,13 +81,11 @@ export class UnitIndexService {
     }
   }
 
-  private async show(index: string, live: string) {
+  private show(index: string, live: string) {
     const { shown } = this;
     if (this.index && shown.index === index && shown.live === live)
       return false;
 
-    // Downloaded with the first index, so that no other page carries it
-    const { UnitIndex } = await import('./unit-index');
     if (!this.index || shown.index !== index)
       this.index = new UnitIndex(JSON.parse(index));
     this.index.setLive(JSON.parse(live));

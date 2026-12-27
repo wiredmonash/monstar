@@ -20,7 +20,6 @@ import {
   race,
   Subject,
   Subscription,
-  tap,
   timer,
 } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
@@ -112,19 +111,16 @@ export class UnitDiscoveryService {
       .subscribe(() => this.fetchTyped());
     this.readUrl();
     // Only waits where an earlier visit left a copy, which beats the network.
-    // Not for long: opening it needs a script the network may be slow to send
+    // Not forever: a browser's storage can hang
     const opened = this.index.isCached
       ? from(this.index.open())
       : of<void>(undefined);
-    let late = false;
-    race(opened, timer(LONGEST_WAIT_MS).pipe(tap(() => (late = true))))
+    race(opened, timer(LONGEST_WAIT_MS))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.fetchTyped());
-    opened.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      // Its answer may still beat the backend's
-      if (late && this.index.isReady) this.index.changed$.next();
-      this.index.refresh();
-    });
+    opened
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.index.refresh());
 
     this.typed$
       .pipe(
