@@ -40,7 +40,6 @@ const isEntry = (raw: unknown): raw is SavedEntry => {
   );
 };
 
-/** The plan with this id, or the first one if it is gone */
 const openIn = (plans: SavedEntry[], id?: string | null) =>
   (plans.find((plan) => plan.id === id) ?? plans[0])?.id ?? null;
 
@@ -52,10 +51,7 @@ const changed = <T>(base: T | undefined, mine: T, theirs: T) =>
       ? theirs
       : undefined;
 
-/**
- * What I have, where a plan that both devices added is the account's. The text
- * has to tell, as each device gave it an id of its own.
- */
+/** Both devices may have added the same plan, each with an id of its own */
 function pairUp(
   base: SavedEntry[],
   { active, plans }: SavedPlans,
