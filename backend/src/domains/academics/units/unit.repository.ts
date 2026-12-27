@@ -131,22 +131,17 @@ class UnitRepository {
     );
   }
 
-  /**
-   * The handbook fields the unit list searches, filters and shows, for all units
-   */
   static async findAllForIndex() {
     return await Unit.find(
       {},
       'unitCode name level school offerings.period offerings.location handbookYear discontinued'
     )
+      // The order GET /units/filter puts equal units in
       .sort({ _id: 1 })
       .lean()
       .exec();
   }
 
-  /**
-   * Review count, average rating and tags of every unit that has any
-   */
   static async findAllLive() {
     return await Unit.aggregate<{
       unitCode: string;
