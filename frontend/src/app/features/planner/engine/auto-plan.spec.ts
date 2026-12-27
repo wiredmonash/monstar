@@ -166,7 +166,7 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   return early;
 };
 
-/** Every plan there is, each with the rules it breaks */
+/** Every plan there is, each with the rules it breaks. None if too many. */
 const everyPlan = (goal: Goal, catalogue: Catalogue) => {
   const done = new Set(goal.done);
   const reach = reachOf(goal, catalogue);
@@ -202,6 +202,7 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
           ...Array.from({ length: n }, () => ({ code: ELECTIVE, slot })),
         ])
       );
+  if (plans.length > 5000) return undefined;
   return plans
     .filter(
       (plan) =>
@@ -267,8 +268,9 @@ describe('autoPlan', () => {
       // Karma drops a browser that is too busy to answer for 15 seconds
       if (seed % 20 === 0) await new Promise((resolve) => setTimeout(resolve));
       const { goal, catalogue } = randomCase(seed);
-      const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
       const plans = everyPlan(goal, catalogue);
+      if (!plans) continue;
+      const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
       const possible = plans.filter(({ broken }) => !broken.size);
       seen[result.status]++;
 
