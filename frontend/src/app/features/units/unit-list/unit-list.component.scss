@@ -154,8 +154,8 @@ $padding: 40px;
   gap: 0.75rem 1.4rem;
   margin-top: 1.4rem;
 
-  // A pill that moves to another row ends up under its open list
-  app-dropdown {
+  // A long campus would move its pill to another row, under the open list
+  app-dropdown + app-dropdown {
     flex: 1;
     min-width: 9rem;
     max-width: max-content;
