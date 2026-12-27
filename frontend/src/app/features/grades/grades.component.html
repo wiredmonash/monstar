@@ -48,6 +48,11 @@
         >
         <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
       </p>
+    } @else if (save.status() === 'signedOut') {
+      <p>
+        <span>You are signed out.</span>
+        <a routerLink="/auth" [state]="returnHere">Sign in to see your marks</a>
+      </p>
     }
     @if (importFailed()) {
       <p class="problem">

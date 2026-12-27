@@ -4,8 +4,9 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, RouterLink } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
@@ -661,6 +662,18 @@ describe('GradesComponent', () => {
   });
 
   describe('where the marks are kept', () => {
+    it('says when the session has ended, with a way back', () => {
+      endSession();
+      expect(text('.notices span')).toBe('You are signed out.');
+      expect(text('.notices a')).toBe('Sign in to see your marks');
+      expect(find('.units').inert).toBeTrue();
+      const link = fixture.debugElement.query(By.css('.notices a'));
+      expect(link.nativeElement.pathname).toBe('/auth');
+      expect(link.injector.get(RouterLink).state).toEqual({
+        returnTo: '/grades',
+      });
+    });
+
     it('says when the session ended before the last edit was saved', () => {
       show([unit('FIT2004')]);
       endSession();
