@@ -21,7 +21,7 @@ function buildFilterQuery({
   if (search) {
     const pattern = String(search)
       .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      .replaceAll('\0', '\\x00'); // MongoDB refuses a null character in a pattern
+      .replaceAll('\0', '\\x00');
     query.$or = [
       { unitCode: { $regex: pattern, $options: 'i' } },
       { name: { $regex: pattern, $options: 'i' } },
