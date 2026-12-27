@@ -200,6 +200,8 @@ export class UserService {
       .pipe(
         map((response) => response.data),
         tap((user) => {
+          // Another tab may have signed out this same user, who is back now
+          this.clearSession();
           this._currentUser.next(user);
         })
       );

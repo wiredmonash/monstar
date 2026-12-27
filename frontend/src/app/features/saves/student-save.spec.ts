@@ -369,6 +369,50 @@ describe('StudentSave', () => {
         data: { FIT1: 70, FIT2: 50 },
       });
     });
+
+    it('sends nothing for an edit taken back after the other tab saved', async () => {
+      await inTab(() => other.set({ FIT1: 70 }), save);
+      await inTab(() => other.flush(), save);
+      const { puts } = server;
+      save.set({ FIT1: 75 });
+      save.set({ FIT1: 70 });
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.puts).toBe(puts);
+    });
+
+    it('keeps the newest edit when a late answer finds it saved', async () => {
+      // The server deals with a request at once, but its answer is held back
+      const held: (() => void)[] = [];
+      const hold = async <R>(answer: Promise<R>) => {
+        const release = new Promise<void>((resolve) => held.push(resolve));
+        await Promise.allSettled([answer, release]);
+        return answer;
+      };
+      const nextAnswer = async () => {
+        held.shift()?.();
+        await wait();
+      };
+      const slow = new StudentSave(kind, {
+        get: (userId) => hold(server.get(userId)),
+        put: (userId, name, edit) => hold(server.put(userId, name, edit)),
+      });
+      slow.switchTo('ann');
+      await nextAnswer();
+      await inTab(() => other.set({ FIT1: 70 }), slow);
+      await inTab(() => other.flush(), slow);
+      await inTab(() => other.set({ FIT1: 70, FIT2: 60 }), slow);
+      // Both send it. The other tab is first, so this one gets a 409, late.
+      await inTab(async () => {
+        other.sendNow();
+        slow.wake();
+        await answers();
+      }, slow);
+      for (let i = 0; i < 5; i++) await nextAnswer();
+      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
+      expect(slow.data()).toEqual({ FIT1: 70, FIT2: 60 });
+      expect(slow.status()).toBe('account');
+    });
   });
 
   describe('on a shared computer', () => {
@@ -401,6 +445,16 @@ describe('StudentSave', () => {
       await signIn();
       expect(server.of().data).toEqual({ FIT1: 70 });
       expect(server.of('bob').data).toBeNull();
+    });
+
+    it('does not count edits as sent when her session ends first', async () => {
+      await signIn();
+      server.online = false;
+      save.set({ FIT1: 70 });
+      const sent = save.flush();
+      save.switchTo(null);
+      expect(await sent).toBeFalse();
+      expect(save.signInToSave()).toBeTrue();
     });
 
     it('forgets unsent edits when told to', async () => {

@@ -121,12 +121,14 @@ export class StudentSave<T> {
   /** False if something could not be sent. */
   async flush(): Promise<boolean> {
     if (!this.known) return !this.userId || !this.readUnsent();
+    const { turn } = this;
     // A save that meets a newer one is merged, and then sent again
     for (let tries = 0; tries < 3 && this.dirty; tries++) {
       await this.send();
       if (this.current() !== 'saving') break;
     }
-    return !this.dirty;
+    // If the session ended meanwhile, nothing is dirty, but nothing was sent
+    return turn === this.turn && !this.dirty;
   }
 
   forget(userId: string) {
@@ -223,6 +225,7 @@ export class StudentSave<T> {
     if (this.known) {
       if (this.dirty) return;
       if (answer.version > this.known.version && !this.take(answer)) return;
+      this.unheard.clear();
       this.state.set(this.known.data);
       this.current.set('account');
       return;
@@ -315,7 +318,8 @@ export class StudentSave<T> {
       const save = { version: known.version, data };
       ({ version } = await this.api.put(this.userId!, this.kind.name, save));
     } catch (error) {
-      if (turn === this.turn) this.notSaved(error);
+      // Another tab may have saved it while this one waited for the answer
+      if (turn === this.turn && this.dirty) this.notSaved(error);
       return;
     }
     if (turn !== this.turn) return;

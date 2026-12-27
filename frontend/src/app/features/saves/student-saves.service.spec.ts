@@ -89,6 +89,23 @@ describe('StudentSaves', () => {
     }
   }));
 
+  it('shows the marks again once the student signs back in', fakeAsync(() => {
+    arriveAs('ann');
+    const save = saves.open(kind);
+    load('ann', 1, { FIT1: 70 });
+    localStorage.setItem(ACCOUNT_KEY, '');
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+    expect(save.status()).toBe('signedOut');
+
+    users.googleAuthenticate('token').subscribe();
+    http
+      .expectOne(`${environment.apiV2Url}/users/google/authenticate`)
+      .flush({ message: '', data: { _id: 'ann' } as IUser });
+    load('ann', 1, { FIT1: 70 });
+    expect(save.data()).toEqual({ FIT1: 70 });
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ann');
+  }));
+
   describe('before sign-out', () => {
     const unsent = (name: 'grades' | 'plans') =>
       localStorage.setItem(
