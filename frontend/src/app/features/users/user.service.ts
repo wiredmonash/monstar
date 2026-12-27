@@ -192,13 +192,18 @@ export class UserService {
   }
 
   logout(): Observable<{ message: string }> {
+    const userId = this.getId();
     return this.http
       .post<{
         message: string;
       }>(`${this.url}/logout`, {}, { withCredentials: true })
       .pipe(
-        tap(() => {
-          this._currentUser.next(null);
+        tap({
+          next: () => this._currentUser.next(null),
+          // An error can also mean that the session had already ended
+          finalize: () => {
+            if (userId && !this.getId()) dropDraftsOf(userId);
+          },
         })
       );
   }
