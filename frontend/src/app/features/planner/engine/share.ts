@@ -21,6 +21,8 @@ export interface SavedPlan {
 const VERSION = '1';
 const LOCK = '!';
 const ELECTIVE_MARK = '*';
+/** More than any degree has. A long list would make every check slow. */
+const MAX_UNITS = 300;
 
 /** "FIT1045.FIT1047!.MAT1830" becomes "FIT1045.1047!.MAT1830" */
 const writeCodes = (codes: { code: string; locked?: boolean }[]) => {
@@ -102,11 +104,12 @@ export const decodePlan = (text: string): SavedPlan | undefined => {
   const inside = (slot: Slot) =>
     slot.year >= startYear && slot.year < startYear + years;
   const seen = new Set<string>();
+  let count = 0;
   // A unit can only be in one place
   const once = ({ code }: { code: string }) => {
-    if (code === ELECTIVE) return true;
-    if (seen.has(code)) return false;
-    seen.add(code);
+    if (seen.has(code) || count === MAX_UNITS) return false;
+    if (code !== ELECTIVE) seen.add(code);
+    count++;
     return true;
   };
 

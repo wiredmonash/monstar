@@ -77,4 +77,11 @@ describe('shared plans', () => {
     ]);
     expect(plan.extraSlots).toEqual([]);
   });
+
+  it('stop at more units than a degree has', () => {
+    const many = Array(4000).fill('*').join('.');
+    const plan = decodePlan(`v=1&y=2027-1&2027S1=${many}&w=FIT1045`)!;
+    expect(plan.placements.length).toBe(300);
+    expect(plan.waiting).toEqual([]);
+  });
 });
