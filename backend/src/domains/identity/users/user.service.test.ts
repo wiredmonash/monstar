@@ -356,6 +356,8 @@ describe(UserService.name, () => {
         author._id.toString()
       );
 
+      // Untagged, so a tag at the end can only come from the restore
+      await Unit.updateMany({}, { $pull: { tags: 'most-reviews' } });
       mockVerifyIdToken.mockResolvedValue({
         getPayload: () => ({ email: author.email, sub: 'restore-sub' }),
       });
@@ -370,6 +372,7 @@ describe(UserService.name, () => {
       const unitAAfter = (await Unit.findById(unitA._id))!;
       expect(unitAAfter.reviews).toHaveLength(2);
       expect(unitAAfter.toObject()).toMatchObject(averages(2.5));
+      expect(await Unit.countDocuments({ tags: 'most-reviews' })).toBe(1);
       expect(await savedRecords(author)).toEqual(saved);
     });
 

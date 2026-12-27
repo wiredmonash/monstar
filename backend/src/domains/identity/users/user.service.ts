@@ -74,6 +74,8 @@ class UserService {
     if (user.deletedAt) {
       await UserRepository.restoreById(user._id);
       user.deletedAt = null;
+      // The account's reviews came back with it, so another unit may lead now
+      await TagManager.updateMostReviewsTag(1);
     }
 
     const accessToken = TokenProvider.generateAccessToken(user._id, user.admin);
