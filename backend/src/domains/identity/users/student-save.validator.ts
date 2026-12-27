@@ -3,7 +3,6 @@ import {
   Error413PayloadTooLarge,
 } from '@shared/errors/errors';
 
-/** What a student can save to their account, and nothing else. */
 export type SaveKind = 'grades' | 'plans';
 
 /** Far above any real record, which is about 100 bytes an assessment. */
@@ -75,7 +74,7 @@ const listOf =
     return items;
   };
 
-/** Checks and copies the listed fields. Any other field is left behind. */
+/** Fields that are not listed are dropped. */
 const object =
   <T extends object>(fields: { [K in keyof T]: Check<T[K]> }): Check<T> =>
   (value, at) => {
@@ -133,7 +132,6 @@ const kinds: Record<SaveKind, Check<object>> = {
 export const isSaveKind = (kind: string): kind is SaveKind =>
   Object.keys(kinds).includes(kind);
 
-/** The data with only its known fields. Throws when it is not valid. */
 export const checkSave = (kind: SaveKind, data: unknown): object => {
   const checked = kinds[kind](data, kind);
   if (Buffer.byteLength(JSON.stringify(checked)) > MOST_BYTES)

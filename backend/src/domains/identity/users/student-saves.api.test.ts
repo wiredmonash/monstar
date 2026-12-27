@@ -53,7 +53,6 @@ const addUser = async (extra: object = {}) => {
 const url = (userId: string, kind = 'grades') =>
   `/api/v2/users/${userId}/saves/${kind}`;
 
-/** Saves `body` for `userId`, signed in as `as` (null for signed out). */
 const put = async (
   userId: string,
   body: object,

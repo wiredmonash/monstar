@@ -11,12 +11,8 @@ import StudentSaveRepository from './student-save.repository';
 import { checkSave, isSaveKind } from './student-save.validator';
 
 /**
- * Whose data is asked for, and which. Only the student's own: admins get no
- * more than anyone else.
- *
- * The id is in the address, not only in the token, because another tab can
- * sign in to another account. A tab that still shows the old one must then be
- * refused, not given or allowed to change the new one's data.
+ * Refuses admins too. The id is in the address because another tab can sign in
+ * to another account, and this tab must not read or change that one's data.
  */
 const target = (req: Request) => {
   const { userId, kind } = req.params;
@@ -27,9 +23,6 @@ const target = (req: Request) => {
 };
 
 class StudentSaveController {
-  /**
-   * Get what the student saved
-   */
   static get = asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const { userId, kind } = target(req);
@@ -38,10 +31,6 @@ class StudentSaveController {
     return res.status(200).json(save);
   });
 
-  /**
-   * Replace what the student saved, unless another device did so since the
-   * version this one started from. That newer save is then the answer.
-   */
   static put = asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const { userId, kind } = target(req);

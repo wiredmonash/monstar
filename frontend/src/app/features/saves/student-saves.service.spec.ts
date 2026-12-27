@@ -30,7 +30,6 @@ describe('StudentSaves', () => {
   const url = (userId: string, name = 'grades') =>
     `${environment.apiV2Url}/users/${userId}/saves/${name}`;
 
-  /** Ends the first session check. */
   const arriveAs = (id: string | null) => {
     users.validateSession().subscribe();
     http
@@ -117,7 +116,6 @@ describe('StudentSaves', () => {
         unsentKey(name, 'ann'),
         JSON.stringify({ base: { version: 2, data: {} }, data: { FIT1: 70 } })
       );
-    /** The answer of `flush`, once `answer` has dealt with the requests. */
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
       saves.flush().then((value) => (sent = value));

@@ -3,7 +3,6 @@ import { mergeLists } from './merge';
 import { Known, movedKey, SaveKind, unsentKey } from './save-kind';
 import { SaveApi, StudentSave } from './student-save';
 
-/** Marks by unit code, which is all these tests need of a record. */
 type Marks = Record<string, number>;
 
 const KEY = 'testMarks';
@@ -31,11 +30,9 @@ const kind: SaveKind<Marks> = {
   },
 };
 
-/** The backend, as the save sees it. */
 class Server implements SaveApi {
   readonly saves = new Map<string, Known>();
   online = true;
-  /** Saves, but the answer never gets back. */
   losesAnswers = false;
   refuses = 0;
   puts = 0;
@@ -44,7 +41,6 @@ class Server implements SaveApi {
     return this.saves.get(userId) ?? { version: 0, data: null };
   }
 
-  /** What another device of the student does. */
   saveElsewhere(data: Marks, userId = 'ann') {
     this.saves.set(userId, { version: this.of(userId).version + 1, data });
   }
@@ -76,7 +72,6 @@ const answers = async () => {
 const browser = (): Marks | null =>
   JSON.parse(localStorage.getItem(KEY) ?? 'null');
 
-/** Everything the browser holds that is not the signed-out copy. */
 const leftovers = () =>
   [localStorage, sessionStorage]
     .flatMap((storage) => Object.keys(storage))
@@ -290,7 +285,6 @@ describe('StudentSave', () => {
         expect(save.clashes()).toEqual(['FIT1']);
         expect(server.of().data).toEqual({ FIT1: 80, FIT2: 65 });
 
-        // A reload must ask again, not lose the question
         expect((await open()).clashes()).toEqual(['FIT1']);
 
         save.settle(side);
@@ -352,7 +346,6 @@ describe('StudentSave', () => {
     it('merges its edit with a newer save that it does not know of', async () => {
       server.saveElsewhere({ FIT1: 70, FIT2: 60 });
       await lookAgain(save, other);
-      // The phone saves, and only this tab looks again
       server.saveElsewhere({ FIT1: 70, FIT2: 65 });
       await lookAgain(save);
       await inTab(() => other.set({ FIT1: 75, FIT2: 60 }), save);
@@ -510,7 +503,6 @@ describe('StudentSave', () => {
   });
 
   describe('on a shared computer', () => {
-    /** Somebody left marks here, and Ann signs in. */
     const arrive = async (left: Marks, own?: Marks) => {
       if (own) server.saveElsewhere(own);
       save.switchTo(null);
@@ -527,7 +519,6 @@ describe('StudentSave', () => {
       expect(server.of().data).toEqual({ FIT2: 60, FIT3: 80 });
       expect(browser()).toEqual({ FIT1: 40, FIT2: 60 });
 
-      // Nor does it move the next time, and its owner finds it as it was
       expect((await open()).data()).toEqual({ FIT2: 60, FIT3: 80 });
       expect((await open(null)).data()).toEqual({ FIT1: 40, FIT2: 60 });
     });

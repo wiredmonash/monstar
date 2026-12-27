@@ -178,8 +178,7 @@ export class UserProfileComponent {
     if (this.leaving) return;
     this.leaving = true;
     const userId = this.userService.getId();
-    // Signing out takes everything of the account off this browser, so what
-    // the account has not saved yet would be lost
+    // Signing out clears this browser, so unsaved changes would be lost
     if (!(await this.saves.flush()) && !this.losesUnsaved) {
       this.losesUnsaved = true;
       this.messageService.add({

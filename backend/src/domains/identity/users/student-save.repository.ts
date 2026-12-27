@@ -4,7 +4,7 @@ import type { SaveKind } from './student-save.validator';
 import User from './user.model';
 
 export interface StudentSave {
-  /** Goes up by one with every save. 0 is an account that never saved. */
+  /** 0 is an account that never saved. */
   version: number;
   data: object | null;
 }
@@ -12,9 +12,6 @@ export interface StudentSave {
 const FIELDS = { grades: 'savedGrades', plans: 'savedPlans' } as const;
 
 class StudentSaveRepository {
-  /**
-   * Find what an account saved, or null if there is no such account
-   */
   static async find(userId: Id, kind: SaveKind): Promise<StudentSave | null> {
     const field = FIELDS[kind];
     const user = await User.findById(userId, { [field]: 1 }).lean();
@@ -26,10 +23,7 @@ class StudentSaveRepository {
     return { version, data };
   }
 
-  /**
-   * Save if the account still has the given version. One atomic update, so of
-   * two devices saving at once only one does. Returns whether it saved.
-   */
+  /** One atomic update, so of two devices saving at once only one does. */
   static async replace(
     userId: Id,
     kind: SaveKind,

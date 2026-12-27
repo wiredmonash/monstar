@@ -36,7 +36,7 @@ interface Confirmed<T> {
   data: T | null;
 }
 
-/** What a move to the account did, which is what it takes to undo it. */
+/** What it takes to undo a move to the account. */
 interface Move<T> {
   browser: T;
   before: T | null;
@@ -52,15 +52,13 @@ type Clash<T> =
   | { moving: true; browser: T; before: T };
 
 /**
- * One kind of data of the student: in this browser while signed out, in the
- * account while signed in.
- *
- * Nothing of an account stays in the browser once the account has it. Only
- * edits the server has not confirmed do, so a failed save loses nothing.
+ * In this browser while signed out, in the account while signed in. Of an
+ * account the browser only keeps edits that the server has not confirmed, so a
+ * failed save loses nothing.
  */
 export class StudentSave<T> {
   private readonly state = signal<T | null>(null);
-  /** Null when nothing is saved. Changes by itself too, such as at sign-in. */
+  /** Changes by itself too, such as at sign-in. */
   readonly data = this.state.asReadonly();
 
   private readonly current = signal<SaveStatus>('checking');
@@ -71,15 +69,13 @@ export class StudentSave<T> {
   );
 
   private readonly clashing = signal<string[]>([]);
-  /** What the student has to pick a side for with `settle`. */
   readonly clashes = this.clashing.asReadonly();
 
   private readonly hasMoved = signal(false);
-  /** Data of this browser went to the account, and `undoMove` works. */
+  /** Whether `undoMove` works. */
   readonly moved = this.hasMoved.asReadonly();
 
   private readonly isDamaged = signal(false);
-  /** Some of what was in this browser could not be read. */
   readonly damaged = this.isDamaged.asReadonly();
 
   private readonly leftUnsent = signal(false);
@@ -130,7 +126,6 @@ export class StudentSave<T> {
     );
   }
 
-  /** Ends a clash. Whatever does not clash is kept from both sides. */
   settle(prefer: Side) {
     const clash = this.clash;
     if (!clash || !this.known) return;
@@ -153,10 +148,7 @@ export class StudentSave<T> {
     else if (this.userId) void this.load();
   }
 
-  /**
-   * Takes what was moved out of the account again and leaves it in the
-   * browser, for the student it belongs to. Later edits stay in the account.
-   */
+  /** For data that is someone else's. Later edits stay in the account. */
   undoMove() {
     const clash = this.clash;
     if (!this.userId || !this.known || (clash && !clash.moving)) return;
@@ -193,7 +185,6 @@ export class StudentSave<T> {
     this.sendIn(0);
   }
 
-  /** The student is fine with the move, so `undoMove` can go. */
   keepMove() {
     this.move = null;
     this.hasMoved.set(false);
@@ -210,7 +201,6 @@ export class StudentSave<T> {
         : null;
     this.reset();
     this.userId = userId;
-    // The way back holds account data, so it goes with the account
     const { name } = this.kind;
     dropMoved(name, userId);
 
@@ -225,7 +215,7 @@ export class StudentSave<T> {
     void this.load();
   }
 
-  /** Sends what is unsent. False if it could not. */
+  /** False if something could not be sent. */
   async flush(): Promise<boolean> {
     if (!this.known) return !this.userId || !this.readUnsent();
     // A save that meets a newer one is merged, and then sent again
@@ -236,7 +226,6 @@ export class StudentSave<T> {
     return !this.dirty;
   }
 
-  /** Drops an account's unsent edits, and stops sending them. */
   forget(userId: string) {
     remove(local, unsentKey(this.kind.name, userId));
     remove(session, movedKey(this.kind.name, userId));
@@ -246,7 +235,7 @@ export class StudentSave<T> {
     } else if (this.userId === null) this.lookForUnsent();
   }
 
-  /** Another tab changed local storage. A null key means it was cleared. */
+  /** A null key means that the storage was cleared. */
   followTab({ key, oldValue, newValue }: StorageEvent) {
     const { name, browserKey } = this.kind;
     if (this.userId === null) {
@@ -290,7 +279,6 @@ export class StudentSave<T> {
     void this.load();
   }
 
-  /** The student came back to this tab, or is online again. */
   wake() {
     if (!this.userId) return;
     if (!this.known || this.dirty) {
@@ -406,7 +394,6 @@ export class StudentSave<T> {
     this.tryLater();
   }
 
-  /** Takes the server's copy as the last confirmed one, if it is readable. */
   private take({ version, data }: Known): boolean {
     try {
       this.known = { version, data: data === null ? null : this.read(data) };
@@ -495,7 +482,6 @@ export class StudentSave<T> {
     }
   }
 
-  /** Brings unsent edits, made on `base`, together with the account's copy. */
   private reconcile(base: T | null) {
     const mine = this.state()!;
     const { version, data: theirs } = this.known!;
@@ -584,7 +570,6 @@ export class StudentSave<T> {
 
   /* ------------------------- Moving to the account ------------------------- */
 
-  /** Moves what the student did signed out in this browser to the account. */
   private moveIn() {
     if (this.clash) return;
     const { name, browserKey } = this.kind;

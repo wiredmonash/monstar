@@ -2,7 +2,7 @@ import { Side } from './merge';
 
 export type SaveName = 'grades' | 'plans';
 
-/** What the saves need to know about one kind of data. T is plain JSON. */
+/** T is plain JSON. */
 export interface SaveKind<T> {
   name: SaveName;
   /** Local storage key for a student who is signed out. */
@@ -10,15 +10,14 @@ export interface SaveKind<T> {
   empty: T;
   /** Nothing worth moving to an account. */
   isEmpty(data: T): boolean;
-  /** Checks parsed JSON. Throws when it is not readable. */
+  /** Throws when it is not readable. */
   read(raw: unknown): T;
   /** The readable parts of damaged browser data. Throws when there are none. */
   repair?(raw: unknown): T;
   /**
-   * Merges two copies that both changed since `base`, which is null when they
-   * have nothing in common. `clashes` names what changed on both sides and
-   * can't be kept twice, for the student to pick; those take `prefer`'s side,
-   * or else mine. Settings that clash take a side without being named.
+   * A null `base` means that they have nothing in common. `clashes` names what
+   * the student has to pick a side for: those take `prefer`'s, or else mine.
+   * Settings that clash take a side without being named.
    */
   merge(
     base: T | null,
@@ -29,29 +28,22 @@ export interface SaveKind<T> {
 }
 
 export type SaveStatus =
-  /** Who is signed in, or what they saved, is not known yet. */
   | 'checking'
   /** Signed in, but what they saved could not be loaded. */
   | 'unreached'
-  /** Signed out, and saved in this browser. */
   | 'browser'
   /** Signed out, and the browser refuses to save. */
   | 'blocked'
-  /** Signed in, and on its way to the account. */
   | 'saving'
-  /** Signed in, and saved. */
   | 'account'
   /** Signed in, and the last try failed. Kept in this browser until one works. */
   | 'waiting'
   /** Signed in, and the server will not take it, such as when it is too large. */
   | 'refused'
-  /** Two copies changed the same thing. The student has to pick. */
   | 'clash';
 
-/** Local storage key for what an account has not saved yet. */
 export const unsentKey = (name: SaveName, userId: string) =>
   `monstar.unsent.${name}.${userId}`;
-/** Session storage key for the way back after a move to the account. */
 export const movedKey = (name: SaveName, userId: string) =>
   `monstar.moved.${name}.${userId}`;
 /** Local storage key for accounts that do not want this browser's data. */
@@ -63,7 +55,6 @@ export interface Known {
   data: unknown;
 }
 
-/** An edit the server has not confirmed, with the save it was made on. */
 export interface Unsent {
   base: Known;
   data: unknown;
@@ -95,7 +86,6 @@ export function remove(storage: () => Storage, key: string) {
   }
 }
 
-/** Every key in the storage that starts with this. */
 export function keysOf(storage: () => Storage, start: string): string[] {
   try {
     return Object.keys(storage()).filter((key) => key.startsWith(start));

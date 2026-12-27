@@ -30,10 +30,6 @@ const NAMES: SaveName[] = ['grades', 'plans'];
 // A request that never ends would hold up every save after it
 const MOST_WAIT = 20_000;
 
-/**
- * Marks and course plans: saved to the account of a signed-in student, or in
- * the browser of one who is signed out.
- */
 @Injectable({ providedIn: 'root' })
 export class StudentSaves {
   private readonly http = inject(HttpClient);
@@ -77,7 +73,6 @@ export class StudentSaves {
     });
   }
 
-  /** The student's data of one kind. Every caller gets the same one. */
   open<T>(kind: SaveKind<T>): StudentSave<T> {
     const known = this.opened.get(kind.name);
     if (known) return known as unknown as StudentSave<T>;
@@ -87,10 +82,7 @@ export class StudentSaves {
     return save;
   }
 
-  /**
-   * Sends what the account has not saved yet, also for pages that were not
-   * opened. False if some of it could not be sent. For just before sign-out.
-   */
+  /** For just before sign-out. False if something could not be sent. */
   async flush(): Promise<boolean> {
     const userId = this.users.getId();
     if (!userId) return true;
@@ -102,7 +94,6 @@ export class StudentSaves {
     return sent.every(Boolean);
   }
 
-  /** Leaves nothing of an account in this browser. */
   forget(userId: string) {
     for (const name of NAMES) {
       remove(local, unsentKey(name, userId));
