@@ -2,7 +2,9 @@ import mongoose, { Schema } from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
+import Grades from '@domains/grades/grades.model';
 import Notification from '@domains/identity/notifications/notification.model';
+import Planning from '@domains/planning/planning.model';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
 
 const userSchema = new Schema({
@@ -35,10 +37,6 @@ const userSchema = new Schema({
   notifications: [
     { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
   ],
-
-  // For the student's eyes only, so only StudentSaveRepository may use them
-  savedGrades: { type: Schema.Types.Mixed, select: false },
-  savedPlans: { type: Schema.Types.Mixed, select: false },
 });
 
 // Middleware to set default username as authcate from email
@@ -61,10 +59,18 @@ userSchema.pre('findOneAndDelete', async function (next) {
   }
 });
 
+// A save can arrive between that cleanup and the end of the account
+userSchema.post('findOneAndDelete', async function (user) {
+  if (!user) return;
+  await Grades.deleteOne({ _id: user._id });
+  await Planning.deleteOne({ _id: user._id });
+});
+
 /**
  * * Handles cleanup when a user is deleted
  *
  * - When a user is deleted, all reviews written by the user are also deleted.
+ * - The marks and course plans the user saved are deleted.
  * - The likes and dislikes of the reviews are decremented.
  * - The average ratings of the units are recalculated.
  * - The profile image of the user is deleted from Cloudinary.
@@ -97,6 +103,10 @@ async function handleUserDeletion(user: any) {
 
       // Delete all user notifications
       await Notification.deleteMany({ user }).session(session);
+
+      // Delete the marks and course plans the user saved
+      await Grades.deleteOne({ _id: user._id }).session(session);
+      await Planning.deleteOne({ _id: user._id }).session(session);
 
       // Delete reviews from units and update averages. One write at a time:
       // the driver doesn't support parallel operations in a transaction.

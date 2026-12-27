@@ -4,7 +4,6 @@ import multer from 'multer';
 import UserController from './user.controller';
 import userMiddleware from './user.middleware';
 import adminMiddleware from './admin.middleware';
-import StudentSaveController from './student-save.controller';
 import { storage } from '@infrastructure/storage/cloudinary';
 
 const upload = multer({ storage });
@@ -78,22 +77,6 @@ router.delete(
   // #swagger.tags = ['User']
   // #swagger.summary = 'Delete a user account (only admins or the user themselves)'
   UserController.deleteUser
-);
-
-router.get(
-  '/:userId/saves/:kind',
-  userMiddleware,
-  // #swagger.tags = ['User']
-  // #swagger.summary = 'Get the marks or course plans the signed-in student saved'
-  StudentSaveController.get
-);
-
-router.put(
-  '/:userId/saves/:kind',
-  userMiddleware,
-  // #swagger.tags = ['User']
-  // #swagger.summary = 'Replace the marks or course plans the signed-in student saved'
-  StudentSaveController.put
 );
 
 router.get(

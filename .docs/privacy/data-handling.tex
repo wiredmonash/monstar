@@ -482,11 +482,12 @@ profile page, then confirm.  MonSTAR then:
 \begin{enumerate}
   \item deletes all of the user's reviews and recalculates the average
     ratings of the units they reviewed;
-  \item deletes the notifications addressed to the user;
+  \item deletes the notifications addressed to the user, and their marks and
+    course plans;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
-  \item deletes the account record, with the user's marks and course plans.
+  \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
 MonSTAR deletes nothing and keeps the account.  Notifications the user caused
