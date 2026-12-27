@@ -554,22 +554,38 @@
         }
       }
     },
-    "/api/v2/users/{userId}/saves/{kind}": {
+    "/api/v2/users/{username}": {
       "get": {
         "tags": [
           "User"
         ],
-        "summary": "Get the marks or course plans the signed-in student saved",
+        "summary": "Get user by username",
+        "description": "",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/grades": {
+      "get": {
+        "tags": [
+          "Grades"
+        ],
+        "summary": "Get the marks the signed-in student saved",
         "description": "",
         "parameters": [
           {
             "name": "userId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "kind",
             "in": "path",
             "required": true,
             "type": "string"
@@ -583,19 +599,13 @@
       },
       "put": {
         "tags": [
-          "User"
+          "Grades"
         ],
-        "summary": "Replace the marks or course plans the signed-in student saved",
+        "summary": "Replace the marks the signed-in student saved",
         "description": "",
         "parameters": [
           {
             "name": "userId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "kind",
             "in": "path",
             "required": true,
             "type": "string"
@@ -626,16 +636,16 @@
         }
       }
     },
-    "/api/v2/users/{username}": {
+    "/api/v2/users/{userId}/planning": {
       "get": {
         "tags": [
-          "User"
+          "Planning"
         ],
-        "summary": "Get user by username",
+        "summary": "Get the course plans the signed-in student saved",
         "description": "",
         "parameters": [
           {
-            "name": "username",
+            "name": "userId",
             "in": "path",
             "required": true,
             "type": "string"
@@ -644,6 +654,44 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Replace the course plans the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "example": "any"
+                },
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "409": {
+            "description": "Conflict"
           }
         }
       }
@@ -1270,32 +1318,6 @@
                       "example": "schemaobjectid"
                     }
                   }
-                }
-              }
-            },
-            "savedGrades": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "example": "object"
-                },
-                "properties": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            },
-            "savedPlans": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "example": "object"
-                },
-                "properties": {
-                  "type": "object",
-                  "properties": {}
                 }
               }
             },
