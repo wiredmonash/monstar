@@ -68,8 +68,11 @@ export class NotificationsPopupComponent {
   ngOnInit(): void {
     this.userSubscription = this.userService.currentUser$
       .pipe(
-        // A like changes the user too, but not whose notifications these are
-        distinctUntilChanged((a, b) => a?._id === b?._id)
+        // A like changes the user too, but not their notifications. A deleted
+        // review does: the server deletes the ones about it.
+        distinctUntilChanged(
+          (a, b) => a?._id === b?._id && a?.reviews.length === b?.reviews.length
+        )
       )
       .subscribe({
         next: (currentUser: IUser | null) => {

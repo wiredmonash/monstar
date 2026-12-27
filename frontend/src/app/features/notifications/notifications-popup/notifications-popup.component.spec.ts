@@ -10,7 +10,11 @@ import { NotificationService } from '../notification.service';
 import { NotificationsPopupComponent } from './notifications-popup.component';
 
 describe('NotificationsPopupComponent', () => {
-  const user = { _id: 'u1', likedReviews: [] as string[] } as IUser;
+  const user = {
+    _id: 'u1',
+    reviews: ['r1'],
+    likedReviews: [] as string[],
+  } as IUser;
   const like = {
     _id: 'n1',
     data: {
@@ -61,6 +65,15 @@ describe('NotificationsPopupComponent', () => {
     currentUser$.next({ ...user, likedReviews: ['r1'] });
 
     expect(api.getByUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads again when the user deletes a review', () => {
+    open(of([like]));
+    api.getByUser.and.returnValue(of([]));
+    currentUser$.next({ ...user, reviews: [] });
+    fixture.detectChanges();
+
+    expect(page().querySelector('app-notification-card')).toBeNull();
   });
 
   it('loads again for another user', () => {
