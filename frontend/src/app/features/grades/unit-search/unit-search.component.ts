@@ -30,6 +30,8 @@ const asCode = (text: string) => {
   // From the first digit on: before it, a word can still become a name
   return /^[A-Z]{3}[0-9]{1,4}$/.test(code) ? code : null;
 };
+/** The first digit of a Monash unit code is its level. */
+const levelOf = (code: string) => knownNumber(Number(code[3]), 0, 9);
 const IDLE: Search = { status: 'idle', units: [] };
 
 @Component({
@@ -64,9 +66,10 @@ export class UnitSearchComponent {
       return units;
     }
     if (units.some((unit) => unit.code === code)) return units;
-    // The first digit of a Monash unit code is its level
-    const level = Number(code[3]);
-    return [{ code, name: '', level, creditPoints: null }, ...units];
+    return [
+      { code, name: '', level: levelOf(code), creditPoints: null },
+      ...units,
+    ];
   });
 
   protected readonly expanded = computed(
@@ -120,10 +123,10 @@ export class UnitSearchComponent {
       map(
         ({ units }): Search => ({
           status: 'done',
-          units: units.map(({ unitCode, name, level, creditPoints }) => ({
+          units: units.map(({ unitCode, name, creditPoints }) => ({
             code: unitCode.toUpperCase(),
             name: name ?? '',
-            level: knownNumber(level, 0, 9),
+            level: levelOf(unitCode),
             creditPoints: knownNumber(creditPoints, 0, 96),
           })),
         })

@@ -422,30 +422,40 @@
             </optgroup>
           </select>
         </label>
-        <span class="setting level"
-          >Level
-          <app-number-box
-            whole
-            [required]="u.level !== null"
-            [class.wanted]="u.level === null"
-            [label]="'Level, ' + u.code"
-            [max]="9"
-            placeholder="?"
-            [value]="u.level"
-            (changed)="set({ level: $event })"
-          />{{ u.level === 1 ? 'counts half' : '' }}</span
-        >
-        <span class="setting credit"
-          >Credit points
-          <app-number-box
-            [required]="u.creditPoints !== null"
-            [class.wanted]="u.creditPoints === null"
-            [label]="'Credit points, ' + u.code"
-            [max]="96"
-            placeholder="?"
-            [value]="u.creditPoints"
-            (changed)="set({ creditPoints: $event })"
-        /></span>
+        <span class="setting level">
+          @if (u.level === null) {
+            Level
+            <app-number-box
+              whole
+              class="wanted"
+              [label]="'Level, ' + u.code"
+              [max]="9"
+              placeholder="?"
+              [value]="u.level"
+              (changed)="set({ level: $event })"
+            />
+          } @else {
+            Level {{ u.level }}{{ u.level === 1 ? ', counts half' : '' }}
+          }
+        </span>
+        <span class="setting credit">
+          <!-- Only a code the search does not know comes without a name -->
+          @if (u.creditPoints === null || !u.name) {
+            Credit points
+            <app-number-box
+              late
+              [required]="u.creditPoints !== null"
+              [class.wanted]="u.creditPoints === null"
+              [label]="'Credit points, ' + u.code"
+              [max]="96"
+              placeholder="?"
+              [value]="u.creditPoints"
+              (changed)="set({ creditPoints: $event })"
+            />
+          } @else {
+            {{ u.creditPoints }} credit points
+          }
+        </span>
         <a [routerLink]="['/unit', u.code.toLowerCase()]">Reviews</a>
         <button type="button" class="remove" (click)="removed.emit()">
           <i class="pi pi-trash" aria-hidden="true"></i> Remove unit

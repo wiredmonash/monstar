@@ -447,6 +447,16 @@ describe('GradesComponent', () => {
     expect(text('.code')).toContain('FIT1008');
     expect(text('.level')).toContain('counts half');
     expect(text('.fix')).toBe('Add its credit points for this unit to count.');
+    // Nobody else knows them, so they can be put right later
+    enter('.credit input', '6');
+    expect(find('.credit input').value).toBe('6');
+  });
+
+  it('takes the level and the credit points from the unit', async () => {
+    await add('FIT1045');
+    expect(text('.level')).toBe('Level 1, counts half');
+    expect(text('.credit')).toBe('6 credit points');
+    expect(find('.level input, .credit input')).toBeNull();
   });
 
   it('asks for credit points the search did not give, and counts nothing until then', async () => {
@@ -471,24 +481,31 @@ describe('GradesComponent', () => {
       enter('.credit input', '6');
       expect(text('.wam dd')).toBe('70.000');
       expect(find('.fix')).toBeNull();
+      expect(text('.credit')).toBe('6 credit points');
     }
   });
 
-  it('asks for a level the search did not give', async () => {
+  it('reads the level from the code, whatever the search says', async () => {
     units.getUnitsFiltered.and.returnValue(
       of({
         total: 1,
         units: [
-          { unitCode: 'fit2004', name: null, level: 'two', creditPoints: 6 },
+          { unitCode: 'fit1008', name: 'A unit', level: 'one' },
         ] as unknown as IUnit[],
       })
     );
-    await add('FIT2004');
-    enter('[aria-label="Final mark, FIT2004"]', '90');
+    await add('FIT1008');
+    expect(text('.level')).toBe('Level 1, counts half');
+  });
+
+  it('asks for a level that a backup lacks', () => {
+    show([unit('FIT2004', { level: null, mark: 90 })]);
     expect(text('.fix')).toBe('Add its level for this unit to count.');
     expect(text('.wam dd')).toBe('–');
+    click('.summary');
     enter('.level input', '2');
     expect(text('.wam dd')).toBe('90.000');
+    expect(text('.level')).toBe('Level 2');
   });
 
   it('tells no match apart from a search that is down', async () => {
