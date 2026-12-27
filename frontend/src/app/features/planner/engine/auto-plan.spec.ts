@@ -524,8 +524,20 @@ describe('autoPlan', () => {
         ),
       ]
     ),
+    [
+      'a corequisite that names one of many alike units',
+      goalOf('WWW3001'),
+      catalogueOf(
+        ...Array.from({ length: 100 }, (_, i) => rawUnit(`AAA${1000 + i}`)),
+        rawUnit('WWW3001', {
+          offerings: once,
+          prerequisites: [{ need: 1, units: ['AAA1…'] }],
+          corequisites: [{ need: 1, units: ['AAA1099', 'AAA1…'] }],
+        })
+      ),
+    ],
     // One of 91 has a rule that cannot be read, so it is the only one that may
-    // still be possible. Too many units for a second try with all of them.
+    // still be possible
     ...(['prerequisites', 'corequisites'] as const).map(
       (kind): [string, Goal, Catalogue] => [
         `one unclear rule among many units, ${kind}`,

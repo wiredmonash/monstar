@@ -407,7 +407,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
   const spares = new Set<string>();
   let units = candidatesFor(goal, catalogue, spares);
-  const reach = units.length;
   if (scope === 'near') {
     for (const code of distantUnits(units, goal, catalogue)) spares.add(code);
     units = candidatesFor(goal, catalogue, spares);
@@ -742,7 +741,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     terms,
     indexes,
     wanted,
-    reach,
     complete: !spares.size,
   };
 };
@@ -931,14 +929,11 @@ export const autoPlan = (
 ): AutoPlan => {
   const found = search(goal, catalogue, budget);
   let { model, outcome } = found;
-  // The conflict should name every unit in it, spare or not
-  if (outcome.status === 'unsat' && !model.complete && model.reach <= 80) {
-    const whole = build(goal, catalogue, 'all');
-    const again = solveAll(whole, performance.now() + budget.explain);
-    if (again.status !== 'timeout') {
-      model = whole;
-      outcome = again;
-    }
+  // Taking units to be alike can hide a plan, so "impossible" has to hold with
+  // all of them. The conflict can then name each one too.
+  if (outcome.status === 'unsat' && !model.complete) {
+    model = build(goal, catalogue, 'all');
+    outcome = solveAll(model, performance.now() + budget.explain);
   }
   if (outcome.status === 'timeout') return { status: 'timeout' };
   const { solver, rules, all, electives } = model;
