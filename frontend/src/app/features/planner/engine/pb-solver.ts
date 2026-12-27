@@ -74,6 +74,7 @@ export class PbSolver {
   private marks: number[] = [];
   private head = 0;
 
+  /** Most active first. A plain loop gave worse plans within the time limit. */
   private heap: number[] = [];
   private heapIndex: number[] = [];
   private bump = 1;
