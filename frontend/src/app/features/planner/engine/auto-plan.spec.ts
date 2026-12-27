@@ -432,30 +432,51 @@ describe('autoPlan', () => {
     expect(check(result.placements, goal, catalogue).checks).toBe(0);
   });
 
-  it('finds a way through hundreds of alternatives', () => {
+  describe('with hundreds of alternatives', () => {
     // Each level needs 8 units of any kind from the level below
     const codes = [1, 2, 3].flatMap((level) =>
       Array.from({ length: 120 }, (_, i) => `AAA${level}${100 + i}`)
     );
-    const catalogue = catalogueOf(
-      ...codes.map((code, i) =>
-        rawUnit(code, {
-          offerings: {
-            'First semester': ['Clayton'],
-            ...(i % 3 ? {} : { 'Second semester': ['Clayton'] }),
-          },
-          prerequisites:
-            code[3] === '1'
-              ? []
-              : [{ need: 8, units: [`AAA${Number(code[3]) - 1}…`] }],
-        })
-      )
-    );
-    const goal = goalOf('AAA3100', { years: 4 });
-    const result = autoPlan(goal, catalogue);
-    if (result.status !== 'found') return fail(result.status);
-    expect(check(result.placements, goal, catalogue).errors).toBe(0);
-    expect(result.placements.length).toBe(17);
+    const catalogueWith = (...more: Parameters<typeof catalogueOf>) =>
+      catalogueOf(
+        ...codes.map((code, i) =>
+          rawUnit(code, {
+            offerings: {
+              'First semester': ['Clayton'],
+              ...(i % 3 ? {} : { 'Second semester': ['Clayton'] }),
+            },
+            prerequisites:
+              code[3] === '1'
+                ? []
+                : [{ need: 8, units: [`AAA${Number(code[3]) - 1}…`] }],
+          })
+        ),
+        ...more
+      );
+
+    it('finds a way through', () => {
+      const catalogue = catalogueWith();
+      const goal = goalOf('AAA3100', { years: 4 });
+      const result = autoPlan(goal, catalogue);
+      if (result.status !== 'found') return fail(result.status);
+      expect(check(result.placements, goal, catalogue).errors).toBe(0);
+      expect(result.placements.length).toBe(17);
+    });
+
+    it('does not ask for the prerequisites of a passed unit', () => {
+      const catalogue = catalogueWith(
+        rawUnit('BBB1001'),
+        rawUnit('AAA2999', { prerequisites: [{ need: 1, units: ['BBB1001'] }] })
+      );
+      const goal = goalOf('AAA3100', { years: 4, done: ['AAA2999'] });
+      const result = autoPlan(goal, catalogue, {
+        ...NO_LIMIT,
+        patience: 0,
+        improve: 0,
+      });
+      if (result.status !== 'found') return fail(result.status);
+      expect(check(result.placements, goal, catalogue).errors).toBe(0);
+    });
   });
 
   it('names the limit even when it is above the standard load', () => {

@@ -332,7 +332,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       for (const other of members
         .get(groupKey(group))!
         .slice(0, group.need + ALTERNATIVES))
-        near.add(other);
+        if (!doneCodes.has(other.code)) near.add(other);
   return units.filter((unit) => !near.has(unit)).map(({ code }) => code);
 };
 
