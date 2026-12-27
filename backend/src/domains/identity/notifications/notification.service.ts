@@ -49,9 +49,6 @@ class NotificationService {
     ]);
   };
 
-  /**
-   * Delete every notification about a review
-   */
   static deleteForReview = async (review: IReview) => {
     const notifications = await NotificationRepository.findByReview(review._id);
     const ids = notifications.map((notification) => notification._id);
