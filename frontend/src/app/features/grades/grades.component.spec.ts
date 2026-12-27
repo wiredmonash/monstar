@@ -575,6 +575,20 @@ describe('GradesComponent', () => {
       expect(find<HTMLAnchorElement>('.status a').pathname).toBe('/auth');
     });
 
+    it('shows that they are loading, not that there are none', async () => {
+      TestBed.inject(UserService).me().subscribe();
+      http()
+        .expectOne((request) => request.url.endsWith('/users/me'))
+        .flush({ _id: 'a' });
+      fixture.detectChanges();
+      expect(find('.units p-skeleton')).not.toBeNull();
+      expect(text('.score')).not.toContain('0 finished');
+      http().expectOne(forSaves).flush({ version: 0, data: null });
+      await settle(20);
+      expect(find('p-skeleton')).toBeNull();
+      expect(text('.score')).toContain('0 finished units');
+    });
+
     it('moves them to the account at sign-in, with a way back', async () => {
       await add('FIT2004');
       await signIn(null);

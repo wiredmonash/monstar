@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { SkeletonModule } from 'primeng/skeleton';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { BANDS, gpa, SET_FAILS, wam } from './engine/grade-math';
@@ -64,6 +65,7 @@ function markOf(unit: RecordUnit): number {
     GradeUnitComponent,
     NumberBoxComponent,
     RouterLink,
+    SkeletonModule,
     UnitSearchComponent,
   ],
   templateUrl: './grades.component.html',
