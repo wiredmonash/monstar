@@ -410,6 +410,14 @@ describe('autoPlan', () => {
     });
   });
 
+  it('collects credit points after passing a unit it does not know', () => {
+    const catalogue = catalogueOf(rawUnit('AAA1001', { cpRequired: 48 }));
+    const goal = goalOf('AAA1001', { done: ['ZZZ1001'], years: 2 });
+    const result = autoPlan(goal, catalogue, NO_LIMIT);
+    if (result.status !== 'found') return fail(result.status);
+    expect(check(result.placements, goal, catalogue).checks).toBe(0);
+  });
+
   it('finds a way through hundreds of alternatives', () => {
     // Each level needs 8 units of any kind from the level below
     const codes = [1, 2, 3].flatMap((level) =>

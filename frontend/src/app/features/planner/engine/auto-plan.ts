@@ -565,7 +565,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       });
     }
 
-    if (unit.cpRequired && !creditUnknown) {
+    if (unit.cpRequired) {
       const need =
         unit.cpRequired -
         done.reduce((sum, { creditPoints }) => sum + creditPoints, 0);
@@ -591,11 +591,16 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
           const key = `credit|${slot.key}`;
           // The sum is over every unit, so this one's own credit goes on top
           const most = need + unit.creditPoints;
-          solver.addClause([
-            not(literal),
-            reaches(`${key}|maybe|${most}`, most, credits(slot, 'maybe', most)),
-            not(ruleLiteral(`credit:${code}`)),
-          ]);
+          if (!creditUnknown)
+            solver.addClause([
+              not(literal),
+              reaches(
+                `${key}|maybe|${most}`,
+                most,
+                credits(slot, 'maybe', most)
+              ),
+              not(ruleLiteral(`credit:${code}`)),
+            ]);
           solver.addClause([
             not(literal),
             reaches(`${key}|sure|${need}`, need, credits(slot, 'sure', need)),
