@@ -36,8 +36,7 @@ const filters = (changes: Partial<FilterData> = {}): FilterData => ({
   ...changes,
 });
 
-// The backend's unitIndex.parity.api.test.ts compares all of this with the
-// real endpoint. These specs name the rules one by one.
+// The backend's unitIndex.parity.api.test.ts compares this with the real API
 describe('UnitIndex', () => {
   let index: UnitIndex;
   const codes = (changes: Partial<FilterData>) =>

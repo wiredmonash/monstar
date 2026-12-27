@@ -6,12 +6,7 @@ import request from 'supertest';
 import { Unit, UnitSyncService } from '@domains/academics/units';
 import type { ScrapedUnit } from '@domains/academics/units';
 
-/**
- * The unit list searches in the browser (unit-index.ts in the frontend) and
- * falls back to GET /units/filter. This asks both the same questions about the
- * whole catalogue. Imported by URL, because the frontend is outside this
- * package's rootDir.
- */
+// Imported by URL, because the frontend is outside this package's rootDir
 const FRONTEND = new URL(
   '../../../../../frontend/src/app/features/units/',
   import.meta.url

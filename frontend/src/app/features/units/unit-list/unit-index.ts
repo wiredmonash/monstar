@@ -36,11 +36,7 @@ export interface FoundUnits {
 
 const NO_MATCH = 255;
 
-/**
- * Every unit, searched in the browser the way `GET /units/filter` does it.
- * When nothing holds the search as typed, it also finds units whose name or
- * code has a word near each typed word.
- */
+/** Answers like `GET /units/filter`, plus near matches if that finds none. */
 export class UnitIndex {
   private live: LiveUnits = {};
   private orders = new Map<string, number[]>();
@@ -85,7 +81,7 @@ export class UnitIndex {
     };
   }
 
-  /** All units in the order of a sort, equal ones in `_id` order. */
+  /** Equal units stay in `_id` order, as on the backend. */
   private order(sort: string): number[] {
     const known = this.orders.get(sort);
     if (known) return known;
@@ -93,7 +89,6 @@ export class UnitIndex {
     const { codes } = this.data;
     const reviews = codes.map((code) => this.live[code]?.[0] ?? 0);
     const rating = codes.map((code) => this.live[code]?.[1] ?? 0);
-    // Units without reviews come last, whichever way ratings are sorted
     const reviewedFirst = (a: number, b: number) =>
       Number(reviews[b] > 0) - Number(reviews[a] > 0);
     const order = codes.map((_, i) => i);
@@ -122,7 +117,6 @@ export class UnitIndex {
     const levels = (f.selectedLevels ?? []).map(Number);
     const semesters = f.selectedSemesters;
     const campuses = f.selectedCampuses;
-    // Semester and campus must hold for the same offering
     const offered = data.offerings.map((set) => {
       if (!semesters.length && !campuses.length)
         return !f.hideNoOfferings || set !== null;
@@ -148,7 +142,6 @@ export class UnitIndex {
     };
   }
 
-  /** The units with the fewest typos between them and the search. */
   private nearest(typed: string, order: number[]) {
     this.words ??= this.splitWords();
     const { all, of } = this.words;
@@ -216,9 +209,8 @@ export class UnitIndex {
 }
 
 /**
- * Typos between a typed word and the start of a word, NO_MATCH when there are
- * too many. A typo is a letter missing, added, wrong or swapped with the next.
- * Short words and numbers must be right: one digit off is another unit.
+ * Typos between a typed word and the start of a word. Short words and numbers
+ * must be right: one digit off is another unit.
  */
 export function typos(typed: string, word: string): number {
   if (word.startsWith(typed)) return 0;

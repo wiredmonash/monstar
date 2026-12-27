@@ -30,8 +30,7 @@ export class ReviewService {
     );
   }
 
-  // The review calls also mark one whose page closed before the answer: the
-  // server may have saved it
+  // finalize, not tap: a review can be saved although its answer never came
 
   createReview(unitCode: string, review: ICreateReview): Observable<IReview> {
     return this.http

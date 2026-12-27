@@ -12,19 +12,15 @@ const LIVE = `${environment.apiV2Url}/units/live`;
 const CACHE = 'units-1';
 const CACHED_FLAG = 'unitIndexCached';
 
-// The CDN may serve /units/live up to five minutes old (unit.controller.ts in
-// the backend), so for longer than that each request needs its own address: one
-// that overtakes the review must not leave its answer to the next
+// Longer than the CDN serves an old /units/live (backend: unit.controller.ts)
 const REVIEW_SETTLES_MS = 10 * 60 * 1000;
 
 /**
- * Keeps a copy of every unit's searchable fields on this device, so the list
- * answers without the network. Until the first download is in, or where it
- * can't be, `find` returns nothing and the caller asks the backend.
+ * Searches a copy of all units on this device. Without one, `find` returns
+ * nothing and the caller asks the backend.
  */
 @Injectable({ providedIn: 'root' })
 export class UnitIndexService {
-  /** Emits when `find` has new answers. */
   readonly changed$ = new Subject<void>();
 
   private index?: UnitIndex;
@@ -34,7 +30,6 @@ export class UnitIndexService {
     return !!this.index;
   }
 
-  /** Whether an earlier visit left a copy that `open` can read. */
   get isCached() {
     return !this.index && !!localStorage.getItem(CACHED_FLAG);
   }
@@ -43,7 +38,6 @@ export class UnitIndexService {
     return this.index?.find(filters);
   }
 
-  /** Reads the copy on this device. Never rejects. */
   async open() {
     try {
       const cache = await caches.open(CACHE);
@@ -56,7 +50,6 @@ export class UnitIndexService {
     }
   }
 
-  /** Downloads what changed. Never rejects. */
   async refresh() {
     const connection = (navigator as { connection?: { saveData?: boolean } })
       .connection;
@@ -66,6 +59,7 @@ export class UnitIndexService {
     try {
       const now = Date.now();
       const ownReview = now - reviewedAt() < REVIEW_SETTLES_MS;
+      // New address each time: the CDN may hold an answer older than the review
       const [index, live] = await Promise.all(
         [INDEX, ownReview ? `${LIVE}?at=${now}` : LIVE].map(async (url) => {
           const response = await fetch(url);

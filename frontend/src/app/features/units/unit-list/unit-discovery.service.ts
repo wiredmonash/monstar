@@ -39,7 +39,6 @@ const URL_FILTER_KEYS = [
   'sort',
 ];
 
-// How long the first units may wait for the copy on this device
 const LONGEST_WAIT_MS = 500;
 
 const pathOf = (url: string) => url.split(/[?#]/)[0];
@@ -197,8 +196,8 @@ export class UnitDiscoveryService {
     }
   }
 
-  /** Fetches the search as typed so far. One not in the URL has no page yet. */
   private fetchTyped() {
+    // The page in the URL belongs to the search in the URL
     if (this.filterData.search !== this.urlSearch) this.filterData.offset = 0;
     this.fetchPaginatedUnits();
   }
