@@ -195,12 +195,27 @@ export class UserProfileComponent {
       setTimeout(() => (this.leaving = false), 1000);
       return;
     }
+    const forget = () => {
+      if (userId) this.saves.forget(userId);
+      this.router.navigate(['/']);
+    };
     this.userService
       .logout()
       .pipe(finalize(() => (this.leaving = false)))
-      .subscribe(() => {
-        if (userId) this.saves.forget(userId);
-        this.router.navigate(['/']);
+      .subscribe({
+        next: forget,
+        error: () => {
+          // The session had already ended, so the interceptor cleared it
+          if (!this.userService.currentUserValue) {
+            forget();
+            return;
+          }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Not logged out',
+            detail: 'Something went wrong. Please try again',
+          });
+        },
       });
   }
 

@@ -20,7 +20,7 @@ describe('UserProfileComponent and unsaved marks', () => {
         logout: of({ message: '' }),
         deleteAccount: of({ message: '' }),
       },
-      { currentUser$: of(null) }
+      { currentUser$: of(null), currentUserValue: null }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
     TestBed.configureTestingModule({
@@ -46,6 +46,13 @@ describe('UserProfileComponent and unsaved marks', () => {
     const { saves, users, profile } = setUp();
     await profile.logout();
     expect(saves.flush).toHaveBeenCalledBefore(users.logout);
+    expect(saves.forget).toHaveBeenCalledOnceWith('ann');
+  });
+
+  it('clears this browser if the session turns out to be over', async () => {
+    const { saves, users, profile } = setUp();
+    users.logout.and.returnValue(throwError(() => new Error('401')));
+    await profile.logout();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
 
