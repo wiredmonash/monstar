@@ -177,7 +177,6 @@ class ReviewService {
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
     await this._recalculateUnitAverages(unitId);
-    // The review is gone, so a failed cleanup must not look like a failed delete
     await logFailure(UserRepository.removeReviewReactions(reviewId));
     await logFailure(NotificationRepository.deleteByReview(reviewId));
     await TagManager.updateMostReviewsTag(1);
