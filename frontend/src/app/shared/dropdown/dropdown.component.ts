@@ -16,8 +16,8 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 
-/** Pixels between the panel and the pill, or the edge of the screen. */
 const GAP = 8;
+const MARGIN = 20; // At the sides of a page on a phone, also in the styles
 
 export type DropdownOption = string | { label: string; value: string };
 
@@ -27,9 +27,6 @@ export interface DropdownGroup {
 }
 
 /**
- * A pill that opens a list to pick from. Bind it with `ngModel` or a form
- * control: a string, or an array of them in the order picked with `multiple`.
- *
  * The CDK moves the focus, jumps to typed letters and sets the listbox roles.
  * The panel is a popover, so nothing on the page can cover or clip it.
  */
@@ -53,14 +50,12 @@ export interface DropdownGroup {
   ],
 })
 export class DropdownComponent implements ControlValueAccessor {
-  /** Names the pill for screen readers, which also read what is picked. */
   label = input.required<string>();
   options = input.required<
     readonly DropdownOption[] | readonly DropdownGroup[]
   >();
   /** A PrimeIcons class, such as `pi-sliders-h`. */
   icon = input('');
-  /** Shown while nothing is picked. */
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
 
@@ -155,7 +150,6 @@ export class DropdownComponent implements ControlValueAccessor {
     else this.open();
   }
 
-  /** Opens on the picked option, or on the one that starts with `typed`. */
   open(typed?: string) {
     this.isOpen.set(true);
     const show = () => {
@@ -182,15 +176,15 @@ export class DropdownComponent implements ControlValueAccessor {
     this.isOpen.set(false);
   }
 
-  /** Puts the panel below the pill, or above it if there is more room. */
   place() {
     const panel = this.panel()?.nativeElement;
-    if (!panel) return;
+    if (!panel?.showPopover) return; // A plain element is at its pill already
     const pill = this.trigger().nativeElement.getBoundingClientRect();
     const { clientWidth, clientHeight } = document.documentElement;
 
     panel.style.minWidth = `${pill.width}px`;
     panel.style.maxHeight = '';
+    panel.style.left = '0'; // The room to its right limits its width
     const below = clientHeight - pill.bottom - 2 * GAP;
     const above = pill.top - 2 * GAP;
     const up = panel.offsetHeight > below && above > below;
@@ -202,9 +196,11 @@ export class DropdownComponent implements ControlValueAccessor {
     const inside = (at: number, end: number) =>
       Math.max(GAP, Math.min(at, end - GAP));
     const top = up ? pill.top - GAP - height : pill.bottom + GAP;
+    const fits = Math.floor(pill.left) + width <= clientWidth - GAP;
+    const left = fits ? pill.left : Math.max(MARGIN, pill.right - width);
     // From the top of the page, so that the panel scrolls along with the pill
     panel.style.top = `${scrollY + inside(top, clientHeight - height)}px`;
-    panel.style.left = `${scrollX + inside(pill.left, clientWidth - width)}px`;
+    panel.style.left = `${scrollX + inside(left, clientWidth - width)}px`;
   }
 
   onPointerdown({ target }: Event) {
@@ -248,7 +244,7 @@ export class DropdownComponent implements ControlValueAccessor {
       event.stopPropagation(); // Pages have their own use for Escape
       this.close();
     }
-    // Tab goes on from the pill, not from the end of the page
+    // Shift+Tab would stop at the pill and leave the list open
     if (event.key === 'Tab' || (picks && !this.multiple())) this.close();
   }
 
@@ -258,7 +254,8 @@ export class DropdownComponent implements ControlValueAccessor {
     if (
       next &&
       !this.panel()?.nativeElement.contains(next) &&
-      next !== this.trigger().nativeElement // Its click closes the panel
+      // Safari focuses a parent of a clicked pill. The click closes the panel
+      !next.contains(this.trigger().nativeElement)
     )
       this.close();
   }

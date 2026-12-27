@@ -65,7 +65,8 @@
 .panel {
   position: absolute;
   inset: auto;
-  max-width: min(24rem, 100vw - 16px);
+  z-index: 2; // For browsers without popovers
+  max-width: min(24rem, 100vw - 40px);
   max-height: 22rem;
   margin: 0;
   padding: 0;
@@ -80,10 +81,6 @@
   font-family: $poppins;
   font-size: 0.85rem;
   animation: open 0.12s ease-out;
-
-  &:popover-open {
-    display: flex;
-  }
 }
 
 @keyframes open {
@@ -94,7 +91,7 @@
 }
 
 .list {
-  flex: 1;
+  max-height: inherit;
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -153,7 +150,6 @@
   height: 20px;
   border-radius: 50%;
 
-  // An empty ring to fill: more than one can be picked
   [aria-multiselectable='true'] & {
     box-shadow: inset 0 0 0 1.5px #777;
   }
