@@ -10,6 +10,7 @@ $warn: #ff9b96;
   @include grade-colours;
   @include grade-chip;
   --thumb: 26px;
+  --row: #{$fg-dark-color};
   display: block;
 }
 
@@ -47,7 +48,26 @@ article {
 // Not .row: PrimeNG has one, with margins
 .line {
   @include scale-row;
+  position: relative;
+  isolation: isolate;
   min-height: 3.25rem;
+
+  // A click anywhere on it opens the unit, so all of it lights up
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -0.75rem;
+    border-radius: 12px;
+    background: var(--row);
+    transition: background 0.15s;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      --row: #3f3f3f;
+    }
+  }
 }
 
 .summary {
@@ -61,6 +81,15 @@ article {
   background: none;
   line-height: 1.35;
   text-align: left;
+  cursor: pointer;
+
+  // The whole line, under the slider and the boxes on it
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 -0.75rem;
+  }
 }
 
 .code {
@@ -143,9 +172,10 @@ article {
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  box-shadow: 0 0 0 3px $fg-dark-color;
+  box-shadow: 0 0 0 3px var(--row);
   background: var(--badge);
   transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 // From the WAM to the mark: how far the unit is off
@@ -302,6 +332,7 @@ article {
 }
 
 .final {
+  z-index: 2;
   flex: 0 1 auto;
   align-items: flex-end; // a message grows to the left, inside the card
   width: 5.5rem;
