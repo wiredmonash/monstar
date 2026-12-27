@@ -9,7 +9,7 @@ interface RequisiteGroup {
   loosened?: true;
 }
 
-/** One unit as the course planner reads it. Empty fields are left out. */
+/** Empty fields are left out */
 export interface PlannerUnit {
   code: string;
   name: string;

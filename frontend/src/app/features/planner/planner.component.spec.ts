@@ -3,22 +3,22 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { ELECTIVE } from './engine/catalogue';
 import { addUnit, emptyPlan } from './engine/edit';
-import { SavedPlan } from './engine/share';
+import { encodePlan, SavedPlan } from './engine/share';
 import { catalogueOf, place, rawUnit } from './engine/testing';
 import { PlannerComponent } from './planner.component';
 
 describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     spyOn(window, 'fetch').and.returnValue(new Promise(() => undefined));
     TestBed.configureTestingModule({
@@ -29,12 +29,16 @@ describe('PlannerComponent', () => {
         provideHttpClientTesting(),
       ],
     });
-    // Signed out, so plans are saved in the browser
+    const http = TestBed.inject(HttpTestingController);
     TestBed.inject(UserService).validateSession().subscribe();
-    TestBed.inject(HttpTestingController)
+    http
       .expectOne(`${environment.apiV2Url}/users/validate`)
-      .flush({ message: '', data: null });
+      .flush({ message: '', data: { _id: 'ann' } });
     fixture = TestBed.createComponent(PlannerComponent);
+    http
+      .expectOne(`${environment.apiV2Url}/users/ann/planning`)
+      .flush({ version: 0, data: null });
+    await fixture.whenStable();
     fixture.componentInstance.store.catalogue.set(
       catalogueOf(
         rawUnit('AAA1001', { rating: 4.4, reviews: 38 }),
@@ -106,22 +110,57 @@ describe('PlannerComponent', () => {
     expect(textOf('footer')[0]).toContain('minimum WAM');
   });
 
-  it('says where plans are saved, and offers the way back after a move', () => {
-    show(addUnit(emptyPlan(2027), 'AAA1001'));
-    expect(textOf('footer')[0]).toContain(
-      'Saved in this browser only. Sign in to keep it.'
-    );
-    expect(textOf('app-save-status')[0]).toBe('');
-
-    const { save } = fixture.componentInstance.store;
-    const undo = spyOn(save, 'undoMove');
-    (save as unknown as { hasMoved: WritableSignal<boolean> }).hasMoved.set(
-      true
-    );
+  it('says where plans are saved', () => {
     fixture.detectChanges();
-    expect(textOf('app-save-status .note p')[0]).toContain('Not yours?');
-    click('app-save-status .note .action');
-    expect(undo).toHaveBeenCalled();
+    expect(textOf('footer')[0]).toContain('Saved to your account');
+    show(addUnit(emptyPlan(2027), 'AAA1001'));
+    expect(textOf('footer')[0]).toContain('Saving');
+    expect(textOf('app-save-status')[0]).toBe('');
+  });
+
+  it('asks to sign in again when the session has ended', () => {
+    TestBed.inject(UserService).clearSession();
+    fixture.detectChanges();
+    expect(page().querySelector('.summary, .board')).toBeNull();
+    expect(textOf('app-save-status :is(p, a)')).toEqual([
+      'You are signed out.',
+      'Sign in to see your plans',
+    ]);
+    const link = fixture.debugElement.query(By.css('app-save-status a'));
+    expect(link.nativeElement.pathname).toBe('/auth');
+    expect(link.injector.get(RouterLink).state).toEqual({
+      returnTo: '/planner',
+    });
+  });
+
+  it('says so when the session ended before the last edit was saved', () => {
+    show(addUnit(emptyPlan(2027), 'AAA1001'));
+    TestBed.inject(UserService).clearSession();
+    fixture.detectChanges();
+    expect(textOf('app-save-status :is(p, a)')).toEqual([
+      'An account has plans in this browser that are not saved yet.',
+      'Sign in to save them',
+    ]);
+  });
+
+  it('opens a shared plan, also after the sign-in it had to wait for', () => {
+    const plan = {
+      ...addUnit(emptyPlan(2027), 'AAA1001'),
+      campuses: ['City (Melbourne)', "King's College London"],
+    };
+    // The sign-in goes back to the address as the router writes it
+    const router = TestBed.inject(Router);
+    const url = router.serializeUrl(
+      router.parseUrl(`/planner#${encodePlan(plan)}`)
+    );
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, '', url.slice(url.indexOf('#')));
+    fixture.componentInstance.openLink();
+    window.history.replaceState(null, '', pathname + search);
+
+    const { store } = fixture.componentInstance;
+    expect(store.active().name).toBe('Shared plan');
+    expect(store.plan()).toEqual(plan);
   });
 
   it('says what the page is for until there are units', () => {
@@ -177,6 +216,19 @@ describe('PlannerComponent', () => {
     ).toEqual([
       ['AAA1004', '2027S1', false],
       ['AAA2001', '2027S2', false],
+    ]);
+  });
+
+  it('says when there may be a better plan than the one it found', () => {
+    const found = (proven: boolean) => {
+      const { auto } = fixture.componentInstance.store;
+      auto.set({ status: 'found', units: 0, electives: 0, proven });
+      fixture.detectChanges();
+      return textOf('[aria-live] .status');
+    };
+    expect(found(true)).toEqual([]);
+    expect(found(false)).toEqual([
+      'This plan works, but there may be a better one.',
     ]);
   });
 

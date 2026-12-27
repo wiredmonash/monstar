@@ -43,11 +43,9 @@ import {
 export interface Goal extends Settings {
   wanted: readonly string[];
   done: readonly string[];
-  /** Placements that have to stay where they are */
   locked: readonly Placement[];
   startYear: number;
   years: number;
-  /** Start in the middle of the first year */
   midYear: boolean;
   /** Period ids units go in. Others are used for units offered in none of them. */
   open: readonly string[];
@@ -64,8 +62,6 @@ export type AutoPlan =
       status: 'impossible';
       /** Rule names, as in Issue.rule, plus `limit` and `lock:CODE` */
       conflict: string[];
-      /** Whether no smaller set of rules conflicts as well */
-      smallest: boolean;
     }
   | { status: 'timeout' };
 
@@ -78,14 +74,13 @@ export interface Budget {
   explain: number;
 }
 
-export const DEFAULT_BUDGET: Budget = {
+const DEFAULT_BUDGET: Budget = {
   search: 10000,
   patience: 400,
   improve: 1500,
   explain: 3000,
 };
 
-/** The slots each unit may go in */
 export const slotsFor = (unit: Unit, goal: Goal): Slot[] => {
   const first = termIndex(goal.startYear, 'summerB');
   const last = termIndex(goal.startYear + goal.years, 'summerB');
@@ -157,18 +152,23 @@ const isLost = (
   ) === 'gone';
 
 /**
- * How many semesters should come before a unit whose prerequisites have left
- * the handbook. Nothing else in the data holds such a unit back, so its level
- * does: levels 1 to 4 are the years of a bachelor's degree. Units already
- * passed count as time studied. 0 for every other unit.
+ * How many semesters should come before a unit that has no rules, or whose
+ * prerequisites have left the handbook. Nothing else in the data holds such a
+ * unit back, so its level does: levels 1 to 4 are the years of a bachelor's
+ * degree.
  */
 const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   const level = Number(unit.code[3]);
   const doneCodes = new Set(goal.done);
+  const noRules =
+    !unit.prerequisites.length && !unit.corequisites.length && !unit.cpRequired;
   if (
     level < 2 ||
     level > 4 ||
-    !unit.prerequisites.some((group) => isLost(group, catalogue, doneCodes))
+    !(
+      noRules ||
+      unit.prerequisites.some((group) => isLost(group, catalogue, doneCodes))
+    )
   )
     return 0;
   const passed = goal.done.reduce(
@@ -179,7 +179,6 @@ const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   return Math.max(0, 2 * (level - 1) - Math.floor(passed / STANDARD_LOAD));
 };
 
-/** How many semesters of the plan are over when a slot starts */
 const semestersUntil = (slot: Slot, goal: Goal) => {
   const { term, offset } = slot.period.load[0];
   const first = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
@@ -335,7 +334,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       for (const other of members
         .get(groupKey(group))!
         .slice(0, group.need + ALTERNATIVES))
-        near.add(other);
+        if (!doneCodes.has(other.code)) near.add(other);
   return units.filter((unit) => !near.has(unit)).map(({ code }) => code);
 };
 
@@ -386,7 +385,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
   /** Every place of the units that should wait */
   const late = new Set<number>();
 
-  /** Each one stands for a "check" the plan would carry */
   const checks: Term[] = [];
   const newCheck = () => {
     const literal = solver.newVariable();
@@ -411,7 +409,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
   const spares = new Set<string>();
   let units = candidatesFor(goal, catalogue, spares);
-  const reach = units.length;
   if (scope === 'near') {
     for (const code of distantUnits(units, goal, catalogue)) spares.add(code);
     units = candidatesFor(goal, catalogue, spares);
@@ -578,7 +575,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       });
     }
 
-    if (unit.cpRequired && !creditUnknown) {
+    if (unit.cpRequired) {
       const need =
         unit.cpRequired -
         done.reduce((sum, { creditPoints }) => sum + creditPoints, 0);
@@ -604,11 +601,16 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
           const key = `credit|${slot.key}`;
           // The sum is over every unit, so this one's own credit goes on top
           const most = need + unit.creditPoints;
-          solver.addClause([
-            not(literal),
-            reaches(`${key}|maybe|${most}`, most, credits(slot, 'maybe', most)),
-            not(ruleLiteral(`credit:${code}`)),
-          ]);
+          if (!creditUnknown)
+            solver.addClause([
+              not(literal),
+              reaches(
+                `${key}|maybe|${most}`,
+                most,
+                credits(slot, 'maybe', most)
+              ),
+              not(ruleLiteral(`credit:${code}`)),
+            ]);
           solver.addClause([
             not(literal),
             reaches(`${key}|sure|${need}`, need, credits(slot, 'sure', need)),
@@ -744,19 +746,18 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     terms,
     indexes,
     wanted,
-    reach,
     complete: !spares.size,
   };
 };
 
 type Model = ReturnType<typeof build>;
 
-/** Milliseconds kept for moving units with lost prerequisites back */
+/** Milliseconds kept for moving units that should wait back */
 const EARLY_BUDGET = 500;
 
 /**
- * Fewest checks, then fewest extra credit points, no unit with lost
- * prerequisites too early, soonest finish, evenest load
+ * Fewest checks, then fewest extra credit points, no unit before its year,
+ * soonest finish, evenest load
  */
 const improve = (model: Model, limit: number, deadline: number) => {
   const { solver, checks, early, all, electiveLiterals, terms } = model;
@@ -829,7 +830,6 @@ const improve = (model: Model, limit: number, deadline: number) => {
   return { best, proven };
 };
 
-/** The smallest set of rules that cannot all hold, given one that cannot */
 const smallestConflict = (
   model: Model,
   core: readonly number[],
@@ -846,7 +846,7 @@ const smallestConflict = (
       conflict.filter((other) => other !== rule),
       deadline
     );
-    if (outcome.status === 'timeout') return { conflict, smallest: false };
+    if (outcome.status === 'timeout') return conflict;
     if (outcome.status === 'unsat') conflict = outcome.core;
   }
 
@@ -869,7 +869,7 @@ const smallestConflict = (
       [...picks.values()].map((literal): Term => [1, literal]),
       deadline
     );
-    if (!best || !proven) return { conflict, smallest: false };
+    if (!best || !proven) return conflict;
     const picked = [...picks]
       .filter(([, literal]) => best.isTrue(literal))
       .map(([rule]) => rule);
@@ -883,15 +883,15 @@ const smallestConflict = (
         [...picked, ...[...kept].filter((rule) => !pickedSet.has(rule))],
         deadline
       );
-      if (outcome.status === 'timeout') return { conflict, smallest: false };
+      if (outcome.status === 'timeout') return conflict;
       if (outcome.status === 'sat') break;
       const spare = outcome.core.find((rule) => !pickedSet.has(rule));
-      if (spare === undefined) return { conflict: picked, smallest: true };
+      if (spare === undefined) return picked;
       kept.delete(spare);
     }
     waysOut.push(everyRule.filter((rule) => !kept.has(rule)));
   }
-  return { conflict, smallest: true };
+  return conflict;
 };
 
 const solveAll = ({ solver, rules }: Model, deadline: number) =>
@@ -934,20 +934,17 @@ export const autoPlan = (
 ): AutoPlan => {
   const found = search(goal, catalogue, budget);
   let { model, outcome } = found;
-  // The conflict should name every unit in it, spare or not
-  if (outcome.status === 'unsat' && !model.complete && model.reach <= 80) {
-    const whole = build(goal, catalogue, 'all');
-    const again = solveAll(whole, performance.now() + budget.explain);
-    if (again.status !== 'timeout') {
-      model = whole;
-      outcome = again;
-    }
+  // Taking units to be alike can hide a plan, so "impossible" has to hold with
+  // all of them. The conflict can then name each one too.
+  if (outcome.status === 'unsat' && !model.complete) {
+    model = build(goal, catalogue, 'all');
+    outcome = solveAll(model, performance.now() + budget.explain);
   }
   if (outcome.status === 'timeout') return { status: 'timeout' };
   const { solver, rules, all, electives } = model;
 
   if (outcome.status === 'unsat') {
-    const { conflict, smallest } = smallestConflict(
+    const conflict = smallestConflict(
       model,
       outcome.core,
       performance.now() + budget.explain
@@ -956,7 +953,6 @@ export const autoPlan = (
     return {
       status: 'impossible',
       conflict: conflict.map((literal) => names.get(literal)!),
-      smallest: smallest && model.complete,
     };
   }
 
@@ -980,7 +976,6 @@ export const autoPlan = (
   };
 };
 
-/** Something to loosen when no plan exists */
 export type Fix =
   | { kind: 'limit'; limit: number }
   | { kind: 'years'; years: number }
@@ -1018,9 +1013,9 @@ export const applyFix = (goal: Goal, fix: Fix): Goal => {
 export const findFixes = (
   goal: Goal,
   catalogue: Catalogue,
-  conflict: readonly string[],
-  budget = { search: 1000, patience: 300 }
+  conflict: readonly string[]
 ): Fix[] => {
+  const budget = { search: 1000, patience: 300 };
   const intensive = ['SSB', 'WS', 'SSA'];
   const inConflict = new Set(conflict.flatMap((rule) => rule.split(':')));
   const own = new Set([...goal.wanted, ...goal.locked.map(({ code }) => code)]);
@@ -1032,7 +1027,6 @@ export const findFixes = (
       kind: 'open',
       open: [...new Set([...goal.open, ...intensive])],
     });
-  // The fewest more years that will do, if any number does
   if (goal.years < MAX_YEARS && works({ kind: 'years', years: MAX_YEARS })) {
     let years = goal.years + 1;
     while (years < MAX_YEARS && !works({ kind: 'years', years })) years++;

@@ -236,13 +236,10 @@ also keeps display preferences for the unit list, such as sort order and
 filters, in the browser's local storage.  MonSTAR does not store those
 preferences on its servers.
 
-A signed-out user's marks and course plans stay in local storage too.  When
-the user signs in and opens them, they move to the account, and the user can
-undo that.  For the undo, session storage keeps a copy until the tab closes or
-the user signs out.  After an undo, local storage keeps the account's ID, so
-that the browser does not move the data again.  While a user is signed in,
-local storage holds only changes the account has not saved yet, and the ID of
-the signed-in account, so that other tabs notice a sign-out.
+While a user is signed in, local storage also holds the account's ID, so that
+other tabs notice a sign-out, and changes to marks and course plans that the
+account has not saved yet.  Those changes stay there until they are saved or
+the user signs out.
 
 \section{Where the data lives}
 \label{sec:where}
@@ -485,11 +482,12 @@ profile page, then confirm.  MonSTAR then:
 \begin{enumerate}
   \item deletes all of the user's reviews and recalculates the average
     ratings of the units they reviewed;
-  \item deletes the notifications addressed to the user;
+  \item deletes the notifications addressed to the user, and their marks and
+    course plans;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
-  \item deletes the account record, with the user's marks and course plans.
+  \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
 MonSTAR deletes nothing and keeps the account.  Notifications the user caused

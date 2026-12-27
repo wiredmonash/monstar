@@ -3,11 +3,10 @@ import {
   Component,
   computed,
   input,
-  output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { StudentSave } from '@features/saves/student-save';
-import { MOST_PLANS, SavedPlans } from '../planner.save';
+import { MOST_PLANS } from '../planner.save';
+import { PlannerStore } from '../planner.store';
 
 /** What went wrong with saving, or needs an answer. Nothing when all is well. */
 @Component({
@@ -19,10 +18,9 @@ import { MOST_PLANS, SavedPlans } from '../planner.save';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaveStatusComponent {
-  save = input.required<StudentSave<SavedPlans>>();
-  /** A notice went away with the button that was pressed */
-  answered = output<void>();
+  save = input.required<PlannerStore['save']>();
 
+  readonly returnHere = { returnTo: '/planner' };
   readonly MOST_PLANS = MOST_PLANS;
   /** Two devices can have too many together */
   count = computed(() => this.save().data()?.plans.length ?? 0);

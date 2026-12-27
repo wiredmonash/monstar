@@ -88,7 +88,7 @@ const ELECTIVE_UNIT: Unit = {
 const UNIT_CODE = /^[A-Z]{3}\d{4}$/;
 const CODE_PREFIX = /^[A-Z]{3}\d{0,3}$/;
 
-/** The unit code at the start of handbook text, which can carry stray tabs. */
+/** Handbook text can carry stray tabs */
 const readCode = (text: string) => {
   const code = text.replace(/…/g, '').trim().toUpperCase();
   return UNIT_CODE.test(code) ? code : undefined;
@@ -168,7 +168,6 @@ export const readCatalogue = (
   };
 };
 
-/** Whether passing `code` counts towards the group */
 export const countsTowards = (code: string, group: Group) =>
   code !== group.owner &&
   (group.codes.has(code) ||

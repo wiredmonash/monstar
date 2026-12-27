@@ -7,15 +7,12 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { movedKey, SaveKind, unsentKey } from './save-kind';
-import { StudentSaves } from './student-saves.service';
+import { SaveKind, unsentKey } from './save-kind';
+import { AutoSaveService } from './auto-save.service';
 
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {
   name: 'grades',
-  browserKey: 'testMarks',
-  empty: {},
-  isEmpty: (data) => Object.keys(data).length === 0,
   read: (raw) => raw as Data,
   merge: (_base, mine, theirs) => ({
     data: { ...theirs, ...mine },
@@ -23,14 +20,13 @@ const kind: SaveKind<Data> = {
   }),
 };
 
-describe('StudentSaves', () => {
+describe('AutoSaveService', () => {
   let http: HttpTestingController;
   let users: UserService;
-  let saves: StudentSaves;
+  let saves: AutoSaveService;
   const url = (userId: string, name = 'grades') =>
-    `${environment.apiV2Url}/users/${userId}/saves/${name}`;
+    `${environment.apiV2Url}/users/${userId}/${name}`;
 
-  /** Ends the first session check. */
   const arriveAs = (id: string | null) => {
     users.validateSession().subscribe();
     http
@@ -44,28 +40,24 @@ describe('StudentSaves', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
     users = TestBed.inject(UserService);
-    saves = TestBed.inject(StudentSaves);
+    saves = TestBed.inject(AutoSaveService);
   });
 
   afterEach(() => {
     http.verify();
     localStorage.clear();
-    sessionStorage.clear();
   });
 
   it('waits until it is known who is signed in', () => {
-    localStorage.setItem('testMarks', '{"FIT1":70}');
     const save = saves.open(kind);
     expect(save.status()).toBe('checking');
-    expect(save.data()).toBeNull();
     arriveAs(null);
-    expect(save.data()).toEqual({ FIT1: 70 });
+    expect(save.status()).toBe('signedOut');
   });
 
   it('gives every caller the same save', () => {
@@ -97,27 +89,29 @@ describe('StudentSaves', () => {
     }
   }));
 
-  it('drops the way back of an account that is gone, opened or not', () => {
-    for (const name of ['grades', 'plans'] as const)
-      for (const id of ['ann', 'bob'])
-        sessionStorage.setItem(movedKey(name, id), '{}');
-    arriveAs('bob');
-    expect(Object.keys(sessionStorage).sort()).toEqual([
-      movedKey('grades', 'bob'),
-      movedKey('plans', 'bob'),
-    ]);
+  it('shows the marks again once the student signs back in', fakeAsync(() => {
+    arriveAs('ann');
+    const save = saves.open(kind);
+    load('ann', 1, { FIT1: 70 });
     localStorage.setItem(ACCOUNT_KEY, '');
     window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
-    expect(sessionStorage.length).toBe(0);
-  });
+    expect(save.status()).toBe('signedOut');
+
+    users.googleAuthenticate('token').subscribe();
+    http
+      .expectOne(`${environment.apiV2Url}/users/google/authenticate`)
+      .flush({ message: '', data: { _id: 'ann' } as IUser });
+    load('ann', 1, { FIT1: 70 });
+    expect(save.data()).toEqual({ FIT1: 70 });
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ann');
+  }));
 
   describe('before sign-out', () => {
-    const unsent = (name: 'grades' | 'plans') =>
+    const unsent = (name: 'grades' | 'planning') =>
       localStorage.setItem(
         unsentKey(name, 'ann'),
         JSON.stringify({ base: { version: 2, data: {} }, data: { FIT1: 70 } })
       );
-    /** The answer of `flush`, once `answer` has dealt with the requests. */
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
       saves.flush().then((value) => (sent = value));
@@ -133,9 +127,9 @@ describe('StudentSaves', () => {
 
     it('sends the edits of pages that are not open', fakeAsync(() => {
       arriveAs('ann');
-      unsent('plans');
+      unsent('planning');
       const sent = flushed(() => {
-        const request = http.expectOne(url('ann', 'plans'));
+        const request = http.expectOne(url('ann', 'planning'));
         expect(request.request.body).toEqual({
           version: 2,
           data: { FIT1: 70 },
@@ -143,20 +137,20 @@ describe('StudentSaves', () => {
         request.flush({ version: 3 });
       });
       expect(sent).toBeTrue();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
     }));
 
     it('knows a save that had arrived after all from a newer one', fakeAsync(() => {
       arriveAs('ann');
       const answer = (data: Data) => () =>
         http
-          .expectOne(url('ann', 'plans'))
+          .expectOne(url('ann', 'planning'))
           .flush({ version: 3, data }, { status: 409, statusText: 'Conflict' });
-      unsent('plans');
+      unsent('planning');
       expect(flushed(answer({ FIT1: 1 }))).toBeFalse();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).not.toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).not.toBeNull();
       expect(flushed(answer({ FIT1: 70 }))).toBeTrue();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
     }));
 
     it('says when something could not be sent, and forgets it if told to', fakeAsync(() => {

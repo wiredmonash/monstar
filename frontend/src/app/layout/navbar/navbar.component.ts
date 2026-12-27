@@ -49,6 +49,7 @@ export class NavbarComponent implements OnInit {
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
     { label: 'Course Planner', icon: 'pi pi-calendar', route: '/planner' },
     { label: 'Student Roles', icon: 'pi pi-briefcase', route: '/jobs' },
+    { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
     { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
     { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },

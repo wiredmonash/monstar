@@ -16,9 +16,6 @@ const cacheOnCdn = (res: Response) => {
   );
 };
 
-/**
- * Send the course planner every unit and its rules
- */
 export const getPlannerCatalogue = asyncHandler(async (_req, res) => {
   const catalogue = await fetchPlannerCatalogue();
   cacheOnCdn(res);

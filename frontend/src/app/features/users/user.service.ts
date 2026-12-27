@@ -20,8 +20,7 @@ interface UserResponse {
 
 /**
  * Local storage key for the id of the account signed in on this browser, empty
- * once signed out. Other tabs only learn of either through it: each has its own
- * UserService, and keeps its user until a request fails.
+ * once signed out. Other tabs only learn of either through it.
  */
 export const ACCOUNT_KEY = 'signedInAccount';
 
@@ -131,10 +130,13 @@ export class UserService {
     const user = this._currentUser.getValue();
     if (!user) return;
 
-    const previousState = { ...user };
-
     const likedSet = new Set(user.likedReviews);
     const dislikedSet = new Set(user.dislikedReviews);
+
+    // Toggling this puts the review back without undoing later changes
+    let undo = reactionType;
+    if (likedSet.has(reviewId)) undo = 'like';
+    if (dislikedSet.has(reviewId)) undo = 'dislike';
 
     if (reactionType === 'like') {
       if (likedSet.has(reviewId)) {
@@ -160,7 +162,9 @@ export class UserService {
 
     return () => {
       console.warn('API failed: rolling back reaction update');
-      this._currentUser.next(previousState);
+      // Signed out or switched account in the meantime: don't undo that
+      if (this._currentUser.value?._id !== user._id) return;
+      this.toggleReaction(reviewId, undo);
     };
   }
 
@@ -201,6 +205,8 @@ export class UserService {
       .pipe(
         map((response) => response.data),
         tap((user) => {
+          // Another tab may have signed out this same user, who is back now
+          this.clearSession();
           this._currentUser.next(user);
         })
       );

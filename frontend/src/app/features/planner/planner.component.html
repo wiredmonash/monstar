@@ -102,9 +102,11 @@
     }
   </header>
 
-  <app-save-status [save]="store.save" (answered)="focus('h1')" />
+  <app-save-status [save]="store.save" />
 
-  @if (store.save.status() !== 'unreached') {
+  @if (
+    store.save.status() !== 'unreached' && store.save.status() !== 'signedOut'
+  ) {
     <!-- How the plan is doing, then which plan it is, when and where -->
     <div class="summary" [attr.inert]="store.save.ready() ? null : ''">
       @if (store.progress(); as progress) {
@@ -190,7 +192,7 @@
         @if (store.plans().length > 1) {
           <label
             >Open
-            <select (change)="store.open(+$any($event.target).value)">
+            <select (change)="store.open($any($event.target).value)">
               @for (plan of store.plans(); track plan.id) {
                 <option
                   [value]="plan.id"
@@ -346,6 +348,9 @@
       }
       @if (addedText(); as text) {
         <p class="sr-only found">{{ text }}</p>
+      }
+      @if (mayBeBetter()) {
+        <p class="status">This plan works, but there may be a better one.</p>
       }
     </div>
 
@@ -582,12 +587,6 @@
               >.
             </p>
             @switch (store.save.status()) {
-              @case ('browser') {
-                <p>
-                  <i class="pi pi-desktop" aria-hidden="true"></i> Saved in this
-                  browser only. <a routerLink="/auth">Sign in</a> to keep it.
-                </p>
-              }
               @case ('account') {
                 <p>
                   <i class="pi pi-check-circle" aria-hidden="true"></i> Saved to
