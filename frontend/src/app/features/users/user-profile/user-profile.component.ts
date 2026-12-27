@@ -179,8 +179,10 @@ export class UserProfileComponent {
     this.leaving = true;
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
-    if (!this.userService.getId() && !this.losesUnsaved) {
-      // The session ended first, so what is unsaved waits for the next sign-in
+    if (this.userService.getId() !== userId) {
+      // The session ended first, so what is unsaved waits for the next sign-in.
+      // Another account may be signed in by now: that one stays
+      if (userId && this.losesUnsaved) this.saves.forget(userId);
       this.router.navigate(['/']);
       return;
     }
