@@ -62,8 +62,6 @@ export type AutoPlan =
       status: 'impossible';
       /** Rule names, as in Issue.rule, plus `limit` and `lock:CODE` */
       conflict: string[];
-      /** Whether no smaller set of rules conflicts as well */
-      smallest: boolean;
     }
   | { status: 'timeout' };
 
@@ -76,7 +74,7 @@ export interface Budget {
   explain: number;
 }
 
-export const DEFAULT_BUDGET: Budget = {
+const DEFAULT_BUDGET: Budget = {
   search: 10000,
   patience: 400,
   improve: 1500,
@@ -841,7 +839,7 @@ const smallestConflict = (
       conflict.filter((other) => other !== rule),
       deadline
     );
-    if (outcome.status === 'timeout') return { conflict, smallest: false };
+    if (outcome.status === 'timeout') return conflict;
     if (outcome.status === 'unsat') conflict = outcome.core;
   }
 
@@ -864,7 +862,7 @@ const smallestConflict = (
       [...picks.values()].map((literal): Term => [1, literal]),
       deadline
     );
-    if (!best || !proven) return { conflict, smallest: false };
+    if (!best || !proven) return conflict;
     const picked = [...picks]
       .filter(([, literal]) => best.isTrue(literal))
       .map(([rule]) => rule);
@@ -878,15 +876,15 @@ const smallestConflict = (
         [...picked, ...[...kept].filter((rule) => !pickedSet.has(rule))],
         deadline
       );
-      if (outcome.status === 'timeout') return { conflict, smallest: false };
+      if (outcome.status === 'timeout') return conflict;
       if (outcome.status === 'sat') break;
       const spare = outcome.core.find((rule) => !pickedSet.has(rule));
-      if (spare === undefined) return { conflict: picked, smallest: true };
+      if (spare === undefined) return picked;
       kept.delete(spare);
     }
     waysOut.push(everyRule.filter((rule) => !kept.has(rule)));
   }
-  return { conflict, smallest: true };
+  return conflict;
 };
 
 const solveAll = ({ solver, rules }: Model, deadline: number) =>
@@ -939,7 +937,7 @@ export const autoPlan = (
   const { solver, rules, all, electives } = model;
 
   if (outcome.status === 'unsat') {
-    const { conflict, smallest } = smallestConflict(
+    const conflict = smallestConflict(
       model,
       outcome.core,
       performance.now() + budget.explain
@@ -948,7 +946,6 @@ export const autoPlan = (
     return {
       status: 'impossible',
       conflict: conflict.map((literal) => names.get(literal)!),
-      smallest: smallest && model.complete,
     };
   }
 
@@ -1009,9 +1006,9 @@ export const applyFix = (goal: Goal, fix: Fix): Goal => {
 export const findFixes = (
   goal: Goal,
   catalogue: Catalogue,
-  conflict: readonly string[],
-  budget = { search: 1000, patience: 300 }
+  conflict: readonly string[]
 ): Fix[] => {
+  const budget = { search: 1000, patience: 300 };
   const intensive = ['SSB', 'WS', 'SSA'];
   const inConflict = new Set(conflict.flatMap((rule) => rule.split(':')));
   const own = new Set([...goal.wanted, ...goal.locked.map(({ code }) => code)]);

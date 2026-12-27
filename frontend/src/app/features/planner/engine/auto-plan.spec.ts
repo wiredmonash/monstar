@@ -319,10 +319,7 @@ describe('autoPlan', () => {
         if (possible.length) fail(`seed ${seed}: a plan does exist`);
         if (!conflictsIn(result.conflict, plans))
           fail(`seed ${seed}: ${result.conflict} do not conflict`);
-        if (
-          !result.smallest ||
-          conflictOfSize(result.conflict.length - 1, plans)
-        )
+        if (conflictOfSize(result.conflict.length - 1, plans))
           fail(`seed ${seed}: fewer rules than ${result.conflict} conflict`);
       }
     }
@@ -619,7 +616,6 @@ describe('autoPlan', () => {
     expect(autoPlan(goal, catalogue)).toEqual({
       status: 'impossible',
       conflict: ['limit'],
-      smallest: true,
     });
     expect(performance.now() - start).toBeLessThan(2000);
   });
