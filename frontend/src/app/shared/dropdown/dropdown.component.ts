@@ -96,9 +96,7 @@ export class DropdownComponent implements ControlValueAccessor {
   );
   first = computed(() => {
     const [value] = this.value();
-    return value === undefined
-      ? this.placeholder()
-      : (this.labels().get(value) ?? value);
+    return this.labels().get(value) ?? (value || this.placeholder());
   });
   more = computed(() =>
     this.value().length > 1 ? `+${this.value().length - 1}` : ''
@@ -135,7 +133,7 @@ export class DropdownComponent implements ControlValueAccessor {
   /* ------------------------------ Form binding ------------------------------ */
 
   writeValue(value: string | string[] | null) {
-    this.value.set(value ? [value].flat() : []);
+    this.value.set([value ?? []].flat());
   }
 
   registerOnChange(fn: (value: string | string[]) => void) {

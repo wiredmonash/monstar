@@ -22,6 +22,7 @@ const KEY_CODES: Record<string, number> = {
     <app-dropdown
       class="fruit"
       label="Fruit"
+      placeholder="Any fruit"
       [options]="fruits"
       [(ngModel)]="fruit"
       (ngModelChange)="changes.push($event)"
@@ -226,6 +227,20 @@ describe('DropdownComponent', () => {
       'Moe',
       'Clayton',
     ]);
+  });
+
+  it('ticks an option with an empty value, or shows the placeholder', async () => {
+    page.componentInstance.fruit = '';
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    expect(pill('fruit').innerText.trim()).toBe('Any fruit');
+
+    page.componentInstance.fruits = ['Apple', { label: 'None', value: '' }];
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    await click(pill('fruit'));
+    expect(pill('fruit').innerText.trim()).toBe('None');
+    expect(selected()).toEqual(['None']);
   });
 
   it('closes on Escape, which the page does not see', async () => {
