@@ -1,18 +1,12 @@
 import UnitRepository from './unit.repository';
 
 /**
- * What the unit list needs to search, filter and sort every unit in the
- * browser: public handbook fields here, ratings and review counts in the live
- * part. Neither holds a review or anything about a person.
+ * Every unit, for the unit list to search in the browser. Nothing here may be
+ * about a person: the CDN keeps one copy for everyone.
  *
- * Columns instead of one object per unit, and each distinct set of offerings
- * once, which makes the compressed size a third smaller.
+ * Columns and lookup tables compress better than one object per unit.
  */
 class UnitIndexService {
-  /**
-   * The handbook part, which changes when the handbook is synced. Units are in
-   * `_id` order, the order the list endpoint puts equal units in.
-   */
   static fetchIndex = async () => {
     const units = await UnitRepository.findAllForIndex();
 
@@ -29,8 +23,7 @@ class UnitIndexService {
     const locations = ids();
     const offerings = ids();
 
-    // Each set is [period, location, period, location, ...], or null, which the
-    // list treats as "no offerings"
+    // [period, location, period, location, ...], or null for no offerings
     const offeringsOf = (unit: (typeof units)[number]) =>
       unit.offerings
         ? [
@@ -65,10 +58,6 @@ class UnitIndexService {
     };
   };
 
-  /**
-   * The part reviews change: `{ code: [review count, average, tags] }`, only for
-   * units that have any of the three.
-   */
   static fetchLive = async () => {
     const units = await UnitRepository.findAllLive();
     return Object.fromEntries(
