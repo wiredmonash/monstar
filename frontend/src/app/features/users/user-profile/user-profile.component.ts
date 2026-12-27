@@ -182,7 +182,13 @@ export class UserProfileComponent {
     const userId = this.userService.getId();
     // Signing out takes everything of the account off this browser, so what
     // the account has not saved yet would be lost
-    if (!(await this.saves.flush()) && !this.losesUnsaved) {
+    const saved = await this.saves.flush();
+    if (!this.userService.getId() && !this.losesUnsaved) {
+      // The session ended first, so what is unsaved waits for the next sign-in
+      this.router.navigate(['/']);
+      return;
+    }
+    if (!saved && !this.losesUnsaved) {
       this.losesUnsaved = true;
       this.messageService.add({
         severity: 'warn',

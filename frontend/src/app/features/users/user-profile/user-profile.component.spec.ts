@@ -3,8 +3,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
+import { GRADES } from '@features/grades/grades.save';
+import { unsentKey } from '@features/saves/save-kind';
+import { StudentSaves } from '@features/saves/student-saves.service';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
 import { authInterceptor } from '../auth.interceptor';
@@ -22,6 +26,7 @@ describe('UserProfileComponent logout', () => {
   const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -44,7 +49,10 @@ describe('UserProfileComponent logout', () => {
       .flush({ message: 'Authenticated', data: { _id: 'u1' } as IUser });
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
 
   it('refreshes and logs out when the access cookie has expired', async () => {
     await component.logout();
@@ -67,6 +75,24 @@ describe('UserProfileComponent logout', () => {
     expect(userService.currentUserValue).toBeNull();
     expect(navigate).toHaveBeenCalledOnceWith(['/']);
   });
+
+  it('keeps an unsaved mark for the next sign-in when the session has expired', fakeAsync(() => {
+    const marks = TestBed.inject(StudentSaves).open(GRADES);
+    const save = `${users}/u1/saves/grades`;
+    httpMock.expectOne(save).flush({ version: 1, data: EMPTY_RECORD });
+    tick();
+    marks.set({ ...EMPTY_RECORD, targetWam: 80 });
+
+    component.logout();
+    httpMock.expectOne(save).flush(null, unauthorized);
+    httpMock
+      .expectOne(`${users}/refresh`)
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    tick();
+
+    expect(localStorage.getItem(unsentKey('grades', 'u1'))).toContain('80');
+    expect(navigate).toHaveBeenCalledOnceWith(['/']);
+  }));
 
   it('says so and stays signed in when logout fails', async () => {
     await component.logout();
