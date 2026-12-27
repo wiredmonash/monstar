@@ -133,7 +133,7 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
   return reach;
 };
 
-/** Semesters that units with lost prerequisites come before their year */
+/** Semesters that units which should wait come before their year */
 const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   const passed = goal.done
     .map((code) => catalogue.units.get(code)?.creditPoints ?? 6)
@@ -141,7 +141,11 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   let early = 0;
   for (const { code, slot } of plan) {
     if (code[3] !== '2') continue;
-    const lost = catalogue.units.get(code)!.prerequisites.some((group) => {
+    const { prerequisites, corequisites, cpRequired } =
+      catalogue.units.get(code)!;
+    const noRules =
+      !prerequisites.length && !corequisites.length && !cpRequired;
+    const lost = prerequisites.some((group) => {
       const left = [...catalogue.units.values()].filter(
         (unit) => !unit.gone && countsTowards(unit.code, group)
       );
@@ -152,7 +156,7 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
       );
       return left.length + others.length < group.need;
     });
-    if (!lost) continue;
+    if (!lost && !noRules) continue;
     // These cases last a year, so only semester 1 can come before anything
     const before =
       !goal.midYear && slot.start >= slotOf(2027, periodById('WS')!).start;
@@ -329,7 +333,7 @@ describe('autoPlan', () => {
     expect(seen.early).toBeGreaterThan(10);
   }, 60000);
 
-  describe('a unit whose prerequisites have left the handbook', () => {
+  describe('a unit that only its level holds back', () => {
     const lost = { prerequisites: [{ need: 1, units: ['OLD2004'] }] };
     const catalogue = catalogueOf(
       ...Array.from({ length: 16 }, (_, i) => rawUnit(`AAA${1000 + i}`)),
@@ -348,7 +352,10 @@ describe('autoPlan', () => {
       }),
       rawUnit('AAA3004', {
         prerequisites: [{ need: 1, units: ['OLD2004', '?'] }],
-      })
+      }),
+      rawUnit('AAA3005', { prerequisites: [{ need: 1, units: ['AAA1000'] }] }),
+      rawUnit('AAA3006', { corequisites: [{ need: 1, units: ['AAA1000'] }] }),
+      rawUnit('AAA3007', { cpRequired: 6 })
     );
     const passed = (count: number) =>
       Array.from({ length: count }, (_, i) => `AAA${1000 + i}`);
@@ -375,6 +382,13 @@ describe('autoPlan', () => {
       expect(planned('AAA2002').slotOf('AAA2002')).toBe('2028SSB');
     });
 
+    it('waits without any rule too, but not with one that is met', () => {
+      expect(planned('AAA3002').slotOf('AAA3002')).toBe('2029S1');
+      expect(planned('AAA3005').slotOf('AAA3005')).toBe('2027S2');
+      expect(planned('AAA3006').slotOf('AAA3006')).toBe('2027S1');
+      expect(planned('AAA3007').slotOf('AAA3007')).toBe('2027S2');
+    });
+
     it('does not wait at level 1, or above 4, which is not a year', () => {
       for (const code of ['AAA1099', 'AAA5001'])
         expect(planned(code).slotOf(code)).toBe('2027S1');
@@ -398,7 +412,7 @@ describe('autoPlan', () => {
     });
 
     it('leaves the other units where they were', () => {
-      const others = ['AAA3002', 'AAA1000', 'AAA1001', 'AAA1002'];
+      const others = ['AAA1000', 'AAA1001', 'AAA1002', 'AAA1003'];
       const plan = planned(['AAA3001', ...others].join(' '));
       expect(plan.slotOf('AAA3001')).toBe('2029S1');
       for (const code of others) expect(plan.slotOf(code)).toBe('2027S1');

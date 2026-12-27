@@ -154,17 +154,23 @@ const isLost = (
   ) === 'gone';
 
 /**
- * How many semesters should come before a unit whose prerequisites have left
- * the handbook. Nothing else in the data holds such a unit back, so its level
- * does: levels 1 to 4 are the years of a bachelor's degree.
+ * How many semesters should come before a unit that has no rules, or whose
+ * prerequisites have left the handbook. Nothing else in the data holds such a
+ * unit back, so its level does: levels 1 to 4 are the years of a bachelor's
+ * degree.
  */
 const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   const level = Number(unit.code[3]);
   const doneCodes = new Set(goal.done);
+  const noRules =
+    !unit.prerequisites.length && !unit.corequisites.length && !unit.cpRequired;
   if (
     level < 2 ||
     level > 4 ||
-    !unit.prerequisites.some((group) => isLost(group, catalogue, doneCodes))
+    !(
+      noRules ||
+      unit.prerequisites.some((group) => isLost(group, catalogue, doneCodes))
+    )
   )
     return 0;
   const passed = goal.done.reduce(
@@ -743,12 +749,12 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
 
 type Model = ReturnType<typeof build>;
 
-/** Milliseconds kept for moving units with lost prerequisites back */
+/** Milliseconds kept for moving units that should wait back */
 const EARLY_BUDGET = 500;
 
 /**
- * Fewest checks, then fewest extra credit points, no unit with lost
- * prerequisites too early, soonest finish, evenest load
+ * Fewest checks, then fewest extra credit points, no unit before its year,
+ * soonest finish, evenest load
  */
 const improve = (model: Model, limit: number, deadline: number) => {
   const { solver, checks, early, all, electiveLiterals, terms } = model;
