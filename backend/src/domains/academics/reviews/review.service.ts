@@ -22,7 +22,7 @@ const logFailure = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    console.error('[ReviewService] Follow-up update failed:', error);
+    console.error('[ReviewService] Updating notifications or likes failed:', error);
   }
 };
 
