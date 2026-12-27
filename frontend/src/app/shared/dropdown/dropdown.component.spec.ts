@@ -195,6 +195,14 @@ describe('DropdownComponent', () => {
     expect(gap()).toBeCloseTo(8, 0);
   });
 
+  it('stays where it is when its scrollbar is pressed', async () => {
+    await click(pill('towns'));
+    const event = new MouseEvent('mousedown', { cancelable: true });
+    list()!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it('cannot be opened while its form control is disabled', async () => {
     page.debugElement
       .query(By.directive(DropdownComponent))

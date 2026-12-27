@@ -27,6 +27,7 @@
     (keydown)="onPanelKeydown($event)"
     (focusout)="onPanelFocusout($event)"
   >
+    <!-- A press on the scrollbar would move the focus, and the list jumps to it -->
     <div
       cdkListbox
       class="list"
@@ -34,6 +35,7 @@
       [cdkListboxValue]="offered()"
       (cdkListboxValueChange)="onPick($event.value)"
       [attr.aria-label]="label()"
+      (mousedown)="$event.preventDefault()"
     >
       @for (group of groups(); track $index) {
         <div
@@ -42,14 +44,7 @@
           [attr.aria-label]="group.label"
         >
           @if (group.label) {
-            <!-- A press on a heading leaves the focus on the option that has it -->
-            <div
-              class="heading"
-              aria-hidden="true"
-              (mousedown)="$event.preventDefault()"
-            >
-              {{ group.label }}
-            </div>
+            <div class="heading" aria-hidden="true">{{ group.label }}</div>
           }
           @for (item of group.items; track item) {
             <div class="option" [cdkOption]="item">
