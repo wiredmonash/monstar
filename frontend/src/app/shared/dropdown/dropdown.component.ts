@@ -16,7 +16,6 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 
-/** Pixels between the panel and the pill, or the edge of the screen. */
 const GAP = 8;
 
 export interface DropdownGroup {
@@ -25,9 +24,6 @@ export interface DropdownGroup {
 }
 
 /**
- * A pill that opens a list to pick from. Bind it with `ngModel` or a form
- * control: a string, or an array of them in the order picked with `multiple`.
- *
  * The CDK moves the focus, jumps to typed letters and sets the listbox roles.
  * The panel is a popover, so nothing on the page can cover or clip it.
  */
@@ -51,10 +47,8 @@ export interface DropdownGroup {
   ],
 })
 export class DropdownComponent implements ControlValueAccessor {
-  /** Names the pill for screen readers, which also read what is picked. */
   label = input.required<string>();
   options = input.required<readonly string[] | readonly DropdownGroup[]>();
-  /** Shown while nothing is picked. */
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
 
@@ -130,7 +124,6 @@ export class DropdownComponent implements ControlValueAccessor {
     else this.open();
   }
 
-  /** Opens on the picked option, or on the one that starts with `typed`. */
   open(typed?: string) {
     this.isOpen.set(true);
     const show = () => {
@@ -157,7 +150,6 @@ export class DropdownComponent implements ControlValueAccessor {
     this.isOpen.set(false);
   }
 
-  /** Puts the panel below the pill, or above it if there is more room. */
   place() {
     const panel = this.panel()?.nativeElement;
     if (!panel) return;
@@ -223,7 +215,7 @@ export class DropdownComponent implements ControlValueAccessor {
       event.stopPropagation(); // Pages have their own use for Escape
       this.close();
     }
-    // Tab goes on from the pill, not from the end of the page
+    // Shift+Tab would stop at the pill and leave the list open
     if (event.key === 'Tab' || (picks && !this.multiple())) this.close();
   }
 

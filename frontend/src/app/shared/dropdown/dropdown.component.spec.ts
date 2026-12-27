@@ -66,7 +66,6 @@ describe('DropdownComponent', () => {
     element.click();
     await page.whenStable();
   };
-  /** Presses keys where the focus is, as a keyboard does. */
   const press = async (...keys: string[]) => {
     for (const key of keys) {
       const event = new KeyboardEvent('keydown', {
