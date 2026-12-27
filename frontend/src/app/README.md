@@ -6,7 +6,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [units/](features/units/): the unit list, unit page, unit map and unit card.
   - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
   - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
-  - [account-sync/](features/account-sync/): keeps marks and course plans in the account. It has no page of its own.
+  - [auto-save/](features/auto-save/): keeps marks and course plans in the account. It has no page of its own.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
   - [jobs/](features/jobs/): the student roles board.
   - [grades/](features/grades/): the grade calculator. [account-sync/](features/account-sync/) keeps the marks; the maths is in [grade-math.ts](features/grades/engine/grade-math.ts).

@@ -19,33 +19,24 @@ export interface SaveApi {
 }
 
 const SEND_AFTER = 1000;
-// Another tab is about to send it. This one does if that tab is gone.
 const SEND_FOR_OTHER_TAB_AFTER = 5000;
 const RETRY_AFTER = [5_000, 15_000, 60_000, 300_000];
 const LOOK_AGAIN_AFTER = 30_000;
 
-/** The server's copy, checked. */
 interface Confirmed<T> {
   version: number;
   data: T | null;
 }
 
-/** The save that an edit made on this version becomes, if it gets there. */
 const becomes = (version: number, data: unknown) =>
   `${version + 1}:${textOf(data)}`;
 
-/**
- * The browser only keeps edits that the server has not confirmed, so a failed
- * save loses nothing.
- */
-export class AccountSync<T> {
+export class AutoSave<T> {
   private readonly state = signal<T | null>(null);
-  /** Changes by itself too, such as at sign-in. */
   readonly data = this.state.asReadonly();
 
   private readonly current = signal<SaveStatus>('checking');
   readonly status = this.current.asReadonly();
-  /** Whether `set` works. */
   readonly ready = computed(
     () =>
       !['checking', 'signedOut', 'unreached', 'clash'].includes(this.current())
@@ -55,11 +46,9 @@ export class AccountSync<T> {
   readonly clashes = this.clashing.asReadonly();
 
   private readonly leftUnsent = signal(false);
-  /** Signed out, with edits here that an account has yet to save. */
   readonly signInToSave = this.leftUnsent.asReadonly();
 
   private userId: string | null | undefined;
-  /** Goes up when the account changes, so late answers can be told apart. */
   private turn = 0;
   private known: Confirmed<T> | null = null;
   private dirty = false;
@@ -67,10 +56,6 @@ export class AccountSync<T> {
   private timer?: ReturnType<typeof setTimeout>;
   private failures = 0;
   private lookedAt = 0;
-  /**
-   * The saves that edits in this browser may have become without this tab
-   * hearing of it. If the server has one of these, nothing clashes.
-   */
   private readonly unheard = new Set<string>();
   private clash: { base: T | null } | null = null;
 
@@ -78,8 +63,6 @@ export class AccountSync<T> {
     private readonly kind: SaveKind<T>,
     private readonly api: SaveApi
   ) {}
-
-  /* ------------------------------- The page ------------------------------- */
 
   set(data: T) {
     if (!this.ready()) return;
@@ -102,8 +85,6 @@ export class AccountSync<T> {
     else if (this.userId) void this.load();
   }
 
-  /* ------------------------------ The service ----------------------------- */
-
   switchTo(userId: string | null) {
     if (this.userId === userId) return;
     this.reset();
@@ -118,16 +99,13 @@ export class AccountSync<T> {
     void this.load();
   }
 
-  /** False if something could not be sent. */
   async flush(): Promise<boolean> {
     if (!this.known) return !this.userId || !this.readUnsent();
     const { turn } = this;
-    // A save that meets a newer one is merged, and then sent again
     for (let tries = 0; tries < 3 && this.dirty; tries++) {
       await this.send();
       if (this.current() !== 'saving') break;
     }
-    // If the session ended meanwhile, nothing is dirty, but nothing was sent
     return turn === this.turn && !this.dirty;
   }
 
@@ -155,7 +133,6 @@ export class AccountSync<T> {
       this.dirty = true;
       this.current.set('saving');
       if (base.version < this.known.version) {
-        // Another device has saved since, which that tab does not know yet
         this.reconcile(base.data);
         return;
       }
@@ -163,7 +140,6 @@ export class AccountSync<T> {
       this.sendIn(SEND_FOR_OTHER_TAB_AFTER);
       return;
     }
-    // Saved by the other tab, unless this one went on with it since
     if (this.dirty && !this.clash) {
       const old = this.parseUnsent(oldValue);
       if (!old || !same(old.data, this.state())) return;
@@ -184,7 +160,6 @@ export class AccountSync<T> {
     } else if (Date.now() - this.lookedAt > LOOK_AGAIN_AFTER) void this.load();
   }
 
-  /** The tab may be closed next, so there is no waiting for more edits. */
   sendNow() {
     if (this.dirty && this.current() === 'saving') void this.send();
   }
@@ -193,8 +168,6 @@ export class AccountSync<T> {
     const start = unsentKey(this.kind.name, '');
     this.leftUnsent.set(keysOf(start).length > 0);
   }
-
-  /* -------------------------- Loading and saving -------------------------- */
 
   private reset() {
     this.turn++;
@@ -245,13 +218,11 @@ export class AccountSync<T> {
 
   private notLoaded() {
     if (this.known) {
-      // Only looked for news. What is shown is still what the account had.
       if (!this.dirty) this.current.set('account');
       return;
     }
     const unsent = this.readUnsent();
     if (unsent) {
-      // Good enough to go on with. Sending it finds out what the account has.
       this.known = unsent.base;
       this.state.set(unsent.data);
       this.dirty = true;
@@ -265,7 +236,6 @@ export class AccountSync<T> {
       this.known = { version, data: data === null ? null : this.read(data) };
       return true;
     } catch {
-      // A newer version of the site wrote it. Saving over it would lose it.
       clearTimeout(this.timer);
       this.current.set('unreached');
       return false;
@@ -306,7 +276,6 @@ export class AccountSync<T> {
     const { turn, known } = this;
     const data = this.state();
     if (!this.dirty || this.clash || !known || data === null) return;
-    // Back to what the account has, unless an edit in between got there
     if (same(data, known.data) && this.unheard.size === 0) {
       this.confirmed();
       return;
@@ -318,7 +287,6 @@ export class AccountSync<T> {
       const save = { version: known.version, data };
       ({ version } = await this.api.put(this.userId!, this.kind.name, save));
     } catch (error) {
-      // Another tab may have saved it while this one waited for the answer
       if (turn === this.turn && this.dirty) this.notSaved(error);
       return;
     }
@@ -365,7 +333,6 @@ export class AccountSync<T> {
     ) {
       const merged = this.kind.merge(base, mine, theirs);
       if (merged.clashes.length > 0) {
-        // The stored edit keeps its old base, so a reload asks again
         this.startClash(base, merged.clashes);
         return;
       }
@@ -379,7 +346,6 @@ export class AccountSync<T> {
     this.dirty = false;
     this.failures = 0;
     this.current.set('account');
-    // Another tab may have stored a newer edit, which this one hears of next
     const unsent = this.readUnsent();
     if (unsent && same(unsent.data, this.state()))
       remove(unsentKey(this.kind.name, this.userId!));

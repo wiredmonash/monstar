@@ -8,7 +8,7 @@ import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { SaveKind, unsentKey } from './save-kind';
-import { AccountSyncService } from './account-sync.service';
+import { AutoSaveService } from './auto-save.service';
 
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {
@@ -20,10 +20,10 @@ const kind: SaveKind<Data> = {
   }),
 };
 
-describe('AccountSyncService', () => {
+describe('AutoSaveService', () => {
   let http: HttpTestingController;
   let users: UserService;
-  let saves: AccountSyncService;
+  let saves: AutoSaveService;
   const url = (userId: string, name = 'grades') =>
     `${environment.apiV2Url}/users/${userId}/${name}`;
 
@@ -45,7 +45,7 @@ describe('AccountSyncService', () => {
     });
     http = TestBed.inject(HttpTestingController);
     users = TestBed.inject(UserService);
-    saves = TestBed.inject(AccountSyncService);
+    saves = TestBed.inject(AutoSaveService);
   });
 
   afterEach(() => {

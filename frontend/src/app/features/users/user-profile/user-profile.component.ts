@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
-import { AccountSyncService } from '@features/account-sync/account-sync.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -51,8 +51,7 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
-  private saves = inject(AccountSyncService);
-  /** The student knows that signing out loses what could not be saved. */
+  private saves = inject(AutoSaveService);
   private losesUnsaved = false;
   private leaving = false;
 
@@ -61,7 +60,6 @@ export class UserProfileComponent {
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
     this.userService.currentUser$.pipe(
-      // A like changes the user too, but nothing this page loads
       distinctUntilChanged(
         (a, b) => a?._id === b?._id && a?.username === b?.username
       )
@@ -91,7 +89,6 @@ export class UserProfileComponent {
             map((reviews) => ({
               user,
               currUser,
-              // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
             })),
             catchError(() => of({ user, currUser, reviews: [] }))
@@ -107,7 +104,6 @@ export class UserProfileComponent {
       isCurrentUser:
         !!user && !!currUser && user.username === currUser.username,
       reviews: reviews.sort((a, b) => {
-        // Sorting reviews by their unitcode digit
         const levelA = parseInt(a.unit.unitCode[3]);
         const levelB = parseInt(b.unit.unitCode[3]);
         return (
@@ -180,7 +176,6 @@ export class UserProfileComponent {
     if (this.leaving) return;
     this.leaving = true;
     const userId = this.userService.getId();
-    // Signing out clears this browser, so unsaved changes would be lost
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
       // The session ended first, so what is unsaved waits for the next sign-in
@@ -196,7 +191,6 @@ export class UserProfileComponent {
           'Your last changes to your marks or plans are not saved. Log out again to lose them.',
         sticky: true,
       });
-      // The second press of a double click is no answer to this
       setTimeout(() => (this.leaving = false), 1000);
       return;
     }

@@ -20,18 +20,16 @@ import {
   Unsent,
   unsentKey,
 } from './save-kind';
-import { SaveApi, AccountSync } from './account-sync';
+import { SaveApi, AutoSave } from './auto-save';
 
 const NAMES: SaveName[] = ['grades', 'planning'];
-// A request that never ends would hold up every save after it
 const MOST_WAIT = 20_000;
 
 @Injectable({ providedIn: 'root' })
-export class AccountSyncService {
+export class AutoSaveService {
   private readonly http = inject(HttpClient);
   private readonly users = inject(UserService);
-  private readonly opened = new Map<SaveName, AccountSync<unknown>>();
-  /** Undefined until the first session check has ended. */
+  private readonly opened = new Map<SaveName, AutoSave<unknown>>();
   private account: string | null | undefined;
 
   private readonly api: SaveApi = {
@@ -69,16 +67,15 @@ export class AccountSyncService {
     });
   }
 
-  open<T>(kind: SaveKind<T>): AccountSync<T> {
+  open<T>(kind: SaveKind<T>): AutoSave<T> {
     const known = this.opened.get(kind.name);
-    if (known) return known as unknown as AccountSync<T>;
-    const save = new AccountSync(kind, this.api);
-    this.opened.set(kind.name, save as unknown as AccountSync<unknown>);
+    if (known) return known as unknown as AutoSave<T>;
+    const save = new AutoSave(kind, this.api);
+    this.opened.set(kind.name, save as unknown as AutoSave<unknown>);
     if (this.account !== undefined) save.switchTo(this.stillSignedIn());
     return save;
   }
 
-  /** For just before sign-out. False if something could not be sent. */
   async flush(): Promise<boolean> {
     const userId = this.users.getId();
     if (!userId) return true;
@@ -105,7 +102,6 @@ export class AccountSyncService {
     try {
       await this.api.put(userId, name, { version: base.version, data });
     } catch (error) {
-      // Its own page has to merge it, unless that save had arrived after all
       const arrived =
         error instanceof HttpErrorResponse &&
         error.status === 409 &&
@@ -126,7 +122,6 @@ export class AccountSyncService {
     this.opened.forEach((save) => save.switchTo(userId));
   }
 
-  /** This tab's user, or null if another tab has since signed them out. */
   private stillSignedIn(): string | null {
     const userId = this.account ?? null;
     try {
