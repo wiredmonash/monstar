@@ -152,7 +152,7 @@ export class DropdownComponent implements ControlValueAccessor {
 
   place() {
     const panel = this.panel()?.nativeElement;
-    if (!panel) return;
+    if (!panel?.showPopover) return; // A plain element is at its pill already
     const pill = this.trigger().nativeElement.getBoundingClientRect();
     const { clientWidth, clientHeight } = document.documentElement;
 
