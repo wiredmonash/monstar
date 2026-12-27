@@ -21,6 +21,7 @@ import {
   RecordUnit,
   splitUnits,
   tasksWhatIf,
+  unitsNow,
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
@@ -111,9 +112,7 @@ export class GradesComponent implements OnDestroy {
 
   /* ------------------------------- The target ------------------------------ */
 
-  protected readonly unitsNow = computed(
-    () => this.split().open.filter((unit) => unit.creditPoints > 0).length
-  );
+  protected readonly unitsNow = computed(() => unitsNow(this.record().units));
   protected readonly unitsLeft = computed(
     () => this.unitsNow() + this.record().laterUnits
   );

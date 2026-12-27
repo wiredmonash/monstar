@@ -50,6 +50,56 @@ describe('GradeStore', () => {
     expect(store.canUndo()).toBeFalse();
   });
 
+  describe('units left', () => {
+    const left = () =>
+      store.record().laterUnits +
+      store.record().units.filter(({ mark }) => mark === null).length;
+    const setMark = (id: number, mark: number | null) => {
+      const unit = store.record().units.find((other) => other.id === id)!;
+      store.updateUnit({ ...unit, mark });
+    };
+
+    it('stays as typed while the student fills in the list', () => {
+      store.update({ laterUnits: 8 });
+      const [old] = [1, 2, 3, 4].map(() => store.addUnit(FIT2004));
+      expect(left()).toBe(8);
+      expect(store.record().laterUnits).toBe(4);
+      // One was finished long ago. Its mark is typed, cleared and typed again.
+      for (const mark of [8, 81, null, 7, 75]) {
+        setMark(old, mark);
+        expect(left()).toBe(8);
+      }
+    });
+
+    it('goes down when a unit from an earlier visit is finished', () => {
+      store.addUnit(FIT2004);
+      const [unit] = store.record().units;
+      // As it comes back from the browser or the account
+      data.set({ ...EMPTY_RECORD, units: [{ ...unit }], laterUnits: 4 });
+      setMark(unit.id, 80);
+      expect(left()).toBe(4);
+    });
+
+    it('grows once more units are being taken than it says', () => {
+      store.update({ laterUnits: 1 });
+      const ids = [1, 2, 3].map(() => store.addUnit(FIT2004));
+      expect(left()).toBe(3);
+      for (const id of ids) setMark(id, 80);
+      expect(left()).toBe(1);
+    });
+
+    it('is what it was after a unit is removed, and after an undo', () => {
+      store.update({ laterUnits: 8 });
+      const id = store.addUnit(FIT2004);
+      store.removeUnit(id);
+      expect(left()).toBe(8);
+      store.undo();
+      expect(left()).toBe(8);
+      setMark(id, 80);
+      expect(left()).toBe(8);
+    });
+  });
+
   it('never undoes into the marks of another account or device', () => {
     store.addUnit(FIT2004);
     store.clear();

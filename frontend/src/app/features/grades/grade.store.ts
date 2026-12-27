@@ -5,6 +5,7 @@ import {
   GradeRecord,
   nextId,
   RecordUnit,
+  unitsNow,
 } from './engine/grade-record';
 import { GRADES } from './grades.save';
 
@@ -18,6 +19,12 @@ export class GradeStore {
   private readonly swap = signal<{ old: GradeRecord; now: GradeRecord } | null>(
     null
   );
+  /**
+   * Units added since the page opened that "units left" had counted before, so
+   * that number stays as typed while the student fills in the list. By object:
+   * a unit from a backup or another device is never one of these.
+   */
+  private readonly counted = new WeakSet<RecordUnit>();
   /** Until the next edit, or until another device or account changes it. */
   readonly canUndo = computed(() => this.swap()?.now === this.record());
 
@@ -26,7 +33,7 @@ export class GradeStore {
   }
 
   addUnit(unit: Pick<RecordUnit, 'code' | 'name' | 'level' | 'creditPoints'>) {
-    const { units } = this.record();
+    const { units, laterUnits } = this.record();
     const id = nextId(units);
     const added: RecordUnit = {
       ...unit,
@@ -36,23 +43,44 @@ export class GradeStore {
       outcome: null,
       guess: null,
     };
-    this.update({ units: [added, ...units] });
+    if (laterUnits > 0) this.counted.add(added);
+    this.save.set(this.withUnits([added, ...units], added));
     return id;
   }
 
   updateUnit(unit: RecordUnit) {
-    this.update({
-      units: this.record().units.map((old) =>
-        old.id === unit.id ? unit : old
-      ),
-    });
+    const { units } = this.record();
+    const old = units.find(({ id }) => id === unit.id);
+    if (old && this.counted.has(old)) this.counted.add(unit);
+    this.save.set(
+      this.withUnits(
+        units.map((other) => (other === old ? unit : other)),
+        unit
+      )
+    );
   }
 
   removeUnit(id: number) {
-    this.replace({
-      ...this.record(),
-      units: this.record().units.filter((unit) => unit.id !== id),
-    });
+    const { units } = this.record();
+    const rest = units.filter((unit) => unit.id !== id);
+    this.replace(
+      this.withUnits(
+        rest,
+        units.find((unit) => unit.id === id)
+      )
+    );
+  }
+
+  /** The record with these units, which differ from the old ones in `changed`. */
+  private withUnits(units: RecordUnit[], changed?: RecordUnit): GradeRecord {
+    const record = this.record();
+    if (!changed || !this.counted.has(changed)) return { ...record, units };
+    const left = unitsNow(record.units) + record.laterUnits;
+    return {
+      ...record,
+      units,
+      laterUnits: Math.max(0, left - unitsNow(units)),
+    };
   }
 
   /** Swaps the whole record. `undo` brings the old one back. */

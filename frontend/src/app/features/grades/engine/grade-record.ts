@@ -181,6 +181,10 @@ export function splitUnits(units: RecordUnit[]) {
   return { done, open, guessed };
 }
 
+/** Open units that count for something, so they are part of "units left". */
+export const unitsNow = (units: RecordUnit[]): number =>
+  splitUnits(units).open.filter((unit) => unit.creditPoints > 0).length;
+
 export type WamNeed = Need & {
   /** How many units the average is over. */
   over: number;
