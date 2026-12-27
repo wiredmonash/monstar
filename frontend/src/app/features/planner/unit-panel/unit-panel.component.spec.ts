@@ -17,7 +17,6 @@ describe('UnitPanelComponent', () => {
       .filter(Boolean);
 
   beforeEach(() => {
-    localStorage.removeItem('monstar.planner');
     fetchSpy = spyOn(window, 'fetch').and.returnValue(
       new Promise(() => undefined)
     );
@@ -41,8 +40,6 @@ describe('UnitPanelComponent', () => {
     );
     fixture = TestBed.createComponent(UnitPanelComponent);
   });
-
-  afterEach(() => localStorage.removeItem('monstar.planner'));
 
   const show = async (code: string) => {
     fixture.componentRef.setInput('code', code);
