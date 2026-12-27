@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { mergeLists } from './merge';
 import { Known, SaveKind, unsentKey } from './save-kind';
-import { SaveApi, AccountSync } from './account-sync';
+import { SaveApi, AutoSave } from './auto-save';
 
 type Marks = Record<string, number>;
 
@@ -67,9 +67,9 @@ const answers = async () => {
 
 const leftovers = () => Object.keys(localStorage);
 
-describe('AccountSync', () => {
+describe('AutoSave', () => {
   let server: Server;
-  let save: AccountSync<Marks>;
+  let save: AutoSave<Marks>;
 
   const wait = async (ms = 0) => {
     jasmine.clock().tick(ms);
@@ -81,14 +81,12 @@ describe('AccountSync', () => {
     on.switchTo(userId);
     await wait();
   };
-  /** A tab, or the browser on another day. */
   const open = async () => {
-    const tab = new AccountSync(kind, server);
+    const tab = new AutoSave(kind, server);
     await signIn('ann', tab);
     return tab;
   };
-  /** Does something in one tab, and tells the other what it stored. */
-  const inTab = async (act: () => unknown, other: AccountSync<Marks>) => {
+  const inTab = async (act: () => unknown, other: AutoSave<Marks>) => {
     const before = { ...localStorage };
     await act();
     const after = { ...localStorage };
@@ -109,7 +107,7 @@ describe('AccountSync', () => {
       .install()
       .mockDate(new Date(2027, 0, 1));
     server = new Server();
-    save = new AccountSync(kind, server);
+    save = new AutoSave(kind, server);
   });
 
   afterEach(() => {
@@ -287,14 +285,14 @@ describe('AccountSync', () => {
   });
 
   describe('with another tab', () => {
-    let other: AccountSync<Marks>;
+    let other: AutoSave<Marks>;
 
     beforeEach(async () => {
       await signIn();
       other = await open();
     });
 
-    const lookAgain = async (...tabs: AccountSync<Marks>[]) => {
+    const lookAgain = async (...tabs: AutoSave<Marks>[]) => {
       jasmine.clock().tick(31_000);
       tabs.forEach((tab) => tab.wake());
       await answers();
@@ -338,7 +336,6 @@ describe('AccountSync', () => {
         await other.flush();
       }, save);
       await answers();
-      // The phone goes back to 70, which these tabs have both shown
       server.saveElsewhere({ FIT1: 70 });
       save.set({ FIT1: 75, FIT2: 60 });
       await wait(1000);
@@ -382,7 +379,6 @@ describe('AccountSync', () => {
     });
 
     it('keeps the newest edit when a late answer finds it saved', async () => {
-      // The server deals with a request at once, but its answer is held back
       const held: (() => void)[] = [];
       const hold = async <R>(answer: Promise<R>) => {
         const release = new Promise<void>((resolve) => held.push(resolve));
@@ -393,7 +389,7 @@ describe('AccountSync', () => {
         held.shift()?.();
         await wait();
       };
-      const slow = new AccountSync(kind, {
+      const slow = new AutoSave(kind, {
         get: (userId) => hold(server.get(userId)),
         put: (userId, name, edit) => hold(server.put(userId, name, edit)),
       });
@@ -402,7 +398,6 @@ describe('AccountSync', () => {
       await inTab(() => other.set({ FIT1: 70 }), slow);
       await inTab(() => other.flush(), slow);
       await inTab(() => other.set({ FIT1: 70, FIT2: 60 }), slow);
-      // Both send it. The other tab is first, so this one gets a 409, late.
       await inTab(async () => {
         other.sendNow();
         slow.wake();
@@ -433,7 +428,6 @@ describe('AccountSync', () => {
       server.online = false;
       save.set({ FIT1: 70 });
       expect(await save.flush()).toBeFalse();
-      // Her session ended by itself, so nobody asked her
       save.switchTo(null);
       expect(save.data()).toBeNull();
       expect(save.signInToSave()).toBeTrue();
