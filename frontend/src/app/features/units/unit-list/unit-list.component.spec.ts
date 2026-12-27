@@ -66,6 +66,29 @@ describe('UnitListComponent', () => {
     expect(sortBox.querySelector('input')).toBeNull();
   });
 
+  it('shows the new semester and campus when a unit on the page changes', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const chips = (period: string, location: string) => {
+      page.componentInstance.discovery.filteredUnits = [
+        {
+          unitCode: 'fit1045',
+          name: 'Introduction to programming',
+          reviews: [],
+          avgOverallRating: 0,
+          tags: [],
+          offerings: [{ period, location }],
+        },
+      ];
+      page.detectChanges();
+      const row = page.nativeElement.querySelectorAll('.p-chip');
+      return Array.from<Element>(row).map((chip) => chip.textContent!.trim());
+    };
+
+    expect(chips('First semester', 'Clayton')).toEqual(['Clayton', 'Sem 1']);
+    expect(chips('Second semester', 'Malaysia')).toEqual(['Malaysia', 'Sem 2']);
+  });
+
   it('lists each period once under a heading, the usual semesters first', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();

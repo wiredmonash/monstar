@@ -1,10 +1,9 @@
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   Input,
-  OnInit,
+  OnChanges,
   ViewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -33,7 +32,7 @@ import { TruncatePipe } from './truncate.pipe';
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
 })
-export class UnitCardComponent implements OnInit, AfterViewInit {
+export class UnitCardComponent implements OnChanges {
   Math = Math;
 
   // The approximate height of a single row in the chips rows
@@ -82,15 +81,11 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
-  async ngOnInit(): Promise<void> {
-    await this.processUnitData();
-  }
-
-  ngAfterViewInit(): void {
+  ngOnChanges(): void {
+    this.processUnitData();
+    this.locationChipsOverflow = this.periodChipsOverflow = false;
     // Wait for the view to render before checking for overflow
-    requestAnimationFrame(() => {
-      this.checkOverflow();
-    });
+    requestAnimationFrame(() => this.checkOverflow());
   }
 
   /* -------------------------- Unit data processing -------------------------- */
