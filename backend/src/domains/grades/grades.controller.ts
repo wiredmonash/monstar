@@ -36,12 +36,11 @@ class GradesController {
     const { version, data } = req.body;
     if (!Number.isSafeInteger(version) || version < 0)
       throw new Error400BadRequest('version must be a whole number');
+    // A deleted account can still be restored, so its marks must not change
+    if (!(await UserRepository.exists(userId)))
+      throw new Error404NotFound('User not found');
 
     const saved = await GradesRepository.replace(userId, version, data);
-    if (!(await UserRepository.exists(userId))) {
-      await GradesRepository.remove(userId);
-      throw new Error404NotFound('User not found');
-    }
     if (saved) return res.status(200).json({ version: version + 1 });
     return res.status(409).json({
       message: 'Saved on another device since',

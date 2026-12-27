@@ -16,7 +16,7 @@ class UserRepository {
   }
 
   static async exists(userId: Id) {
-    return (await User.exists({ _id: userId })) !== null;
+    return (await User.exists({ _id: userId, deletedAt: null })) !== null;
   }
 
   /**
@@ -141,13 +141,18 @@ class UserRepository {
   }
 
   /**
-   * Delete a user by ID.
+   * Delete a soft-deleted user for good. One who came back since the purge
+   * listed them is left alone.
    *
    * NOTE: uses findOneAndDelete so the user model's deletion-cascade hook fires
-   * (removes the user's reviews, notifications, avatar and reaction counts).
+   * (removes the user's reviews, marks, course plans, notifications, avatar and
+   * reaction counts).
    */
   static async deleteById(userId: Id) {
-    return await User.findOneAndDelete({ _id: userId });
+    return await User.findOneAndDelete({
+      _id: userId,
+      deletedAt: { $ne: null },
+    });
   }
 
   /* -------------------------------- Reactions ------------------------------- */

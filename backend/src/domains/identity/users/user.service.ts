@@ -200,8 +200,8 @@ class UserService {
     let purged = 0;
     for (const user of users) {
       try {
-        // findOneAndDelete fires the user model's cascade hook (reviews,
-        // notifications, avatar and reaction counts)
+        // findOneAndDelete fires the user model's cascade hook (reviews, marks,
+        // course plans, notifications, avatar and reaction counts)
         await UserRepository.deleteById(user._id);
         purged++;
       } catch (error) {

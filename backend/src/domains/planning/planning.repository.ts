@@ -50,10 +50,6 @@ class PlanningRepository {
       throw error;
     }
   }
-
-  static async remove(userId: Id) {
-    await Planning.deleteOne({ _id: userId });
-  }
 }
 
 export default PlanningRepository;

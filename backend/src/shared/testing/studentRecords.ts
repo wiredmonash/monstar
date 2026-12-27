@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import request from 'supertest';
 
+import { UserRepository } from '@domains/identity/users';
+
 import { accessTokenCookie, getCsrf } from './helpers';
 
 export const users = () => mongoose.connection.collection('users');
@@ -52,3 +54,6 @@ export const deleteAccount = async (userId: string) => {
     .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
     .set('x-csrf-token', token);
 };
+
+export const restoreAccount = (userId: string) =>
+  UserRepository.restoreById(new mongoose.Types.ObjectId(userId));

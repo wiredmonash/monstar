@@ -1,9 +1,13 @@
+import { randomUUID } from 'crypto';
+
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
+import { Grades } from '@domains/grades';
 import { Notification } from '@domains/identity/notifications';
-import { User, UserService } from '@domains/identity/users';
+import { User, UserRepository, UserService } from '@domains/identity/users';
+import { Planning } from '@domains/planning';
 import {
   Error403Forbidden,
   Error404NotFound,
@@ -198,7 +202,8 @@ describe(UserService.name, () => {
 
     /**
      * Helper: seeds an author with a review in each of two units, a like and
-     * a dislike on another user's reviews in those units, and a notification
+     * a dislike on another user's reviews in those units, a notification, and
+     * saved marks and course plans
      */
     const seedAuthorWithActivity = async () => {
       const [author, other] = await User.create([
@@ -258,9 +263,30 @@ describe(UserService.name, () => {
         review: ownA._id,
         user: author._id,
       });
+      await Grades.create({
+        _id: author._id,
+        version: 3,
+        data: {
+          version: 1,
+          units: [{ id: randomUUID(), code: 'FIT2004', mark: 80, tasks: [] }],
+          targetWam: 75,
+          laterUnits: 4,
+          malaysia: false,
+        },
+        savedAt: new Date(),
+      });
+      await Planning.create({
+        _id: author._id,
+        version: 2,
+        data: { plans: [{ id: randomUUID(), name: 'My plan', text: 'v=1' }] },
+        savedAt: new Date(),
+      });
 
       return { author, unitA, unitB, likedA, dislikedB };
     };
+
+    const savedRecords = ({ _id }: { _id: mongoose.Types.ObjectId }) =>
+      Promise.all([Grades.findById(_id).lean(), Planning.findById(_id).lean()]);
 
     const deletedReviews = () =>
       mongoose.connection.collection('deletedreviews');
@@ -289,9 +315,10 @@ describe(UserService.name, () => {
       );
     };
 
-    it('hides the reviews and recalculates unit averages, keeping votes until the purge', async () => {
+    it('hides the reviews and recalculates unit averages, keeping votes, marks and plans until the purge', async () => {
       const { author, unitA, unitB, likedA, dislikedB } =
         await seedAuthorWithActivity();
+      const saved = await savedRecords(author);
 
       await UserService.deleteUser(
         author._id.toString(),
@@ -314,13 +341,15 @@ describe(UserService.name, () => {
       ]);
       expect(unitBAfter.toObject()).toMatchObject(averages(3));
 
-      // Votes and notifications stay so a restore loses nothing
+      // The rest stays so a restore loses nothing
       expect((await Review.findById(likedA._id))!.likes).toBe(1);
       expect(await Notification.find({ user: author._id })).toHaveLength(1);
+      expect(await savedRecords(author)).toEqual(saved);
     });
 
-    it('restores the account and its reviews when the user signs back in', async () => {
+    it('restores the account with its reviews, marks and plans when the user signs back in', async () => {
       const { author, unitA } = await seedAuthorWithActivity();
+      const saved = await savedRecords(author);
       await User.updateOne({ _id: author._id }, { isGoogleUser: true });
       await UserService.deleteUser(
         author._id.toString(),
@@ -341,6 +370,7 @@ describe(UserService.name, () => {
       const unitAAfter = (await Unit.findById(unitA._id))!;
       expect(unitAAfter.reviews).toHaveLength(2);
       expect(unitAAfter.toObject()).toMatchObject(averages(2.5));
+      expect(await savedRecords(author)).toEqual(saved);
     });
 
     it('hides a deleted account from lookups and keeps its username reserved', async () => {
@@ -381,6 +411,24 @@ describe(UserService.name, () => {
       expect(await Notification.find({ user: author._id })).toHaveLength(0);
       expect((await Review.findById(likedA._id))!.likes).toBe(0);
       expect((await Review.findById(dislikedB._id))!.dislikes).toBe(0);
+      expect(await savedRecords(author)).toEqual([null, null]);
+    });
+
+    it('spares an account that was restored while the purge was running', async () => {
+      const { author } = await seedAuthorWithActivity();
+      const saved = await savedRecords(author);
+      await deleteAndExpire(author);
+      const listed = await UserRepository.findDeletedBefore(new Date());
+      await UserRepository.restoreById(author._id);
+      vi.spyOn(UserRepository, 'findDeletedBefore').mockResolvedValueOnce(
+        listed
+      );
+
+      await UserService.purgeDeletedUsers();
+
+      expect(await User.findById(author._id)).not.toBeNull();
+      expect(await Review.find({ author: author._id })).toHaveLength(2);
+      expect(await savedRecords(author)).toEqual(saved);
     });
 
     it('leaves accounts inside the grace period alone', async () => {

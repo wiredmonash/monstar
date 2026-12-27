@@ -62,13 +62,6 @@ userSchema.pre('findOneAndDelete', async function (next) {
   }
 });
 
-// A save can arrive between that cleanup and the end of the account
-userSchema.post('findOneAndDelete', async function (user) {
-  if (!user) return;
-  await Grades.deleteOne({ _id: user._id });
-  await Planning.deleteOne({ _id: user._id });
-});
-
 /**
  * * Handles cleanup when a user is deleted
  *
@@ -195,7 +188,7 @@ async function unitAverages(unitId: unknown, session: mongoose.ClientSession) {
 /**
  * Soft-deletes a user: stamps deletedAt, ends their sessions, and moves their
  * reviews to the archive so units, averages and review lists drop them.
- * Votes, notifications and the avatar wait for the purge.
+ * Marks, course plans, votes, notifications and the avatar wait for the purge.
  */
 export async function softDeleteUser(userId: mongoose.Types.ObjectId) {
   const session = await mongoose.startSession();

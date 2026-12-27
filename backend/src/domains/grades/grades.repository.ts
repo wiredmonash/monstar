@@ -50,10 +50,6 @@ class GradesRepository {
       throw error;
     }
   }
-
-  static async remove(userId: Id) {
-    await Grades.deleteOne({ _id: userId });
-  }
 }
 
 export default GradesRepository;

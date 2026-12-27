@@ -7,6 +7,7 @@ import {
   deleteAccount,
   get,
   put,
+  restoreAccount,
 } from '@shared/testing/studentRecords';
 
 const id = randomUUID();
@@ -38,12 +39,19 @@ describe('saved plans', () => {
     }
   });
 
-  it('go with the account', async () => {
+  it('refuses a late save to a deleted account and restores its plans untouched', async () => {
     const userId = await addUser();
     await put(userId, { version: 0, data: plans }, { kind });
-    expect(await records().countDocuments()).toBe(1);
     expect((await deleteAccount(userId)).status).toBe(200);
-    expect(await records().countDocuments()).toBe(0);
+
+    expect((await get(userId, kind)).status).toBe(404);
+    for (const version of [0, 1]) {
+      const late = { version, data: { active: null, plans: [] } };
+      expect((await put(userId, late, { kind })).status).toBe(404);
+    }
+
+    await restoreAccount(userId);
+    expect((await get(userId, kind)).body).toEqual({ version: 1, data: plans });
   });
 
   it('refuses an old version and answers with the newer save (409)', async () => {
