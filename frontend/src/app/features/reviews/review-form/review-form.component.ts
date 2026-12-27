@@ -60,7 +60,6 @@ const toAnswers = (review?: IReviewFullyPopulated): Answers => ({
   relevancyRating: review?.relevancyRating ?? 0,
 });
 
-/** The page to write a review of a unit, or to edit your own. */
 @Component({
   selector: 'app-review-form',
   standalone: true,
@@ -80,9 +79,7 @@ export class ReviewFormComponent implements OnInit {
   unitCode = this.params.get('unitcode')!.toLowerCase();
   reviewId = this.params.get('reviewId');
 
-  // Undefined while loading
   answers?: Answers;
-  /** What the fields held before any typing. */
   private original = toAnswers();
   private saved?: IReviewFullyPopulated;
   private userId = '';
@@ -221,7 +218,6 @@ export class ReviewFormComponent implements OnInit {
     );
   }
 
-  /** Shows the 404 page without changing the address. */
   private showNotFound() {
     this.router.navigate(['/not-found'], { skipLocationChange: true });
   }
@@ -362,7 +358,6 @@ export class ReviewFormComponent implements OnInit {
     };
   }
 
-  /** Back to the unit page or the profile, wherever the form was opened. */
   leave() {
     if (this.canGoBack) this.location.back();
     else

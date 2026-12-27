@@ -12,7 +12,6 @@ describe('RatingComponent', () => {
       star.className.replace(/^bi bi-star-?/, '')
     ).join(' ');
 
-  /** Fraction of the row of stars, from the left. */
   const at = (fraction: number) => {
     const { left, width } = query('.stars').getBoundingClientRect();
     return { clientX: left + width * fraction, bubbles: true };

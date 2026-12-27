@@ -16,7 +16,6 @@
   </header>
 
   @if (answers) {
-    <!-- Nothing can change while it is being saved -->
     <div [attr.inert]="saving ? '' : null">
       <div class="block" [class.invalid]="errors.title">
         <label for="reviewTitle">Give your review a title</label>
@@ -173,7 +172,6 @@
   }
 </form>
 
-<!-- Only shown near the limit -->
 <ng-template #count let-length="length" let-max="max">
   @if (length >= max * 0.9) {
     <span class="count" [class.over]="length > max"

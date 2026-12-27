@@ -80,7 +80,7 @@ export class AuthComponent implements OnInit, OnDestroy {
   onGoogleCredential(idToken: string) {
     this.userService.googleAuthenticate(idToken).subscribe({
       next: () => {
-        // The review form sends visitors here and wants them back
+        // A page that needs an account sends visitors here and wants them back
         const { returnTo, ...state } = (this.location.getState() ?? {}) as {
           returnTo?: string;
         };
