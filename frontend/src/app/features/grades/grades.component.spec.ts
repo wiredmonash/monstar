@@ -1,0 +1,788 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, RouterLink } from '@angular/router';
+import { GetUnitService } from '@features/units/get-unit.service';
+import { IUnit } from '@features/units/unit.schema';
+import { UserService } from '@features/users/user.service';
+import { of, throwError } from 'rxjs';
+import { EMPTY_RECORD, parseRecord } from './engine/grade-record';
+import { GradeStore } from './grade.store';
+import { GradesComponent } from './grades.component';
+
+describe('GradesComponent', () => {
+  let fixture: ComponentFixture<GradesComponent>;
+  let page: HTMLElement;
+  let units: jasmine.SpyObj<GetUnitService>;
+
+  const find = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
+    page.querySelector<T>(selector)!;
+  const text = (selector: string) =>
+    find(selector).textContent!.replace(/\s+/g, ' ').trim();
+
+  function enter(selector: string, value: string, event = 'change') {
+    const input = find(selector);
+    input.value = value;
+    input.dispatchEvent(new Event(event));
+    fixture.detectChanges();
+  }
+
+  async function add(code: string) {
+    enter('[role="combobox"]', code, 'input');
+    await new Promise((done) => setTimeout(done, 250));
+    fixture.detectChanges();
+    find('[role="combobox"]').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter' })
+    );
+    fixture.detectChanges();
+  }
+
+  const click = (selector: string) => {
+    find(selector).click();
+    fixture.detectChanges();
+  };
+  const button = (label: string) => {
+    const found = Array.from(page.querySelectorAll('button')).find((other) =>
+      other.textContent!.replace(/\s+/g, ' ').trim().startsWith(label)
+    );
+    if (!found) throw new Error(`No button "${label}"`);
+    found.click();
+    fixture.detectChanges();
+  };
+  const settle = async (ms = 0) => {
+    await new Promise((done) => setTimeout(done, ms));
+    fixture.detectChanges();
+  };
+  const http = () => TestBed.inject(HttpTestingController);
+  const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
+
+  async function signIn(data: object) {
+    TestBed.inject(UserService).me().subscribe();
+    http()
+      .expectOne((request) => request.url.endsWith('/users/me'))
+      .flush({ _id: 'b' });
+    fixture.detectChanges();
+    http().expectOne(forSaves).flush({ version: 1, data });
+    await settle(20);
+  }
+  const endSession = () => {
+    TestBed.inject(UserService).clearSession();
+    fixture.detectChanges();
+  };
+  const unit = (code: string, change = {}) => ({
+    id: crypto.randomUUID(),
+    code,
+    name: 'A unit',
+    level: 2,
+    creditPoints: 6,
+    tasks: [],
+    mark: null,
+    outcome: null,
+    guess: null,
+    ...change,
+  });
+  const task = (change = {}) => ({
+    id: 1,
+    name: '',
+    weight: 0,
+    mark: null,
+    outOf: 100,
+    hurdle: null,
+    guess: null,
+    ...change,
+  });
+  const show = (units: object[]) => {
+    TestBed.inject(GradeStore).replace(
+      parseRecord(JSON.stringify({ ...EMPTY_RECORD, units }))
+    );
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    units = jasmine.createSpyObj('GetUnitService', ['getUnitsFiltered']);
+    units.getUnitsFiltered.and.callFake(({ search }) =>
+      of({
+        total: 1,
+        units: [
+          {
+            unitCode: search.toLowerCase(),
+            name: 'A unit',
+            level: Number(search[3]),
+            creditPoints: 6,
+          },
+        ] as IUnit[],
+      })
+    );
+    TestBed.configureTestingModule({
+      imports: [GradesComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: GetUnitService, useValue: units },
+      ],
+    });
+    fixture = TestBed.createComponent(GradesComponent);
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(find('.units').inert).toBeTrue();
+    expect(find('.empty')).toBeNull();
+    TestBed.inject(UserService).validateSession().subscribe();
+    http()
+      .expectOne((request) => request.url.endsWith('/users/validate'))
+      .flush({ data: { _id: 'a' } });
+    http().expectOne(forSaves).flush({ version: 0, data: null });
+    await settle();
+    expect(find('.units').inert).toBeFalse();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('counts a level 1 unit half', async () => {
+    await add('FIT1045');
+    enter('[aria-label="Final mark, FIT1045"]', '60');
+    await add('FIT2004');
+    enter('[aria-label="Final mark, FIT2004"]', '90');
+    expect(text('.wam dd')).toBe('80.000');
+    expect(text('.gpa dd')).toBe('3.000');
+  });
+
+  it('moves the WAM while the student types', async () => {
+    await add('FIT2004');
+    enter('[aria-label="Final mark, FIT2004"]', '8', 'input');
+    expect(text('.wam dd')).toBe('8.000');
+    enter('[aria-label="Final mark, FIT2004"]', '83', 'input');
+    expect(text('.wam dd')).toBe('83.000');
+  });
+
+  it('moves the WAM at once when a what-if slider moves', async () => {
+    await add('FIT2004');
+    enter('[aria-label="Final mark, FIT2004"]', '70');
+    await add('FIT3155');
+    const slider = '[aria-label="What if I get, final mark, FIT3155"]';
+    enter(slider, '90', 'input');
+    expect(text('.wam dd')).toBe('70.000');
+    expect(text('.then b')).toBe('80.000');
+    enter(slider, '50', 'input');
+    expect(text('.then b')).toBe('60.000');
+  });
+
+  it('tells a student what to do with a new unit', async () => {
+    await add('FIT2004');
+    expect(text('.hint')).toBe(
+      'Finished? Type your final mark. Still taking it? Add your assessments.'
+    );
+    expect(text('.try span')).toBe('What if I get…');
+    expect(find('.final input').placeholder).toBe('Final mark');
+    click('.add');
+    expect(text('.heads')).toBe('AssessmentWorthYour mark');
+  });
+
+  it('shows what the final needs, and finishes the unit with that mark', async () => {
+    await add('FIT2004');
+    click('.add');
+    enter('[aria-label^="Worth"]', '50');
+    enter('[aria-label^="Your mark"]', '70');
+    click('.add');
+    expect(text('.needs ol')).toBe('P29%C49%D69%HD89%');
+
+    enter('[aria-label="Your mark, assessment 2"]', '69');
+    expect(text('.entry .chip')).toBe('D');
+    expect(text('.wam dd')).toBe('70.000');
+  });
+
+  it('keeps the circle between the marks a unit can still end on', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    expect(text('.name')).toBe('You can still finish on 48 to 88');
+    const circle = find('.circle');
+    expect([circle.min, circle.max]).toEqual(['48', '88']);
+    expect(circle.getAttribute('aria-valuetext')).toBe('Not set');
+    enter('.circle', '88', 'input');
+    expect(circle.getAttribute('aria-valuetext')).toBe('88, HD');
+    expect(text('.then b')).toBe('88.000');
+    enter('.circle', '76', 'input');
+    click('.summary');
+    expect(text('.story')).toBe(
+      'If you get 70%, you finish on 76, a D, and your WAM becomes 76.000.'
+    );
+  });
+
+  it('takes a what-if back when the finger on it scrolls the page', async () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    const point = (slider: string, type: string) =>
+      find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
+    for (const slider of ['.circle', '.what-if-slider']) {
+      const { value } = find(slider);
+      // The browser moves the slider when the finger lands on it
+      point(slider, 'pointerdown');
+      enter(slider, '60', 'input');
+      expect(find('.then')).not.toBeNull();
+      point(slider, 'pointercancel');
+      // Firefox then puts the old value back by itself
+      enter(slider, value, 'input');
+      await settle();
+      expect(find('.then')).toBeNull();
+      expect(find(slider).value).toBe(value);
+
+      point(slider, 'pointerdown');
+      enter(slider, '60', 'input');
+      point(slider, 'pointerup');
+      await settle();
+      expect(find('.then')).not.toBeNull();
+      click('.reset');
+    }
+  });
+
+  it('moves a what-if by typing over it, apart from the final mark', async () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    const box = '.final input';
+    expect(find(box).placeholder).toBe('Final mark');
+    enter('.circle', '76', 'input');
+    expect(find(box).value).toBe('76');
+    enter(box, '88', 'input');
+    expect(find('.circle').value).toBe('88');
+    expect(text('.then b')).toBe('88.000');
+    expect(text('.wam dd')).toBe('–');
+    enter(box, '89');
+    expect(text('.final [role="alert"]')).toBe('The maximum is 88');
+
+    click('.summary');
+    const final = '.settings [aria-label="Final mark, FIT2004"]';
+    enter(final, '95');
+    expect(text('.wam dd')).toBe('95.000');
+    expect(find(box).value).toBe('95');
+
+    find(box).focus();
+    fixture.detectChanges();
+    enter(box, '', 'input');
+    expect(find(box).value).toBe('');
+    enter(box, '91', 'input');
+    expect(text('.wam dd')).toBe('91.000');
+    enter(box, '', 'input');
+    find(box).blur();
+    fixture.detectChanges();
+    expect(find(box).value).toBe('88');
+    expect(text('.wam dd')).toBe('–');
+  });
+
+  it('keeps a mark above the maximum in its box, and says so', async () => {
+    await add('FIT2004');
+    click('.add');
+    enter('[aria-label^="Out of"]', '20');
+    enter('[aria-label^="Your mark"]', '85');
+    expect(find('[aria-label^="Your mark"]').value).toBe('85');
+    expect(text('.task [role="alert"]')).toBe('The maximum is 20');
+    expect(text('.wam dd')).toBe('–');
+    enter('[aria-label^="Your mark"]', '15');
+    expect(find('.task [role="alert"]')).toBeNull();
+    expect(text('.wam dd')).toBe('75.000');
+  });
+
+  it('counts a mark once its maximum is put right, but not after an undo', async () => {
+    const saved = unit('FIT2004');
+    show([{ ...saved, tasks: [task({ weight: 100, outOf: 100 })] }]);
+    show([{ ...saved, tasks: [task({ weight: 100, outOf: 20 })] }]);
+    click('.summary');
+    enter('[aria-label^="Your mark"]', '85');
+    click('.undo button');
+    expect(find('[aria-label^="Your mark"]').value).toBe('');
+    expect(text('.wam dd')).toBe('–');
+
+    enter('[aria-label^="Out of"]', '20');
+    enter('[aria-label^="Your mark"]', '85');
+    enter('[aria-label^="Out of"]', '100');
+    expect(text('.wam dd')).toBe('85.000');
+    find('[aria-label^="Out of"]').focus();
+    enter('[aria-label^="Out of"]', '50');
+    // The box sets its message after a render, as the app does on its own
+    fixture.detectChanges();
+    find('[aria-label^="Out of"]').blur();
+    await settle(500);
+    expect(text('.wam dd')).toBe('–');
+    expect(find('[aria-label^="Your mark"]').value).toBe('85');
+    expect(text('.task [role="alert"]')).toBe('The maximum is 50');
+  });
+
+  it('puts the keyboard on the row it adds', async () => {
+    await add('FIT2004');
+    // As in the app, where the render after the click moves the focus
+    fixture.autoDetectChanges();
+    click('.pill');
+    await settle(50);
+    expect(document.activeElement).toBe(find('.task-name'));
+  });
+
+  it('says what to do about weights that are not 100%', async () => {
+    await add('FIT2004');
+    click('.add');
+    enter('[aria-label^="Worth"]', '90');
+    expect(text('.tasks .fix')).toBe(
+      'Weights add up to 90%. Add the last 10% for this unit to count.'
+    );
+    enter('[aria-label^="Your mark"]', '80');
+    click('.summary');
+    expect(text('.fix')).toContain('Weights add up to 90%');
+    await settle(); // the panel leaves once it has folded
+    click('.summary');
+    click('.add');
+    expect(text('.tasks .fix')).toBe('');
+    enter('[aria-label="Worth, per cent, assessment 2"]', '30');
+    expect(text('.tasks .fix')).toBe(
+      'Weights add up to 120%. Take 20% off for this unit to count.'
+    );
+  });
+
+  it('says that assessments are still there under a final mark', async () => {
+    await add('FIT2004');
+    click('.add');
+    click('.add');
+    enter('.final input', '80');
+    expect(find('.task')).toBeNull();
+    expect(text('.hint')).toBe(
+      'Your 2 assessments are still saved. Clear the final mark to see them.'
+    );
+    enter('.final input', '');
+    expect(page.querySelectorAll('[role="group"].task').length).toBe(2);
+  });
+
+  it('brings a new unit to the top, and the keyboard with it', async () => {
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    await add('FIT2004');
+    await settle();
+    expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
+    expect(scroll.calls.mostRecent().object).toBe(find('article'));
+    expect(document.activeElement).toBe(find('.summary'));
+  });
+
+  it('asks before it adds a unit twice', async () => {
+    await add('FIT2004');
+    await add('FIT2004');
+    expect(page.querySelectorAll('article').length).toBe(1);
+    expect(text('.notices')).toContain('FIT2004 is in your list already.');
+    click('.summary');
+    button('Show it');
+    expect(find('.summary').getAttribute('aria-expanded')).toBe('true');
+    expect(text('.notices')).toBe('');
+    await add('FIT2004');
+    button('Add it again');
+    expect(page.querySelectorAll('article').length).toBe(2);
+  });
+
+  it('goes to a repeated unit once the open one has folded', async () => {
+    const repeated = unit('FIT2004');
+    show([unit('FIT2099'), repeated]);
+    click('.summary');
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    await add('FIT2004');
+    button('Show it');
+    await settle(200);
+    expect(scroll).not.toHaveBeenCalled();
+    await settle(150);
+    expect((scroll.calls.mostRecent().object as Element).id).toBe(
+      `grade-unit-${repeated.id}`
+    );
+  });
+
+  it('holds a clicked row still while the unit above it folds', async () => {
+    const tasks = Array.from({ length: 12 }, (_, i) => task({ id: i + 1 }));
+    const [above, below] = [unit('FIT2004', { tasks }), unit('FIT2099')];
+    show([above, below]);
+    click('.summary');
+    const row = find(`#grade-unit-${below.id}`);
+    row.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { top } = row.getBoundingClientRect();
+    find(`#grade-unit-${below.id} .summary`).click();
+    await settle();
+    await settle(50);
+    expect(find(`#grade-unit-${above.id} .panel`)).toBeNull();
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
+  it('finds a code typed with a space', async () => {
+    await add('fit 2014');
+    expect(units.getUnitsFiltered.calls.mostRecent().args[0].search).toBe(
+      'FIT2014'
+    );
+    expect(text('.code')).toBe('FIT2014');
+  });
+
+  it('leaves a unit in its group until the student is done with it', async () => {
+    await add('FIT2004');
+    expect(text('.units h3')).toBe('This semester');
+    find('.final input').focus();
+    enter('.final input', '8', 'input');
+    await settle(350);
+    expect(text('.units h3')).toBe('This semester');
+    find('.goal input').focus();
+    await settle(350);
+    expect(text('.units h3')).toBe('Finished');
+  });
+
+  it('lists the best mark first, but moves no unit that is being edited', async () => {
+    show([
+      unit('FIT2004', { mark: 66 }),
+      unit('FIT2094', { mark: 81 }),
+      unit('FIT2001', { mark: 74 }),
+    ]);
+    const codes = () =>
+      Array.from(page.querySelectorAll('.code'), (code) => code.textContent);
+    const byMark = ['FIT2094', 'FIT2001', 'FIT2004'];
+    expect(codes()).toEqual(byMark);
+    const box = '[aria-label="Final mark, FIT2004"]';
+    find(box).focus();
+    enter(box, '90', 'input');
+    await settle(350);
+    expect(codes()).toEqual(byMark);
+    find('.goal input').focus();
+    await settle(350);
+    expect(codes()).toEqual(['FIT2004', 'FIT2094', 'FIT2001']);
+  });
+
+  it('adds a typed code when the unit search is down', async () => {
+    units.getUnitsFiltered.and.returnValue(throwError(() => new Error('down')));
+    await add('fit1008');
+    expect(text('.code')).toContain('FIT1008');
+    expect(text('.level')).toContain('counts half');
+    expect(text('.fix')).toBe('Add its credit points for this unit to count.');
+    enter('.credit input', '6');
+    expect(find('.credit input').value).toBe('6');
+  });
+
+  it('takes the level and the credit points from the unit', async () => {
+    await add('FIT1045');
+    expect(text('.level')).toBe('Level 1, counts half');
+    expect(text('.credit')).toBe('6 credit points');
+    expect(find('.level input, .credit input')).toBeNull();
+  });
+
+  it('asks for credit points the search did not give, and counts nothing until then', async () => {
+    for (const creditPoints of [undefined, null, NaN, '6'] as unknown[]) {
+      show([unit('FIT2099', { mark: 50 })]);
+      units.getUnitsFiltered.and.returnValue(
+        of({
+          total: 1,
+          units: [
+            { unitCode: 'fit2004', name: 'A unit', level: 2, creditPoints },
+          ] as unknown as IUnit[],
+        })
+      );
+      await add('FIT2004');
+      enter('[aria-label="Final mark, FIT2004"]', '90');
+      expect(text('.wam dd')).toBe('50.000');
+      expect(text('.gpa dd')).toBe('1.000');
+      expect(text('.fix')).toBe(
+        'Add its credit points for this unit to count.'
+      );
+      expect(find('.credit input').value).toBe('');
+      enter('.credit input', '6');
+      expect(text('.wam dd')).toBe('70.000');
+      expect(find('.fix')).toBeNull();
+      expect(text('.credit')).toBe('6 credit points');
+    }
+  });
+
+  it('reads the level from the code, whatever the search says', async () => {
+    units.getUnitsFiltered.and.returnValue(
+      of({
+        total: 1,
+        units: [
+          { unitCode: 'fit1008', name: 'A unit', level: 'one' },
+        ] as unknown as IUnit[],
+      })
+    );
+    await add('FIT1008');
+    expect(text('.level')).toBe('Level 1, counts half');
+  });
+
+  it('asks for a level that a backup lacks', () => {
+    show([unit('FIT2004', { level: null, mark: 90 })]);
+    expect(text('.fix')).toBe('Add its level for this unit to count.');
+    expect(text('.wam dd')).toBe('–');
+    click('.summary');
+    enter('.level input', '2');
+    expect(text('.wam dd')).toBe('90.000');
+    expect(text('.level')).toBe('Level 2');
+  });
+
+  it('tells no match apart from a search that is down', async () => {
+    const says = async (status: number) => {
+      units.getUnitsFiltered.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status }))
+      );
+      enter('[role="combobox"]', 'zzzz' + status, 'input');
+      await settle(250);
+      return text('app-unit-search .panel');
+    };
+    expect(await says(404)).toContain('No match');
+    expect(await says(500)).toContain('Unit search is down');
+  });
+
+  it('turns a missed hurdle into 45 NH', async () => {
+    await add('FIT2004');
+    click('.add');
+    click('.hurdle');
+    enter('[aria-label^="Your mark"]', '49');
+    expect(text('.entry .chip')).toBe('NH');
+    expect(text('.wam dd')).toBe('45.000');
+  });
+
+  it('leaves an exempt unit out, and switches to the Malaysian scale', async () => {
+    show([unit('FIT2004', { mark: 75 })]);
+    await add('FIT3155');
+    enter('.settings select', 'CREDIT');
+    expect(text('.wam dd')).toBe('75.000');
+    click('.malaysia input');
+    expect(text('.gpa dt')).toBe('CGPA');
+    expect(text('.gpa dd')).toBe('3.670');
+  });
+
+  it('can reset a slider before its unit has a what-if result', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [task({ weight: 40 }), task({ id: 2, weight: 60 })],
+      }),
+    ]);
+    click('.summary');
+    enter('.what-if-slider', '80', 'input');
+    click('.reset');
+    expect(find('.reset')).toBeNull();
+    expect(find('.what-if-slider').classList).toContain('unset');
+
+    enter('.what-if-slider', '80', 'input');
+    enter('[aria-label="Your mark, assessment 1"]', '50');
+    expect(find('.reset')).toBeNull();
+  });
+
+  it('asks before it clears, undoes, and loads a backup', async () => {
+    await add('FIT2004');
+    enter('[aria-label="Final mark, FIT2004"]', '70');
+    const saved = JSON.stringify(TestBed.inject(GradeStore).record());
+    button('Clear');
+    expect(text('.files')).toContain('Remove all 1 unit?');
+    button('Keep them');
+    expect(text('.wam dd')).toBe('70.000');
+    button('Clear');
+    button('Yes, clear');
+    expect(text('.wam dd')).toBe('–');
+    click('.undo button');
+    expect(text('.wam dd')).toBe('70.000');
+
+    const importFile = async (content: string) => {
+      const files = new DataTransfer();
+      files.items.add(new File([content], 'grades.json'));
+      const input = find('input[type="file"]');
+      input.files = files.files;
+      input.dispatchEvent(new Event('change'));
+      // The page empties the input once it has read the file
+      while (input.files?.length) await settle(5);
+      fixture.detectChanges();
+    };
+    await importFile('{}');
+    expect(text('.notices')).toContain('not a MonSTAR grades file');
+    expect(text('.wam dd')).toBe('70.000');
+    await importFile(saved.replace('"mark":70', '"mark":88'));
+    expect(text('.wam dd')).toBe('88.000');
+    expect(find('.problem')).toBeNull();
+  });
+
+  it('answers what the target WAM takes', () => {
+    show([unit('FIT2004', { mark: 70 })]);
+    expect(text('.sentence')).toContain('how many units do you have left?');
+    expect(text('.answer')).toBe('');
+    enter('.left input', '1');
+    enter('.sentence .goal input', '75');
+    expect(text('.answer')).toBe('unit left, you need to average 80.');
+    enter('.sentence .goal input', '90');
+    expect(text('.answer')).toContain('The best you can reach is 85.');
+    enter('.sentence .goal input', '30');
+    expect(text('.answer')).toContain('nothing more');
+  });
+
+  it('puts the lower of WAM and target left of its line, the other right', () => {
+    const swapped = (mark: number, targetWam: number) => {
+      show([unit('FIT2004', { mark })]);
+      TestBed.inject(GradeStore).update({ targetWam });
+      fixture.detectChanges();
+      return find('.ruler').classList.contains('swapped');
+    };
+    expect(swapped(74, 75)).toBeFalse();
+    expect(swapped(75, 75)).toBeFalse();
+    expect(swapped(76, 75)).toBeTrue();
+  });
+
+  it('counts the units being taken now among those left', () => {
+    show([unit('FIT2004', { mark: 70 }), unit('FIT3155')]);
+    expect(find('.left input').value).toBe('1');
+    enter('.left input', '4');
+    expect(TestBed.inject(GradeStore).record().laterUnits).toBe(3);
+    enter('.left input', '0');
+    expect(text('.left')).toBe('The minimum is 1');
+  });
+
+  describe('where the marks are kept', () => {
+    it('says when the session has ended, with a way back', () => {
+      endSession();
+      expect(text('.notices span')).toBe('You are signed out.');
+      expect(text('.notices a')).toBe('Sign in to see your marks');
+      expect(find('.units').inert).toBeTrue();
+      const link = fixture.debugElement.query(By.css('.notices a'));
+      expect(link.nativeElement.pathname).toBe('/auth');
+      expect(link.injector.get(RouterLink).state).toEqual({
+        returnTo: '/grades',
+      });
+    });
+
+    it('says when the session ended before the last edit was saved', () => {
+      show([unit('FIT2004')]);
+      endSession();
+      expect(text('.notices span')).toContain('that are not saved yet');
+      expect(text('.notices a')).toBe('Sign in to save them');
+    });
+
+    it('shows that they are loading, not that there are none', async () => {
+      TestBed.inject(UserService).me().subscribe();
+      http()
+        .expectOne((request) => request.url.endsWith('/users/me'))
+        .flush({ _id: 'b' });
+      fixture.detectChanges();
+      expect(find('.units p-skeleton')).not.toBeNull();
+      expect(text('.score')).not.toContain('0 finished');
+      http().expectOne(forSaves).flush({ version: 0, data: null });
+      await settle(20);
+      expect(find('p-skeleton')).toBeNull();
+      expect(text('.score')).toContain('0 finished units');
+    });
+
+    it('asks which mark is right when another device changed it too', async () => {
+      const saved = unit('FIT2004', { mark: 60 });
+      const marked = (mark: number) => ({
+        ...EMPTY_RECORD,
+        units: [{ ...saved, mark }],
+      });
+      await signIn(marked(60));
+      enter('.final input', '70');
+      TestBed.inject(GradeStore).save.retry();
+      http()
+        .expectOne(forSaves)
+        .flush(
+          { version: 2, data: marked(90) },
+          { status: 409, statusText: 'Conflict' }
+        );
+      await settle(20);
+      expect(text('.problem')).toContain(
+        'FIT2004 changed on another device too. Which marks are right?'
+      );
+      expect(find('.units').inert).toBeTrue();
+      button('The other device');
+      expect(find('.units').inert).toBeFalse();
+      expect(text('.wam dd')).toBe('90.000');
+    });
+
+    it('says that they are in the account, for the student only', async () => {
+      await signIn({ ...EMPTY_RECORD, units: [unit('FIT2004')] });
+      expect(text('.status')).toBe(
+        'Saved to your account. Only you can see this.'
+      );
+      TestBed.inject(GradeStore).update({ targetWam: 80 });
+      fixture.detectChanges();
+      expect(text('.status')).toBe('Saving…');
+    });
+  });
+
+  it('has nothing to reset once marks replace the unit slider', () => {
+    show([unit('FIT2004', { guess: 80 })]);
+    expect(find('.reset')).not.toBeNull();
+    show([
+      unit('FIT2004', {
+        guess: 80,
+        tasks: [
+          task({ weight: 100, mark: 70 }),
+          task({ id: 2, outOf: 1, hurdle: 100 }),
+        ],
+      }),
+    ]);
+    expect(find('.reset')).toBeNull();
+  });
+
+  it('stops adding where it would stop reading', () => {
+    show(Array.from({ length: 100 }, () => unit('FIT2004')));
+    expect(find('app-unit-search')).toBeNull();
+    show([
+      unit('FIT2004', { tasks: Array.from({ length: 49 }, () => task()) }),
+    ]);
+    expect(find('app-unit-search')).not.toBeNull();
+    click('.summary');
+    click('.add');
+    click('.add');
+    expect(page.querySelectorAll('[role="group"].task').length).toBe(50);
+  });
+
+  describe('with two changes in one call of the observer', () => {
+    async function copyShows(...inView: boolean[]) {
+      // Saved already, since a page that still has to save is never stable
+      await signIn({
+        ...EMPTY_RECORD,
+        units: [unit('FIT2004', { mark: 90 })],
+      });
+      let report!: IntersectionObserverCallback;
+      spyOn(window, 'IntersectionObserver').and.callFake(function (
+        callback: IntersectionObserverCallback
+      ) {
+        report = callback;
+        return { observe: () => {}, disconnect: () => {} };
+      } as never);
+      const second = TestBed.createComponent(GradesComponent);
+      second.detectChanges();
+      // The page starts to observe once Angular has rendered it
+      await second.whenStable();
+      report(
+        inView.map((isIntersecting) => ({ isIntersecting })) as never,
+        null!
+      );
+      second.detectChanges();
+      return !!second.nativeElement.querySelector('.dock');
+    }
+
+    it('shows the small WAM if the big one left the screen last', async () => {
+      expect(await copyShows(true, false)).toBeTrue();
+    });
+
+    it('hides the small WAM if the big one came back last', async () => {
+      expect(await copyShows(false, true)).toBeFalse();
+    });
+  });
+});

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MAX_SESSION_WAIT } from './session-lock.interceptor';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
@@ -62,8 +62,12 @@ export class UserService {
     return this._currentUser.getValue();
   }
 
-  // Until the startup session check answers, no user can mean not known yet
-  readonly sessionChecked = signal(false);
+  private _sessionAnswered = new BehaviorSubject(false);
+  /** False until the first session check ends: no user can mean not known yet. */
+  sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
+  readonly sessionChecked = toSignal(this._sessionAnswered, {
+    requireSync: true,
+  });
   private sessionCheck$: Observable<unknown> | null = null;
 
   // Goes up on every sign-in and sign-out, so that late answers can be ignored
@@ -221,7 +225,7 @@ export class UserService {
     if (user || this.getId()) this._currentUser.next(user);
     // Also when this tab showed the same before, but another tab did not
     if (user || this.latestAccount()) this.noteAccount(user?._id ?? '');
-    this.sessionChecked.set(true);
+    this._sessionAnswered.next(true);
   }
 
   /** Sets the user from a read, unless someone signed in or out meanwhile. */
@@ -276,10 +280,13 @@ export class UserService {
     const user = this._currentUser.getValue();
     if (!user) return;
 
-    const previousState = { ...user };
-
     const likedSet = new Set(user.likedReviews);
     const dislikedSet = new Set(user.dislikedReviews);
+
+    // Toggling this puts the review back without undoing later changes
+    let undo = reactionType;
+    if (likedSet.has(reviewId)) undo = 'like';
+    if (dislikedSet.has(reviewId)) undo = 'dislike';
 
     if (reactionType === 'like') {
       if (likedSet.has(reviewId)) {
@@ -307,7 +314,7 @@ export class UserService {
       console.warn('API failed: rolling back reaction update');
       // Signed out or switched account in the meantime: don't undo that
       if (this._currentUser.value?._id !== user._id) return;
-      this._currentUser.next(previousState);
+      this.toggleReaction(reviewId, undo);
     };
   }
 
@@ -374,14 +381,13 @@ export class UserService {
       this.http
         .get<SessionResponse>(`${this.url}/validate`, { withCredentials: true })
         .pipe(map((response) => response.data))
-    );
+    ).pipe(finalize(() => this._sessionAnswered.next(true)));
   }
 
   /** Restores the session on startup, without making the page wait for it. */
   checkSession(): void {
     this.sessionCheck$ = this.validateSession().pipe(
       catchError(() => of(null)), // Not logged in
-      finalize(() => this.sessionChecked.set(true)),
       shareReplay(1)
     );
     this.sessionCheck$.subscribe();

@@ -261,7 +261,6 @@ describe('POST /api/v2/users/logout', () => {
         .set('Cookie', [...cookies, ...sessionCookies].join('; '))
         .set('x-csrf-token', token);
 
-    // The access cookie has expired: 401, and nobody is signed out
     const expired = await post('logout', ['refresh_token=caller-token']);
     expect(expired.status).toBe(401);
     expect(

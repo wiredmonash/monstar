@@ -24,6 +24,7 @@ describe('UserService with other tabs', () => {
   const signIn = `${environment.apiV2Url}/users/google/authenticate`;
   const refresh = `${environment.apiV2Url}/users/refresh`;
   const reviews = `${environment.apiV2Url}/reviews`;
+  const units = `${environment.apiV2Url}/units`;
   const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
   /** What this tab sees after another tab signed in, or out with '' */
@@ -250,6 +251,23 @@ describe('UserService with other tabs', () => {
     otherTab('u2');
     answer(second);
     httpMock.expectOne(refresh).flush({});
+    httpMock.expectNone(reviews);
+    expect(failed).toBeTrue();
+  });
+
+  it('does not repeat it either when its 401 comes after the refresh', () => {
+    answer(first);
+    const http = TestBed.inject(HttpClient);
+    let failed = false;
+    http.post(reviews, {}).subscribe({ error: () => (failed = true) });
+    const late = httpMock.expectOne(reviews);
+    http.get(units).subscribe();
+    httpMock.expectOne(units).flush(null, unauthorized);
+    httpMock.expectOne(refresh).flush({});
+    httpMock.expectOne(units).flush([]);
+    otherTab('u2');
+    answer(second);
+    late.flush(null, unauthorized);
     httpMock.expectNone(reviews);
     expect(failed).toBeTrue();
   });

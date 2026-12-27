@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
+import { authGuard } from '@features/users/auth.guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -63,6 +64,14 @@ export const routes: Routes = [
         (m) => m.JobsBoardComponent
       ),
     data: { hideFooter: true },
+  },
+  {
+    path: 'grades',
+    loadComponent: () =>
+      import('@features/grades/grades.component').then(
+        (m) => m.GradesComponent
+      ),
+    canActivate: [authGuard],
   },
   {
     path: 'about',

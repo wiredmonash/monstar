@@ -76,4 +76,20 @@ describe('CsrfService', () => {
     httpMock.expectOne(tokenUrl).flush({ csrfToken: 't2' });
     httpMock.expectOne('/c').flush(null);
   });
+
+  it('replaces a stale token and sends the write again', () => {
+    http.delete('/a').subscribe();
+    httpMock.expectOne(tokenUrl).flush({ csrfToken: 'old' });
+    httpMock
+      .expectOne('/a')
+      .flush(
+        { message: 'invalid csrf token' },
+        { status: 403, statusText: 'Forbidden' }
+      );
+    httpMock.expectOne(tokenUrl).flush({ csrfToken: 'new' });
+
+    const retry = httpMock.expectOne('/a');
+    expect(retry.request.headers.get('X-CSRF-Token')).toBe('new');
+    retry.flush(null);
+  });
 });
