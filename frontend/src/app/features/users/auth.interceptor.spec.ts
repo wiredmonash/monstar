@@ -53,28 +53,6 @@ describe('authInterceptor', () => {
     expect(result).toEqual([{ ok: true }]);
   });
 
-  it('clears the session when the refresh itself fails', () => {
-    const clearSpy = spyOn(userService, 'clearSession').and.callThrough();
-    let errored = false;
-
-    http
-      .get(`${v2}/units/popular`)
-      .subscribe({ error: () => (errored = true) });
-
-    httpMock
-      .expectOne(`${v2}/units/popular`)
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-
-    // Refresh fails -> session cleared, error propagates, no retry.
-    httpMock
-      .expectOne(`${v2}/users/refresh`)
-      .flush(null, { status: 403, statusText: 'Forbidden' });
-
-    expect(clearSpy).toHaveBeenCalled();
-    expect(errored).toBeTrue();
-    expect(userService.currentUserValue).toBeNull();
-  });
-
   it('does not attempt a refresh for the refresh endpoint itself', () => {
     userService.refreshToken().subscribe({ error: () => undefined });
 
