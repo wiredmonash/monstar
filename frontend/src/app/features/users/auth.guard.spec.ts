@@ -39,10 +39,12 @@ describe('authGuard', () => {
 
   it('sends a visitor to sign in, with the page to come back to', async () => {
     users.sessionAnswered$.next(true);
-    await router.navigateByUrl('/grades?unit=fit2004');
+    // A shared plan is all in the part after the #
+    const page = '/grades?unit=fit2004#v=1&c=City%20(Melbourne)&w=FIT1045';
+    await router.navigateByUrl(page);
     expect(router.url).toBe('/auth');
     expect(TestBed.inject(Location).getState()).toEqual(
-      jasmine.objectContaining({ returnTo: '/grades?unit=fit2004' })
+      jasmine.objectContaining({ returnTo: page })
     );
   });
 

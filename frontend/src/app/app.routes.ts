@@ -87,6 +87,7 @@ export const routes: Routes = [
       import('@features/planner/planner.component').then(
         (m) => m.PlannerComponent
       ),
+    canActivate: [authGuard],
   },
   {
     path: 'about',
