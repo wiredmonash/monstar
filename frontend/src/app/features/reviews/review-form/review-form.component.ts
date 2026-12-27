@@ -1,4 +1,9 @@
-import { Location, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
+import {
+  DOCUMENT,
+  Location,
+  NgTemplateOutlet,
+  UpperCasePipe,
+} from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
@@ -75,9 +80,9 @@ const toAnswers = (review?: IReviewFullyPopulated): Answers => ({
   styleUrl: './review-form.component.scss',
 })
 export class ReviewFormComponent implements OnInit {
-  private params = inject(ActivatedRoute).snapshot.paramMap;
-  unitCode = this.params.get('unitcode')!.toLowerCase();
-  reviewId = this.params.get('reviewId');
+  private route = inject(ActivatedRoute);
+  unitCode = this.route.snapshot.paramMap.get('unitcode')!.toLowerCase();
+  reviewId = this.route.snapshot.paramMap.get('reviewId');
 
   answers?: Answers;
   private original = toAnswers();
@@ -101,6 +106,7 @@ export class ReviewFormComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private destroyed = false;
 
+  private document = inject(DOCUMENT);
   private location = inject(Location);
   private router = inject(Router);
   private seo = inject(SeoService);
@@ -118,6 +124,10 @@ export class ReviewFormComponent implements OnInit {
       this.seo.clear();
     });
     afterNextRender(() => this.focusHeading());
+    // Angular keeps this form when the history jumps to another unit's form
+    this.route.paramMap
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.document.location.reload());
   }
 
   private get navigationState() {

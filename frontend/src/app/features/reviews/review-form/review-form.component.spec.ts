@@ -263,6 +263,17 @@ describe('ReviewFormComponent', () => {
         expect(page().textContent).toContain('404 Not Found');
       });
 
+    it('starts over when the address changes to the form of another unit', async () => {
+      await open('/unit/fit2004/review');
+      const reload = jasmine.createSpy();
+      Object.assign(harness.routeDebugElement!.componentInstance, {
+        document: { location: { reload } },
+      });
+
+      await open('/unit/fit1045/review');
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
     it('stays out of search results, and only while it is open', async () => {
       const robots = () =>
         document.querySelector('meta[name="robots"]')?.getAttribute('content');
