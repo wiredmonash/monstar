@@ -1,17 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { UnitCardData } from '../unit.schema';
+import { IUnit } from '../unit.schema';
 import { UnitCardComponent } from './unit-card.component';
 
-const unit = (changes: Partial<UnitCardData> = {}): UnitCardData => ({
-  unitCode: 'fit2004',
-  name: 'Algorithms and data structures',
-  avgOverallRating: 3.4,
-  reviews: ['', ''],
-  tags: [],
-  offerings: [{ location: 'Clayton', period: 'First semester' }],
-  ...changes,
-});
+const unit = (changes = {}) =>
+  ({
+    unitCode: 'fit2004',
+    name: 'Algorithms and data structures',
+    avgOverallRating: 3.4,
+    reviews: ['', ''],
+    tags: [],
+    offerings: [{ location: 'Clayton', period: 'First semester' }],
+    ...changes,
+  }) as unknown as IUnit;
 
 describe('UnitCardComponent', () => {
   beforeEach(() => {
@@ -21,7 +22,7 @@ describe('UnitCardComponent', () => {
   const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
   /** Draws a card for each unit, then waits until their chips are measured. */
-  async function draw(...units: UnitCardData[]) {
+  async function draw(...units: IUnit[]) {
     const cards = units.map((data) => {
       const card = TestBed.createComponent(UnitCardComponent);
       card.componentInstance.unit = data;
