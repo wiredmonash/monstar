@@ -148,30 +148,6 @@ class UserRepository {
       { $pull: { [removed]: reviewId } }
     );
   }
-
-  /* ------------------------------ Notifications ----------------------------- */
-
-  /**
-   * Add a notification to user's notifications array
-   */
-  static async addNotification(userId: Id, notificationId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $addToSet: { notifications: notificationId } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Remove a notification from user's notifications array
-   */
-  static async removeNotification(userId: Id, notificationId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $pull: { notifications: notificationId } },
-      { new: true }
-    );
-  }
 }
 
 export default UserRepository;

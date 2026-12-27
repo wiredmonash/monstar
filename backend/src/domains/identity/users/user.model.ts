@@ -31,10 +31,6 @@ const userSchema = new Schema({
 
   likedReviews: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Review' }],
   dislikedReviews: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Review' }],
-
-  notifications: [
-    { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
-  ],
 });
 
 // Middleware to set default username as authcate from email

@@ -15,8 +15,6 @@ export interface IUser {
 
   likedReviews: string[];
   dislikedReviews: string[];
-
-  notifications: string[];
 }
 
 export type AuthState = 'logged out' | 'logged in';
