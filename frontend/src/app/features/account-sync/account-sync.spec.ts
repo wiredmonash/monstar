@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { mergeLists } from './merge';
 import { Known, SaveKind, unsentKey } from './save-kind';
-import { SaveApi, StudentSave } from './student-save';
+import { SaveApi, AccountSync } from './account-sync';
 
 type Marks = Record<string, number>;
 
@@ -67,9 +67,9 @@ const answers = async () => {
 
 const leftovers = () => Object.keys(localStorage);
 
-describe('StudentSave', () => {
+describe('AccountSync', () => {
   let server: Server;
-  let save: StudentSave<Marks>;
+  let save: AccountSync<Marks>;
 
   const wait = async (ms = 0) => {
     jasmine.clock().tick(ms);
@@ -83,12 +83,12 @@ describe('StudentSave', () => {
   };
   /** A tab, or the browser on another day. */
   const open = async () => {
-    const tab = new StudentSave(kind, server);
+    const tab = new AccountSync(kind, server);
     await signIn('ann', tab);
     return tab;
   };
   /** Does something in one tab, and tells the other what it stored. */
-  const inTab = async (act: () => unknown, other: StudentSave<Marks>) => {
+  const inTab = async (act: () => unknown, other: AccountSync<Marks>) => {
     const before = { ...localStorage };
     await act();
     const after = { ...localStorage };
@@ -109,7 +109,7 @@ describe('StudentSave', () => {
       .install()
       .mockDate(new Date(2027, 0, 1));
     server = new Server();
-    save = new StudentSave(kind, server);
+    save = new AccountSync(kind, server);
   });
 
   afterEach(() => {
@@ -287,14 +287,14 @@ describe('StudentSave', () => {
   });
 
   describe('with another tab', () => {
-    let other: StudentSave<Marks>;
+    let other: AccountSync<Marks>;
 
     beforeEach(async () => {
       await signIn();
       other = await open();
     });
 
-    const lookAgain = async (...tabs: StudentSave<Marks>[]) => {
+    const lookAgain = async (...tabs: AccountSync<Marks>[]) => {
       jasmine.clock().tick(31_000);
       tabs.forEach((tab) => tab.wake());
       await answers();
@@ -393,7 +393,7 @@ describe('StudentSave', () => {
         held.shift()?.();
         await wait();
       };
-      const slow = new StudentSave(kind, {
+      const slow = new AccountSync(kind, {
         get: (userId) => hold(server.get(userId)),
         put: (userId, name, edit) => hold(server.put(userId, name, edit)),
       });

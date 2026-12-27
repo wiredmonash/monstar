@@ -1,6 +1,6 @@
 import { Side } from './merge';
 
-export type SaveName = 'grades' | 'plans';
+export type SaveName = 'grades' | 'planning';
 
 /** T is plain JSON. */
 export interface SaveKind<T> {

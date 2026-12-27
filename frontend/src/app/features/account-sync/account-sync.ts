@@ -38,7 +38,7 @@ const becomes = (version: number, data: unknown) =>
  * The browser only keeps edits that the server has not confirmed, so a failed
  * save loses nothing.
  */
-export class StudentSave<T> {
+export class AccountSync<T> {
   private readonly state = signal<T | null>(null);
   /** Changes by itself too, such as at sign-in. */
   readonly data = this.state.asReadonly();

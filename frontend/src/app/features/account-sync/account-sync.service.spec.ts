@@ -8,7 +8,7 @@ import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { SaveKind, unsentKey } from './save-kind';
-import { StudentSaves } from './student-saves.service';
+import { AccountSyncService } from './account-sync.service';
 
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {
@@ -20,12 +20,12 @@ const kind: SaveKind<Data> = {
   }),
 };
 
-describe('StudentSaves', () => {
+describe('AccountSyncService', () => {
   let http: HttpTestingController;
   let users: UserService;
-  let saves: StudentSaves;
+  let saves: AccountSyncService;
   const url = (userId: string, name = 'grades') =>
-    `${environment.apiV2Url}/users/${userId}/saves/${name}`;
+    `${environment.apiV2Url}/users/${userId}/${name}`;
 
   const arriveAs = (id: string | null) => {
     users.validateSession().subscribe();
@@ -45,7 +45,7 @@ describe('StudentSaves', () => {
     });
     http = TestBed.inject(HttpTestingController);
     users = TestBed.inject(UserService);
-    saves = TestBed.inject(StudentSaves);
+    saves = TestBed.inject(AccountSyncService);
   });
 
   afterEach(() => {
@@ -107,7 +107,7 @@ describe('StudentSaves', () => {
   }));
 
   describe('before sign-out', () => {
-    const unsent = (name: 'grades' | 'plans') =>
+    const unsent = (name: 'grades' | 'planning') =>
       localStorage.setItem(
         unsentKey(name, 'ann'),
         JSON.stringify({ base: { version: 2, data: {} }, data: { FIT1: 70 } })
@@ -127,9 +127,9 @@ describe('StudentSaves', () => {
 
     it('sends the edits of pages that are not open', fakeAsync(() => {
       arriveAs('ann');
-      unsent('plans');
+      unsent('planning');
       const sent = flushed(() => {
-        const request = http.expectOne(url('ann', 'plans'));
+        const request = http.expectOne(url('ann', 'planning'));
         expect(request.request.body).toEqual({
           version: 2,
           data: { FIT1: 70 },
@@ -137,20 +137,20 @@ describe('StudentSaves', () => {
         request.flush({ version: 3 });
       });
       expect(sent).toBeTrue();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
     }));
 
     it('knows a save that had arrived after all from a newer one', fakeAsync(() => {
       arriveAs('ann');
       const answer = (data: Data) => () =>
         http
-          .expectOne(url('ann', 'plans'))
+          .expectOne(url('ann', 'planning'))
           .flush({ version: 3, data }, { status: 409, statusText: 'Conflict' });
-      unsent('plans');
+      unsent('planning');
       expect(flushed(answer({ FIT1: 1 }))).toBeFalse();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).not.toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).not.toBeNull();
       expect(flushed(answer({ FIT1: 70 }))).toBeTrue();
-      expect(localStorage.getItem(unsentKey('plans', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
     }));
 
     it('says when something could not be sent, and forgets it if told to', fakeAsync(() => {

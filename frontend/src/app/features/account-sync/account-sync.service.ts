@@ -20,17 +20,17 @@ import {
   Unsent,
   unsentKey,
 } from './save-kind';
-import { SaveApi, StudentSave } from './student-save';
+import { SaveApi, AccountSync } from './account-sync';
 
-const NAMES: SaveName[] = ['grades', 'plans'];
+const NAMES: SaveName[] = ['grades', 'planning'];
 // A request that never ends would hold up every save after it
 const MOST_WAIT = 20_000;
 
 @Injectable({ providedIn: 'root' })
-export class StudentSaves {
+export class AccountSyncService {
   private readonly http = inject(HttpClient);
   private readonly users = inject(UserService);
-  private readonly opened = new Map<SaveName, StudentSave<unknown>>();
+  private readonly opened = new Map<SaveName, AccountSync<unknown>>();
   /** Undefined until the first session check has ended. */
   private account: string | null | undefined;
 
@@ -69,11 +69,11 @@ export class StudentSaves {
     });
   }
 
-  open<T>(kind: SaveKind<T>): StudentSave<T> {
+  open<T>(kind: SaveKind<T>): AccountSync<T> {
     const known = this.opened.get(kind.name);
-    if (known) return known as unknown as StudentSave<T>;
-    const save = new StudentSave(kind, this.api);
-    this.opened.set(kind.name, save as unknown as StudentSave<unknown>);
+    if (known) return known as unknown as AccountSync<T>;
+    const save = new AccountSync(kind, this.api);
+    this.opened.set(kind.name, save as unknown as AccountSync<unknown>);
     if (this.account !== undefined) save.switchTo(this.stillSignedIn());
     return save;
   }
@@ -138,6 +138,6 @@ export class StudentSaves {
   }
 
   private url(userId: string, name: SaveName) {
-    return `${environment.apiV2Url}/users/${userId}/saves/${name}`;
+    return `${environment.apiV2Url}/users/${userId}/${name}`;
   }
 }

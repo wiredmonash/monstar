@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AccountSyncService } from '@features/account-sync/account-sync.service';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { UserService } from '../user.service';
@@ -9,10 +9,13 @@ import { UserProfileComponent } from './user-profile.component';
 
 describe('UserProfileComponent and unsaved marks', () => {
   const setUp = () => {
-    const saves = jasmine.createSpyObj<StudentSaves>('StudentSaves', {
-      flush: Promise.resolve(true),
-      forget: undefined,
-    });
+    const saves = jasmine.createSpyObj<AccountSyncService>(
+      'AccountSyncService',
+      {
+        flush: Promise.resolve(true),
+        forget: undefined,
+      }
+    );
     const users = jasmine.createSpyObj<UserService>(
       'UserService',
       {
@@ -25,7 +28,7 @@ describe('UserProfileComponent and unsaved marks', () => {
     const messages = jasmine.createSpyObj('MessageService', ['add']);
     TestBed.configureTestingModule({
       providers: [
-        { provide: StudentSaves, useValue: saves },
+        { provide: AccountSyncService, useValue: saves },
         { provide: UserService, useValue: users },
         { provide: MessageService, useValue: messages },
         { provide: ReviewService, useValue: {} },
