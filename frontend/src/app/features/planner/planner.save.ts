@@ -1,27 +1,24 @@
-import { mergeLists } from '@features/saves/merge';
-import { SaveKind } from '@features/saves/save-kind';
+import { mergeLists } from '@features/auto-save/merge';
+import { SaveKind } from '@features/auto-save/save-kind';
 import { decodePlan } from './engine/share';
 
 /** One plan as it is saved: `text` is what `encodePlan` writes */
 export interface SavedEntry {
-  id: number;
+  /** Random, so that two devices never give different plans the same one */
+  id: string;
   name: string;
   text: string;
 }
 
-/** The student's plans, and the id of the one they have open */
+/** The student's plans, and the id of the one they have open if there is any */
 export interface SavedPlans {
-  active: number;
+  active: string | null;
   plans: SavedEntry[];
 }
 
 /** The most plans the server takes, and the longest name */
 export const MOST_PLANS = 30;
 const MOST_NAME = 100;
-const MOST_ID = 1e9;
-
-export const nextId = (plans: { id: number }[]) =>
-  plans.reduce((most, { id }) => Math.max(most, id), -1) + 1;
 
 /** "My plan" becomes "My plan 2" next to another "My plan" */
 export const freeName = (name: string, plans: { name: string }[]) => {
@@ -35,9 +32,7 @@ export const freeName = (name: string, plans: { name: string }[]) => {
 const isEntry = (raw: unknown): raw is SavedEntry => {
   const { id, name, text } = (raw ?? {}) as Partial<SavedEntry>;
   return (
-    Number.isInteger(id) &&
-    id! >= 0 &&
-    id! <= MOST_ID &&
+    typeof id === 'string' &&
     typeof name === 'string' &&
     name.length > 0 &&
     typeof text === 'string' &&
@@ -45,31 +40,9 @@ const isEntry = (raw: unknown): raw is SavedEntry => {
   );
 };
 
-const readPlans = (raw: unknown, repair: boolean): SavedPlans => {
-  const { active, plans } = (raw ?? {}) as Partial<SavedPlans>;
-  if (!Array.isArray(plans)) throw new Error('Not plans');
-  const read: SavedEntry[] = [];
-  for (const plan of plans) {
-    const fine = isEntry(plan) && !read.some(({ id }) => id === plan.id);
-    if (fine) read.push({ id: plan.id, name: plan.name, text: plan.text });
-    else if (!repair) throw new Error('Not a plan');
-  }
-  return {
-    active: read.some(({ id }) => id === active) ? active! : (read[0]?.id ?? 0),
-    plans: read,
-  };
-};
-
-/** Nothing in it that the student put there */
-const isBlank = ({ text }: SavedEntry) => {
-  const plan = decodePlan(text);
-  return (
-    !!plan &&
-    !plan.done.length &&
-    !plan.waiting.length &&
-    !plan.placements.length
-  );
-};
+/** The plan with this id, or the first one if it is gone */
+const openIn = (plans: SavedEntry[], id?: string | null) =>
+  (plans.find((plan) => plan.id === id) ?? plans[0])?.id ?? null;
 
 /** What one side made of a value, or undefined if both changed it */
 const changed = <T>(base: T | undefined, mine: T, theirs: T) =>
@@ -80,85 +53,76 @@ const changed = <T>(base: T | undefined, mine: T, theirs: T) =>
       : undefined;
 
 /**
+ * What I have, where a plan that both devices added is the account's. The text
+ * has to tell, as each device gave it an id of its own.
+ */
+function pairUp(
+  base: SavedEntry[],
+  { active, plans }: SavedPlans,
+  theirs: SavedEntry[]
+): SavedPlans {
+  const has = (list: SavedEntry[], plan: SavedEntry) =>
+    list.some(({ id }) => id === plan.id);
+  const left = theirs.filter((plan) => !has(base, plan) && !has(plans, plan));
+  const paired = plans.map((plan) => {
+    if (has(base, plan) || has(theirs, plan)) return plan;
+    const twin = left.findIndex(({ text }) => text === plan.text);
+    return twin < 0 ? plan : left.splice(twin, 1)[0];
+  });
+  const opened = paired[plans.findIndex(({ id }) => id === active)];
+  return { active: opened?.id ?? null, plans: paired };
+}
+
+/**
  * How plans are saved, and merged when two devices differ. A plan that both
  * changed is kept twice, so the student never has to pick one.
  */
 export const PLANS: SaveKind<SavedPlans> = {
-  name: 'plans',
-  browserKey: 'monstar.planner',
-  empty: { active: 0, plans: [] },
-  isEmpty: ({ plans }) => plans.every(isBlank),
-  read: (raw) => readPlans(raw, false),
-  repair: (raw) => readPlans(raw, true),
-  merge(base, mine, theirs) {
-    const plans: SavedEntry[] = [];
-    /** Add a plan next to the others, which may have its id and name */
-    const addCopy = (plan: SavedEntry) => {
-      const id = nextId([
-        ...(base?.plans ?? []),
-        ...mine.plans,
-        ...theirs.plans,
-        ...plans,
-      ]);
-      plans.push({ id, name: freeName(plan.name, plans), text: plan.text });
-      return id;
-    };
-
-    if (!base) {
-      // Ids were given out apart, so only the text tells plans from others
-      plans.push(...theirs.plans);
-      let { active } = theirs;
-      const matched = new Set<number>();
-      for (const plan of mine.plans) {
-        if (isBlank(plan)) continue;
-        const known = theirs.plans.find(
-          ({ id, text }) => text === plan.text && !matched.has(id)
-        );
-        if (known) matched.add(known.id);
-        const id = known?.id ?? addCopy(plan);
-        // The student goes on with the plan they had open
-        if (plan.id === mine.active) active = id;
-      }
-      return { data: { active, plans }, clashes: [] };
+  name: 'planning',
+  read(raw) {
+    const { active, plans } = (raw ?? {}) as Partial<SavedPlans>;
+    if (!Array.isArray(plans)) throw new Error('Not plans');
+    const read: SavedEntry[] = [];
+    for (const plan of plans) {
+      if (!isEntry(plan) || read.some(({ id }) => id === plan.id))
+        throw new Error('Not a plan');
+      read.push({ id: plan.id, name: plan.name, text: plan.text });
     }
-
+    return { active: openIn(read, active), plans: read };
+  },
+  merge(base, mine, theirs) {
+    const before = base?.plans ?? [];
+    const ours = pairUp(before, mine, theirs.plans);
     const { items, clashes } = mergeLists({
-      base: base.plans,
-      mine: mine.plans,
+      base: before,
+      mine: ours.plans,
       theirs: theirs.plans,
-      keyOf: ({ id }) => String(id),
+      keyOf: ({ id }) => id,
     });
-    const find = (from: SavedPlans, id: number) =>
-      from.plans.find((plan) => plan.id === id);
+    const find = (from: SavedEntry[], id: string) =>
+      from.find((plan) => plan.id === id);
+    const plans: SavedEntry[] = [];
+    /** Both devices may have used the same name */
+    const add = (plan: SavedEntry) =>
+      plans.push({ ...plan, name: freeName(plan.name, plans) });
     const copies: SavedEntry[] = [];
     for (const item of items) {
-      if (!clashes.includes(String(item.id))) {
-        plans.push(item);
+      if (!clashes.includes(item.id)) {
+        add(item);
         continue;
       }
-      const old = find(base, item.id);
-      const other = find(theirs, item.id)!;
+      const old = find(before, item.id);
+      const other = find(theirs.plans, item.id)!;
       const name = changed(old?.name, item.name, other.name);
       const text = changed(old?.text, item.text, other.text);
-      plans.push({
-        id: item.id,
-        name: name ?? item.name,
-        text: text ?? item.text,
-      });
-      if (text === undefined) copies.push(other);
+      add({ id: item.id, name: name ?? item.name, text: text ?? item.text });
+      if (text === undefined)
+        copies.push({ ...other, id: crypto.randomUUID() });
     }
-    copies.forEach(addCopy);
+    copies.forEach(add);
 
     const active =
-      changed(base.active, mine.active, theirs.active) ?? mine.active;
-    return {
-      data: {
-        active: plans.some(({ id }) => id === active)
-          ? active
-          : (plans[0]?.id ?? 0),
-        plans,
-      },
-      clashes: [],
-    };
+      changed(base?.active ?? null, ours.active, theirs.active) ?? ours.active;
+    return { data: { active: openIn(plans, active), plans }, clashes: [] };
   },
 };

@@ -190,7 +190,7 @@
         @if (store.plans().length > 1) {
           <label
             >Open
-            <select (change)="store.open(+$any($event.target).value)">
+            <select (change)="store.open($any($event.target).value)">
               @for (plan of store.plans(); track plan.id) {
                 <option
                   [value]="plan.id"

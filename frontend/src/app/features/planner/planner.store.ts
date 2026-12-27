@@ -34,10 +34,10 @@ import { Slot, slotByKey } from './engine/periods';
 import { checkPlan, Level } from './engine/rules';
 import { decodePlan, encodePlan, SavedPlan } from './engine/share';
 import { breaks, fitOf, progressOf, slotForSwap } from './engine/suggest';
-import { freeName, MOST_PLANS, nextId, PLANS } from './planner.save';
+import { freeName, MOST_PLANS, PLANS } from './planner.save';
 
 export interface NamedPlan {
-  id: number;
+  id: string;
   name: string;
   plan: SavedPlan;
 }
@@ -67,7 +67,7 @@ const UNDO_STEPS = 50;
 export class PlannerStore implements OnDestroy {
   private response?: CatalogueResponse;
   private worker?: Worker;
-  private past: { id: number; plan: SavedPlan }[] = [];
+  private past: { id: string; plan: SavedPlan }[] = [];
   private undoable = signal(0);
 
   readonly catalogue = signal<ReturnType<typeof readCatalogue> | undefined>(
@@ -76,14 +76,6 @@ export class PlannerStore implements OnDestroy {
   readonly failed = signal(false);
 
   readonly save = inject(StudentSaves).open(PLANS);
-  /** Until there is something saved */
-  private readonly blank = computed(
-    (): NamedPlan => ({
-      id: 0,
-      name: 'My plan',
-      plan: emptyPlan(this.nextYear()),
-    })
-  );
   /** By their text. Reading that again could change the order in a semester. */
   private written = new Map<string, SavedPlan>();
   readonly plans = computed(() => {
@@ -93,7 +85,11 @@ export class PlannerStore implements OnDestroy {
         return plan ? [{ id, name, plan }] : [];
       }
     );
-    return plans.length ? plans : [this.blank()];
+    if (plans.length) return plans;
+    // Not saved before the first edit. The id is new each time, as the last one
+    // may be that of a plan that was deleted.
+    const plan = emptyPlan(this.nextYear());
+    return [{ id: crypto.randomUUID(), name: 'My plan', plan }];
   });
   readonly full = computed(() => this.plans().length >= MOST_PLANS);
   readonly auto = signal<AutoState>({ status: 'idle' });
@@ -156,7 +152,7 @@ export class PlannerStore implements OnDestroy {
     return this.catalogue()?.year ?? new Date().getFullYear() + 1;
   }
 
-  private write(plans: NamedPlan[], active: number) {
+  private write(plans: NamedPlan[], active: string | null) {
     const texts = plans.map(({ plan }) => encodePlan(plan));
     this.written = new Map(plans.map(({ plan }, i) => [texts[i], plan]));
     const data = {
@@ -167,13 +163,13 @@ export class PlannerStore implements OnDestroy {
     this.save.set(data);
   }
 
-  private forgetSteps(of?: number) {
+  private forgetSteps(of?: string) {
     this.past =
       of === undefined ? [] : this.past.filter((step) => step.id !== of);
     this.undoable.set(this.past.length);
   }
 
-  open(id: number) {
+  open(id: string) {
     this.stopAuto();
     this.write(this.plans(), id);
   }
@@ -181,7 +177,7 @@ export class PlannerStore implements OnDestroy {
   addPlan(name: string, plan: SavedPlan = emptyPlan(this.nextYear())) {
     if (this.full()) return;
     const plans = this.plans();
-    const id = nextId(plans);
+    const id = crypto.randomUUID();
     this.stopAuto();
     this.write([...plans, { id, name: freeName(name, plans), plan }], id);
   }
@@ -197,10 +193,9 @@ export class PlannerStore implements OnDestroy {
   deletePlan() {
     const { id } = this.active();
     const rest = this.plans().filter((plan) => plan.id !== id);
-    // A later plan may get the same id
     this.forgetSteps(id);
     this.stopAuto();
-    this.write(rest, rest[0]?.id ?? 0);
+    this.write(rest, rest[0]?.id ?? null);
   }
 
   /**
@@ -238,7 +233,7 @@ export class PlannerStore implements OnDestroy {
     this.replace(last.id, last.plan);
   }
 
-  private replace(id: number, plan: SavedPlan) {
+  private replace(id: string, plan: SavedPlan) {
     this.stopAuto();
     this.write(
       this.plans().map((other) =>

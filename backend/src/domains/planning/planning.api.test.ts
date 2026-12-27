@@ -27,6 +27,14 @@ describe('saved plans', () => {
     expect((await get(userId)).body).toEqual({ version: 0, data: null });
   });
 
+  it('takes the save of a student who deleted every plan', async () => {
+    const userId = await addUser();
+    const none = { active: null, plans: [] };
+    const saved = await put(userId, { version: 0, data: none }, { kind });
+    expect(saved.status).toBe(200);
+    expect((await get(userId, kind)).body.data).toEqual(none);
+  });
+
   it('refuses other students and admins (403)', async () => {
     const owner = await addUser();
     await put(owner, { version: 0, data: plans }, { kind });
