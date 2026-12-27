@@ -230,7 +230,10 @@ Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 The site sets two cookies, both for sign-in (Section~\ref{sec:sessions}).  It
 also keeps display preferences for the unit list, such as sort order and
 filters, in the browser's local storage.  MonSTAR does not store those
-preferences on its servers.
+preferences on its servers.  The browser also keeps a copy of the unit list,
+which holds nothing about a person, so that search is fast.  It remembers when
+the user last posted, edited or deleted a review on that device, so that the
+list shows the change at once.  It does not send that time to MonSTAR.
 
 \section{Where the data lives}
 \label{sec:where}
