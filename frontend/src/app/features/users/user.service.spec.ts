@@ -6,6 +6,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
+import { reviewedAt } from '@features/reviews/reviewed-at';
 import { UserService } from './user.service';
 
 const user = { _id: 'u1', email: 'a@student.monash.edu' } as IUser;
@@ -85,6 +86,7 @@ describe('UserService session state', () => {
       .expectOne(`${v2}/users/validate`)
       .flush({ message: 'Authenticated', data: user });
     expect(service.currentUserValue).toEqual(user);
+    localStorage.removeItem('reviewedAt');
 
     service.deleteAccount(user._id).subscribe();
     const req = httpMock.expectOne(`${v2}/users/delete/${user._id}`);
@@ -92,6 +94,7 @@ describe('UserService session state', () => {
     req.flush({ message: 'User successfully deleted' });
 
     expect(service.currentUserValue).toBeNull();
+    expect(reviewedAt()).toBeGreaterThan(0);
   });
 
   it('clearSession drops the user without a backend call', () => {
