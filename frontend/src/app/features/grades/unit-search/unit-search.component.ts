@@ -24,7 +24,6 @@ interface Search {
 }
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
-/** "fit 2014" and "FIT-2014" as the code they mean, or null. */
 const asCode = (text: string) => {
   const code = text.replace(/[\s-]+/g, '').toUpperCase();
   // From the first digit on: before it, a word can still become a name
@@ -58,7 +57,6 @@ export class UnitSearchComponent {
     { initialValue: IDLE }
   );
 
-  /** What the list offers: units found, or the typed code when it is not one. */
   protected readonly options = computed<FoundUnit[]>(() => {
     const { status, units } = this.search();
     const code = this.query();

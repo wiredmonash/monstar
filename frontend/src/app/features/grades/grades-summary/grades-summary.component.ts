@@ -5,7 +5,6 @@ import { gpa, wam } from '../engine/grade-math';
 import { splitUnits } from '../engine/grade-record';
 import { GradeStore } from '../grade.store';
 
-/** The student's WAM and GPA, for their own profile only. */
 @Component({
   selector: 'app-grades-summary',
   standalone: true,

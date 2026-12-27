@@ -47,7 +47,6 @@ const record = (change: Partial<GradeRecord>): GradeRecord => ({
   ...change,
 });
 
-/** The needs as text: a per cent, 'certain' or 'impossible'. */
 const needs = (tasks: RecordTask[]) =>
   Object.fromEntries(
     unitNeeds(tasks)!.rows.map(({ grade, need }) => [
@@ -79,7 +78,6 @@ describe('unit results', () => {
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(65);
     tasks[1].guess = 60;
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(70);
-    // A what-if is a per cent, whatever the task is out of
     tasks[1].outOf = 20;
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(70);
   });
@@ -148,10 +146,8 @@ describe('unitNeeds', () => {
     const hurdle = task({ id: 2, weight: 20, hurdle: 50 });
     const rest = task({ id: 3, weight: 30 });
     expect(unitNeeds([half, hurdle, rest])?.hurdles).toEqual([hurdle]);
-    // Its own minimum is part of the answer when it is the only task
     const only = { ...hurdle, weight: 50 };
     expect(unitNeeds([half, only])?.hurdles).toEqual([]);
-    // A what-if counts as its mark
     const guessed = { ...hurdle, guess: 80 };
     expect(unitNeeds([half, guessed, rest])?.hurdles).toEqual([]);
     expect(needs([half, only])['P']).toBe(50);
@@ -223,7 +219,6 @@ describe('wamNeed', () => {
       wamNeed(record({ units, targetWam, laterUnits }))?.status;
     expect(status([unit({ mark: 70 }), banked], 75)).toBe('certain');
     expect(status([unit({ mark: 70 }), banked], 75.001)).toBe('needed');
-    // A later unit can still score 0
     expect(status([unit({ mark: 70 })], 35, 1)).toBe('certain');
     expect(status([unit({ mark: 70 })], 36, 1)).toBe('needed');
   });
@@ -346,7 +341,6 @@ describe('parseRecord', () => {
       const read = parseRecord(JSON.stringify({ ...full, extra: 1, units }));
       const named = read.units.map((u, i) => ({ ...u, id: uuid(i + 1) }));
       expect({ ...read, units: named }).toEqual(full);
-      // It would replace these as well if it could not use them
       expect(parseRecord(JSON.stringify(read))).toEqual(read);
     }
   });

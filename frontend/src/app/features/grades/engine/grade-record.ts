@@ -15,7 +15,6 @@ import {
   wamWeight,
 } from './grade-math';
 
-/** Results that leave the WAM and GPA alone. */
 export const UNCOUNTED = [
   { value: 'CREDIT', label: 'Credit or exemption' },
   { value: 'SFR', label: 'SFR (satisfied requirements)' },
@@ -31,7 +30,7 @@ type Uncounted = (typeof UNCOUNTED)[number]['value'];
 export interface RecordTask extends Task {
   id: number;
   name: string;
-  /** What-if per cent for a task with no mark yet. */
+  /** The what-if, in per cent and not in marks. */
   guess: number | null;
 }
 
@@ -40,24 +39,19 @@ export interface RecordUnit {
   id: string;
   code: string;
   name: string;
-  /** Null while not known. The unit is not counted until both are filled in. */
   level: number | null;
   creditPoints: number | null;
   tasks: RecordTask[];
-  /** The released unit mark. It wins over the tasks. */
   mark: number | null;
-  /** A result that is not a mark. It wins over everything. */
   outcome: SetFail | Uncounted | null;
-  /** What-if unit mark, used until the tasks can give one. */
   guess: number | null;
 }
 
 export interface GradeRecord {
   version: 1;
-  /** Newest first. */
   units: RecordUnit[];
   targetWam: number;
-  /** Units still to take that are not in the record, 6 credit points each. */
+  /** Units still to take that are not in `units` yet. */
   laterUnits: number;
   malaysia: boolean;
 }
@@ -73,9 +67,6 @@ export const EMPTY_RECORD: GradeRecord = {
 export const nextId = (items: { id: number }[]) =>
   Math.max(0, ...items.map((item) => item.id)) + 1;
 
-/* --------------------------------- Results -------------------------------- */
-
-/** The unit's result so far: null while it is open. */
 export function finalResult(unit: RecordUnit): Result | 'uncounted' | null {
   const fail = SET_FAILS.find((row) => row.grade === unit.outcome);
   if (fail) return { mark: fail.mark, grade: fail.grade };
@@ -88,25 +79,22 @@ export function finalResult(unit: RecordUnit): Result | 'uncounted' | null {
 export const isPassFail = (task: Task) =>
   task.weight === 0 && task.hurdle !== null;
 
-/** Counts a what-if as a mark, and an open pass or fail hurdle as met. */
 function assume(task: RecordTask): RecordTask {
   if (task.mark !== null) return task;
   if (isPassFail(task)) return { ...task, mark: task.outOf };
   return task.guess === null ? task : { ...task, mark: task.guess, outOf: 100 };
 }
 
-/** The result if every task what-if comes true, or null if one is missing. */
 export const tasksWhatIf = (unit: RecordUnit): Result | null =>
   resultFromTasks(unit.tasks.map(assume));
 
-/** The unit's own what-if. Marks since then may have put it out of reach. */
+/** Marks since then may have put the what-if out of reach. */
 function ownGuess({ guess, tasks }: RecordUnit): number | null {
   if (guess === null) return null;
   const { low, high } = markRange(tasks);
   return Math.min(high, Math.max(low, guess));
 }
 
-/** The result if every what-if comes true, for a unit that is still open. */
 export function whatIfResult(unit: RecordUnit): Result | null {
   const guess = ownGuess(unit);
   return tasksWhatIf(unit) ?? (guess === null ? null : resultFor(guess));
@@ -115,10 +103,6 @@ export function whatIfResult(unit: RecordUnit): Result | null {
 const openTasks = (tasks: RecordTask[]) =>
   tasks.filter((task) => task.mark === null && !isPassFail(task));
 
-/**
- * The unit with its what-ifs set so that it ends on this mark: the same per
- * cent on every open task, or on the unit itself while its tasks can't say.
- */
 export function aimAt(unit: RecordUnit, mark: number): RecordUnit {
   const { earned, open, weights } = unitProgress(unit.tasks);
   const tasks = openTasks(unit.tasks);
@@ -149,21 +133,17 @@ export function aimedMark(unit: RecordUnit): number | null {
   return resultFromTasks(tasks)?.mark ?? ownGuess(unit);
 }
 
-/** Whether `aimAt` can move the result: not once only hurdles are open. */
+/** With only pass or fail hurdles open, there is nothing left to aim. */
 export const canAim = (unit: RecordUnit): boolean =>
   finalResult(unit) === null &&
   (openTasks(unit.tasks).length > 0 || tasksWhatIf(unit) === null);
 
 export type SizedUnit = RecordUnit & { level: number; creditPoints: number };
 
-/** Whether it is known how much the unit counts for. */
 export const isSized = (unit: RecordUnit): unit is SizedUnit =>
   unit.level !== null && unit.creditPoints !== null;
 
-/**
- * Splits the record into what counts, what is open, and the what-ifs. A unit
- * of unknown size is in none of them, since any size would be made up.
- */
+/** A unit of unknown size is in none of them: any size would be made up. */
 export function splitUnits(units: RecordUnit[]) {
   const done: CountedUnit[] = [];
   const open: SizedUnit[] = [];
@@ -182,18 +162,15 @@ export function splitUnits(units: RecordUnit[]) {
   return { done, open, guessed };
 }
 
-/** Open units that count for something, so they are part of "units left". */
 export const unitsNow = (units: RecordUnit[]): number =>
   splitUnits(units).open.filter((unit) => unit.creditPoints > 0).length;
 
 export type WamNeed = Need & {
-  /** How many units the average is over. */
   over: number;
   /** They count differently, so a plain average would mislead. */
   mixed: boolean;
 };
 
-/** What the open and later units must average, or null with nothing to go on. */
 export function wamNeed(record: GradeRecord): WamNeed | null {
   const { done, open } = splitUnits(record.units);
   const later = Array.from({ length: record.laterUnits }, () => ({
@@ -218,15 +195,13 @@ export function wamNeed(record: GradeRecord): WamNeed | null {
 }
 
 export interface UnitNeeds {
-  /** The one task the answer is about, or null for all that is left. */
+  /** Null when the answer is about all that is left. */
   task: RecordTask | null;
-  /** Other open hurdles, which have to be met as well. */
   hurdles: RecordTask[];
   rows: { grade: string; need: Need }[];
 }
 
 /**
- * What is needed for each pass grade. What-ifs on other tasks count as marks.
  * With a what-if on every open task, the answer is about the heaviest one, so
  * it stays put while that task's slider moves.
  */
@@ -261,10 +236,7 @@ export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
   return { task, hurdles, rows };
 }
 
-/* ---------------------------------- Files --------------------------------- */
-
-// Far above any degree, and what the server takes (grades.model.ts).
-// The page stops adding here too, so it can always read what it saved.
+// The same limits as on the server (grades.model.ts)
 export const MOST_UNITS = 100;
 export const MOST_TASKS = 50;
 
@@ -274,7 +246,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isIn = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && value >= min && value <= max;
 
-/** The number, or null when it is missing or makes no sense. */
 export const knownNumber = (value: unknown, min: number, max: number) =>
   isIn(value, min, max) ? value : null;
 
@@ -366,10 +337,8 @@ function parseUnit(raw: Record<string, unknown>, id: string): RecordUnit {
   };
 }
 
-/** Reads a saved or imported record. Throws when it is not one. */
 export const parseRecord = (json: string) => readRecord(JSON.parse(json));
 
-/** `parseRecord` for JSON that is parsed already. */
 export function readRecord(raw: unknown): GradeRecord {
   if (!isObject(raw) || raw['version'] !== 1) {
     throw new Error('Not a grade record');

@@ -12,7 +12,6 @@ export class Fraction {
     private readonly bottom: bigint
   ) {}
 
-  /** Reads a number as typed, to six decimal places. */
   static of(value: number): Fraction {
     return Fraction.reduced(BigInt(Math.round(value * 1e6)), 1_000_000n);
   }
@@ -46,7 +45,6 @@ export class Fraction {
     return Fraction.reduced(this.top * other.top, this.bottom * other.bottom);
   }
 
-  /** The other number must not be zero. */
   over(other: Fraction): Fraction {
     return Fraction.reduced(this.top * other.bottom, this.bottom * other.top);
   }
@@ -59,7 +57,7 @@ export class Fraction {
     return this.top === 0n;
   }
 
-  /** The nearest number with this many decimal places. Halves go up. */
+  /** Halves go up. */
   round(places = 0): number {
     return this.scaled(places, (top, bottom) => [
       2n * top + bottom,
@@ -67,7 +65,6 @@ export class Fraction {
     ]);
   }
 
-  /** The smallest number with this many decimal places that is not below this. */
   ceil(places = 0): number {
     return this.scaled(places, (top, bottom) => [top + bottom - 1n, bottom]);
   }

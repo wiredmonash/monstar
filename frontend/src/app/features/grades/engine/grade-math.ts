@@ -1,9 +1,7 @@
 import { Fraction } from './fraction';
 
 /**
- * How Monash turns assessment marks into unit grades, a WAM and a GPA.
- *
- * Rules, all read on 25 December 2026:
+ * Monash's rules, read on 25 December 2026:
  * - Grades, WAM and GPA: Grading Schema Procedure, version 4.0
  *   https://publicpolicydms.monash.edu/Monash/documents/1935755
  * - Rounding of unit marks: Marking and Feedback Procedure, clause 4.8
@@ -14,7 +12,7 @@ import { Fraction } from './fraction';
  *   https://publicpolicydms.monash.edu/Monash/documents/1935759
  */
 
-/** Grades with a mark, best first. `cgpa` replaces the GPA value in Malaysia. */
+/** `cgpa` replaces the GPA value in Malaysia. */
 export const BANDS = [
   { grade: 'HD', from: 80, gpa: 4, cgpa: 4 },
   { grade: 'D', from: 70, gpa: 3, cgpa: 3.67 },
@@ -23,7 +21,7 @@ export const BANDS = [
   { grade: 'N', from: 0, gpa: 0.3, cgpa: 1.15 },
 ] as const;
 
-/** Fails that carry a set mark: a missed hurdle and a late withdrawal. */
+/** A missed hurdle and a late withdrawal. */
 export const SET_FAILS = [
   { grade: 'NH', mark: 45, gpa: 0.3, cgpa: 1.15 },
   { grade: 'WN', mark: 0, gpa: 0, cgpa: 0 },
@@ -33,13 +31,11 @@ export type BandGrade = (typeof BANDS)[number]['grade'];
 export type Grade = BandGrade | (typeof SET_FAILS)[number]['grade'];
 export type GpaScale = 'gpa' | 'cgpa';
 
-/** One assessment task. A task with no mark is still to come. */
 export interface Task {
-  /** Share of the unit, in per cent. A hurdle can have a weight of 0. */
   weight: number;
   mark: number | null;
   outOf: number;
-  /** The per cent this task needs for its hurdle, or null if it is not one. */
+  /** In per cent, not in marks. */
   hurdle: number | null;
 }
 
@@ -48,14 +44,12 @@ export interface Result {
   grade: Grade;
 }
 
-/** A unit that counts: its result and how much it counts for. */
 export interface CountedUnit {
   level: number;
   creditPoints: number;
   result: Result;
 }
 
-/** A unit still to come, and the lowest and highest marks it can end on. */
 export interface OpenUnit {
   level: number;
   creditPoints: number;
@@ -63,12 +57,9 @@ export interface OpenUnit {
   high: number;
 }
 
-/** What the work still to come has to average for a goal. */
 export type Need =
   | { status: 'certain' }
-  /** `best` is the highest mark or WAM still possible. */
   | { status: 'impossible'; best: number }
-  /** `average` is a per cent, weighted like the marks themselves. */
   | { status: 'needed'; average: Fraction };
 
 const HUNDRED = Fraction.of(100);
@@ -82,7 +73,6 @@ export const resultFor = (mark: number): Result => ({
   grade: gradeFor(mark),
 });
 
-/** The result of a unit with this exact total. Marks round to whole numbers. */
 export function unitResult(total: Fraction, hurdleMissed: boolean): Result {
   const mark = total.round();
   return hurdleMissed && mark >= 45
@@ -102,22 +92,19 @@ const missedHurdle = (task: Task): boolean =>
   task.hurdle !== null &&
   !percentOf(task).atLeast(Fraction.of(task.hurdle));
 
-/** Where a unit stands on the tasks marked so far. */
 export function unitProgress(tasks: Task[]) {
   const weights = Fraction.sum(tasks.map((task) => Fraction.of(task.weight)));
   const marked = tasks.filter((task) => !isOpen(task));
   return {
-    /** Points out of 100 already in the bank. */
     earned: Fraction.sum(
       marked.map((task) =>
         percentOf(task).times(Fraction.of(task.weight)).over(HUNDRED)
       )
     ),
-    /** Weight still to come, with any weight that no task covers yet. */
+    /** Includes weight that no task covers yet. */
     open: HUNDRED.minus(
       Fraction.sum(marked.map((task) => Fraction.of(task.weight)))
     ),
-    /** What all the weights add up to. Only 100 is a whole unit. */
     weights,
     hurdleMissed: tasks.some(missedHurdle),
     complete:
@@ -125,16 +112,12 @@ export function unitProgress(tasks: Task[]) {
   };
 }
 
-/** The unit's result, or null until every task has a mark. */
 export function resultFromTasks(tasks: Task[]): Result | null {
   const { earned, hurdleMissed, complete } = unitProgress(tasks);
   return complete ? unitResult(earned, hurdleMissed) : null;
 }
 
-/**
- * The lowest and highest marks a unit can still end on. The marks so far say
- * nothing while the weights add up to more than 100.
- */
+/** The marks so far say nothing while the weights add up to more than 100. */
 export function markRange(tasks: Task[]): { low: number; high: number } {
   const { earned, open, weights, hurdleMissed } = unitProgress(tasks);
   if (!HUNDRED.atLeast(weights)) return { low: 0, high: 100 };
@@ -146,12 +129,8 @@ export function markRange(tasks: Task[]): { low: number; high: number } {
 }
 
 /**
- * What the open tasks must average for a unit mark of at least `target`, which
- * must be a pass. Null when the weights add up to more than 100.
- *
- * An open hurdle must also reach its own minimum. The average is never below
- * what the minimums add up to, but a hurdle's own minimum can sit above the
- * average, so show the two together.
+ * `target` must be a pass. An open hurdle's own minimum can be above the
+ * average this gives, so show the two together.
  */
 export function needForMark(tasks: Task[], target: number): Need | null {
   const { earned, open, weights, hurdleMissed } = unitProgress(tasks);
@@ -188,7 +167,6 @@ export function needForMark(tasks: Task[], target: number): Need | null {
   };
 }
 
-/** Level 1 units count half towards the WAM. */
 export const wamWeight = (level: number, creditPoints: number): Fraction =>
   Fraction.of(creditPoints).times(level === 1 ? HALF : Fraction.of(1));
 
@@ -202,13 +180,12 @@ const wamParts = (units: CountedUnit[]) => {
   };
 };
 
-/** The WAM to three decimal places, or null with nothing to count. */
 export function wam(units: CountedUnit[]): number | null {
   const { weight, points } = wamParts(units);
   return weight.isZero() ? null : points.over(weight).round(3);
 }
 
-/** The GPA to three decimal places. Unit level does not matter here. */
+/** Level 1 units count in full here, unlike in the WAM. */
 export function gpa(units: CountedUnit[], scale: GpaScale): number | null {
   const points = Fraction.sum(
     units.map((unit) => Fraction.of(unit.creditPoints))
@@ -227,10 +204,6 @@ export function gpa(units: CountedUnit[], scale: GpaScale): number | null {
     .round(3);
 }
 
-/**
- * What the marks of the units still to come must average for a WAM of at least
- * `target`. The average is weighted like the WAM.
- */
 export function needForWam(
   done: CountedUnit[],
   toCome: OpenUnit[],
@@ -260,7 +233,6 @@ export function needForWam(
   return { status: 'needed', average: goal.minus(points).over(open) };
 }
 
-/** The per cent that `open` weight must average to lift `earned` to `goal`. */
 function averageNeeded(
   earned: Fraction,
   open: Fraction,
