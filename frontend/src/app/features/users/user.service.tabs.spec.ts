@@ -129,27 +129,39 @@ describe('UserService with other tabs', () => {
   it('confirms no account until the server has said whose cookies it has', () => {
     const confirmed: (string | null)[] = [];
     service.confirmedAccount$.subscribe((id) => confirmed.push(id));
+    const news = () => confirmed.splice(0);
     answer(first);
+    expect(news()).toEqual(['u1']);
     otherTab('u2');
-    expect(confirmed).toEqual(['u1', null]);
+    expect(news()).toEqual([null]);
     answer(second);
-    expect(confirmed).toEqual(['u1', null, 'u2']);
+    expect(news()).toEqual(['u2']);
 
     // The other tab was wrong
     otherTab('');
     answer({ ...second });
-    expect(confirmed.slice(3)).toEqual([null, 'u2']);
+    expect(news()).toEqual([null, 'u2']);
 
     // It slept through this one
     localStorage.setItem(KEY, 'u1');
     document.dispatchEvent(new Event('visibilitychange'));
-    expect(confirmed.slice(5)).toEqual([null]);
+    expect(news()).toEqual([null]);
     answer(first);
-    expect(confirmed.slice(5)).toEqual([null, 'u1']);
+    expect(news()).toEqual(['u1']);
 
+    // It signs in itself before the server has answered
     otherTab('');
-    answerNobody();
-    expect(confirmed.slice(7)).toEqual([null]);
+    service.googleAuthenticate('token').subscribe();
+    httpMock.expectOne(signIn).flush({ message: '', data: second });
+    answer(first);
+    expect(news()).toEqual([null, 'u2']);
+
+    // The server refuses
+    otherTab('');
+    httpMock
+      .expectOne(validate)
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(news()).toEqual([null]);
   });
 
   it('does not keep asking about a session that has expired', () => {
