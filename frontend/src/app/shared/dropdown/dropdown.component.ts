@@ -19,7 +19,6 @@ import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 /** Pixels between the panel and the pill, or the edge of the screen. */
 const GAP = 8;
 
-/** A value, with the words to show for it if those differ. */
 export type DropdownOption = string | { label: string; value: string };
 
 export interface DropdownGroup {
@@ -59,7 +58,7 @@ export class DropdownComponent implements ControlValueAccessor {
   options = input.required<
     readonly DropdownOption[] | readonly DropdownGroup[]
   >();
-  /** A PrimeIcons class, such as `pi-sliders-h`, to say what the pill is for. */
+  /** A PrimeIcons class, such as `pi-sliders-h`. */
   icon = input('');
   /** Shown while nothing is picked. */
   placeholder = input('');
