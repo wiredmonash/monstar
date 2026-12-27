@@ -4,8 +4,9 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, RouterLink } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
@@ -661,7 +662,11 @@ describe('GradesComponent', () => {
     it('says that a browser is not for ever', () => {
       expect(text('.status')).toContain('Saved in this browser only');
       expect(text('.status')).toContain('Safari deletes it after 7 days');
-      expect(find<HTMLAnchorElement>('.status a').pathname).toBe('/auth');
+      const link = fixture.debugElement.query(By.css('.status a'));
+      expect(link.nativeElement.pathname).toBe('/auth');
+      expect(link.injector.get(RouterLink).state).toEqual({
+        returnTo: '/grades',
+      });
     });
 
     it('shows that they are loading, not that there are none', async () => {

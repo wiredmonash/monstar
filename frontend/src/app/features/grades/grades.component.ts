@@ -80,6 +80,8 @@ export class GradesComponent implements OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly score = viewChild.required<ElementRef<HTMLElement>>('score');
 
+  /** For the links to the sign-in page, once a session has ended. */
+  protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
   protected readonly openUnit = signal<number | null>(null);
   protected readonly importFailed = signal(false);

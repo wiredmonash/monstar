@@ -71,7 +71,7 @@
         <span
           >An account has marks in this browser that are not saved yet.</span
         >
-        <a routerLink="/auth">Sign in to save them</a>
+        <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
       </p>
     }
     @if (save.damaged() && !damageSeen()) {
@@ -272,7 +272,8 @@
           <p>
             Add a unit to start{{ save.status() === 'browser' ? ', or ' : '.' }}
             @if (save.status() === 'browser') {
-              <a routerLink="/auth">sign in</a> to see yours.
+              <a routerLink="/auth" [state]="returnHere">sign in</a> to see
+              yours.
             }
           </p>
         </div>
@@ -287,16 +288,16 @@
           <i class="pi pi-desktop" aria-hidden="true"></i>
           <span
             >Saved in this browser only. Safari deletes it after 7 days without
-            a visit. <a routerLink="/auth">Sign in</a> to have your marks on
-            every device.</span
+            a visit. <a routerLink="/auth" [state]="returnHere">Sign in</a> to
+            have your marks on every device.</span
           >
         }
         @case ('blocked') {
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span
             >Your browser is not saving this.
-            <a routerLink="/auth">Sign in</a> or download a backup to keep
-            it.</span
+            <a routerLink="/auth" [state]="returnHere">Sign in</a> or download a
+            backup to keep it.</span
           >
         }
         @case ('account') {
@@ -406,10 +407,7 @@
         This is an estimate. The Handbook sets each unit's hurdles, and your
         transcript has the official WAM.
       </li>
-      <li>
-        On a shared computer, sign out when you finish. Marks entered signed out
-        stay in that browser, for anyone who opens this page.
-      </li>
+      <li>On a shared computer, sign out when you finish.</li>
     </ul>
     <p>
       Monash policy, read 25 December 2026:
