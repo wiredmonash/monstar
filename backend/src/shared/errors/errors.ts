@@ -40,12 +40,6 @@ class Error409Conflict extends AppError {
   }
 }
 
-class Error413PayloadTooLarge extends AppError {
-  constructor(message = 'Payload too large') {
-    super(message, 413);
-  }
-}
-
 class Error422Unprocessable extends AppError {
   constructor(message = 'Unprocessable entity') {
     super(message, 422);
@@ -58,6 +52,5 @@ export {
   Error403Forbidden,
   Error404NotFound,
   Error409Conflict,
-  Error413PayloadTooLarge,
   Error422Unprocessable,
 };

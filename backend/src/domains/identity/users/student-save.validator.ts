@@ -1,12 +1,6 @@
-import {
-  Error400BadRequest,
-  Error413PayloadTooLarge,
-} from '@shared/errors/errors';
+import { Error400BadRequest } from '@shared/errors/errors';
 
 export type SaveKind = 'grades' | 'plans';
-
-/** Far above any real record, which is about 100 bytes an assessment. */
-const MOST_BYTES = 80_000;
 
 const OUTCOMES = [
   'NH',
@@ -132,9 +126,5 @@ const kinds: Record<SaveKind, Check<object>> = {
 export const isSaveKind = (kind: string): kind is SaveKind =>
   Object.keys(kinds).includes(kind);
 
-export const checkSave = (kind: SaveKind, data: unknown): object => {
-  const checked = kinds[kind](data, kind);
-  if (Buffer.byteLength(JSON.stringify(checked)) > MOST_BYTES)
-    throw new Error413PayloadTooLarge(`${kind} are too large to save`);
-  return checked;
-};
+export const checkSave = (kind: SaveKind, data: unknown): object =>
+  kinds[kind](data, kind);

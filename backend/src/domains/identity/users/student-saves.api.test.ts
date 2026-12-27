@@ -314,7 +314,7 @@ describe('student saves are checked', () => {
     });
     expect(saved.status).toBe(200);
 
-    const huge = units(100).map((u) => ({ ...u, tasks: tasks(9) }));
+    const huge = units(100).map((u) => ({ ...u, tasks: tasks(50) }));
     const res = await put(userId, {
       version: 1,
       data: { ...grades, units: huge },
