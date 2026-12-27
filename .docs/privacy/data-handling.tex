@@ -133,8 +133,9 @@ regions, come from the running services instead.
     States (Section~\ref{sec:where}).
   \item Users can delete their account from their profile page.  MonSTAR
     hides the account and its reviews at once, and 7 days later erases them
-    along with the user's notifications, votes and uploaded picture.  Signing
-    in within those 7 days restores the account (Section~\ref{sec:retention}).
+    along with the user's marks, course plans, notifications, votes and
+    uploaded picture.  Signing in within those 7 days restores the account
+    (Section~\ref{sec:retention}).
   \item Section~\ref{sec:gaps} lists the gaps we found while writing this
     statement.
 \end{itemize}
@@ -483,10 +484,12 @@ Users delete their account with the \emph{Delete account} button on their
 profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
 account as deleted, and moves their reviews to a separate archive collection,
 so their profile and reviews disappear from the site at once.  It recalculates
-the average ratings of the units they reviewed.  If the user signs in again
-within 7 days, MonSTAR moves the reviews back and the account returns as it
-was.  Until then their likes and dislikes still count on other people's
-reviews, and their username stays reserved.
+the average ratings of the units they reviewed.  Their marks and course plans
+stay saved, but the API refuses to return or change them.  If the user signs
+in again within 7 days, MonSTAR moves the reviews back and the account returns
+as it was, marks and course plans included.  Until then their likes and
+dislikes still count on other people's reviews, and their username stays
+reserved.
 
 A daily Vercel cron job erases accounts deleted more than 7 days earlier.  For
 each one it:
