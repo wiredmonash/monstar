@@ -166,6 +166,22 @@ describe('authInterceptor', () => {
       });
     }
 
+    it('retries without a second refresh when a 401 arrives after the first one', () => {
+      let late: unknown;
+      http.get(`${v2}/a`).subscribe();
+      http.get(`${v2}/late`).subscribe((res) => (late = res));
+      const slow = httpMock.expectOne(`${v2}/late`);
+
+      httpMock.expectOne(`${v2}/a`).flush(null, unauthorized);
+      httpMock.expectOne(`${v2}/users/refresh`).flush({});
+      httpMock.expectOne(`${v2}/a`).flush('ok');
+      slow.flush(null, unauthorized);
+
+      httpMock.expectNone(`${v2}/users/refresh`);
+      httpMock.expectOne(`${v2}/late`).flush('ok');
+      expect(late).toBe('ok');
+    });
+
     it('finishes the refresh when the request that started it is cancelled', () => {
       const first = http.get(`${v2}/first`).subscribe();
       httpMock.expectOne(`${v2}/first`).flush(null, unauthorized);

@@ -7,10 +7,12 @@ import {
   Observable,
   shareReplay,
   switchMap,
+  tap,
   throwError,
 } from 'rxjs';
 
 let refresh$: Observable<unknown> | null = null;
+let refreshCount = 0;
 
 /**
  * Refresh tokens rotate, so a second refresh with the same cookie is rejected.
@@ -18,6 +20,7 @@ let refresh$: Observable<unknown> | null = null;
  */
 function refreshOnce(userService: UserService): Observable<unknown> {
   refresh$ ??= userService.refreshToken().pipe(
+    tap(() => refreshCount++),
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 || error.status === 403) {
         userService.clearSession();
@@ -60,6 +63,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  const countWhenSent = refreshCount;
+
   // Process the request and handle authentication errors
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -68,6 +73,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        * Attempt to refresh the token and retry the request once.
        */
       if (error.status === 401) {
+        // Cookies are already new: a second refresh could undo a logout
+        if (refreshCount !== countWhenSent) return next(req);
         return refreshOnce(userService).pipe(switchMap(() => next(req)));
       }
 
