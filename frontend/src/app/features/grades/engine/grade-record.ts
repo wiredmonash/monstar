@@ -36,7 +36,8 @@ export interface RecordTask extends Task {
 }
 
 export interface RecordUnit {
-  id: number;
+  /** Random, so that two devices never give different units the same one. */
+  id: string;
   code: string;
   name: string;
   /** Null while not known. The unit is not counted until both are filled in. */
@@ -262,7 +263,7 @@ export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
 
 /* ---------------------------------- Files --------------------------------- */
 
-// Far above any degree, and what the server takes (student-save.validator.ts).
+// Far above any degree, and what the server takes (grades.model.ts).
 // The page stops adding here too, so it can always read what it saved.
 export const MOST_UNITS = 100;
 export const MOST_TASKS = 50;
@@ -287,69 +288,46 @@ function numberIn(value: unknown, min: number, max: number): number {
 const numberOrNull = (value: unknown, min: number, max: number) =>
   value === null ? null : numberIn(value, min, max);
 
-function text(value: unknown, repair: boolean): string {
-  if (typeof value === 'string') return value.slice(0, 200);
-  if (repair) return '';
-  throw new Error('Expected text');
+function text(value: unknown): string {
+  if (typeof value !== 'string') throw new Error('Expected text');
+  return value.slice(0, 200);
 }
 
-function list(
-  value: unknown,
-  most: number,
-  repair: boolean
-): Record<string, unknown>[] {
-  if (
-    !Array.isArray(value) ||
-    (value.length > most && !repair) ||
-    !value.every(isObject)
-  ) {
+function list(value: unknown, most: number): Record<string, unknown>[] {
+  if (!Array.isArray(value) || value.length > most || !value.every(isObject)) {
     throw new Error('Expected a list');
   }
-  return value.slice(0, most);
+  return value;
 }
 
-/** The saved ids, so that a reload does not mix units up, or fresh ones. */
-function idsOf(items: Record<string, unknown>[]): number[] {
+/** The saved ids, so that a reload does not mix items up, or fresh ones. */
+function idsOf<T>(
+  items: Record<string, unknown>[],
+  isId: (id: unknown) => id is T,
+  fresh: (index: number) => T
+): T[] {
   const ids = items.map(({ id }) => id);
-  return new Set(ids).size === ids.length &&
-    ids.every((id) => Number.isInteger(id) && isIn(id, 1, 1e9))
-    ? (ids as number[])
-    : ids.map((_, i) => i + 1);
+  return new Set(ids).size === ids.length && ids.every(isId)
+    ? ids
+    : ids.map((_, i) => fresh(i));
 }
 
-function parseTask(
-  raw: Record<string, unknown>,
-  id: number,
-  repair: boolean
-): RecordTask {
-  const name = text(raw['name'], repair);
-  const optional = repair ? knownNumber : numberOrNull;
-  // Without one of these the mark says nothing, or counts for the wrong amount
-  const readable =
-    isIn(raw['outOf'], 0.01, 10000) &&
-    isIn(raw['weight'], 0, 100) &&
-    (raw['hurdle'] === null || isIn(raw['hurdle'], 0, 100));
-  if (repair && !readable) {
-    return {
-      id,
-      name,
-      weight: knownNumber(raw['weight'], 0, 100) ?? 0,
-      mark: null,
-      outOf: knownNumber(raw['outOf'], 0.01, 10000) ?? 100,
-      hurdle: null,
-      guess: null,
-    };
-  }
+const isUnitId = (id: unknown): id is string =>
+  typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id);
 
+const isTaskId = (id: unknown): id is number =>
+  Number.isInteger(id) && isIn(id, 1, 1e9);
+
+function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
   const outOf = numberIn(raw['outOf'], 0.01, 10000);
   const task: RecordTask = {
     id,
-    name,
+    name: text(raw['name']),
     weight: numberIn(raw['weight'], 0, 100),
-    mark: optional(raw['mark'], 0, outOf),
+    mark: numberOrNull(raw['mark'], 0, outOf),
     outOf,
     hurdle: numberOrNull(raw['hurdle'], 0, 100),
-    guess: optional(raw['guess'], 0, 100),
+    guess: numberOrNull(raw['guess'], 0, 100),
   };
   if (!isPassFail(task)) return task;
   // The page only knows met and missed here, whatever the file scored it out of
@@ -363,67 +341,46 @@ function parseTask(
   };
 }
 
-function parseUnit(
-  raw: Record<string, unknown>,
-  id: number,
-  repair: boolean
-): RecordUnit {
-  const optional = repair ? knownNumber : numberOrNull;
+function parseUnit(raw: Record<string, unknown>, id: string): RecordUnit {
   const outcome = [
     ...SET_FAILS.map((row) => row.grade),
     ...UNCOUNTED.map((row) => row.value),
   ].find((value) => value === raw['outcome']);
-  if (!repair && !outcome && raw['outcome'] !== null) {
+  if (!outcome && raw['outcome'] !== null) {
     throw new Error('Unknown outcome');
   }
-  // Without its real result the unit must not count for another one, such as
-  // the total of its tasks. Asking for its size again keeps it out until then.
-  const resultLost =
-    (!outcome && raw['outcome'] !== null) ||
-    (raw['mark'] !== null && !isIn(raw['mark'], 0, 100));
-  const tasks =
-    repair && !Array.isArray(raw['tasks'])
-      ? []
-      : list(raw['tasks'], MOST_TASKS, repair);
-  const taskIds = idsOf(tasks);
-  const mark = optional(raw['mark'], 0, 100);
-  const guess = optional(raw['guess'], 0, 100);
+  const tasks = list(raw['tasks'], MOST_TASKS);
+  const taskIds = idsOf(tasks, isTaskId, (i) => i + 1);
+  const mark = numberOrNull(raw['mark'], 0, 100);
+  const guess = numberOrNull(raw['guess'], 0, 100);
   return {
     id,
-    code: text(raw['code'], repair),
-    name: text(raw['name'], repair),
-    level: optional(raw['level'], 0, 9),
-    creditPoints: resultLost ? null : optional(raw['creditPoints'], 0, 96),
-    tasks: tasks.map((task, i) => parseTask(task, taskIds[i], repair)),
+    code: text(raw['code']),
+    name: text(raw['name']),
+    level: numberOrNull(raw['level'], 0, 9),
+    creditPoints: numberOrNull(raw['creditPoints'], 0, 96),
+    tasks: tasks.map((task, i) => parseTask(task, taskIds[i])),
     mark: mark === null ? null : Math.round(mark),
     outcome: outcome ?? null,
     guess: guess === null ? null : Math.round(guess),
   };
 }
 
-/**
- * Reads a saved or imported record. Throws when it is not one. With `repair`,
- * a missing or senseless value is left blank instead, never guessed.
- */
-export function parseRecord(json: string, repair = false): GradeRecord {
-  return readRecord(JSON.parse(json), repair);
-}
+/** Reads a saved or imported record. Throws when it is not one. */
+export const parseRecord = (json: string) => readRecord(JSON.parse(json));
 
 /** `parseRecord` for JSON that is parsed already. */
-export function readRecord(raw: unknown, repair = false): GradeRecord {
+export function readRecord(raw: unknown): GradeRecord {
   if (!isObject(raw) || raw['version'] !== 1) {
     throw new Error('Not a grade record');
   }
-  const { targetWam, laterUnits } = EMPTY_RECORD;
-  const setting = (value: unknown, max: number, usual: number) =>
-    repair ? (knownNumber(value, 0, max) ?? usual) : numberIn(value, 0, max);
-  const units = list(raw['units'], MOST_UNITS, repair);
-  const ids = idsOf(units);
+  const units = list(raw['units'], MOST_UNITS);
+  const ids = idsOf(units, isUnitId, () => crypto.randomUUID());
   return {
     version: 1,
-    units: units.map((unit, i) => parseUnit(unit, ids[i], repair)),
-    targetWam: setting(raw['targetWam'], 100, targetWam),
-    laterUnits: Math.round(setting(raw['laterUnits'], 48, laterUnits)),
+    units: units.map((unit, i) => parseUnit(unit, ids[i])),
+    targetWam: numberIn(raw['targetWam'], 0, 100),
+    laterUnits: Math.round(numberIn(raw['laterUnits'], 0, 48)),
     malaysia: raw['malaysia'] === true,
   };
 }

@@ -5,10 +5,10 @@ import {
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { AccountSyncService } from '@features/account-sync/account-sync.service';
+import { unsentKey } from '@features/account-sync/save-kind';
 import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
 import { GRADES } from '@features/grades/grades.save';
-import { unsentKey } from '@features/saves/save-kind';
-import { StudentSaves } from '@features/saves/student-saves.service';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
 import { authInterceptor } from '../auth.interceptor';
@@ -77,8 +77,8 @@ describe('UserProfileComponent logout', () => {
   });
 
   it('keeps an unsaved mark for the next sign-in when the session has expired', fakeAsync(() => {
-    const marks = TestBed.inject(StudentSaves).open(GRADES);
-    const save = `${users}/u1/saves/grades`;
+    const marks = TestBed.inject(AccountSyncService).open(GRADES);
+    const save = `${users}/u1/grades`;
     httpMock.expectOne(save).flush({ version: 1, data: EMPTY_RECORD });
     tick();
     marks.set({ ...EMPTY_RECORD, targetWam: 80 });

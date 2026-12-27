@@ -2,7 +2,7 @@ import { EMPTY_RECORD, GradeRecord, RecordUnit } from './engine/grade-record';
 import { GRADES } from './grades.save';
 
 const unit = (code: string, change: Partial<RecordUnit> = {}): RecordUnit => ({
-  id: 1,
+  id: crypto.randomUUID(),
   code,
   name: '',
   level: 2,
@@ -21,10 +21,7 @@ const marks = ({ units }: GradeRecord) =>
   Object.fromEntries(units.map(({ code, mark }) => [code, mark]));
 
 describe('merging the grades of two devices', () => {
-  const base = record([
-    unit('FIT1', { id: 1, mark: 60 }),
-    unit('FIT2', { id: 2 }),
-  ]);
+  const base = record([unit('FIT1', { mark: 60 }), unit('FIT2')]);
   const edit = (code: string, mark: number) =>
     record(base.units.map((u) => (u.code === code ? { ...u, mark } : u)));
 
@@ -48,26 +45,37 @@ describe('merging the grades of two devices', () => {
     expect(side('theirs')).toBe(70);
   });
 
-  it('gives units that each device added their own ids', () => {
-    const added = (code: string) =>
-      record([unit(code, { id: 3 }), ...base.units]);
+  it('keeps the units that each device added', () => {
+    const added = (code: string) => record([unit(code), ...base.units]);
     const { data, clashes } = GRADES.merge(base, added('FIT3'), added('FIT4'));
     expect(clashes).toEqual([]);
-    expect(data.units.length).toBe(4);
-    expect(new Set(data.units.map(({ id }) => id)).size).toBe(4);
+    expect(Object.keys(marks(data))).toEqual(['FIT3', 'FIT1', 'FIT2', 'FIT4']);
   });
 
   it('does not take other ids for another mark', () => {
-    const mine = record([unit('FIT1', { id: 8, mark: 60 })]);
-    const theirs = record([unit('FIT1', { id: 1, mark: 60 })]);
+    const mine = record([unit('FIT1', { mark: 60 })]);
+    const theirs = record([unit('FIT1', { mark: 60 })]);
     const { data, clashes } = GRADES.merge(null, mine, theirs);
     expect(clashes).toEqual([]);
-    expect(data.units.length).toBe(1);
+    expect(data.units).toEqual(theirs.units);
+  });
+
+  it('asks about a unit that both added, and keeps it once', () => {
+    const [mine, theirs] = [60, 75].map((mark) =>
+      record([unit('FIT3', { mark }), ...base.units])
+    );
+    for (const prefer of ['mine', 'theirs'] as const) {
+      const { data, clashes } = GRADES.merge(base, mine, theirs, prefer);
+      expect(clashes).toEqual(['FIT3']);
+      const { mark } = { mine, theirs }[prefer].units[0];
+      // The account's id stays, since other devices know the unit by it
+      expect(data.units).toEqual([{ ...theirs.units[0], mark }, ...base.units]);
+    }
   });
 
   describe('with a repeated unit', () => {
-    const old = unit('FIT1045', { id: 1, mark: 42 });
-    const repeat = unit('FIT1045', { id: 2, mark: 71 });
+    const old = unit('FIT1045', { mark: 42 });
+    const repeat = unit('FIT1045', { mark: 71 });
     const list = ({ units }: GradeRecord) => units.map(({ mark }) => mark);
 
     it('keeps the repeat added here and the first try corrected there', () => {
@@ -94,20 +102,19 @@ describe('merging the grades of two devices', () => {
       }
     });
 
-    it('pairs the equal tries at sign-in, and adds the other', () => {
+    it('pairs the equal tries of two devices, and adds the other', () => {
+      const theirs = record([{ ...old, id: crypto.randomUUID() }]);
       const { data, clashes } = GRADES.merge(
         null,
-        record([repeat, { ...old, id: 1 }]),
-        record([{ ...old, id: 2 }])
+        record([repeat, old]),
+        theirs
       );
       expect(clashes).toEqual([]);
-      expect(list(data)).toEqual([71, 42]);
-      // The account's unit keeps its id
-      expect(data.units.map(({ id }) => id)).toEqual([3, 2]);
+      expect(data.units).toEqual([repeat, ...theirs.units]);
     });
   });
 
-  it('keeps the settings of an account that a browser moves into', () => {
+  it('keeps the settings of the account if they have nothing in common', () => {
     const mine = record([unit('FIT3')], { targetWam: 60, malaysia: true });
     const theirs = record([unit('FIT4')], { targetWam: 80, laterUnits: 5 });
     const { data } = GRADES.merge(null, mine, theirs);

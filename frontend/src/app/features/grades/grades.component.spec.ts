@@ -4,9 +4,8 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, RouterLink } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
@@ -61,21 +60,24 @@ describe('GradesComponent', () => {
     fixture.detectChanges();
   };
   const http = () => TestBed.inject(HttpTestingController);
-  const forSaves = ({ url }: { url: string }) => url.endsWith('/saves/grades');
+  const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
 
-  async function signIn(data: object | null) {
+  /** Switches to another student, whose account has these marks. */
+  async function signIn(data: object) {
     TestBed.inject(UserService).me().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/me'))
-      .flush({ _id: 'a' });
+      .flush({ _id: 'b' });
     fixture.detectChanges();
-    http()
-      .expectOne(forSaves)
-      .flush({ version: data ? 1 : 0, data });
+    http().expectOne(forSaves).flush({ version: 1, data });
     await settle(20);
   }
+  const endSession = () => {
+    TestBed.inject(UserService).clearSession();
+    fixture.detectChanges();
+  };
   const unit = (code: string, change = {}) => ({
-    id: 1,
+    id: crypto.randomUUID(),
     code,
     name: 'A unit',
     level: 2,
@@ -103,7 +105,7 @@ describe('GradesComponent', () => {
     fixture.detectChanges();
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
     units = jasmine.createSpyObj('GetUnitService', ['getUnitsFiltered']);
@@ -135,13 +137,12 @@ describe('GradesComponent', () => {
     fixture.detectChanges();
     expect(find('.units').inert).toBeTrue();
     expect(find('.empty')).toBeNull();
-    TestBed.inject(UserService)
-      .validateSession()
-      .subscribe({ error: () => {} });
+    TestBed.inject(UserService).validateSession().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-    fixture.detectChanges();
+      .flush({ data: { _id: 'a' } });
+    http().expectOne(forSaves).flush({ version: 0, data: null });
+    await settle();
     expect(find('.units').inert).toBeFalse();
   });
 
@@ -315,8 +316,9 @@ describe('GradesComponent', () => {
   });
 
   it('counts a mark once its maximum is put right, but not after an undo', async () => {
-    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 100 })] })]);
-    show([unit('FIT2004', { tasks: [task({ weight: 100, outOf: 20 })] })]);
+    const saved = unit('FIT2004');
+    show([{ ...saved, tasks: [task({ weight: 100, outOf: 100 })] }]);
+    show([{ ...saved, tasks: [task({ weight: 100, outOf: 20 })] }]);
     click('.summary');
     enter('[aria-label^="Your mark"]', '85');
     click('.undo button');
@@ -386,9 +388,7 @@ describe('GradesComponent', () => {
     await add('FIT2004');
     await settle();
     expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
-    expect((scroll.calls.mostRecent().object as Element).id).toBe(
-      'grade-unit-1'
-    );
+    expect(scroll.calls.mostRecent().object).toBe(find('article'));
     expect(document.activeElement).toBe(find('.summary'));
   });
 
@@ -407,7 +407,8 @@ describe('GradesComponent', () => {
   });
 
   it('goes to a repeated unit once the open one has folded', async () => {
-    show([unit('FIT2099'), unit('FIT2004', { id: 2 })]);
+    const repeated = unit('FIT2004');
+    show([unit('FIT2099'), repeated]);
     click('.summary');
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     await add('FIT2004');
@@ -416,21 +417,22 @@ describe('GradesComponent', () => {
     expect(scroll).not.toHaveBeenCalled();
     await settle(150);
     expect((scroll.calls.mostRecent().object as Element).id).toBe(
-      'grade-unit-2'
+      `grade-unit-${repeated.id}`
     );
   });
 
   it('holds a clicked row still while the unit above it folds', async () => {
     const tasks = Array.from({ length: 12 }, (_, i) => task({ id: i + 1 }));
-    show([unit('FIT2004', { tasks }), unit('FIT2099', { id: 2 })]);
+    const [above, below] = [unit('FIT2004', { tasks }), unit('FIT2099')];
+    show([above, below]);
     click('.summary');
-    const row = find('#grade-unit-2');
+    const row = find(`#grade-unit-${below.id}`);
     row.scrollIntoView({ block: 'center', behavior: 'instant' });
     const { top } = row.getBoundingClientRect();
-    find('#grade-unit-2 .summary').click();
+    find(`#grade-unit-${below.id} .summary`).click();
     await settle();
     await settle(50);
-    expect(find('#grade-unit-1 .panel')).toBeNull();
+    expect(find(`#grade-unit-${above.id} .panel`)).toBeNull();
     expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
@@ -457,8 +459,8 @@ describe('GradesComponent', () => {
   it('lists the best mark first, but moves no unit that is being edited', async () => {
     show([
       unit('FIT2004', { mark: 66 }),
-      unit('FIT2094', { id: 2, mark: 81 }),
-      unit('FIT2001', { id: 3, mark: 74 }),
+      unit('FIT2094', { mark: 81 }),
+      unit('FIT2001', { mark: 74 }),
     ]);
     const codes = () =>
       Array.from(page.querySelectorAll('.code'), (code) => code.textContent);
@@ -594,7 +596,7 @@ describe('GradesComponent', () => {
   it('asks before it clears, undoes, and loads a backup', async () => {
     await add('FIT2004');
     enter('[aria-label="Final mark, FIT2004"]', '70');
-    const saved = localStorage.getItem('gradeRecord')!;
+    const saved = JSON.stringify(TestBed.inject(GradeStore).record());
     button('Clear');
     expect(text('.files')).toContain('Remove all 1 unit?');
     button('Keep them');
@@ -650,7 +652,7 @@ describe('GradesComponent', () => {
   });
 
   it('counts the units being taken now among those left', () => {
-    show([unit('FIT2004', { mark: 70 }), unit('FIT3155', { id: 2 })]);
+    show([unit('FIT2004', { mark: 70 }), unit('FIT3155')]);
     expect(find('.left input').value).toBe('1');
     enter('.left input', '4');
     expect(TestBed.inject(GradeStore).record().laterUnits).toBe(3);
@@ -659,21 +661,18 @@ describe('GradesComponent', () => {
   });
 
   describe('where the marks are kept', () => {
-    it('says that a browser is not for ever', () => {
-      expect(text('.status')).toContain('Saved in this browser only');
-      expect(text('.status')).toContain('Safari deletes it after 7 days');
-      const link = fixture.debugElement.query(By.css('.status a'));
-      expect(link.nativeElement.pathname).toBe('/auth');
-      expect(link.injector.get(RouterLink).state).toEqual({
-        returnTo: '/grades',
-      });
+    it('says when the session ended before the last edit was saved', () => {
+      show([unit('FIT2004')]);
+      endSession();
+      expect(text('.notices span')).toContain('that are not saved yet');
+      expect(text('.notices a')).toBe('Sign in to save them');
     });
 
     it('shows that they are loading, not that there are none', async () => {
       TestBed.inject(UserService).me().subscribe();
       http()
         .expectOne((request) => request.url.endsWith('/users/me'))
-        .flush({ _id: 'a' });
+        .flush({ _id: 'b' });
       fixture.detectChanges();
       expect(find('.units p-skeleton')).not.toBeNull();
       expect(text('.score')).not.toContain('0 finished');
@@ -683,30 +682,27 @@ describe('GradesComponent', () => {
       expect(text('.score')).toContain('0 finished units');
     });
 
-    it('moves them to the account at sign-in, with a way back', async () => {
-      await add('FIT2004');
-      await signIn(null);
-      expect(localStorage.getItem('gradeRecord')).toBeNull();
-      expect(text('.notices')).toContain('Not yours?');
-      const { body } = http().expectOne(forSaves).request;
-      expect(body.data.units[0].code).toBe('FIT2004');
-      click('.moved button');
-      expect(find('article')).toBeNull();
-      expect(localStorage.getItem('gradeRecord')).toContain('FIT2004');
-    });
-
-    it('asks which mark is right when the account has another', async () => {
-      await add('FIT2004');
-      enter('.final input', '70');
-      await signIn({
+    it('asks which mark is right when another device changed it too', async () => {
+      const saved = unit('FIT2004', { mark: 60 });
+      const marked = (mark: number) => ({
         ...EMPTY_RECORD,
-        units: [unit('FIT2004', { mark: 90 })],
+        units: [{ ...saved, mark }],
       });
+      await signIn(marked(60));
+      enter('.final input', '70');
+      TestBed.inject(GradeStore).save.retry();
+      http()
+        .expectOne(forSaves)
+        .flush(
+          { version: 2, data: marked(90) },
+          { status: 409, statusText: 'Conflict' }
+        );
+      await settle(20);
       expect(text('.problem')).toContain(
-        'FIT2004 differs between this browser and your account.'
+        'FIT2004 changed on another device too. Which marks are right?'
       );
       expect(find('.units').inert).toBeTrue();
-      button('My account');
+      button('The other device');
       expect(find('.units').inert).toBeFalse();
       expect(text('.wam dd')).toBe('90.000');
     });
@@ -753,8 +749,11 @@ describe('GradesComponent', () => {
   describe('with two changes in one call of the observer', () => {
     /** Whether the small copy of the WAM shows after these changes. */
     async function copyShows(...inView: boolean[]) {
-      await add('FIT2004');
-      enter('[aria-label="Final mark, FIT2004"]', '90');
+      // Saved already, since a page that still has to save is never stable
+      await signIn({
+        ...EMPTY_RECORD,
+        units: [unit('FIT2004', { mark: 90 })],
+      });
       let report!: IntersectionObserverCallback;
       spyOn(window, 'IntersectionObserver').and.callFake(function (
         callback: IntersectionObserverCallback

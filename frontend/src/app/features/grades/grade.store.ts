@@ -1,9 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AccountSyncService } from '@features/account-sync/account-sync.service';
 import {
   EMPTY_RECORD,
   GradeRecord,
-  nextId,
   RecordUnit,
   unitsNow,
 } from './engine/grade-record';
@@ -13,7 +12,7 @@ import { GRADES } from './grades.save';
 @Injectable({ providedIn: 'root' })
 export class GradeStore {
   /** Where they are kept, and whether that worked. */
-  readonly save = inject(StudentSaves).open(GRADES);
+  readonly save = inject(AccountSyncService).open(GRADES);
   readonly record = computed(() => this.save.data() ?? EMPTY_RECORD);
 
   private readonly swap = signal<{ old: GradeRecord; now: GradeRecord } | null>(
@@ -34,7 +33,7 @@ export class GradeStore {
 
   addUnit(unit: Pick<RecordUnit, 'code' | 'name' | 'level' | 'creditPoints'>) {
     const { units, laterUnits } = this.record();
-    const id = nextId(units);
+    const id = crypto.randomUUID();
     const added: RecordUnit = {
       ...unit,
       id,
@@ -60,7 +59,7 @@ export class GradeStore {
     );
   }
 
-  removeUnit(id: number) {
+  removeUnit(id: string) {
     const { units } = this.record();
     const rest = units.filter((unit) => unit.id !== id);
     this.replace(

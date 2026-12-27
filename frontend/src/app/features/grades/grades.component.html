@@ -32,38 +32,13 @@
       <p class="problem">
         <span
           ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-          {{ save.clashes().join(', ') }}
-          @if (save.moved()) {
-            {{ save.clashes().length === 1 ? 'differs' : 'differ' }} between
-            this browser and your account. Which marks are right?
-          } @else {
-            changed on another device too. Which marks are right?
-          }
-        </span>
-        <button type="button" (click)="save.settle('mine')">
-          {{ save.moved() ? 'This browser' : 'This device' }}
-        </button>
+          {{ save.clashes().join(', ') }} changed on another device too. Which
+          marks are right?</span
+        >
+        <button type="button" (click)="save.settle('mine')">This device</button>
         <button type="button" (click)="save.settle('theirs')">
-          {{ save.moved() ? 'My account' : 'The other device' }}
+          The other device
         </button>
-      </p>
-    }
-    @if (save.moved()) {
-      <p class="moved">
-        <span
-          >{{
-            save.status() === 'clash'
-              ? 'This browser has marks saved.'
-              : 'These marks were saved in this browser. They are in your account now.'
-          }}
-          Not yours?
-        </span>
-        <button type="button" (click)="save.undoMove()">Undo</button>
-        @if (save.status() !== 'clash') {
-          <button type="button" class="quiet" (click)="save.keepMove()">
-            They are mine
-          </button>
-        }
       </p>
     }
     @if (save.signInToSave()) {
@@ -72,17 +47,6 @@
           >An account has marks in this browser that are not saved yet.</span
         >
         <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
-      </p>
-    }
-    @if (save.damaged() && !damageSeen()) {
-      <p class="problem">
-        <span
-          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Part of
-          your saved marks could not be read. Fill in what is blank.</span
-        >
-        <button type="button" class="quiet" (click)="damageSeen.set(true)">
-          OK
-        </button>
       </p>
     }
     @if (importFailed()) {
@@ -269,13 +233,7 @@
       @if (save.ready()) {
         <div class="empty">
           <i class="pi pi-calculator" aria-hidden="true"></i>
-          <p>
-            Add a unit to start{{ save.status() === 'browser' ? ', or ' : '.' }}
-            @if (save.status() === 'browser') {
-              <a routerLink="/auth" [state]="returnHere">sign in</a> to see
-              yours.
-            }
-          </p>
+          <p>Add a unit to start.</p>
         </div>
       }
     }
@@ -284,22 +242,6 @@
   <div class="foot">
     <p class="status" aria-live="polite">
       @switch (save.status()) {
-        @case ('browser') {
-          <i class="pi pi-desktop" aria-hidden="true"></i>
-          <span
-            >Saved in this browser only. Safari deletes it after 7 days without
-            a visit. <a routerLink="/auth" [state]="returnHere">Sign in</a> to
-            have your marks on every device.</span
-          >
-        }
-        @case ('blocked') {
-          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-          <span
-            >Your browser is not saving this.
-            <a routerLink="/auth" [state]="returnHere">Sign in</a> or download a
-            backup to keep it.</span
-          >
-        }
         @case ('account') {
           <i class="pi pi-lock" aria-hidden="true"></i>
           <span>Saved to your account. Only you can see this.</span>

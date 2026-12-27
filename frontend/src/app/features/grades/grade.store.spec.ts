@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AccountSyncService } from '@features/account-sync/account-sync.service';
 import { EMPTY_RECORD, GradeRecord } from './engine/grade-record';
 import { GradeStore } from './grade.store';
 
@@ -19,7 +19,9 @@ describe('GradeStore', () => {
     data.set(null);
     const save = { data, set: (record: GradeRecord) => data.set(record) };
     TestBed.configureTestingModule({
-      providers: [{ provide: StudentSaves, useValue: { open: () => save } }],
+      providers: [
+        { provide: AccountSyncService, useValue: { open: () => save } },
+      ],
     });
     store = TestBed.inject(GradeStore);
   });
@@ -54,7 +56,7 @@ describe('GradeStore', () => {
     const left = () =>
       store.record().laterUnits +
       store.record().units.filter(({ mark }) => mark === null).length;
-    const setMark = (id: number, mark: number | null) => {
+    const setMark = (id: string, mark: number | null) => {
       const unit = store.record().units.find((other) => other.id === id)!;
       store.updateUnit({ ...unit, mark });
     };

@@ -83,9 +83,8 @@ export class GradesComponent implements OnDestroy {
   /** For the links to the sign-in page, once a session has ended. */
   protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
-  protected readonly openUnit = signal<number | null>(null);
+  protected readonly openUnit = signal<string | null>(null);
   protected readonly importFailed = signal(false);
-  protected readonly damageSeen = signal(false);
   protected readonly clearing = signal(false);
   /** A unit that was picked but is in the list already. */
   protected readonly repeated = signal<FoundUnit | null>(null);
@@ -139,7 +138,7 @@ export class GradesComponent implements OnDestroy {
    * Units being edited, as they were before. Their row stays where it is until
    * the student leaves it. The first digit of a mark would move it otherwise.
    */
-  private readonly held = signal<ReadonlyMap<number, RecordUnit>>(new Map());
+  private readonly held = signal<ReadonlyMap<string, RecordUnit>>(new Map());
   private regrouping?: ReturnType<typeof setTimeout>;
 
   protected readonly groups = computed(() => {
@@ -236,7 +235,7 @@ export class GradesComponent implements OnDestroy {
   }
 
   /** Keeps a row where it was clicked while the unit that was open folds. */
-  private holdStill(id: number) {
+  private holdStill(id: string) {
     const row = this.host.nativeElement.querySelector(`#grade-unit-${id}`)!;
     const { top } = row.getBoundingClientRect();
     const end = performance.now() + REGROUP_AFTER;
@@ -262,7 +261,7 @@ export class GradesComponent implements OnDestroy {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
       const focused = document.activeElement?.closest('app-grade-unit article');
-      const stays = ([id]: [number, RecordUnit]) =>
+      const stays = ([id]: [string, RecordUnit]) =>
         focused?.id === `grade-unit-${id}` ||
         this.host.nativeElement.querySelector(
           `#grade-unit-${id} [aria-invalid]`
@@ -276,7 +275,7 @@ export class GradesComponent implements OnDestroy {
   }
 
   /** Opens a unit and brings it to the top, ready for the keyboard. */
-  private show(id: number, after = 0) {
+  private show(id: string, after = 0) {
     this.openUnit.set(id);
     afterNextRender(
       () => {
@@ -304,7 +303,6 @@ export class GradesComponent implements OnDestroy {
   protected clear() {
     this.store.clear();
     this.clearing.set(false);
-    this.damageSeen.set(true);
   }
 
   protected exportFile() {
@@ -327,7 +325,6 @@ export class GradesComponent implements OnDestroy {
     if (!file) return;
     try {
       this.store.replace(parseRecord(await file.text()));
-      this.damageSeen.set(true);
       this.importFailed.set(false);
       this.openUnit.set(null);
     } catch {

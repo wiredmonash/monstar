@@ -16,6 +16,8 @@ import {
   whatIfResult,
 } from './grade-record';
 
+const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
 const task = (change: Partial<RecordTask> = {}): RecordTask => ({
   id: 1,
   name: 'Task',
@@ -28,7 +30,7 @@ const task = (change: Partial<RecordTask> = {}): RecordTask => ({
 });
 
 const unit = (change: Partial<RecordUnit> = {}): RecordUnit => ({
-  id: 1,
+  id: uuid(1),
   code: 'FIT2004',
   name: 'Algorithms and data structures',
   level: 2,
@@ -244,8 +246,8 @@ describe('wamNeed', () => {
 describe('parseRecord', () => {
   const full = record({
     units: [
-      unit({ id: 1, tasks: [task({ mark: 7.5, outOf: 10, weight: 12.5 })] }),
-      unit({ id: 2, outcome: 'NH', guess: 60 }),
+      unit({ tasks: [task({ mark: 7.5, outOf: 10, weight: 12.5 })] }),
+      unit({ id: uuid(2), outcome: 'NH', guess: 60 }),
     ],
     targetWam: 72.5,
     laterUnits: 4,
@@ -267,6 +269,7 @@ describe('parseRecord', () => {
       { ...full, units: [null] },
       { ...full, targetWam: '70' },
       { ...full, units: [{ ...first, mark: 101 }] },
+      { ...full, units: [{ ...first, mark: undefined }] },
       { ...full, units: [{ ...first, outcome: 'XX' }] },
       { ...full, units: [{ ...first, name: 5 }] },
       { ...full, units: [{ ...first, tasks: [task({ outOf: 0 })] }] },
@@ -295,101 +298,6 @@ describe('parseRecord', () => {
         .toThrow();
     }
     expect(() => parseRecord('not json')).toThrow();
-  });
-
-  const damage = (change: object, taskChange: object = {}) =>
-    JSON.stringify({
-      ...full,
-      units: [
-        { ...unit({ mark: 70 }), id: 1 },
-        {
-          ...unit({ tasks: [task({ mark: 90 })] }),
-          ...change,
-          tasks: [{ ...task({ mark: 90 }), ...taskChange }],
-        },
-      ],
-    });
-  // JSON.stringify drops an undefined value, so the field goes missing
-  const senseless = [undefined, null, 'six', '6', {}, -1, 1e9];
-  const second = (json: string) => parseRecord(json, true).units[1];
-
-  it('counts nothing for a unit whose size is lost', () => {
-    for (const field of ['level', 'creditPoints'] as const) {
-      for (const value of senseless) {
-        const read = parseRecord(damage({ [field]: value }), true);
-        expect(read.units[1][field]).withContext(String(value)).toBeNull();
-        const { done, open, guessed } = splitUnits(read.units);
-        expect(done.map((u) => u.result.mark)).toEqual([70]);
-        expect([...open, ...guessed]).toEqual([]);
-        // It can be exported and imported again as it is
-        expect(parseRecord(JSON.stringify(read))).toEqual(read);
-      }
-    }
-  });
-
-  it('leaves a task open when one of its numbers is lost', () => {
-    for (const field of ['weight', 'outOf', 'mark', 'hurdle'] as const) {
-      for (const value of senseless) {
-        if (field === 'hurdle' && value === null) continue;
-        const read = parseRecord(damage({}, { [field]: value }), true);
-        expect(read.units[1].tasks[0].mark)
-          .withContext(`${field} ${value}`)
-          .toBeNull();
-        expect(finalResult(read.units[1])).toBeNull();
-        expect(() => wamNeed(read)).not.toThrow();
-      }
-    }
-  });
-
-  it('keeps everything else of a damaged record', () => {
-    const json = damage({ mark: 'x', guess: 'x' }, { guess: 'x' });
-    expect(() => parseRecord(json)).toThrow();
-    const read = parseRecord(json, true);
-    expect(read.units[0].mark).toBe(70);
-    expect(read.units[1].mark).toBeNull();
-    expect(read.units[1].guess).toBeNull();
-    expect(read.units[1].tasks[0]).toEqual(task({ mark: 90 }));
-    expect(second(damage({}, { outOf: 60, hurdle: 'x' })).tasks[0]).toEqual(
-      task({ outOf: 60 })
-    );
-    expect(second(damage({}, { mark: 150 })).tasks[0].mark).toBeNull();
-
-    const settings = JSON.stringify({
-      ...full,
-      targetWam: 'x',
-      laterUnits: {},
-    });
-    expect(parseRecord(settings, true)).toEqual({
-      ...full,
-      targetWam: 70,
-      laterUnits: 0,
-    });
-  });
-
-  it('reads as much as fits of a record that is too long', () => {
-    const units = Array.from({ length: 101 }, () => unit({ mark: 70 }));
-    const long = JSON.stringify({ ...full, units });
-    expect(parseRecord(long, true).units.length).toBe(100);
-  });
-
-  it('does not count the tasks in place of a lost result', () => {
-    for (const change of [{ mark: '71' }, { outcome: 'XX' }, { outcome: 0 }]) {
-      const { units } = parseRecord(damage(change), true);
-      expect(units[1].creditPoints).toBeNull();
-      expect(splitUnits(units).done.length).toBe(1);
-    }
-    expect(second(damage({})).creditPoints).toBe(6);
-  });
-
-  it('reads past lost text and a lost task list', () => {
-    const named = second(damage({ name: null }, { name: undefined }));
-    expect([named.name, named.tasks[0].name]).toEqual(['', '']);
-    expect(named.tasks[0].mark).toBe(90);
-
-    const units = [unit({ mark: 70 }), { ...unit(), tasks: 'x' }];
-    const read = parseRecord(JSON.stringify({ ...full, units }), true);
-    expect(read.units[0].mark).toBe(70);
-    expect(read.units[1].tasks).toEqual([]);
   });
 
   it('turns a scored hurdle with no weight into met or missed', () => {
@@ -424,8 +332,8 @@ describe('parseRecord', () => {
   it('keeps the ids it can use, so that a reload mixes nothing up', () => {
     const [first, second] = full.units;
     const units = [
-      { ...first, id: 7 },
-      { ...second, id: 3 },
+      { ...first, id: uuid(7) },
+      { ...second, id: uuid(3) },
     ];
     expect(parseRecord(JSON.stringify({ ...full, units })).units).toEqual(
       units
@@ -433,12 +341,14 @@ describe('parseRecord', () => {
   });
 
   it('drops fields it does not know and hands out fresh ids', () => {
-    const odd = {
-      ...full,
-      extra: 1,
-      units: full.units.map((u) => ({ ...u, id: 9, extra: 1 })),
-    };
-    expect(parseRecord(JSON.stringify(odd))).toEqual(full);
+    for (const id of [undefined, 9, uuid(9)]) {
+      const units = full.units.map((u) => ({ ...u, id, extra: 1 }));
+      const read = parseRecord(JSON.stringify({ ...full, extra: 1, units }));
+      const named = read.units.map((u, i) => ({ ...u, id: uuid(i + 1) }));
+      expect({ ...read, units: named }).toEqual(full);
+      // It would replace these as well if it could not use them
+      expect(parseRecord(JSON.stringify(read))).toEqual(read);
+    }
   });
 });
 
