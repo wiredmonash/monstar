@@ -381,6 +381,26 @@ describe('GradesComponent', () => {
     expect(text('.units h3')).toBe('Finished');
   });
 
+  it('lists the best mark first, but moves no unit that is being edited', async () => {
+    show([
+      unit('FIT2004', { mark: 66 }),
+      unit('FIT2094', { id: 2, mark: 81 }),
+      unit('FIT2001', { id: 3, mark: 74 }),
+    ]);
+    const codes = () =>
+      Array.from(page.querySelectorAll('.code'), (code) => code.textContent);
+    const byMark = ['FIT2094', 'FIT2001', 'FIT2004'];
+    expect(codes()).toEqual(byMark);
+    const box = '[aria-label="Final mark, FIT2004"]';
+    find(box).focus();
+    enter(box, '90', 'input');
+    await settle(350);
+    expect(codes()).toEqual(byMark);
+    find('.goal input').focus();
+    await settle(350);
+    expect(codes()).toEqual(['FIT2004', 'FIT2094', 'FIT2001']);
+  });
+
   it('adds a typed code when the unit search is down', async () => {
     units.getUnitsFiltered.and.returnValue(throwError(() => new Error('down')));
     await add('fit1008');

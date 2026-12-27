@@ -51,6 +51,11 @@ function groupOf(unit: RecordUnit): Group {
   return unit.level === 1 ? 'half' : 'done';
 }
 
+function markOf(unit: RecordUnit): number {
+  const result = finalResult(unit);
+  return result === null || result === 'uncounted' ? 0 : result.mark;
+}
+
 @Component({
   selector: 'app-grades',
   standalone: true,
@@ -126,22 +131,23 @@ export class GradesComponent implements OnDestroy {
 
   protected readonly placeOf = placeOf;
   /**
-   * Units being edited stay in their group until the student leaves them. The
-   * first digit of a mark would otherwise move the row away.
+   * Units being edited, as they were before. Their row stays where it is until
+   * the student leaves it. The first digit of a mark would move it otherwise.
    */
-  private readonly held = signal<ReadonlyMap<number, Group>>(new Map());
+  private readonly held = signal<ReadonlyMap<number, RecordUnit>>(new Map());
   private regrouping?: ReturnType<typeof setTimeout>;
 
   protected readonly groups = computed(() => {
     const held = this.held();
+    const placed = (unit: RecordUnit) => held.get(unit.id) ?? unit;
     const of = (group: Group) =>
-      this.record().units.filter(
-        (unit) => (held.get(unit.id) ?? groupOf(unit)) === group
-      );
+      this.record().units.filter((unit) => groupOf(placed(unit)) === group);
+    const bestFirst = (group: Group) =>
+      of(group).sort((a, b) => markOf(placed(b)) - markOf(placed(a)));
     return [
       { id: 'now', title: 'This semester', units: of('now') },
-      { id: 'done', title: 'Finished', units: of('done') },
-      { id: 'half', title: 'Finished, level 1', units: of('half') },
+      { id: 'done', title: 'Finished', units: bestFirst('done') },
+      { id: 'half', title: 'Finished, level 1', units: bestFirst('half') },
       { id: 'none', title: 'Not counted', units: of('none') },
     ].filter(({ units }) => units.length > 0);
   });
@@ -224,7 +230,7 @@ export class GradesComponent implements OnDestroy {
 
   protected hold(unit: RecordUnit) {
     if (!this.held().has(unit.id))
-      this.held.update((held) => new Map(held).set(unit.id, groupOf(unit)));
+      this.held.update((held) => new Map(held).set(unit.id, unit));
     this.regroupSoon();
   }
 
@@ -236,7 +242,7 @@ export class GradesComponent implements OnDestroy {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
       const focused = document.activeElement?.closest('app-grade-unit article');
-      const stays = ([id]: [number, Group]) =>
+      const stays = ([id]: [number, RecordUnit]) =>
         focused?.id === `grade-unit-${id}` ||
         this.host.nativeElement.querySelector(
           `#grade-unit-${id} [aria-invalid]`
