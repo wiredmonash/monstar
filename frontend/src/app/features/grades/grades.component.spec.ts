@@ -398,6 +398,8 @@ describe('GradesComponent', () => {
     expect(find('.summary').getAttribute('aria-expanded')).toBe('true');
     expect(text('.notices')).toBe('');
     await add('FIT2004');
+    // As in the app, where the new unit is drawn before the page goes to it
+    fixture.autoDetectChanges();
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     button('Add it again');
     expect(page.querySelectorAll('article').length).toBe(2);
