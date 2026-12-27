@@ -151,7 +151,6 @@ export const undecidable = (
   return reachable < group.need ? 'gone' : undefined;
 };
 
-/** What the unit's offerings say about taking it in `slot` */
 export const offeringIssue = (
   unit: Unit,
   slot: Slot,
@@ -193,7 +192,6 @@ export const offeringIssue = (
 export const prohibitionRule = (a: string, b: string) =>
   a < b ? `not:${a}:${b}` : `not:${b}:${a}`;
 
-/** How the unit's credit points spread over the terms its slot runs in */
 export const loadShares = (unit: Unit, slot: Slot) =>
   slot.period.load.map(({ term, offset }) => ({
     year: slot.year + offset,

@@ -2,8 +2,6 @@ import { CatalogueResponse, readCatalogue } from './catalogue';
 import { slotByKey } from './periods';
 import { Placement, Plan } from './rules';
 
-/** Builders for the specs in this folder */
-
 type RawUnit = CatalogueResponse['units'][number];
 
 export const rawUnit = (

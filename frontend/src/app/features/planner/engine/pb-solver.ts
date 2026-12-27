@@ -74,6 +74,7 @@ export class PbSolver {
   private marks: number[] = [];
   private head = 0;
 
+  /** Most active first. A plain loop gave worse plans within the time limit. */
   private heap: number[] = [];
   private heapIndex: number[] = [];
   private bump = 1;
@@ -98,7 +99,6 @@ export class PbSolver {
     return 2 * variable;
   }
 
-  /** At least one of the literals */
   addClause(literals: readonly Literal[]) {
     this.addAtLeast(
       literals.map((literal) => [1, literal] as const),
@@ -172,7 +172,6 @@ export class PbSolver {
     if (this.propagate()) this.contradiction = true;
   }
 
-  /** The weights of the true literals add up to at most `bound` */
   addAtMost(terms: readonly Term[], bound: number) {
     this.addAtLeast(
       terms.map(([weight, literal]) => [weight, not(literal)] as const),
@@ -451,7 +450,6 @@ export class PbSolver {
     return core;
   }
 
-  /** Drop the less useful half of the learnt clauses once there are many */
   private forgetLearnts() {
     if (this.learnts.length < 4000) return;
     const locked = new Set(

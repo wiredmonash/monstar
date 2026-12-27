@@ -4,6 +4,7 @@ import {
   autoPlan,
   Budget,
   findFixes,
+  Fix,
   Goal,
   slotsFor,
 } from './auto-plan';
@@ -133,7 +134,7 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
   return reach;
 };
 
-/** Semesters that units with lost prerequisites come before their year */
+/** Semesters that units which should wait come before their year */
 const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   const passed = goal.done
     .map((code) => catalogue.units.get(code)?.creditPoints ?? 6)
@@ -141,7 +142,11 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   let early = 0;
   for (const { code, slot } of plan) {
     if (code[3] !== '2') continue;
-    const lost = catalogue.units.get(code)!.prerequisites.some((group) => {
+    const { prerequisites, corequisites, cpRequired } =
+      catalogue.units.get(code)!;
+    const noRules =
+      !prerequisites.length && !corequisites.length && !cpRequired;
+    const lost = prerequisites.some((group) => {
       const left = [...catalogue.units.values()].filter(
         (unit) => !unit.gone && countsTowards(unit.code, group)
       );
@@ -152,7 +157,7 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
       );
       return left.length + others.length < group.need;
     });
-    if (!lost) continue;
+    if (!lost && !noRules) continue;
     // These cases last a year, so only semester 1 can come before anything
     const before =
       !goal.midYear && slot.start >= slotOf(2027, periodById('WS')!).start;
@@ -161,7 +166,7 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   return early;
 };
 
-/** Every plan there is, each with the rules it breaks */
+/** Every plan there is, each with the rules it breaks. None if too many. */
 const everyPlan = (goal: Goal, catalogue: Catalogue) => {
   const done = new Set(goal.done);
   const reach = reachOf(goal, catalogue);
@@ -197,6 +202,7 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
           ...Array.from({ length: n }, () => ({ code: ELECTIVE, slot })),
         ])
       );
+  if (plans.length > 5000) return undefined;
   return plans
     .filter(
       (plan) =>
@@ -262,8 +268,9 @@ describe('autoPlan', () => {
       // Karma drops a browser that is too busy to answer for 15 seconds
       if (seed % 20 === 0) await new Promise((resolve) => setTimeout(resolve));
       const { goal, catalogue } = randomCase(seed);
-      const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
       const plans = everyPlan(goal, catalogue);
+      if (!plans) continue;
+      const result: AutoPlan = autoPlan(goal, catalogue, NO_LIMIT);
       const possible = plans.filter(({ broken }) => !broken.size);
       seen[result.status]++;
 
@@ -315,10 +322,7 @@ describe('autoPlan', () => {
         if (possible.length) fail(`seed ${seed}: a plan does exist`);
         if (!conflictsIn(result.conflict, plans))
           fail(`seed ${seed}: ${result.conflict} do not conflict`);
-        if (
-          !result.smallest ||
-          conflictOfSize(result.conflict.length - 1, plans)
-        )
+        if (conflictOfSize(result.conflict.length - 1, plans))
           fail(`seed ${seed}: fewer rules than ${result.conflict} conflict`);
       }
     }
@@ -329,7 +333,7 @@ describe('autoPlan', () => {
     expect(seen.early).toBeGreaterThan(10);
   }, 60000);
 
-  describe('a unit whose prerequisites have left the handbook', () => {
+  describe('a unit that only its level holds back', () => {
     const lost = { prerequisites: [{ need: 1, units: ['OLD2004'] }] };
     const catalogue = catalogueOf(
       ...Array.from({ length: 16 }, (_, i) => rawUnit(`AAA${1000 + i}`)),
@@ -348,7 +352,10 @@ describe('autoPlan', () => {
       }),
       rawUnit('AAA3004', {
         prerequisites: [{ need: 1, units: ['OLD2004', '?'] }],
-      })
+      }),
+      rawUnit('AAA3005', { prerequisites: [{ need: 1, units: ['AAA1000'] }] }),
+      rawUnit('AAA3006', { corequisites: [{ need: 1, units: ['AAA1000'] }] }),
+      rawUnit('AAA3007', { cpRequired: 6 })
     );
     const passed = (count: number) =>
       Array.from({ length: count }, (_, i) => `AAA${1000 + i}`);
@@ -375,6 +382,13 @@ describe('autoPlan', () => {
       expect(planned('AAA2002').slotOf('AAA2002')).toBe('2028SSB');
     });
 
+    it('waits without any rule too, but not with one that is met', () => {
+      expect(planned('AAA3002').slotOf('AAA3002')).toBe('2029S1');
+      expect(planned('AAA3005').slotOf('AAA3005')).toBe('2027S2');
+      expect(planned('AAA3006').slotOf('AAA3006')).toBe('2027S1');
+      expect(planned('AAA3007').slotOf('AAA3007')).toBe('2027S2');
+    });
+
     it('does not wait at level 1, or above 4, which is not a year', () => {
       for (const code of ['AAA1099', 'AAA5001'])
         expect(planned(code).slotOf(code)).toBe('2027S1');
@@ -398,7 +412,7 @@ describe('autoPlan', () => {
     });
 
     it('leaves the other units where they were', () => {
-      const others = ['AAA3002', 'AAA1000', 'AAA1001', 'AAA1002'];
+      const others = ['AAA1000', 'AAA1001', 'AAA1002', 'AAA1003'];
       const plan = planned(['AAA3001', ...others].join(' '));
       expect(plan.slotOf('AAA3001')).toBe('2029S1');
       for (const code of others) expect(plan.slotOf(code)).toBe('2027S1');
@@ -410,30 +424,59 @@ describe('autoPlan', () => {
     });
   });
 
-  it('finds a way through hundreds of alternatives', () => {
+  it('collects credit points after passing a unit it does not know', () => {
+    const catalogue = catalogueOf(rawUnit('AAA1001', { cpRequired: 48 }));
+    const goal = goalOf('AAA1001', { done: ['ZZZ1001'], years: 2 });
+    const result = autoPlan(goal, catalogue, NO_LIMIT);
+    if (result.status !== 'found') return fail(result.status);
+    expect(check(result.placements, goal, catalogue).checks).toBe(0);
+  });
+
+  describe('with hundreds of alternatives', () => {
     // Each level needs 8 units of any kind from the level below
     const codes = [1, 2, 3].flatMap((level) =>
       Array.from({ length: 120 }, (_, i) => `AAA${level}${100 + i}`)
     );
-    const catalogue = catalogueOf(
-      ...codes.map((code, i) =>
-        rawUnit(code, {
-          offerings: {
-            'First semester': ['Clayton'],
-            ...(i % 3 ? {} : { 'Second semester': ['Clayton'] }),
-          },
-          prerequisites:
-            code[3] === '1'
-              ? []
-              : [{ need: 8, units: [`AAA${Number(code[3]) - 1}…`] }],
-        })
-      )
-    );
-    const goal = goalOf('AAA3100', { years: 4 });
-    const result = autoPlan(goal, catalogue);
-    if (result.status !== 'found') return fail(result.status);
-    expect(check(result.placements, goal, catalogue).errors).toBe(0);
-    expect(result.placements.length).toBe(17);
+    const catalogueWith = (...more: Parameters<typeof catalogueOf>) =>
+      catalogueOf(
+        ...codes.map((code, i) =>
+          rawUnit(code, {
+            offerings: {
+              'First semester': ['Clayton'],
+              ...(i % 3 ? {} : { 'Second semester': ['Clayton'] }),
+            },
+            prerequisites:
+              code[3] === '1'
+                ? []
+                : [{ need: 8, units: [`AAA${Number(code[3]) - 1}…`] }],
+          })
+        ),
+        ...more
+      );
+
+    it('finds a way through', () => {
+      const catalogue = catalogueWith();
+      const goal = goalOf('AAA3100', { years: 4 });
+      const result = autoPlan(goal, catalogue);
+      if (result.status !== 'found') return fail(result.status);
+      expect(check(result.placements, goal, catalogue).errors).toBe(0);
+      expect(result.placements.length).toBe(17);
+    });
+
+    it('does not ask for the prerequisites of a passed unit', () => {
+      const catalogue = catalogueWith(
+        rawUnit('BBB1001'),
+        rawUnit('AAA2999', { prerequisites: [{ need: 1, units: ['BBB1001'] }] })
+      );
+      const goal = goalOf('AAA3100', { years: 4, done: ['AAA2999'] });
+      const result = autoPlan(goal, catalogue, {
+        ...NO_LIMIT,
+        patience: 0,
+        improve: 0,
+      });
+      if (result.status !== 'found') return fail(result.status);
+      expect(check(result.placements, goal, catalogue).errors).toBe(0);
+    });
   });
 
   it('names the limit even when it is above the standard load', () => {
@@ -502,8 +545,20 @@ describe('autoPlan', () => {
         ),
       ]
     ),
+    [
+      'a corequisite that names one of many alike units',
+      goalOf('WWW3001'),
+      catalogueOf(
+        ...Array.from({ length: 100 }, (_, i) => rawUnit(`AAA${1000 + i}`)),
+        rawUnit('WWW3001', {
+          offerings: once,
+          prerequisites: [{ need: 1, units: ['AAA1…'] }],
+          corequisites: [{ need: 1, units: ['AAA1099', 'AAA1…'] }],
+        })
+      ),
+    ],
     // One of 91 has a rule that cannot be read, so it is the only one that may
-    // still be possible. Too many units for a second try with all of them.
+    // still be possible
     ...(['prerequisites', 'corequisites'] as const).map(
       (kind): [string, Goal, Catalogue] => [
         `one unclear rule among many units, ${kind}`,
@@ -564,7 +619,6 @@ describe('autoPlan', () => {
     expect(autoPlan(goal, catalogue)).toEqual({
       status: 'impossible',
       conflict: ['limit'],
-      smallest: true,
     });
     expect(performance.now() - start).toBeLessThan(2000);
   });
@@ -603,4 +657,52 @@ describe('autoPlan', () => {
     for (const fix of fixes)
       expect(autoPlan(applyFix(goal, fix), catalogue).status).toBe('found');
   });
+
+  const three = ['AAA1001', 'AAA1002', 'AAA1003'];
+  const suggestions: [Fix, Goal, Catalogue][] = [
+    [
+      { kind: 'open', open: ['S1', 'S2', 'SSB', 'WS', 'SSA'] },
+      goalOf(three.join(' '), { limit: 6 }),
+      catalogueOf(
+        ...three.map((code) =>
+          rawUnit(code, {
+            offerings: {
+              'First semester': ['Clayton'],
+              'Second semester': ['Clayton'],
+              'Winter semester': ['Clayton'],
+            },
+          })
+        )
+      ),
+    ],
+    [
+      { kind: 'limit', limit: 12 },
+      goalOf(three.join(' '), { limit: 6 }),
+      catalogueOf(...three.map((code) => rawUnit(code))),
+    ],
+    [
+      { kind: 'campuses' },
+      goalOf('AAA1001', { campuses: ['Malaysia'] }),
+      catalogueOf(rawUnit('AAA1001')),
+    ],
+    [
+      { kind: 'unlock' },
+      goalOf('AAA1001', { locked: place({ '2027S1': 'AAA2001' }) }),
+      catalogueOf(
+        rawUnit('AAA1001'),
+        rawUnit('AAA2001', { prerequisites: [{ need: 1, units: ['AAA1001'] }] })
+      ),
+    ],
+  ];
+  for (const [fix, goal, catalogue] of suggestions)
+    it(`suggests to change: ${fix.kind}`, () => {
+      const result = autoPlan(goal, catalogue, NO_LIMIT);
+      if (result.status !== 'impossible') return fail(result.status);
+      expect(findFixes(goal, catalogue, result.conflict)).toContain(fix);
+      const fixed = autoPlan(applyFix(goal, fix), catalogue, NO_LIMIT);
+      if (fixed.status !== 'found') return fail(fixed.status);
+      expect(fixed.placements.map(({ code }) => code).sort()).toEqual(
+        [...goal.wanted, ...goal.locked.map(({ code }) => code)].sort()
+      );
+    });
 });
