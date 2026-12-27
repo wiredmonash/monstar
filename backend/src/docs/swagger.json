@@ -116,6 +116,20 @@
         }
       }
     },
+    "/api/v2/units/planner": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get every unit with the rules the course planner checks",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [
