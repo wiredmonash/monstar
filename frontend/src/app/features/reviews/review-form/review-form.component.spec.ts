@@ -210,13 +210,6 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/unit/xxx9999/review');
     });
 
-    it('shows the 404 page for a list of the API that looks like a unit', async () => {
-      getUnit.and.returnValue(of([]));
-      await open('/unit/popular/review');
-
-      expect(page().textContent).toContain('404 Not Found');
-    });
-
     it('says so when it cannot load', async () => {
       reviews.getReviewsByUser.and.returnValue(fail(500));
       await open('/unit/fit1045/review');
@@ -371,8 +364,6 @@ describe('ReviewFormComponent', () => {
       expect(toasts).toEqual(['Review submitted!']);
       expect(addReview).toHaveBeenCalledOnceWith('new');
       expect(reviews.savedId).toBe('new');
-      await open('/list');
-      expect(reviews.savedId).toBeUndefined();
       expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
     });
 

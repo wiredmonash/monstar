@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SEMESTER_GROUPS } from '@features/units/enums';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { UserService } from '@features/users/user.service';
@@ -30,13 +30,11 @@ import {
   catchError,
   distinctUntilChanged,
   EMPTY,
-  filter,
   forkJoin,
   map,
   of,
   skip,
   switchMap,
-  take,
 } from 'rxjs';
 import { RatingComponent } from '../rating/rating.component';
 import {
@@ -174,12 +172,7 @@ export class ReviewFormComponent implements OnInit {
         ? of(null)
         : this.getUnitService.getByUnitcode(this.unitCode, false, false),
     }).pipe(
-      map(({ reviews, unit }) => {
-        // The API has lists at addresses like /units/popular
-        if (unit && unit.unitCode?.toLowerCase() !== this.unitCode)
-          throw new HttpErrorResponse({ status: 404 });
-        return reviews;
-      }),
+      map(({ reviews }) => reviews),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 404) this.showNotFound();
         else this.loadFailed = true;
@@ -318,7 +311,7 @@ export class ReviewFormComponent implements OnInit {
               }
         );
         if (this.destroyed) return;
-        this.showOnNextPage(id);
+        this.reviewService.savedId = id;
         this.leave();
       },
       error: ({ status }: HttpErrorResponse) => {
@@ -333,18 +326,6 @@ export class ReviewFormComponent implements OnInit {
         });
       },
     });
-  }
-
-  /** The card of the review shows itself, unless the student goes elsewhere. */
-  private showOnNextPage(id: string) {
-    this.reviewService.savedId = id;
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        skip(1),
-        take(1)
-      )
-      .subscribe(() => (this.reviewService.savedId = undefined));
   }
 
   private toReview(answers: Answers): IUpdateReview {
