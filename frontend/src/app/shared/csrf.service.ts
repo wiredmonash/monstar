@@ -22,8 +22,7 @@ export class CsrfService {
   constructor(private http: HttpClient) {}
 
   /**
-   * Fetches a new CSRF token from the backend, or joins the fetch in flight.
-   * The fetch runs to the end even if every caller unsubscribes.
+   * Fetches a new CSRF token from the backend
    */
   fetchToken(): Observable<string> {
     this.tokenFetch$ ??= this.http

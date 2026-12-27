@@ -10,20 +10,15 @@ import {
   throwError,
 } from 'rxjs';
 
-// The refresh in flight, if any
 let refresh$: Observable<unknown> | null = null;
 
 /**
- * Starts a refresh, or joins the one in flight. Refresh tokens rotate, so a
- * second refresh with the same cookie would be rejected.
- *
- * The refresh runs to the end even if every caller unsubscribes: aborting it
- * could lose the new cookies after the backend has dropped the old token.
+ * Refresh tokens rotate, so a second refresh with the same cookie is rejected.
+ * Unsubscribing must not abort it: that could lose the new cookies.
  */
 function refreshOnce(userService: UserService): Observable<unknown> {
   refresh$ ??= userService.refreshToken().pipe(
     catchError((error: HttpErrorResponse) => {
-      // Only a rejected token ends the session, not a network or server error
       if (error.status === 401 || error.status === 403) {
         userService.clearSession();
       }

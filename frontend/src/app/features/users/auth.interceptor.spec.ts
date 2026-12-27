@@ -157,7 +157,6 @@ describe('authInterceptor', () => {
         for (const url of urls) {
           httpMock.expectOne(url).flush(null, unauthorized);
         }
-        // expectOne fails if a second refresh was sent
         httpMock.expectOne(`${v2}/users/refresh`).flush({});
         expect(errors).toEqual([]);
         for (const url of urls) httpMock.expectOne(url).flush(url);
@@ -184,7 +183,6 @@ describe('authInterceptor', () => {
       expect(second).toBe('ok');
       httpMock.expectNone(`${v2}/first`);
 
-      // A later 401 can refresh again
       http.get(`${v2}/third`).subscribe();
       httpMock.expectOne(`${v2}/third`).flush(null, unauthorized);
       httpMock.expectOne(`${v2}/users/refresh`).flush({});
