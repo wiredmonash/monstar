@@ -2,9 +2,10 @@ import { AsyncPipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -32,6 +33,7 @@ import { State } from './user-profile.state';
   standalone: true,
   imports: [
     AsyncPipe,
+    GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
     SkeletonModule,
@@ -49,8 +51,7 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
-  private saves = inject(StudentSaves);
-  /** The student knows that signing out loses what could not be saved. */
+  private saves = inject(AutoSaveService);
   private losesUnsaved = false;
   private leaving = false;
 
@@ -59,7 +60,6 @@ export class UserProfileComponent {
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
     this.userService.currentUser$.pipe(
-      // A like changes the user too, but nothing this page loads
       distinctUntilChanged(
         (a, b) => a?._id === b?._id && a?.username === b?.username
       )
@@ -89,7 +89,6 @@ export class UserProfileComponent {
             map((reviews) => ({
               user,
               currUser,
-              // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
             })),
             catchError(() => of({ user, currUser, reviews: [] }))
@@ -105,7 +104,6 @@ export class UserProfileComponent {
       isCurrentUser:
         !!user && !!currUser && user.username === currUser.username,
       reviews: reviews.sort((a, b) => {
-        // Sorting reviews by their unitcode digit
         const levelA = parseInt(a.unit.unitCode[3]);
         const levelB = parseInt(b.unit.unitCode[3]);
         return (
@@ -178,9 +176,13 @@ export class UserProfileComponent {
     if (this.leaving) return;
     this.leaving = true;
     const userId = this.userService.getId();
-    // Signing out takes everything of the account off this browser, so what
-    // the account has not saved yet would be lost
-    if (!(await this.saves.flush()) && !this.losesUnsaved) {
+    const saved = await this.saves.flush();
+    if (!this.userService.getId() && !this.losesUnsaved) {
+      // The session ended first, so what is unsaved waits for the next sign-in
+      this.router.navigate(['/']);
+      return;
+    }
+    if (!saved && !this.losesUnsaved) {
       this.losesUnsaved = true;
       this.messageService.add({
         severity: 'warn',
@@ -189,16 +191,30 @@ export class UserProfileComponent {
           'Your last changes to your marks or plans are not saved. Log out again to lose them.',
         sticky: true,
       });
-      // The second press of a double click is no answer to this
       setTimeout(() => (this.leaving = false), 1000);
       return;
     }
+    const forget = () => {
+      if (userId) this.saves.forget(userId);
+      this.router.navigate(['/']);
+    };
     this.userService
       .logout()
       .pipe(finalize(() => (this.leaving = false)))
-      .subscribe(() => {
-        if (userId) this.saves.forget(userId);
-        this.router.navigate(['/']);
+      .subscribe({
+        next: forget,
+        error: () => {
+          // The session had already ended, so the interceptor cleared it
+          if (!this.userService.currentUserValue) {
+            forget();
+            return;
+          }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Not logged out',
+            detail: 'Something went wrong. Please try again',
+          });
+        },
       });
   }
 

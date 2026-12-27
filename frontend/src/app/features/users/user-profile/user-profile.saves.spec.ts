@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { UserService } from '../user.service';
@@ -9,7 +9,7 @@ import { UserProfileComponent } from './user-profile.component';
 
 describe('UserProfileComponent and unsaved marks', () => {
   const setUp = () => {
-    const saves = jasmine.createSpyObj<StudentSaves>('StudentSaves', {
+    const saves = jasmine.createSpyObj<AutoSaveService>('AutoSaveService', {
       flush: Promise.resolve(true),
       forget: undefined,
     });
@@ -20,12 +20,12 @@ describe('UserProfileComponent and unsaved marks', () => {
         logout: of({ message: '' }),
         deleteAccount: of({ message: '' }),
       },
-      { currentUser$: of(null) }
+      { currentUser$: of(null), currentUserValue: null }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
     TestBed.configureTestingModule({
       providers: [
-        { provide: StudentSaves, useValue: saves },
+        { provide: AutoSaveService, useValue: saves },
         { provide: UserService, useValue: users },
         { provide: MessageService, useValue: messages },
         { provide: ReviewService, useValue: {} },
@@ -46,6 +46,13 @@ describe('UserProfileComponent and unsaved marks', () => {
     const { saves, users, profile } = setUp();
     await profile.logout();
     expect(saves.flush).toHaveBeenCalledBefore(users.logout);
+    expect(saves.forget).toHaveBeenCalledOnceWith('ann');
+  });
+
+  it('clears this browser if the session turns out to be over', async () => {
+    const { saves, users, profile } = setUp();
+    users.logout.and.returnValue(throwError(() => new Error('401')));
+    await profile.logout();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
 

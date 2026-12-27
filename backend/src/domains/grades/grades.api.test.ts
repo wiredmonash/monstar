@@ -1,7 +1,18 @@
+import { randomUUID } from 'crypto';
+
 import mongoose from 'mongoose';
 import request from 'supertest';
 
-import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
+import { User } from '@domains/identity/users';
+import { accessTokenCookie } from '@shared/testing/helpers';
+import {
+  addUser,
+  deleteAccount,
+  get,
+  put,
+  url,
+  users,
+} from '@shared/testing/studentRecords';
 
 const task = {
   id: 1,
@@ -13,7 +24,7 @@ const task = {
   guess: 71,
 };
 const unit = {
-  id: 1,
+  id: randomUUID(),
   code: 'FIT2004',
   name: 'Algorithms and data structures',
   level: 2,
@@ -30,78 +41,25 @@ const grades = {
   laterUnits: 4,
   malaysia: false,
 };
-const plans = {
-  active: 1,
-  plans: [{ id: 1, name: 'My plan', text: 'v=1&y=2027-3&d=FIT1045.1047!' }],
-};
+const records = () => mongoose.connection.collection('grades');
 
-const users = () => mongoose.connection.collection('users');
-
-const addUser = async (extra: object = {}) => {
-  const _id = new mongoose.Types.ObjectId();
-  const name = `student${_id}`;
-  await users().insertOne({
-    _id,
-    username: name,
-    email: `${name}@example.com`,
-    admin: false,
-    ...extra,
-  });
-  return _id.toString();
-};
-
-const url = (userId: string, kind = 'grades') =>
-  `/api/v2/users/${userId}/saves/${kind}`;
-
-/** Saves `body` for `userId`, signed in as `as` (null for signed out). */
-const put = async (
-  userId: string,
-  body: object,
-  { kind = 'grades', as = userId as string | null, admin = false } = {}
-) => {
-  const { token, cookies } = await getCsrf(global.app);
-  if (as) cookies.push(accessTokenCookie(as, admin));
-  return request(global.app)
-    .put(url(userId, kind))
-    .set('Cookie', cookies.join('; '))
-    .set('x-csrf-token', token)
-    .send(body);
-};
-
-const get = (userId: string, kind = 'grades', as = userId, admin = false) =>
-  request(global.app)
-    .get(url(userId, kind))
-    .set('Cookie', accessTokenCookie(as, admin));
-
-describe('student saves', () => {
+describe('saved grades', () => {
   it('starts empty at version 0', async () => {
     const res = await get(await addUser());
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ version: 0, data: null });
   });
 
-  it.each([
-    ['grades', grades],
-    ['plans', plans],
-  ])('gives back the %s it saved, uncached', async (kind, data) => {
+  it('gives back what it saved, uncached', async () => {
     const userId = await addUser();
-    const saved = await put(userId, { version: 0, data }, { kind });
+    const saved = await put(userId, { version: 0, data: grades });
     expect(saved.status).toBe(200);
     expect(saved.body).toEqual({ version: 1 });
 
-    const res = await get(userId, kind);
-    expect(res.body).toEqual({ version: 1, data });
+    const res = await get(userId);
+    expect(res.body).toEqual({ version: 1, data: grades });
     expect(res.headers['cache-control']).toBe('no-store');
     expect(saved.headers['cache-control']).toBe('no-store');
-  });
-
-  it('keeps the two kinds apart', async () => {
-    const userId = await addUser();
-    await put(userId, { version: 0, data: grades });
-    expect((await get(userId, 'plans')).body).toEqual({
-      version: 0,
-      data: null,
-    });
   });
 
   it('refuses an old version and answers with the newer save (409)', async () => {
@@ -136,25 +94,35 @@ describe('student saves', () => {
     expect(
       await users().countDocuments({ _id: new mongoose.Types.ObjectId(gone) })
     ).toBe(0);
+    expect(await records().countDocuments()).toBe(0);
   });
 
   it('deletes the marks with the account', async () => {
     const userId = await addUser();
     const saved = await put(userId, { version: 0, data: grades });
     expect(saved.status).toBe(200);
-    const holders = { savedGrades: { $exists: true } };
-    expect(await users().countDocuments(holders)).toBe(1);
-    const { token, cookies } = await getCsrf(global.app);
-    const res = await request(global.app)
-      .delete(`/api/v2/users/delete/${userId}`)
-      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
-      .set('x-csrf-token', token);
-    expect(res.status).toBe(200);
-    expect(await users().countDocuments(holders)).toBe(0);
+    expect(await records().countDocuments()).toBe(1);
+    expect((await deleteAccount(userId)).status).toBe(200);
+    expect(await records().countDocuments()).toBe(0);
+  });
+
+  it('deletes marks that arrive while the account is being deleted', async () => {
+    const userId = await addUser();
+    const remove = User.collection.findOneAndDelete.bind(User.collection);
+    vi.spyOn(User.collection, 'findOneAndDelete').mockImplementationOnce(
+      (async (...args: Parameters<typeof remove>) => {
+        expect((await put(userId, { version: 0, data: grades })).status).toBe(
+          200
+        );
+        return remove(...args);
+      }) as never
+    );
+    expect((await deleteAccount(userId)).status).toBe(200);
+    expect(await records().countDocuments()).toBe(0);
   });
 });
 
-describe('student saves are private', () => {
+describe('saved grades are private', () => {
   it('refuses other students and admins (403)', async () => {
     const owner = await addUser();
     const other = await addUser();
@@ -200,7 +168,6 @@ describe('student saves are private', () => {
   it('is in no other answer about users', async () => {
     const userId = await addUser();
     await put(userId, { version: 0, data: grades });
-    await put(userId, { version: 0, data: plans }, { kind: 'plans' });
     const { username } = (await users().findOne({
       _id: new mongoose.Types.ObjectId(userId),
     }))!;
@@ -216,20 +183,16 @@ describe('student saves are private', () => {
         .set('Cookie', accessTokenCookie(userId, admin));
       expect(res.status).toBe(200);
       expect(res.text).toContain(userId);
-      expect(res.text).not.toMatch(/saved(Grades|Plans)|FIT2004|My plan/);
+      expect(res.text).not.toMatch(/FIT2004/);
     }
   });
 });
 
-describe('student saves are checked', () => {
+describe('saved grades are checked', () => {
   const units = (count: number) =>
-    Array.from({ length: count }, (_, id) => ({ ...unit, id }));
+    Array.from({ length: count }, () => ({ ...unit, id: randomUUID() }));
   const tasks = (count: number, name = '') =>
     Array.from({ length: count }, (_, id) => ({ ...task, id, name }));
-  const onePlan = (change: object) => ({
-    ...plans,
-    plans: [{ ...plans.plans[0], ...change }],
-  });
 
   it('drops fields it does not know', async () => {
     const userId = await addUser();
@@ -243,56 +206,36 @@ describe('student saves are checked', () => {
   });
 
   it.each([
-    ['no data', 'grades', null],
-    ['a list', 'grades', []],
-    ['an unknown version', 'grades', { ...grades, version: 2 }],
-    ['101 units', 'grades', { ...grades, units: units(101) }],
-    ['the same unit id twice', 'grades', { ...grades, units: [unit, unit] }],
+    ['no data', null],
+    ['no units', { ...grades, units: undefined }],
+    ['a unit that is nothing', { ...grades, units: [null] }],
+    ['a name that is a number', { ...grades, units: [{ ...unit, name: 5 }] }],
+    ['a name that is null', { ...grades, units: [{ ...unit, name: null }] }],
+    ['a setting that is text', { ...grades, malaysia: 'yes' }],
+    ['a unit id that is a number', { ...grades, units: [{ ...unit, id: 1 }] }],
     [
-      '51 assessments',
-      'grades',
-      { ...grades, units: [{ ...unit, tasks: tasks(51) }] },
+      'an assessment out of 0',
+      { ...grades, units: [{ ...unit, tasks: [{ ...task, outOf: 0 }] }] },
     ],
-    [
-      'a long name',
-      'grades',
-      { ...grades, units: [{ ...unit, name: 'a'.repeat(201) }] },
-    ],
-    [
-      'a mark over 100',
-      'grades',
-      { ...grades, units: [{ ...unit, mark: 101 }] },
-    ],
-    [
-      'a mark that is text',
-      'grades',
-      { ...grades, units: [{ ...unit, mark: '80' }] },
-    ],
-    [
-      'an unknown outcome',
-      'grades',
-      { ...grades, units: [{ ...unit, outcome: 'XX' }] },
-    ],
-    ['grades as plans', 'plans', grades],
-    [
-      '31 plans',
-      'plans',
-      {
-        ...plans,
-        plans: Array.from({ length: 31 }, (_, id) => ({
-          ...plans.plans[0],
-          id,
-        })),
-      },
-    ],
-    ['a plan with no name', 'plans', onePlan({ name: '' })],
-    ['a plan that is too long', 'plans', onePlan({ text: 'a'.repeat(4001) })],
-    ['a plan with odd characters', 'plans', onePlan({ text: 'v=1\n' })],
-  ])('refuses %s (400)', async (_, kind, data) => {
+    ['a list', []],
+    ['an unknown version', { ...grades, version: 2 }],
+    ['101 units', { ...grades, units: units(101) }],
+    ['the same unit id twice', { ...grades, units: [unit, unit] }],
+    ['51 assessments', { ...grades, units: [{ ...unit, tasks: tasks(51) }] }],
+    ['a long name', { ...grades, units: [{ ...unit, name: 'a'.repeat(201) }] }],
+    ['a mark over 100', { ...grades, units: [{ ...unit, mark: 101 }] }],
+    ['a mark that is text', { ...grades, units: [{ ...unit, mark: '80' }] }],
+    ['an unknown outcome', { ...grades, units: [{ ...unit, outcome: 'XX' }] }],
+  ])('refuses %s (400)', async (_, data) => {
     const userId = await addUser();
-    const res = await put(userId, { version: 0, data }, { kind });
+    const res = await put(userId, { version: 0, data });
     expect(res.status).toBe(400);
-    expect((await get(userId, kind)).body.version).toBe(0);
+    expect((await get(userId)).body.version).toBe(0);
+
+    await put(userId, { version: 0, data: grades });
+    const update = await put(userId, { version: 1, data });
+    expect(update.status).toBe(400);
+    expect((await get(userId)).body).toEqual({ version: 1, data: grades });
   });
 
   it.each([undefined, -1, 0.5, '0', { $gt: 0 }])(
@@ -315,18 +258,12 @@ describe('student saves are checked', () => {
     });
     expect(saved.status).toBe(200);
 
-    const huge = units(100).map((u) => ({ ...u, tasks: tasks(9) }));
+    const huge = units(100).map((u) => ({ ...u, tasks: tasks(50) }));
     const res = await put(userId, {
       version: 1,
       data: { ...grades, units: huge },
     });
     expect(res.status).toBe(413);
     expect((await get(userId)).body.version).toBe(1);
-  });
-
-  it('knows no other kind (404)', async () => {
-    const userId = await addUser();
-    for (const kind of ['password', 'constructor', '__proto__'])
-      expect((await get(userId, kind)).status).toBe(404);
   });
 });
