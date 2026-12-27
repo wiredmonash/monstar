@@ -398,8 +398,11 @@ describe('GradesComponent', () => {
     expect(find('.summary').getAttribute('aria-expanded')).toBe('true');
     expect(text('.notices')).toBe('');
     await add('FIT2004');
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
     button('Add it again');
     expect(page.querySelectorAll('article').length).toBe(2);
+    await settle(100);
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('goes to a repeated unit once the open one has folded', async () => {

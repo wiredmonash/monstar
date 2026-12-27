@@ -131,6 +131,7 @@ export class GradesComponent implements OnDestroy {
    */
   private readonly held = signal<ReadonlyMap<string, RecordUnit>>(new Map());
   private regrouping?: ReturnType<typeof setTimeout>;
+  private scrolling?: ReturnType<typeof setTimeout>;
 
   protected readonly groups = computed(() => {
     const held = this.held();
@@ -195,6 +196,7 @@ export class GradesComponent implements OnDestroy {
   ngOnDestroy() {
     this.observer?.disconnect();
     clearTimeout(this.regrouping);
+    clearTimeout(this.scrolling);
     this.seo.clear();
   }
 
@@ -269,7 +271,11 @@ export class GradesComponent implements OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
-        setTimeout(() => unit?.scrollIntoView({ block: 'start' }), after);
+        clearTimeout(this.scrolling);
+        this.scrolling = setTimeout(
+          () => unit?.scrollIntoView({ block: 'start' }),
+          after
+        );
       },
       { injector: this.injector }
     );
