@@ -225,7 +225,8 @@ export class DropdownComponent implements ControlValueAccessor {
     if (
       next &&
       !this.panel()?.nativeElement.contains(next) &&
-      next !== this.trigger().nativeElement // Its click closes the panel
+      // Safari focuses a parent of a clicked pill. The click closes the panel
+      !next.contains(this.trigger().nativeElement)
     )
       this.close();
   }

@@ -265,6 +265,15 @@ describe('DropdownComponent', () => {
     expect(list()).toBeNull();
   });
 
+  it('closes from the pill in Safari, where a click focuses a parent', async () => {
+    page.nativeElement.tabIndex = -1;
+    await click(pill('towns'));
+    page.nativeElement.focus();
+    await click(pill('towns'));
+
+    expect(list()).toBeNull();
+  });
+
   it('closes when the focus is moved elsewhere, and leaves it there', async () => {
     await click(pill('towns'));
     const input: HTMLElement = page.nativeElement.querySelector('input');
