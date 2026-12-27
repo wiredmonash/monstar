@@ -79,10 +79,15 @@
           class="final"
           [class.known]="shown()"
           whole
-          [label]="'Final mark, ' + u.code"
-          [placeholder]="'' + (shown()?.mark ?? 'Final mark')"
-          [value]="u.mark"
-          (changed)="set({ mark: $event })"
+          [required]="tries()"
+          [label]="(tries() ? 'What if I get, ' : 'Final mark, ') + u.code"
+          [placeholder]="tries() ? '' : '' + (shown()?.mark ?? 'Final mark')"
+          [min]="tries() ? range().low : 0"
+          [max]="tries() ? range().high : 100"
+          [value]="tries() ? (shown()?.mark ?? null) : u.mark"
+          (changed)="typeInRow($event)"
+          (focusin)="boxTries.set(tries())"
+          (focusout)="boxTries.set(null)"
         />
       }
       @if (u.outcome ?? shown()?.grade; as grade) {
@@ -376,6 +381,18 @@
       }
 
       <div class="settings">
+        @if (u.outcome === null && (u.tasks.length > 0 || u.guess !== null)) {
+          <!-- The box in the row can be busy with a what-if -->
+          <span class="setting"
+            >Final mark
+            <app-number-box
+              whole
+              late
+              [label]="'Final mark, ' + u.code"
+              [value]="u.mark"
+              (changed)="set({ mark: $event })"
+          /></span>
+        }
         <label
           >No mark?
           <select

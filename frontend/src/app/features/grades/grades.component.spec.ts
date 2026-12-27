@@ -258,6 +258,46 @@ describe('GradesComponent', () => {
     }
   });
 
+  it('moves a what-if by typing over it, apart from the final mark', async () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    const box = '.final input';
+    expect(find(box).placeholder).toBe('Final mark');
+    enter('.circle', '76', 'input');
+    expect(find(box).value).toBe('76');
+    enter(box, '88', 'input');
+    expect(find('.circle').value).toBe('88');
+    expect(text('.then b')).toBe('88.000');
+    expect(text('.wam dd')).toBe('–');
+    enter(box, '89');
+    expect(text('.final [role="alert"]')).toBe('The maximum is 88');
+
+    click('.summary');
+    const final = '.settings [aria-label="Final mark, FIT2004"]';
+    enter(final, '95');
+    expect(text('.wam dd')).toBe('95.000');
+    expect(find(box).value).toBe('95');
+
+    // Emptied to type another final mark, it does not turn into the what-if
+    find(box).focus();
+    fixture.detectChanges();
+    enter(box, '', 'input');
+    expect(find(box).value).toBe('');
+    enter(box, '91', 'input');
+    expect(text('.wam dd')).toBe('91.000');
+    enter(box, '', 'input');
+    find(box).blur();
+    fixture.detectChanges();
+    expect(find(box).value).toBe('88');
+    expect(text('.wam dd')).toBe('–');
+  });
+
   it('keeps a mark above the maximum in its box, and says so', async () => {
     await add('FIT2004');
     click('.add');

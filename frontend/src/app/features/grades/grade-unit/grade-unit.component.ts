@@ -8,6 +8,7 @@ import {
   input,
   model,
   output,
+  signal,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -76,6 +77,15 @@ export class GradeUnitComponent {
     const result = this.result();
     return result === 'uncounted' ? null : (result ?? this.whatIf());
   });
+
+  /** Set while the student is in the box of the row: what it was for then. */
+  protected readonly boxTries = signal<boolean | null>(null);
+  /** The box in the row shows a what-if to type over, not the final mark. */
+  protected readonly tries = computed(
+    () =>
+      this.boxTries() ??
+      (this.result() === null && this.whatIf() !== null && this.band() !== null)
+  );
 
   /* ------------------------------- The scale ------------------------------ */
 
@@ -196,6 +206,11 @@ export class GradeUnitComponent {
   protected aim(event: Event) {
     const { valueAsNumber } = event.target as HTMLInputElement;
     this.changed.emit(aimAt(this.unit(), valueAsNumber));
+  }
+
+  protected typeInRow(mark: number | null) {
+    if (this.tries()) this.changed.emit(aimAt(this.unit(), mark!));
+    else this.set({ mark });
   }
 
   /** The unit when a finger landed on it. */
