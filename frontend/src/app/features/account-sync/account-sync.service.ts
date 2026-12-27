@@ -12,33 +12,25 @@ import {
 } from 'rxjs';
 import { same } from './merge';
 import {
-  dropMoved,
   Known,
-  local,
-  movedKey,
   readJson,
   remove,
   SaveKind,
   SaveName,
-  session,
   Unsent,
   unsentKey,
 } from './save-kind';
-import { SaveApi, StudentSave } from './student-save';
+import { SaveApi, AccountSync } from './account-sync';
 
-const NAMES: SaveName[] = ['grades', 'plans'];
+const NAMES: SaveName[] = ['grades', 'planning'];
 // A request that never ends would hold up every save after it
 const MOST_WAIT = 20_000;
 
-/**
- * Marks and course plans: saved to the account of a signed-in student, or in
- * the browser of one who is signed out.
- */
 @Injectable({ providedIn: 'root' })
-export class StudentSaves {
+export class AccountSyncService {
   private readonly http = inject(HttpClient);
   private readonly users = inject(UserService);
-  private readonly opened = new Map<SaveName, StudentSave<unknown>>();
+  private readonly opened = new Map<SaveName, AccountSync<unknown>>();
   /** Undefined until the first session check has ended. */
   private account: string | null | undefined;
 
@@ -77,20 +69,16 @@ export class StudentSaves {
     });
   }
 
-  /** The student's data of one kind. Every caller gets the same one. */
-  open<T>(kind: SaveKind<T>): StudentSave<T> {
+  open<T>(kind: SaveKind<T>): AccountSync<T> {
     const known = this.opened.get(kind.name);
-    if (known) return known as unknown as StudentSave<T>;
-    const save = new StudentSave(kind, this.api);
-    this.opened.set(kind.name, save as unknown as StudentSave<unknown>);
+    if (known) return known as unknown as AccountSync<T>;
+    const save = new AccountSync(kind, this.api);
+    this.opened.set(kind.name, save as unknown as AccountSync<unknown>);
     if (this.account !== undefined) save.switchTo(this.stillSignedIn());
     return save;
   }
 
-  /**
-   * Sends what the account has not saved yet, also for pages that were not
-   * opened. False if some of it could not be sent. For just before sign-out.
-   */
+  /** For just before sign-out. False if something could not be sent. */
   async flush(): Promise<boolean> {
     const userId = this.users.getId();
     if (!userId) return true;
@@ -102,18 +90,16 @@ export class StudentSaves {
     return sent.every(Boolean);
   }
 
-  /** Leaves nothing of an account in this browser. */
   forget(userId: string) {
     for (const name of NAMES) {
-      remove(local, unsentKey(name, userId));
-      remove(session, movedKey(name, userId));
+      remove(unsentKey(name, userId));
       this.opened.get(name)?.forget(userId);
     }
   }
 
   private async sendRaw(userId: string, name: SaveName): Promise<boolean> {
     const key = unsentKey(name, userId);
-    const unsent = readJson(local, key) as Unsent | null;
+    const unsent = readJson(key) as Unsent | null;
     if (!unsent) return true;
     const { base, data } = unsent;
     try {
@@ -126,7 +112,7 @@ export class StudentSaves {
         same(error.error?.data, data);
       if (!arrived) return false;
     }
-    remove(local, key);
+    remove(key);
     return true;
   }
 
@@ -137,8 +123,6 @@ export class StudentSaves {
   private switchAll() {
     if (this.account === undefined) return;
     const userId = this.stillSignedIn();
-    // Also of kinds whose page this tab has not opened
-    for (const name of NAMES) dropMoved(name, userId);
     this.opened.forEach((save) => save.switchTo(userId));
   }
 
@@ -154,6 +138,6 @@ export class StudentSaves {
   }
 
   private url(userId: string, name: SaveName) {
-    return `${environment.apiV2Url}/users/${userId}/saves/${name}`;
+    return `${environment.apiV2Url}/users/${userId}/${name}`;
   }
 }

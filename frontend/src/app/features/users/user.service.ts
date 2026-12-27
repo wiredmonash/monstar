@@ -20,8 +20,7 @@ interface UserResponse {
 
 /**
  * Local storage key for the id of the account signed in on this browser, empty
- * once signed out. Other tabs only learn of either through it: each has its own
- * UserService, and keeps its user until a request fails.
+ * once signed out. Other tabs only learn of either through it.
  */
 export const ACCOUNT_KEY = 'signedInAccount';
 
@@ -206,6 +205,8 @@ export class UserService {
       .pipe(
         map((response) => response.data),
         tap((user) => {
+          // Another tab may have signed out this same user, who is back now
+          this.clearSession();
           this._currentUser.next(user);
         })
       );

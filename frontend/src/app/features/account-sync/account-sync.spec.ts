@@ -1,17 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { mergeLists } from './merge';
-import { Known, movedKey, SaveKind, unsentKey } from './save-kind';
-import { SaveApi, StudentSave } from './student-save';
+import { Known, SaveKind, unsentKey } from './save-kind';
+import { SaveApi, AccountSync } from './account-sync';
 
-/** Marks by unit code, which is all these tests need of a record. */
 type Marks = Record<string, number>;
 
-const KEY = 'testMarks';
 const kind: SaveKind<Marks> = {
   name: 'grades',
-  browserKey: KEY,
-  empty: {},
-  isEmpty: (data) => Object.keys(data).length === 0,
   read: (raw) => {
     const marks = raw as Marks;
     if (Object.values(marks).some((mark) => typeof mark !== 'number'))
@@ -31,11 +26,9 @@ const kind: SaveKind<Marks> = {
   },
 };
 
-/** The backend, as the save sees it. */
 class Server implements SaveApi {
   readonly saves = new Map<string, Known>();
   online = true;
-  /** Saves, but the answer never gets back. */
   losesAnswers = false;
   refuses = 0;
   puts = 0;
@@ -44,7 +37,6 @@ class Server implements SaveApi {
     return this.saves.get(userId) ?? { version: 0, data: null };
   }
 
-  /** What another device of the student does. */
   saveElsewhere(data: Marks, userId = 'ann') {
     this.saves.set(userId, { version: this.of(userId).version + 1, data });
   }
@@ -73,18 +65,11 @@ const answers = async () => {
   for (let i = 0; i < 50; i++) await Promise.resolve();
 };
 
-const browser = (): Marks | null =>
-  JSON.parse(localStorage.getItem(KEY) ?? 'null');
+const leftovers = () => Object.keys(localStorage);
 
-/** Everything the browser holds that is not the signed-out copy. */
-const leftovers = () =>
-  [localStorage, sessionStorage]
-    .flatMap((storage) => Object.keys(storage))
-    .filter((key) => key !== KEY);
-
-describe('StudentSave', () => {
+describe('AccountSync', () => {
   let server: Server;
-  let save: StudentSave<Marks>;
+  let save: AccountSync<Marks>;
 
   const wait = async (ms = 0) => {
     jasmine.clock().tick(ms);
@@ -97,14 +82,13 @@ describe('StudentSave', () => {
     await wait();
   };
   /** A tab, or the browser on another day. */
-  const open = async (userId: string | null = 'ann') => {
-    const tab = new StudentSave(kind, server);
-    tab.switchTo(userId);
-    await wait();
+  const open = async () => {
+    const tab = new AccountSync(kind, server);
+    await signIn('ann', tab);
     return tab;
   };
   /** Does something in one tab, and tells the other what it stored. */
-  const inTab = async (act: () => unknown, other: StudentSave<Marks>) => {
+  const inTab = async (act: () => unknown, other: AccountSync<Marks>) => {
     const before = { ...localStorage };
     await act();
     const after = { ...localStorage };
@@ -120,57 +104,27 @@ describe('StudentSave', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    sessionStorage.clear();
     jasmine
       .clock()
       .install()
       .mockDate(new Date(2027, 0, 1));
     server = new Server();
-    save = new StudentSave(kind, server);
+    save = new AccountSync(kind, server);
   });
 
   afterEach(() => {
     jasmine.clock().uninstall();
     localStorage.clear();
-    sessionStorage.clear();
   });
 
-  describe('signed out', () => {
-    it('saves in this browser and sends nothing', async () => {
-      save.switchTo(null);
-      expect(save.data()).toBeNull();
-      save.set({ FIT1: 70 });
-      await wait(60_000);
-      expect(save.status()).toBe('browser');
-      expect(server.puts).toBe(0);
-      expect((await open(null)).data()).toEqual({ FIT1: 70 });
-    });
-
-    it('says when the browser will not save', () => {
-      save.switchTo(null);
-      spyOn(Storage.prototype, 'setItem').and.throwError('full');
-      save.set({ FIT1: 70 });
-      expect(save.status()).toBe('blocked');
-      expect(save.data()).toEqual({ FIT1: 70 });
-    });
-
-    it('keeps a copy of what it cannot read', () => {
-      for (const text of ['{"FIT1":"x"}', '{oops']) {
-        localStorage.setItem(KEY, text);
-        const tab = new StudentSave(kind, server);
-        tab.switchTo(null);
-        expect(tab.damaged()).toBeTrue();
-        expect(tab.data()).toBeNull();
-        expect(localStorage.getItem(`${KEY}.unreadable`)).toBe(text);
-      }
-    });
-
-    it('follows another tab', async () => {
-      save.switchTo(null);
-      const other = await open(null);
-      await inTab(() => other.set({ FIT1: 70 }), save);
-      expect(save.data()).toEqual({ FIT1: 70 });
-    });
+  it('shows nothing and takes no edits while signed out', async () => {
+    save.switchTo(null);
+    save.set({ FIT1: 70 });
+    await wait(60_000);
+    expect(save.status()).toBe('signedOut');
+    expect(save.data()).toBeNull();
+    expect(leftovers()).toEqual([]);
+    expect(server.puts).toBe(0);
   });
 
   describe('signed in', () => {
@@ -224,6 +178,15 @@ describe('StudentSave', () => {
       expect(later.status()).toBe('account');
       expect(server.of().data).toEqual({ FIT1: 70 });
       expect(leftovers()).toEqual([]);
+    });
+
+    it('still saves when the browser stores nothing', async () => {
+      spyOn(Storage.prototype, 'setItem').and.throwError('full');
+      await signIn();
+      save.set({ FIT1: 70 });
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.of().data).toEqual({ FIT1: 70 });
     });
 
     it('says when it cannot load, and does not start empty', async () => {
@@ -290,7 +253,6 @@ describe('StudentSave', () => {
         expect(save.clashes()).toEqual(['FIT1']);
         expect(server.of().data).toEqual({ FIT1: 80, FIT2: 65 });
 
-        // A reload must ask again, not lose the question
         expect((await open()).clashes()).toEqual(['FIT1']);
 
         save.settle(side);
@@ -325,14 +287,14 @@ describe('StudentSave', () => {
   });
 
   describe('with another tab', () => {
-    let other: StudentSave<Marks>;
+    let other: AccountSync<Marks>;
 
     beforeEach(async () => {
       await signIn();
       other = await open();
     });
 
-    const lookAgain = async (...tabs: StudentSave<Marks>[]) => {
+    const lookAgain = async (...tabs: AccountSync<Marks>[]) => {
       jasmine.clock().tick(31_000);
       tabs.forEach((tab) => tab.wake());
       await answers();
@@ -352,7 +314,6 @@ describe('StudentSave', () => {
     it('merges its edit with a newer save that it does not know of', async () => {
       server.saveElsewhere({ FIT1: 70, FIT2: 60 });
       await lookAgain(save, other);
-      // The phone saves, and only this tab looks again
       server.saveElsewhere({ FIT1: 70, FIT2: 65 });
       await lookAgain(save);
       await inTab(() => other.set({ FIT1: 75, FIT2: 60 }), save);
@@ -408,201 +369,53 @@ describe('StudentSave', () => {
         data: { FIT1: 70, FIT2: 50 },
       });
     });
-  });
 
-  describe('at sign-in', () => {
-    const signedOutWith = (data: Marks) => {
-      save.switchTo(null);
-      save.set(data);
-    };
-
-    it('moves this browser to an empty account', async () => {
-      signedOutWith({ FIT1: 70 });
-      await signIn();
-      expect(save.data()).toEqual({ FIT1: 70 });
-      expect(save.moved()).toBeTrue();
-      expect(server.of().data).toEqual({ FIT1: 70 });
-      expect(browser()).toBeNull();
-    });
-
-    it('adds this browser to what the account has', async () => {
-      server.saveElsewhere({ FIT2: 60 });
-      signedOutWith({ FIT1: 70 });
-      await signIn();
-      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
-      expect(browser()).toBeNull();
-    });
-
-    it('moves nothing when there is nothing new', async () => {
-      server.saveElsewhere({ FIT1: 70 });
-      signedOutWith({ FIT1: 70 });
-      await signIn();
-      expect(save.moved()).toBeFalse();
-      expect(server.puts).toBe(0);
-      expect(browser()).toBeNull();
-    });
-
-    it('never changes a unit the account has without asking', async () => {
-      server.saveElsewhere({ FIT1: 80, FIT2: 60 });
-      signedOutWith({ FIT1: 70, FIT3: 50 });
-      await signIn();
-      expect(save.status()).toBe('clash');
-      expect(save.clashes()).toEqual(['FIT1']);
-      expect(save.data()).toEqual({ FIT1: 80, FIT2: 60 });
-      expect(server.puts).toBe(0);
-      expect(browser()).toEqual({ FIT1: 70, FIT3: 50 });
-
-      save.settle('theirs');
-      await wait();
-      expect(server.of().data).toEqual({ FIT1: 80, FIT2: 60, FIT3: 50 });
-      expect(browser()).toBeNull();
-    });
-
-    it('keeps what the browser would not save', async () => {
-      save.switchTo(null);
-      const full = spyOn(Storage.prototype, 'setItem').and.throwError('full');
+    it('sends nothing for an edit taken back after the other tab saved', async () => {
+      await inTab(() => other.set({ FIT1: 70 }), save);
+      await inTab(() => other.flush(), save);
+      const { puts } = server;
+      save.set({ FIT1: 75 });
       save.set({ FIT1: 70 });
-      await signIn();
-      expect(server.of().data).toEqual({ FIT1: 70 });
-      full.and.callThrough();
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.puts).toBe(puts);
     });
 
-    it('keeps this browser until the account has it', async () => {
-      signedOutWith({ FIT1: 70 });
-      server.online = false;
-      await signIn();
-      expect(browser()).toEqual({ FIT1: 70 });
-      server.online = true;
-      save.retry();
-      await wait();
-      expect(server.of().data).toEqual({ FIT1: 70 });
-      expect(browser()).toBeNull();
-    });
-
-    it('keeps this browser if there is no room for a second copy', async () => {
-      signedOutWith({ FIT1: 70 });
-      spyOn(Storage.prototype, 'setItem').and.throwError('full');
-      server.refuses = 503;
-      await signIn();
-      expect(save.status()).toBe('waiting');
-      expect(browser()).toEqual({ FIT1: 70 });
-      server.refuses = 0;
-      save.retry();
-      await wait();
-      expect(server.of().data).toEqual({ FIT1: 70 });
-      expect(browser()).toBeNull();
-    });
-
-    it('moves later if the account was out of reach at first', async () => {
-      await signIn();
-      server.online = false;
-      save.set({ FIT1: 70 });
-      save.switchTo(null);
-      save.set({ FIT2: 60 });
-      await signIn();
-      expect(save.status()).toBe('waiting');
-      server.online = true;
-      save.retry();
-      await wait();
+    it('keeps the newest edit when a late answer finds it saved', async () => {
+      // The server deals with a request at once, but its answer is held back
+      const held: (() => void)[] = [];
+      const hold = async <R>(answer: Promise<R>) => {
+        const release = new Promise<void>((resolve) => held.push(resolve));
+        await Promise.allSettled([answer, release]);
+        return answer;
+      };
+      const nextAnswer = async () => {
+        held.shift()?.();
+        await wait();
+      };
+      const slow = new AccountSync(kind, {
+        get: (userId) => hold(server.get(userId)),
+        put: (userId, name, edit) => hold(server.put(userId, name, edit)),
+      });
+      slow.switchTo('ann');
+      await nextAnswer();
+      await inTab(() => other.set({ FIT1: 70 }), slow);
+      await inTab(() => other.flush(), slow);
+      await inTab(() => other.set({ FIT1: 70, FIT2: 60 }), slow);
+      // Both send it. The other tab is first, so this one gets a 409, late.
+      await inTab(async () => {
+        other.sendNow();
+        slow.wake();
+        await answers();
+      }, slow);
+      for (let i = 0; i < 5; i++) await nextAnswer();
       expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
-      expect(browser()).toBeNull();
+      expect(slow.data()).toEqual({ FIT1: 70, FIT2: 60 });
+      expect(slow.status()).toBe('account');
     });
   });
 
   describe('on a shared computer', () => {
-    /** Somebody left marks here, and Ann signs in. */
-    const arrive = async (left: Marks, own?: Marks) => {
-      if (own) server.saveElsewhere(own);
-      save.switchTo(null);
-      save.set(left);
-      await signIn();
-    };
-
-    it('gives back what was not hers', async () => {
-      await arrive({ FIT1: 40, FIT2: 60 }, { FIT2: 60, FIT3: 80 });
-      expect(server.of().data).toEqual({ FIT1: 40, FIT2: 60, FIT3: 80 });
-      save.undoMove();
-      await wait();
-      expect(save.moved()).toBeFalse();
-      expect(server.of().data).toEqual({ FIT2: 60, FIT3: 80 });
-      expect(browser()).toEqual({ FIT1: 40, FIT2: 60 });
-
-      // Nor does it move the next time, and its owner finds it as it was
-      expect((await open()).data()).toEqual({ FIT2: 60, FIT3: 80 });
-      expect((await open(null)).data()).toEqual({ FIT1: 40, FIT2: 60 });
-    });
-
-    it('gives it back to an account that had nothing', async () => {
-      await arrive({ FIT1: 40 });
-      save.undoMove();
-      await wait();
-      expect(server.of().data).toEqual({});
-      expect(browser()).toEqual({ FIT1: 40 });
-    });
-
-    it('can still undo after a reload, without her later edits', async () => {
-      await arrive({ FIT1: 40, FIT2: 45 }, { FIT3: 80 });
-      save.set({ FIT1: 40, FIT2: 45, FIT3: 85, FIT4: 90 });
-      await wait(1000);
-      const later = await open();
-      expect(later.moved()).toBeTrue();
-      later.undoMove();
-      await wait();
-      expect(server.of().data).toEqual({ FIT3: 85, FIT4: 90 });
-      expect(browser()).toEqual({ FIT1: 40, FIT2: 45 });
-    });
-
-    it('can undo instead of settling a clash', async () => {
-      await arrive({ FIT1: 40 }, { FIT1: 80 });
-      expect(save.status()).toBe('clash');
-      expect(save.moved()).toBeTrue();
-      save.undoMove();
-      await wait();
-      expect(save.status()).toBe('account');
-      expect(server.puts).toBe(0);
-      expect(save.data()).toEqual({ FIT1: 80 });
-      expect(browser()).toEqual({ FIT1: 40 });
-      expect((await open()).status()).toBe('account');
-    });
-
-    it('offers no undo while another device clashes, but does after', async () => {
-      await arrive({ FIT1: 40 });
-      server.saveElsewhere({ FIT1: 45 });
-      save.set({ FIT1: 50 });
-      await wait(1000);
-      expect(save.status()).toBe('clash');
-      expect(save.moved()).toBeFalse();
-      save.settle('theirs');
-      await wait();
-      expect(save.moved()).toBeTrue();
-    });
-
-    it('takes nothing out if the browser cannot have it back', async () => {
-      await arrive({ FIT1: 40 });
-      spyOn(Storage.prototype, 'setItem').and.throwError('full');
-      save.undoMove();
-      await wait();
-      expect(save.moved()).toBeTrue();
-      expect(save.data()).toEqual({ FIT1: 40 });
-    });
-
-    it('still moves to the account of the next one to sign in', async () => {
-      await arrive({ FIT1: 40 });
-      save.undoMove();
-      await wait();
-      save.switchTo(null);
-      expect(save.data()).toEqual({ FIT1: 40 });
-      await signIn('bob');
-      expect(server.of('bob').data).toEqual({ FIT1: 40 });
-    });
-
-    it('stops offering once she keeps it', async () => {
-      await arrive({ FIT1: 40 });
-      save.keepMove();
-      expect((await open()).moved()).toBeFalse();
-      expect(leftovers()).toEqual([]);
-    });
-
     it('shows nothing of her after she signs out', async () => {
       await signIn();
       save.set({ FIT1: 70 });
@@ -613,13 +426,6 @@ describe('StudentSave', () => {
       await signIn('bob');
       expect(save.data()).toBeNull();
       expect(server.of('bob').data).toBeNull();
-    });
-
-    it('takes the way back away at sign-out, as it holds her marks', async () => {
-      await arrive({ FIT1: 40 }, { FIT3: 80 });
-      expect(sessionStorage.getItem(movedKey('grades', 'ann'))).not.toBeNull();
-      save.switchTo(null);
-      expect(leftovers()).toEqual([]);
     });
 
     it('keeps unsent edits for her alone, and says they are there', async () => {
@@ -639,6 +445,16 @@ describe('StudentSave', () => {
       await signIn();
       expect(server.of().data).toEqual({ FIT1: 70 });
       expect(server.of('bob').data).toBeNull();
+    });
+
+    it('does not count edits as sent when her session ends first', async () => {
+      await signIn();
+      server.online = false;
+      save.set({ FIT1: 70 });
+      const sent = save.flush();
+      save.switchTo(null);
+      expect(await sent).toBeFalse();
+      expect(save.signInToSave()).toBeTrue();
     });
 
     it('forgets unsent edits when told to', async () => {

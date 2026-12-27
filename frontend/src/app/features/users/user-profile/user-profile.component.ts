@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
-import { StudentSaves } from '@features/saves/student-saves.service';
+import { AccountSyncService } from '@features/account-sync/account-sync.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -51,7 +51,7 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
-  private saves = inject(StudentSaves);
+  private saves = inject(AccountSyncService);
   /** The student knows that signing out loses what could not be saved. */
   private losesUnsaved = false;
   private leaving = false;
@@ -180,8 +180,7 @@ export class UserProfileComponent {
     if (this.leaving) return;
     this.leaving = true;
     const userId = this.userService.getId();
-    // Signing out takes everything of the account off this browser, so what
-    // the account has not saved yet would be lost
+    // Signing out clears this browser, so unsaved changes would be lost
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
       // The session ended first, so what is unsaved waits for the next sign-in
