@@ -2,6 +2,7 @@ import { AsyncPipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { StudentSaves } from '@features/saves/student-saves.service';
@@ -32,6 +33,7 @@ import { State } from './user-profile.state';
   standalone: true,
   imports: [
     AsyncPipe,
+    GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
     SkeletonModule,
