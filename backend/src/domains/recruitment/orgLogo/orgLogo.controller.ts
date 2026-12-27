@@ -10,9 +10,7 @@ class OrgLogoController {
 
   static upload = asyncHandler(async (req, res) => {
     const { organisation } = req.body;
-    // A repeated form field arrives as an array
     if (typeof organisation !== 'string' || !organisation.trim()) {
-      // The upload finishes before this runs, and the form sends the file first
       if (req.file) await OrgLogoService.deleteImage(req.file.path);
       return res.status(400).json({ error: 'Organisation name is required' });
     }
