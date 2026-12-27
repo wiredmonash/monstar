@@ -101,4 +101,21 @@ describe('UserService session state', () => {
 
     expect(service.currentUserValue).toEqual(nextUser);
   });
+
+  it('takes back only the reactions that failed', () => {
+    service.validateSession().subscribe();
+    httpMock.expectOne(`${v2}/users/validate`).flush({
+      message: 'Authenticated',
+      data: { ...user, likedReviews: ['liked'], dislikedReviews: ['disliked'] },
+    });
+
+    const rollbacks = ['liked', 'disliked', 'new'].map((id) =>
+      service.toggleReaction(id, 'like')
+    );
+    service.toggleReaction('saved', 'like');
+    rollbacks.forEach((rollback) => rollback?.());
+
+    expect(service.currentUserValue?.likedReviews).toEqual(['saved', 'liked']);
+    expect(service.currentUserValue?.dislikedReviews).toEqual(['disliked']);
+  });
 });
