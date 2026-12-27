@@ -1,0 +1,35 @@
+<li>
+  <button type="button" class="open" (click)="goToUnitPage()">
+    <!-- Profile image -->
+    <img
+      [src]="notification.data.user.profileImg || fallbackImg"
+      alt=""
+      loading="lazy"
+      crossOrigin="anonymous"
+      referrerpolicy="no-referrer"
+      (error)="$any($event.target).src = fallbackImg"
+    />
+    <!-- Text -->
+    <span class="text">
+      @if (parts.name) {
+        <b>{{ parts.name }}</b>
+      }
+      {{ parts.text }}
+      @if (parts.code) {
+        <span class="code">{{ parts.code }}</span>
+      }
+      @if (notification.timestamp) {
+        <span class="time">{{ timeAgo(notification.timestamp) }}</span>
+      }
+    </span>
+  </button>
+  <!-- Remove X button -->
+  <button
+    type="button"
+    class="dismiss"
+    aria-label="Dismiss notification"
+    (click)="removeNotification()"
+  >
+    <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
+</li>

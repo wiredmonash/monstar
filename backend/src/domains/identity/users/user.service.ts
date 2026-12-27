@@ -1,9 +1,11 @@
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 
+import TagManager from '@domains/academics/units/tag.service';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
 import {
   Error400BadRequest,
+  Error401NotAuthorized,
   Error403Forbidden,
   Error404NotFound,
   Error409Conflict,
@@ -130,10 +132,16 @@ class UserService {
    * Validates user using access token
    */
   static validate = async (accessToken: string) => {
-    const decoded = jwt.verify(
-      accessToken,
-      process.env.JWT_SECRET as string
-    ) as TokenPayload;
+    let decoded: TokenPayload;
+    try {
+      decoded = jwt.verify(
+        accessToken,
+        process.env.JWT_SECRET as string
+      ) as TokenPayload;
+    } catch {
+      // A 401 makes the client refresh the session
+      throw new Error401NotAuthorized('Token is not valid');
+    }
     const user = await UserRepository.findById(decoded.id);
     if (!user) throw new Error404NotFound('User not found');
     return user;
@@ -178,6 +186,9 @@ class UserService {
 
     // Soft delete: purgeDeletedUsers hard-deletes it after the grace period
     await UserRepository.softDeleteById(targetUser._id);
+
+    // The account's reviews went with it, so another unit may lead now
+    await TagManager.updateMostReviewsTag(1);
   };
 
   /**

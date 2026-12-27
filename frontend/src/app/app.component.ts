@@ -6,8 +6,9 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
-import { FooterComponent } from '@components/footer/footer.component';
-import { NavbarComponent } from '@components/navbar/navbar.component';
+import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
+import { FooterComponent } from '@layout/footer/footer.component';
+import { NavbarComponent } from '@layout/navbar/navbar.component';
 import { filter } from 'rxjs';
 
 // Vercel Analytics
@@ -24,7 +25,12 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, FooterComponent],
+  imports: [
+    RouterOutlet,
+    NavbarComponent,
+    FooterComponent,
+    ClickBurstComponent,
+  ],
   providers: [MessageService],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'

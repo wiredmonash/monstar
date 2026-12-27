@@ -1,0 +1,80 @@
+<app-hero></app-hero>
+
+<!-- Centered Content -->
+<div class="content container mb-5">
+  <app-sponsors></app-sponsors>
+
+  <!-- Divider -->
+  <p-divider
+    class="first-divider"
+    [style]="{ 'margin-bottom': '3rem' }"
+  ></p-divider>
+
+  <!-- Popular Units Header -->
+  <h2 class="popular-units-header text-center text-white prevent-select">
+    Check out these units!
+  </h2>
+  <!-- Popular Units Carousel -->
+  @if (loading) {
+    <!-- Show skeletons if loading -->
+    <p-carousel
+      [value]="[1, 2, 3, 4, 5, 6]"
+      [numVisible]="3"
+      [numScroll]="1"
+      [circular]="true"
+      [autoplayInterval]="4500"
+      [responsiveOptions]="responsiveOptions"
+      styleClass="custom-carousel"
+    >
+      <ng-template pTemplate="item">
+        <p-skeleton
+          width="20rem"
+          height="15rem"
+          styleClass="mx-auto"
+          [style]="{
+            'margin-bottom': '2em',
+            'box-shadow': '0 4px 8px rgba(0, 0, 0, 0.2)',
+          }"
+        ></p-skeleton>
+      </ng-template>
+    </p-carousel>
+  } @else if (popularUnits.length > 0) {
+    <!-- Show popular units if loaded -->
+    <p-carousel
+      [value]="popularUnits"
+      [numVisible]="3"
+      [numScroll]="1"
+      [circular]="true"
+      [showNavigators]="true"
+      [showIndicators]="true"
+      [responsiveOptions]="responsiveOptions"
+      styleClass="custom-carousel"
+    >
+      <ng-template let-unit pTemplate="item">
+        <div class="carousel-item-wrapper">
+          <app-unit-card [unit]="unit"></app-unit-card>
+        </div>
+      </ng-template>
+    </p-carousel>
+  } @else {
+    <p class="text-center text-white mb-5">
+      No popular units to show right now.
+    </p>
+  }
+
+  <!-- Another button to go to unit list -->
+  <div class="see-more-button-row">
+    <p-button
+      label="See more units"
+      [rounded]="true"
+      [raised]="true"
+      icon="pi pi-compass"
+      (onClick)="navigateTo('/list')"
+    ></p-button>
+  </div>
+
+  <!-- Divider -->
+  <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
+
+  <app-faq></app-faq>
+</div>

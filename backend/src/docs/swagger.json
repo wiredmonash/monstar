@@ -17,10 +17,6 @@
       "description": "Reviews for units V2"
     },
     {
-      "name": "Auth",
-      "description": "Authentication and user management"
-    },
-    {
       "name": "User V2",
       "description": "Authentication and user management V2"
     },
@@ -44,18 +40,6 @@
   "schemes": [
     "http"
   ],
-  "securityDefinitions": {
-    "bearerAuth": {
-      "type": "http",
-      "scheme": "bearer",
-      "bearerFormat": "JWT"
-    },
-    "cookieAuth": {
-      "type": "apiKey",
-      "in": "cookie",
-      "name": "token"
-    }
-  },
   "consumes": [
     "application/json"
   ],
@@ -113,6 +97,16 @@
         "summary": "Get paginated and filtered units",
         "description": "",
         "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "string"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "type": "string"
+          },
           {
             "name": "sort",
             "in": "query",
@@ -592,6 +586,126 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/grades": {
+      "get": {
+        "tags": [
+          "Grades"
+        ],
+        "summary": "Get the marks the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Grades"
+        ],
+        "summary": "Replace the marks the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "example": "any"
+                },
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/planning": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get the course plans the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Replace the course plans the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "example": "any"
+                },
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "409": {
+            "description": "Conflict"
           }
         }
       }
@@ -1675,6 +1789,24 @@
                 }
               }
             },
+            "handbookYear": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "number"
+                }
+              }
+            },
+            "discontinued": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "boolean"
+                }
+              }
+            },
             "tags": {
               "type": "object",
               "properties": {
@@ -2050,6 +2182,15 @@
               }
             },
             "user": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "schemaobjectid"
+                }
+              }
+            },
+            "liker": {
               "type": "object",
               "properties": {
                 "type": {

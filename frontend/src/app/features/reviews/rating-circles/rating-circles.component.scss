@@ -1,0 +1,25 @@
+@import 'variables';
+
+// The parent sets --circle-size and --circle-gap on this element to resize the row
+:host {
+  display: flex;
+  gap: var(--circle-gap, 4px);
+}
+
+.circle {
+  width: var(--circle-size, 12px);
+  height: var(--circle-size, 12px);
+  border-radius: 50%;
+}
+
+.full-circle {
+  background-color: $primary-color;
+}
+
+.half-circle {
+  background-color: $primary-color-hover;
+}
+
+.empty-circle {
+  background-color: rgb(96, 96, 96);
+}

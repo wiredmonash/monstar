@@ -38,7 +38,7 @@ class UnitService {
    */
   static fetchMostReviewed = async (n = 10) => {
     return await CacheProvider.getOrSet(
-      'units:popular',
+      'units:popular-cards',
       async () => {
         return await UnitRepository.findMostReviewedUnits(n);
       },

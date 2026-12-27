@@ -1,0 +1,252 @@
+<!-- === Filters === -->
+<div class="filters">
+  <div class="top">
+    <h1>Units</h1>
+
+    <!-- * Search bar with icon that changes -->
+    <span class="p-input-icon-left search">
+      <i
+        class="pi"
+        [ngClass]="{
+          'pi-search': !discovery.loading,
+          'pi-spinner pi-spin': discovery.loading,
+        }"
+      ></i>
+      <input
+        id="searchInput"
+        pInputText
+        placeholder="Search by unit code or name"
+        aria-label="Search by unit code or name"
+        variant="filled"
+        [(ngModel)]="filterData.search"
+        (input)="discovery.onSearchInput()"
+        (focus)="isSearchFocused = true"
+        (blur)="isSearchFocused = false"
+      />
+      <!-- Badge to show keyboard shortcut -->
+      @if (
+        !isSearchFocused &&
+        viewportType !== 'mobile' &&
+        viewportType !== 'tablet'
+      ) {
+        <span class="search-badge prevent-select">CTRL+K</span>
+      }
+    </span>
+  </div>
+
+  <!-- * Faculty tiles: tap to pick, tap again to drop -->
+  <div class="tiles" role="group" aria-label="Faculty">
+    @for (faculty of facultyTiles; track faculty.value) {
+      <button
+        type="button"
+        class="tile"
+        [class.on]="discovery.isPicked('selectedFaculties', faculty.value)"
+        [attr.aria-pressed]="
+          discovery.isPicked('selectedFaculties', faculty.value)
+        "
+        [style.--tone]="faculty.tone"
+        (click)="discovery.togglePick('selectedFaculties', faculty.value)"
+      >
+        <i aria-hidden="true"></i>{{ faculty.label }}
+      </button>
+    }
+  </div>
+
+  <div class="refine">
+    <div class="field">
+      Year level
+      <div class="segments" role="group" aria-label="Year level">
+        <button
+          type="button"
+          [class.on]="!filterData.selectedLevels?.length"
+          [attr.aria-pressed]="!filterData.selectedLevels?.length"
+          (click)="filterData.selectedLevels = []; discovery.filterUnits()"
+        >
+          Any
+        </button>
+        @for (level of allLevels; track level) {
+          <button
+            type="button"
+            [class.on]="discovery.isPicked('selectedLevels', level)"
+            [attr.aria-pressed]="discovery.isPicked('selectedLevels', level)"
+            (click)="discovery.togglePick('selectedLevels', level)"
+          >
+            {{ level }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <p-multiSelect
+      class="pill"
+      [class.set]="filterData.selectedSemesters.length"
+      [options]="semesterGroups"
+      [group]="true"
+      [(ngModel)]="filterData.selectedSemesters"
+      (onChange)="discovery.filterUnits()"
+      [showHeader]="false"
+      scrollHeight="40vh"
+      appendTo="body"
+      ariaLabel="Semester"
+    >
+      <ng-template pTemplate="selectedItems" let-value>{{
+        phrase(value, 'Any semester')
+      }}</ng-template>
+    </p-multiSelect>
+    <p-multiSelect
+      class="pill"
+      [class.set]="filterData.selectedCampuses.length"
+      [options]="allCampuses"
+      [(ngModel)]="filterData.selectedCampuses"
+      (onChange)="discovery.filterUnits()"
+      [showHeader]="false"
+      scrollHeight="40vh"
+      appendTo="body"
+      ariaLabel="Campus"
+    >
+      <ng-template pTemplate="selectedItems" let-value>{{
+        phrase(value, 'Any campus')
+      }}</ng-template>
+    </p-multiSelect>
+
+    <div class="toggles">
+      <div class="field">
+        <p-inputSwitch
+          inputId="hasReviews"
+          [(ngModel)]="filterData.showReviewed"
+          (onChange)="
+            filterData.showUnreviewed = false; discovery.filterUnits()
+          "
+        />
+        <label for="hasReviews">Has reviews</label>
+      </div>
+      <div class="field">
+        <p-inputSwitch
+          inputId="noReviews"
+          [(ngModel)]="filterData.showUnreviewed"
+          (onChange)="filterData.showReviewed = false; discovery.filterUnits()"
+        />
+        <label for="noReviews">No reviews yet</label>
+      </div>
+      <div class="field">
+        <p-inputSwitch
+          inputId="hasOfferings"
+          [(ngModel)]="filterData.hideNoOfferings"
+          (onChange)="discovery.filterUnits()"
+        />
+        <label for="hasOfferings">Has offerings</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="results">
+    <h2 aria-live="polite">
+      {{ discovery.loading ? '…' : (discovery.totalRecords | number) }}
+      {{
+        discovery.totalRecords === 1 && !discovery.loading ? 'unit' : 'units'
+      }}
+    </h2>
+    @if (discovery.hasFilters) {
+      <button type="button" class="clear" (click)="discovery.clearFilters()">
+        Clear filters
+      </button>
+    }
+
+    <!-- * Sortby dropdown  -->
+    <div class="field sort">
+      Sort by
+      <div class="dropdown-container">
+        <p-dropdown
+          #sortByDropdown
+          id="sortByDropdown"
+          [options]="sortOptions"
+          [(ngModel)]="filterData.sort"
+          placeholder="Sort By"
+          ariaLabel="Sort units by"
+          variant="filled"
+          (onChange)="discovery.onSortByChange()"
+          (onFocus)="isSortByFocused = true"
+          (onBlur)="isSortByFocused = false"
+        />
+        <!-- Badge to show keyboard shortcut -->
+        @if (
+          !isSortByFocused &&
+          viewportType !== 'mobile' &&
+          viewportType !== 'tablet'
+        ) {
+          <span class="sortby-badge prevent-select">CTRL+F</span>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === Skeletons for unit cards if loading === -->
+@if (discovery.loading) {
+  <div class="unit-list-container">
+    <ng-container class="unit-card-wrapper">
+      <ng-container *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]">
+        <p-skeleton
+          width="20rem"
+          height="15rem"
+          styleClass="ml-4 mr-6 mx-auto"
+        />
+      </ng-container>
+    </ng-container>
+  </div>
+}
+<!-- === The list of units shown in grid format === -->
+@else if (discovery.filteredUnits.length > 0) {
+  <div class="unit-list-container">
+    @for (unit of discovery.filteredUnits; track $index) {
+      <div class="unit-card-wrapper" [attr.data-unit]="unit.unitCode">
+        <app-unit-card [unit]="unit"></app-unit-card>
+      </div>
+    }
+  </div>
+}
+<!-- === No units match search query === -->
+@else {
+  <div class="no-results-container">
+    <!-- Emoji -->
+    <svg
+      class="emoji"
+      xmlns="http://www.w3.org/2000/svg"
+      width="32"
+      height="32"
+      fill="none"
+    >
+      <path
+        fill="#FFB02E"
+        d="M15.999 29.998c9.334 0 13.999-6.268 13.999-14 0-7.73-4.665-13.998-14-13.998C6.665 2 2 8.268 2 15.999s4.664 13.999 13.999 13.999"
+      />
+      <path
+        fill="#fff"
+        d="M10.42 16.224a4.206 4.206 0 1 0 0-8.411 4.206 4.206 0 0 0 0 8.411M21.568 16.301a4.244 4.244 0 1 0 0-8.489 4.244 4.244 0 0 0 0 8.49"
+      />
+      <path
+        fill="#402A32"
+        d="M14 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M10.894 22.447C11.098 22.04 12.46 20 16 20s4.902 2.04 5.106 2.447a1 1 0 1 0 1.788-.894C22.431 20.627 20.46 18 16 18s-6.431 2.627-6.894 3.553a1 1 0 1 0 1.788.894"
+      />
+    </svg>
+    <h4 class="text-center mt-3 mb-5 text-white">
+      No units match your search query.
+    </h4>
+  </div>
+}
+
+<!-- === Bottom paginator === -->
+<div class="flex align-items-center justify-content-center paginator-container">
+  <div class="flex-1">
+    <p-paginator
+      (onPageChange)="onPageChange($event)"
+      [first]="filterData.offset"
+      [rows]="filterData.limit"
+      [totalRecords]="discovery.totalRecords"
+      [rowsPerPageOptions]="[24, 48, 72]"
+      [showFirstLastIcon]="true"
+    ></p-paginator>
+  </div>
+</div>
+
+<p-scrollTop />

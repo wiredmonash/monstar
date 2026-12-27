@@ -1,0 +1,51 @@
+@import 'variables';
+
+:host {
+  display: block;
+}
+
+// * FAQ Title
+.FAQ {
+  text-align: center;
+  padding-bottom: 20px;
+  font-family: $poppins;
+  color: white;
+}
+
+// * Accordion
+::ng-deep .p-accordion {
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.1),
+    0 6px 20px rgba(0, 0, 0, 0.1); // Slight shadow
+  border-radius: 10px; // Adds rounded corners to enhance the floaty effect
+  transition:
+    box-shadow 0.3s ease-in-out,
+    transform 0.3s ease-in-out; // Adds smooth transition for box-shadow
+
+  &:hover {
+    box-shadow:
+      0 8px 16px rgba(226, 136, 226, 0.25),
+      0 10px 24px rgba(226, 136, 226, 0.25); // Purple and larger shadow on hover
+    transform: translateY(
+      -3px
+    ); // Slight upward movement on hover to emphasize floating effect
+  }
+
+  .p-accordion-header-link {
+    // White background color
+    background-color: #2c2c2c !important;
+
+    &:hover {
+      background-color: #363636 !important;
+    }
+  }
+
+  .p-accordion-tab {
+    margin-bottom: 4px;
+  }
+
+  .p-accordion-content {
+    background-color: #2c2c2c !important;
+    padding-top: 1rem;
+  }
+}

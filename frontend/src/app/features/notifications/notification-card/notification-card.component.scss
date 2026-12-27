@@ -1,0 +1,91 @@
+li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 0.6rem;
+  border-radius: 12px;
+
+  &:hover,
+  &:focus-within {
+    background: #262626;
+
+    .dismiss {
+      opacity: 1;
+    }
+  }
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.6rem 0.5rem 0.6rem 0.75rem;
+  border-radius: 12px;
+  text-align: left;
+
+  img {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .text {
+    color: #d4d4d4;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  b {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .code {
+    padding: 0 0.4em;
+    border-radius: 6px;
+    background: #dad4ff;
+    color: #1b1b1b;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .time {
+    display: block;
+    color: #8a8a8a;
+    font-size: 0.75rem;
+  }
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: #333;
+  color: #aaa;
+  font-size: 0.7rem;
+  // Faint until the row is hovered or focused; touch screens have no hover
+  opacity: 0.45;
+  transition: opacity 0.15s;
+
+  &:hover {
+    color: #fff;
+  }
+}

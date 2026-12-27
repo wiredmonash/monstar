@@ -1,0 +1,8 @@
+@for (circle of [1, 2, 3, 4, 5]; track circle) {
+  <i
+    class="circle"
+    [class.full-circle]="rating() >= circle"
+    [class.half-circle]="rating() > circle - 1 && rating() < circle"
+    [class.empty-circle]="rating() <= circle - 1"
+  ></i>
+}

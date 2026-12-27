@@ -10,6 +10,7 @@ function buildFilterQuery({
   faculty,
   semesters,
   campuses,
+  level,
   showReviewed = 'false',
   showUnreviewed = 'false',
   hideNoOfferings = 'false',
@@ -34,15 +35,14 @@ function buildFilterQuery({
   // Faculty filter
   if (faculty) query.school = anyOf(faculty, (f) => 'Faculty of ' + f);
 
-  // Semester filter
-  if (semesters) {
-    query.offerings = { $elemMatch: { period: anyOf(semesters) } };
-  }
+  // Year level filter
+  if (level) query.level = anyOf(level, Number);
 
-  // Campus filter
-  if (campuses) {
-    query.offerings = { $elemMatch: { location: anyOf(campuses) } };
-  }
+  // Semester and campus must hold for the same offering
+  const offering: Record<string, any> = {};
+  if (semesters) offering.period = anyOf(semesters);
+  if (campuses) offering.location = anyOf(campuses);
+  if (semesters || campuses) query.offerings = { $elemMatch: offering };
 
   // Reviewed/Unreviewed filters
   if (showReviewed === 'true') {
@@ -53,7 +53,7 @@ function buildFilterQuery({
   }
 
   // Hide units with no offerings
-  if (hideNoOfferings === 'true') {
+  if (hideNoOfferings === 'true' && !query.offerings) {
     query.offerings = { $not: { $eq: null } };
   }
 

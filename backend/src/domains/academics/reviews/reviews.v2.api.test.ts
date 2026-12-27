@@ -2,6 +2,10 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
+import {
+  Notification,
+  NotificationService,
+} from '@domains/identity/notifications';
 import { User } from '@domains/identity/users';
 import {
   accessTokenCookie,
@@ -61,6 +65,26 @@ describe('GET /api/v2/reviews/popular', () => {
   });
 });
 
+describe('the unit on a listed review', () => {
+  it.each(['popular', 'user'])(
+    '/%s sends only its code and name',
+    async (list) => {
+      const { userId } = await seedUserWithReview();
+      const res = await request(global.app).get(
+        `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
+      );
+
+      expect(res.status).toBe(200);
+      const units = res.body
+        .map((review: { unit?: unknown }) => review.unit)
+        .filter(Boolean);
+      expect(units.length).toBeGreaterThan(0);
+      for (const unit of units)
+        expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
+    }
+  );
+});
+
 // Send a mutating request as userId, with the CSRF token the app requires
 const sendAs = async (
   userId: string,
@@ -102,6 +126,101 @@ describe('PATCH /api/v2/reviews/toggle-reaction/:reviewId', () => {
   });
 });
 
+describe('un-liking a review', () => {
+  // Notifications are written in the background, so wait for that work too
+  const toggleLike = async (userId: string, reviewId: string) => {
+    const spies = [
+      vi.spyOn(NotificationService, 'createLike'),
+      vi.spyOn(NotificationService, 'delete'),
+    ];
+    const res = await sendAs(
+      userId,
+      'patch',
+      `/api/v2/reviews/toggle-reaction/${reviewId}`,
+      { reactionType: 'like' }
+    );
+    expect(res.status).toBe(200);
+    for (const spy of spies) {
+      await Promise.all(spy.mock.results.map((result) => result.value));
+      spy.mockRestore();
+    }
+  };
+
+  it("removes the un-liker's notification and keeps everyone else's", async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    const other = await User.create({
+      email: 'other@example.com',
+      username: 'other',
+    });
+    await toggleLike(other.id, reviewId);
+    await toggleLike(reactorId, reviewId);
+    expect(await Notification.countDocuments({ user: authorId })).toBe(2);
+
+    await toggleLike(reactorId, reviewId);
+
+    const left = await Notification.find({ user: authorId });
+    expect(left.map((n) => n.data.message)).toEqual([
+      'other liked your review on ACB2420',
+    ]);
+    const author = await User.findById(authorId);
+    expect(author!.notifications.map(String)).toEqual([left[0].id]);
+  });
+
+  it("keeps other people's notifications when the author un-likes their own review", async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    await toggleLike(reactorId, reviewId);
+
+    await toggleLike(authorId, reviewId);
+    await toggleLike(authorId, reviewId);
+
+    expect(await Notification.countDocuments({ user: authorId })).toBe(1);
+  });
+
+  // Notifications from before the liker's id was stored
+  it.each([
+    { stored: { username: 'reactor', profileImg: 'a.png' }, left: 0 },
+    { stored: { username: 'reactor', profileImg: 'b.png' }, left: 1 },
+    { stored: { username: 'other', profileImg: 'a.png' }, left: 1 },
+  ])(
+    'leaves $left notifications when an old one names $stored.username with $stored.profileImg',
+    async ({ stored, left }) => {
+      const { authorId, reactorId, reviewId } = await seedReactionGraph();
+      await User.updateOne(
+        { _id: reactorId },
+        { profileImg: 'a.png', likedReviews: [reviewId] }
+      );
+      await Notification.create({
+        data: { message: 'liked your review', user: stored },
+        navigateTo: '/unit/acb2420',
+        review: reviewId,
+        user: authorId,
+      });
+
+      await toggleLike(reactorId, reviewId);
+
+      expect(await Notification.countDocuments({ user: authorId })).toBe(left);
+    }
+  );
+
+  it('keeps an old notification when the liker has no picture to match', async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    await User.updateOne(
+      { _id: reactorId },
+      { $unset: { profileImg: 1 }, likedReviews: [reviewId] }
+    );
+    await Notification.create({
+      data: { message: 'liked your review', user: { username: 'reactor' } },
+      navigateTo: '/unit/acb2420',
+      review: reviewId,
+      user: authorId,
+    });
+
+    await toggleLike(reactorId, reviewId);
+
+    expect(await Notification.countDocuments({ user: authorId })).toBe(1);
+  });
+});
+
 describe('PUT /api/v2/reviews/update/:reviewId', () => {
   it("updates the author's editable fields", async () => {
     const { userId, reviewId } = await seedUserWithReview();
@@ -120,6 +239,22 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     });
   });
 
+  it('collapses extra blank lines, as creating a review does', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      { description: 'First\n\n\n\n\nSecond\n\nThird' }
+    );
+
+    expect(res.status).toBe(200);
+    expect((await Review.findById(reviewId))!.description).toBe(
+      'First\n\nSecond\n\nThird'
+    );
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -128,9 +263,7 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     expect((await update({ $inc: { likes: 9999 } })).status).toBe(422);
     const otherUser = new mongoose.Types.ObjectId();
     expect((await update({ author: otherUser })).status).toBe(422);
-    expect((await update({ overallRating: 99 })).status).toBeGreaterThanOrEqual(
-      400
-    );
+    expect((await update({ overallRating: 99 })).status).toBe(400);
 
     const review = await Review.findById(reviewId).lean();
     expect(review).toMatchObject({ likes: 0, overallRating: 4 });
@@ -139,6 +272,30 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
 });
 
 describe('POST /api/v2/reviews/:unit/create', () => {
+  it('returns 404 for a deleted account whose token is still valid', async () => {
+    const { userId } = await seedUserWithReview();
+    const { token, cookies } = await getCsrf(global.app);
+    const deletion = await request(global.app)
+      .delete(`/api/v2/users/delete/${userId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+      .set('x-csrf-token', token);
+    expect(deletion.status).toBe(200);
+
+    const res = await sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', {
+      title: 'Posted after deletion',
+      semester: 'First semester',
+      year: 2025,
+      overallRating: 4,
+      relevancyRating: 4,
+      facultyRating: 4,
+      contentRating: 4,
+      description: 'The author is gone',
+    });
+
+    expect(res.status).toBe(404);
+    expect(await Review.countDocuments({ author: userId })).toBe(0);
+  });
+
   it('creates the review as the logged-in user, ignoring likes in the body', async () => {
     const { userId } = await seedUserWithReview();
 
@@ -162,5 +319,37 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       likes: 0,
       dislikes: 0,
     });
+  });
+
+  it('answers 400 naming the field when a review is invalid', async () => {
+    const { userId } = await seedUserWithReview();
+    const review = {
+      title: 'Solid unit',
+      semester: 'First semester',
+      year: 2025,
+      overallRating: 4,
+      relevancyRating: 4,
+      facultyRating: 4,
+      contentRating: 4,
+      description: 'Worth taking',
+    };
+    const create = (body: object) =>
+      sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', body);
+
+    const untitled = await create({ ...review, title: undefined });
+    expect(untitled.status).toBe(400);
+    expect(untitled.body.message).toContain('title');
+
+    const overrated = await create({ ...review, overallRating: 99 });
+    expect(overrated.status).toBe(400);
+    expect(overrated.body.message).toContain('overallRating');
+  });
+});
+
+describe('GET /api/v2/reviews/user/:userId', () => {
+  it('answers 400 for a malformed user id', async () => {
+    const res = await request(global.app).get('/api/v2/reviews/user/abc');
+
+    expect(res.status).toBe(400);
   });
 });
