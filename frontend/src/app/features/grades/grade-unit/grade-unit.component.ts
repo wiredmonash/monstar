@@ -198,6 +198,25 @@ export class GradeUnitComponent {
     this.changed.emit(aimAt(this.unit(), valueAsNumber));
   }
 
+  /** The unit when a finger landed on it. */
+  private touched?: RecordUnit;
+
+  protected touch() {
+    this.touched = this.unit();
+  }
+
+  /**
+   * That finger scrolls the page. A slider under it has moved to it by then, so
+   * this undoes that. Not at once: Firefox moves the slider back itself after
+   * this event, which counts as a change too.
+   */
+  protected scroll() {
+    const { touched } = this;
+    setTimeout(() => {
+      if (touched && touched !== this.unit()) this.changed.emit(touched);
+    });
+  }
+
   protected setOutcome(event: Event) {
     const { value } = event.target as HTMLSelectElement;
     this.set({ outcome: (value || null) as RecordUnit['outcome'] });

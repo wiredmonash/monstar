@@ -224,6 +224,40 @@ describe('GradesComponent', () => {
     );
   });
 
+  it('takes a what-if back when the finger on it scrolls the page', async () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    const point = (slider: string, type: string) =>
+      find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
+    for (const slider of ['.circle', '.what-if-slider']) {
+      const { value } = find(slider);
+      // The browser moves the slider when the finger lands on it
+      point(slider, 'pointerdown');
+      enter(slider, '60', 'input');
+      expect(find('.then')).not.toBeNull();
+      point(slider, 'pointercancel');
+      // Firefox then puts the old value back by itself
+      enter(slider, value, 'input');
+      await settle();
+      expect(find('.then')).toBeNull();
+      expect(find(slider).value).toBe(value);
+
+      point(slider, 'pointerdown');
+      enter(slider, '60', 'input');
+      point(slider, 'pointerup');
+      await settle();
+      expect(find('.then')).not.toBeNull();
+      click('.reset');
+    }
+  });
+
   it('keeps a mark above the maximum in its box, and says so', async () => {
     await add('FIT2004');
     click('.add');

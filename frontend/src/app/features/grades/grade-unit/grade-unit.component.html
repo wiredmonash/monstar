@@ -1,5 +1,10 @@
 @let u = unit();
-<article [id]="'grade-unit-' + u.id" [class.open]="open()">
+<article
+  [id]="'grade-unit-' + u.id"
+  [class.open]="open()"
+  (pointerdown)="touch()"
+  (pointercancel)="scroll()"
+>
   <div class="line">
     <button
       type="button"
