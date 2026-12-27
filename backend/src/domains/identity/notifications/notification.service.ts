@@ -49,16 +49,6 @@ class NotificationService {
     ]);
   };
 
-  static deleteForReview = async (review: IReview) => {
-    const notifications = await NotificationRepository.findByReview(review._id);
-    const ids = notifications.map((notification) => notification._id);
-
-    await Promise.all([
-      NotificationRepository.deleteByIds(ids),
-      UserRepository.removeNotifications(review.author, ids),
-    ]);
-  };
-
   /**
    * Create a "someone liked your review" notification
    */

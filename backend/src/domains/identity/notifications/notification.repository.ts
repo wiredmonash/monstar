@@ -32,10 +32,6 @@ class NotificationRepository {
     }).sort({ liker: -1 }); // a stored liker beats a missing one
   }
 
-  static async findByReview(reviewId: Id) {
-    return await Notification.find({ review: reviewId });
-  }
-
   /**
    * Find a notification by ID
    */
@@ -62,15 +58,15 @@ class NotificationRepository {
 
   /* --------------------------------- Removal -------------------------------- */
 
+  static async deleteByReview(reviewId: Id) {
+    return await Notification.deleteMany({ review: reviewId });
+  }
+
   /**
    * Delete a notification by ID
    */
   static async deleteById(notificationId: Id) {
     return await Notification.findByIdAndDelete(notificationId);
-  }
-
-  static async deleteByIds(notificationIds: Id[]) {
-    return await Notification.deleteMany({ _id: { $in: notificationIds } });
   }
 }
 
