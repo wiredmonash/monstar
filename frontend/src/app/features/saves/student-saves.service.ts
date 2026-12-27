@@ -12,15 +12,11 @@ import {
 } from 'rxjs';
 import { same } from './merge';
 import {
-  dropMoved,
   Known,
-  local,
-  movedKey,
   readJson,
   remove,
   SaveKind,
   SaveName,
-  session,
   Unsent,
   unsentKey,
 } from './save-kind';
@@ -96,15 +92,14 @@ export class StudentSaves {
 
   forget(userId: string) {
     for (const name of NAMES) {
-      remove(local, unsentKey(name, userId));
-      remove(session, movedKey(name, userId));
+      remove(unsentKey(name, userId));
       this.opened.get(name)?.forget(userId);
     }
   }
 
   private async sendRaw(userId: string, name: SaveName): Promise<boolean> {
     const key = unsentKey(name, userId);
-    const unsent = readJson(local, key) as Unsent | null;
+    const unsent = readJson(key) as Unsent | null;
     if (!unsent) return true;
     const { base, data } = unsent;
     try {
@@ -117,7 +112,7 @@ export class StudentSaves {
         same(error.error?.data, data);
       if (!arrived) return false;
     }
-    remove(local, key);
+    remove(key);
     return true;
   }
 
@@ -128,8 +123,6 @@ export class StudentSaves {
   private switchAll() {
     if (this.account === undefined) return;
     const userId = this.stillSignedIn();
-    // Also of kinds whose page this tab has not opened
-    for (const name of NAMES) dropMoved(name, userId);
     this.opened.forEach((save) => save.switchTo(userId));
   }
 

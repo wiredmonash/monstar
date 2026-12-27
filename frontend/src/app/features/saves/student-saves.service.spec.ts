@@ -7,15 +7,12 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { movedKey, SaveKind, unsentKey } from './save-kind';
+import { SaveKind, unsentKey } from './save-kind';
 import { StudentSaves } from './student-saves.service';
 
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {
   name: 'grades',
-  browserKey: 'testMarks',
-  empty: {},
-  isEmpty: (data) => Object.keys(data).length === 0,
   read: (raw) => raw as Data,
   merge: (_base, mine, theirs) => ({
     data: { ...theirs, ...mine },
@@ -43,7 +40,6 @@ describe('StudentSaves', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -55,16 +51,13 @@ describe('StudentSaves', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
-    sessionStorage.clear();
   });
 
   it('waits until it is known who is signed in', () => {
-    localStorage.setItem('testMarks', '{"FIT1":70}');
     const save = saves.open(kind);
     expect(save.status()).toBe('checking');
-    expect(save.data()).toBeNull();
     arriveAs(null);
-    expect(save.data()).toEqual({ FIT1: 70 });
+    expect(save.status()).toBe('signedOut');
   });
 
   it('gives every caller the same save', () => {
@@ -95,20 +88,6 @@ describe('StudentSaves', () => {
       expect(save.data()).withContext(account).toBeNull();
     }
   }));
-
-  it('drops the way back of an account that is gone, opened or not', () => {
-    for (const name of ['grades', 'plans'] as const)
-      for (const id of ['ann', 'bob'])
-        sessionStorage.setItem(movedKey(name, id), '{}');
-    arriveAs('bob');
-    expect(Object.keys(sessionStorage).sort()).toEqual([
-      movedKey('grades', 'bob'),
-      movedKey('plans', 'bob'),
-    ]);
-    localStorage.setItem(ACCOUNT_KEY, '');
-    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
-    expect(sessionStorage.length).toBe(0);
-  });
 
   describe('before sign-out', () => {
     const unsent = (name: 'grades' | 'plans') =>

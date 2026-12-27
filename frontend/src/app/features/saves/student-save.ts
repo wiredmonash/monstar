@@ -2,18 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, signal } from '@angular/core';
 import { same, Side, textOf } from './merge';
 import {
-  dropMoved,
   Known,
   keysOf,
-  local,
-  movedKey,
-  notMineKey,
-  readJson,
   remove,
   SaveKind,
   SaveName,
   SaveStatus,
-  session,
   Unsent,
   unsentKey,
   writeText,
@@ -36,25 +30,13 @@ interface Confirmed<T> {
   data: T | null;
 }
 
-/** What it takes to undo a move to the account. */
-interface Move<T> {
-  browser: T;
-  before: T | null;
-  after: T;
-}
-
 /** The save that an edit made on this version becomes, if it gets there. */
 const becomes = (version: number, data: unknown) =>
   `${version + 1}:${textOf(data)}`;
 
-type Clash<T> =
-  | { moving: false; base: T | null }
-  | { moving: true; browser: T; before: T };
-
 /**
- * In this browser while signed out, in the account while signed in. Of an
- * account the browser only keeps edits that the server has not confirmed, so a
- * failed save loses nothing.
+ * The browser only keeps edits that the server has not confirmed, so a failed
+ * save loses nothing.
  */
 export class StudentSave<T> {
   private readonly state = signal<T | null>(null);
@@ -65,18 +47,12 @@ export class StudentSave<T> {
   readonly status = this.current.asReadonly();
   /** Whether `set` works. */
   readonly ready = computed(
-    () => !['checking', 'unreached', 'clash'].includes(this.current())
+    () =>
+      !['checking', 'signedOut', 'unreached', 'clash'].includes(this.current())
   );
 
   private readonly clashing = signal<string[]>([]);
   readonly clashes = this.clashing.asReadonly();
-
-  private readonly hasMoved = signal(false);
-  /** Whether `undoMove` works. */
-  readonly moved = this.hasMoved.asReadonly();
-
-  private readonly isDamaged = signal(false);
-  readonly damaged = this.isDamaged.asReadonly();
 
   private readonly leftUnsent = signal(false);
   /** Signed out, with edits here that an account has yet to save. */
@@ -96,11 +72,7 @@ export class StudentSave<T> {
    * hearing of it. If the server has one of these, nothing clashes.
    */
   private readonly unheard = new Set<string>();
-  private clash: Clash<T> | null = null;
-  private move: Move<T> | null = null;
-  /** Signed-out data the browser refused to save, so it exists only here. */
-  private carried: T | null = null;
-  private dropBrowserCopy = false;
+  private clash: { base: T | null } | null = null;
 
   constructor(
     private readonly kind: SaveKind<T>,
@@ -111,36 +83,18 @@ export class StudentSave<T> {
 
   set(data: T) {
     if (!this.ready()) return;
-    if (this.userId) {
-      this.edit(data);
-      this.sendIn(SEND_AFTER);
-      return;
-    }
-    this.state.set(data);
-    // Edited since an account turned it down, so it may be that account's now
-    remove(local, notMineKey(this.kind.name));
-    this.current.set(
-      writeText(local, this.kind.browserKey, JSON.stringify(data))
-        ? 'browser'
-        : 'blocked'
-    );
+    this.edit(data);
+    this.sendIn(SEND_AFTER);
   }
 
   settle(prefer: Side) {
     const clash = this.clash;
     if (!clash || !this.known) return;
     this.endClash();
-    if (clash.moving) {
-      const { browser, before } = clash;
-      const { data } = this.kind.merge(null, browser, before, prefer);
-      this.finishMove({ browser, before, after: data });
-      return;
-    }
     const mine = this.state()!;
     const theirs = this.known.data!;
     this.edit(this.kind.merge(clash.base, mine, theirs, prefer).data);
     this.sendIn(0);
-    this.moveIn();
   }
 
   retry() {
@@ -148,69 +102,18 @@ export class StudentSave<T> {
     else if (this.userId) void this.load();
   }
 
-  /** For data that is someone else's. Later edits stay in the account. */
-  undoMove() {
-    const clash = this.clash;
-    if (!this.userId || !this.known || (clash && !clash.moving)) return;
-    const move = this.move;
-    const browser = clash?.browser ?? move?.browser;
-    if (!browser) return;
-
-    // Another tab may have been signed out and saved there since
-    const there = this.readBrowser();
-    const back =
-      there && !this.kind.isEmpty(there)
-        ? this.kind.merge(null, browser, there).data
-        : browser;
-    if (!writeText(local, this.kind.browserKey, JSON.stringify(back))) return;
-    this.dropBrowserCopy = false;
-    const names = readJson(local, notMineKey(this.kind.name));
-    writeText(
-      local,
-      notMineKey(this.kind.name),
-      JSON.stringify([...(Array.isArray(names) ? names : []), this.userId])
-    );
-    this.keepMove();
-
-    if (clash) {
-      this.endClash();
-      return;
-    }
-    const { before, after } = move!;
-    const without = before ?? this.kind.empty;
-    const now = this.state()!;
-    this.edit(
-      same(now, after) ? without : this.kind.merge(after, now, without).data
-    );
-    this.sendIn(0);
-  }
-
-  keepMove() {
-    this.move = null;
-    this.hasMoved.set(false);
-    if (this.userId) remove(session, movedKey(this.kind.name, this.userId));
-  }
-
   /* ------------------------------ The service ----------------------------- */
 
   switchTo(userId: string | null) {
     if (this.userId === userId) return;
-    this.carried =
-      this.userId === null && this.current() === 'blocked'
-        ? this.state()
-        : null;
     this.reset();
     this.userId = userId;
-    const { name } = this.kind;
-    dropMoved(name, userId);
-
     this.leftUnsent.set(false);
     if (!userId) {
-      this.openBrowser();
+      this.current.set('signedOut');
+      this.lookForUnsent();
       return;
     }
-    this.move = readJson(session, movedKey(name, userId)) as Move<T> | null;
-    this.hasMoved.set(this.move !== null);
     this.current.set('checking');
     void this.load();
   }
@@ -227,24 +130,17 @@ export class StudentSave<T> {
   }
 
   forget(userId: string) {
-    remove(local, unsentKey(this.kind.name, userId));
-    remove(session, movedKey(this.kind.name, userId));
+    remove(unsentKey(this.kind.name, userId));
     if (this.userId === userId) {
       this.reset();
       this.current.set('checking');
     } else if (this.userId === null) this.lookForUnsent();
   }
 
-  /** A null key means that the storage was cleared. */
   followTab({ key, oldValue, newValue }: StorageEvent) {
-    const { name, browserKey } = this.kind;
-    if (this.userId === null) {
-      if (key === null || key === browserKey) this.openBrowser();
-      else if (key.startsWith(unsentKey(name, ''))) this.lookForUnsent();
-      return;
-    }
-    if (!this.userId || !this.known || key !== unsentKey(name, this.userId))
-      return;
+    if (this.userId === null) this.lookForUnsent();
+    if (!this.userId || !this.known) return;
+    if (key !== unsentKey(this.kind.name, this.userId)) return;
 
     if (newValue !== null) {
       const unsent = this.readUnsent();
@@ -291,40 +187,12 @@ export class StudentSave<T> {
     if (this.dirty && this.current() === 'saving') void this.send();
   }
 
-  /* ------------------------------- Signed out ------------------------------ */
-
-  private openBrowser() {
-    this.isDamaged.set(false);
-    this.state.set(this.readBrowser());
-    this.current.set('browser');
-    this.lookForUnsent();
-  }
-
   private lookForUnsent() {
     const start = unsentKey(this.kind.name, '');
-    this.leftUnsent.set(keysOf(local, start).length > 0);
+    this.leftUnsent.set(keysOf(start).length > 0);
   }
 
-  private readBrowser(): T | null {
-    const { browserKey, read, repair } = this.kind;
-    let text: string | null = null;
-    try {
-      text = localStorage.getItem(browserKey);
-      return text ? read(JSON.parse(text)) : null;
-    } catch {
-      if (!text) return null;
-    }
-    // Kept as it is, so that nothing is lost for good
-    writeText(local, `${browserKey}.unreadable`, text);
-    this.isDamaged.set(true);
-    try {
-      return repair?.(JSON.parse(text)) ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  /* ------------------------------- Signed in ------------------------------- */
+  /* -------------------------- Loading and saving -------------------------- */
 
   private reset() {
     this.turn++;
@@ -335,11 +203,7 @@ export class StudentSave<T> {
     this.failures = 0;
     this.unheard.clear();
     this.clash = null;
-    this.move = null;
-    this.dropBrowserCopy = false;
     this.clashing.set([]);
-    this.hasMoved.set(false);
-    this.isDamaged.set(false);
     this.state.set(null);
   }
 
@@ -357,7 +221,7 @@ export class StudentSave<T> {
     if (turn !== this.turn) return;
 
     if (this.known) {
-      if (this.dirty || this.clash) return;
+      if (this.dirty) return;
       if (answer.version > this.known.version && !this.take(answer)) return;
       this.state.set(this.known.data);
       this.current.set('account');
@@ -374,13 +238,12 @@ export class StudentSave<T> {
       this.state.set(this.known!.data);
       this.current.set('account');
     }
-    this.moveIn();
   }
 
   private notLoaded() {
     if (this.known) {
       // Only looked for news. What is shown is still what the account had.
-      if (!this.dirty && !this.clash) this.current.set('account');
+      if (!this.dirty) this.current.set('account');
       return;
     }
     const unsent = this.readUnsent();
@@ -410,11 +273,11 @@ export class StudentSave<T> {
     return this.kind.read(data);
   }
 
-  private edit(data: T): boolean {
+  private edit(data: T) {
     this.state.set(data);
     this.dirty = true;
     this.current.set('saving');
-    return this.writeUnsent();
+    this.writeUnsent();
   }
 
   private sendIn(ms: number) {
@@ -499,7 +362,7 @@ export class StudentSave<T> {
       const merged = this.kind.merge(base, mine, theirs);
       if (merged.clashes.length > 0) {
         // The stored edit keeps its old base, so a reload asks again
-        this.startClash({ moving: false, base }, merged.clashes);
+        this.startClash(base, merged.clashes);
         return;
       }
       data = merged.data;
@@ -515,19 +378,13 @@ export class StudentSave<T> {
     // Another tab may have stored a newer edit, which this one hears of next
     const unsent = this.readUnsent();
     if (unsent && same(unsent.data, this.state()))
-      remove(local, unsentKey(this.kind.name, this.userId!));
-    if (this.dropBrowserCopy) remove(local, this.kind.browserKey);
-    this.dropBrowserCopy = false;
-    // Data to move had to wait if the account could not be loaded at first
-    this.moveIn();
+      remove(unsentKey(this.kind.name, this.userId!));
   }
 
-  private startClash(clash: Clash<T>, names: string[]) {
+  private startClash(base: T | null, names: string[]) {
     clearTimeout(this.timer);
-    this.clash = clash;
+    this.clash = { base };
     this.clashing.set(names);
-    // An earlier move can only be undone once this is settled
-    this.hasMoved.set(clash.moving);
     this.current.set('clash');
   }
 
@@ -535,15 +392,13 @@ export class StudentSave<T> {
     if (!this.clash) return;
     this.clash = null;
     this.clashing.set([]);
-    this.hasMoved.set(this.move !== null);
-    this.current.set(this.dirty ? 'saving' : 'account');
-    if (this.dirty) this.sendIn(0);
+    this.current.set('saving');
   }
 
-  private writeUnsent(): boolean {
+  private writeUnsent() {
     const unsent: Unsent = { base: this.known!, data: this.state() };
     const key = unsentKey(this.kind.name, this.userId!);
-    return writeText(local, key, JSON.stringify(unsent));
+    writeText(key, JSON.stringify(unsent));
   }
 
   private readUnsent() {
@@ -566,46 +421,5 @@ export class StudentSave<T> {
     } catch {
       return null;
     }
-  }
-
-  /* ------------------------- Moving to the account ------------------------- */
-
-  private moveIn() {
-    if (this.clash) return;
-    const { name, browserKey } = this.kind;
-    const notMine = readJson(local, notMineKey(name));
-    if (Array.isArray(notMine) && notMine.includes(this.userId)) return;
-    const browser = this.readBrowser() ?? this.carried;
-    this.carried = null;
-    if (!browser || this.kind.isEmpty(browser)) return;
-
-    const before = this.state();
-    if (before === null || this.kind.isEmpty(before)) {
-      this.finishMove({ browser, before, after: browser });
-      return;
-    }
-    if (same(browser, before)) {
-      remove(local, browserKey);
-      return;
-    }
-    const { data, clashes } = this.kind.merge(null, browser, before);
-    if (clashes.length > 0) {
-      this.startClash({ moving: true, browser, before }, clashes);
-    } else this.finishMove({ browser, before, after: data });
-  }
-
-  private finishMove(move: Move<T>) {
-    this.move = move;
-    this.hasMoved.set(true);
-    // Session storage, so that a reload does not take the way back away
-    writeText(
-      session,
-      movedKey(this.kind.name, this.userId!),
-      JSON.stringify(move)
-    );
-    // The browser's copy goes as soon as another one is safe
-    if (this.edit(move.after)) remove(local, this.kind.browserKey);
-    else this.dropBrowserCopy = true;
-    this.sendIn(0);
   }
 }
