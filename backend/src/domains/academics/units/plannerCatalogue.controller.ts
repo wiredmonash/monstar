@@ -2,9 +2,6 @@ import asyncHandler from '@shared/utilities/asyncHandler';
 
 import { fetchPlannerCatalogue } from './plannerCatalogue';
 
-/**
- * Send the course planner every unit and its rules
- */
 export const getPlannerCatalogue = asyncHandler(async (_req, res) => {
   const catalogue = await fetchPlannerCatalogue();
   // Same units for everyone and they change every few months, so Vercel's CDN
