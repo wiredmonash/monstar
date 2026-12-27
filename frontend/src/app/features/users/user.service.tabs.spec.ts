@@ -126,6 +126,32 @@ describe('UserService with other tabs', () => {
     expect(service.currentUserValue).toEqual(second);
   });
 
+  it('confirms no account until the server has said whose cookies it has', () => {
+    const confirmed: (string | null)[] = [];
+    service.confirmedAccount$.subscribe((id) => confirmed.push(id));
+    answer(first);
+    otherTab('u2');
+    expect(confirmed).toEqual(['u1', null]);
+    answer(second);
+    expect(confirmed).toEqual(['u1', null, 'u2']);
+
+    // The other tab was wrong
+    otherTab('');
+    answer({ ...second });
+    expect(confirmed.slice(3)).toEqual([null, 'u2']);
+
+    // It slept through this one
+    localStorage.setItem(KEY, 'u1');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(confirmed.slice(5)).toEqual([null]);
+    answer(first);
+    expect(confirmed.slice(5)).toEqual([null, 'u1']);
+
+    otherTab('');
+    answerNobody();
+    expect(confirmed.slice(7)).toEqual([null]);
+  });
+
   it('does not keep asking about a session that has expired', () => {
     localStorage.setItem(KEY, 'u1');
     answerNobody();

@@ -37,6 +37,12 @@ describe('AutoSaveService', () => {
     http.expectOne(url(userId)).flush({ version, data });
     tick();
   };
+  /** What this tab hears when another one signs in, or out with '' */
+  const otherTab = (account: string) => {
+    localStorage.setItem(ACCOUNT_KEY, account);
+    const event = { key: ACCOUNT_KEY, newValue: account };
+    window.dispatchEvent(new StorageEvent('storage', event));
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -83,18 +89,32 @@ describe('AutoSaveService', () => {
     const save = saves.open(kind);
     load('ann', 1, { FIT1: 70 });
     for (const account of ['', 'bob']) {
-      localStorage.setItem(ACCOUNT_KEY, account);
-      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      otherTab(account);
       expect(save.data()).withContext(account).toBeNull();
     }
+  }));
+
+  it('shows the marks again when the other tab was wrong', fakeAsync(() => {
+    const answer = () =>
+      http
+        .expectOne(`${environment.apiV2Url}/users/validate`)
+        .flush({ message: '', data: { _id: 'ann' } as IUser });
+    users.checkSession();
+    answer();
+    const save = saves.open(kind);
+    load('ann', 1, { FIT1: 70 });
+    otherTab('');
+    expect(save.data()).toBeNull();
+    answer();
+    load('ann', 1, { FIT1: 70 });
+    expect(save.data()).toEqual({ FIT1: 70 });
   }));
 
   it('shows the marks again once the student signs back in', fakeAsync(() => {
     arriveAs('ann');
     const save = saves.open(kind);
     load('ann', 1, { FIT1: 70 });
-    localStorage.setItem(ACCOUNT_KEY, '');
-    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+    otherTab('');
     expect(save.status()).toBe('signedOut');
 
     users.googleAuthenticate('token').subscribe();
@@ -162,6 +182,21 @@ describe('AutoSaveService', () => {
       expect(sent).toBeFalse();
       saves.forget('ann');
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
+    }));
+
+    it('does not call an edit sent while another tab may have ended the session', fakeAsync(() => {
+      arriveAs('ann');
+      saves.open(kind);
+      load('ann', 2, {});
+      unsent('grades');
+      otherTab('');
+      const sent = flushed(() =>
+        http
+          .expectOne(url('ann'))
+          .flush(null, { status: 401, statusText: 'Unauthorized' })
+      );
+      expect(sent).toBeFalse();
+      expect(localStorage.getItem(unsentKey('grades', 'ann'))).not.toBeNull();
     }));
   });
 });

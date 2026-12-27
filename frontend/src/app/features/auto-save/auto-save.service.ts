@@ -1,15 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
+import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import {
-  combineLatest,
-  distinctUntilChanged,
-  filter,
-  firstValueFrom,
-  map,
-  timeout,
-} from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { same } from './merge';
 import {
   Known,
@@ -46,20 +39,13 @@ export class AutoSaveService {
   };
 
   constructor() {
-    combineLatest([this.users.currentUser$, this.users.sessionAnswered$])
-      .pipe(
-        filter(([, answered]) => answered),
-        map(([user]) => user?._id ?? null),
-        distinctUntilChanged()
-      )
-      .subscribe((userId) => {
-        this.account = userId;
-        this.switchAll();
-      });
-    window.addEventListener('storage', (event) => {
-      if (event.key === ACCOUNT_KEY) this.switchAll();
-      else this.opened.forEach((save) => save.followTab(event));
+    this.users.confirmedAccount$.subscribe((userId) => {
+      this.account = userId;
+      this.opened.forEach((save) => save.switchTo(userId));
     });
+    window.addEventListener('storage', (event) =>
+      this.opened.forEach((save) => save.followTab(event))
+    );
     window.addEventListener('online', () => this.wake());
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') this.wake();
@@ -72,7 +58,7 @@ export class AutoSaveService {
     if (known) return known as unknown as AutoSave<T>;
     const save = new AutoSave(kind, this.api);
     this.opened.set(kind.name, save as unknown as AutoSave<unknown>);
-    if (this.account !== undefined) save.switchTo(this.stillSignedIn());
+    if (this.account !== undefined) save.switchTo(this.account);
     return save;
   }
 
@@ -80,9 +66,13 @@ export class AutoSaveService {
     const userId = this.users.getId();
     if (!userId) return true;
     const sent = await Promise.all(
-      NAMES.map(
-        (name) => this.opened.get(name)?.flush() ?? this.sendRaw(userId, name)
-      )
+      NAMES.map((name) => {
+        const save = this.opened.get(name);
+        // While the account is in doubt, an opened save has let go of it
+        return save && this.account === userId
+          ? save.flush()
+          : this.sendRaw(userId, name);
+      })
     );
     return sent.every(Boolean);
   }
@@ -114,22 +104,6 @@ export class AutoSaveService {
 
   private wake() {
     this.opened.forEach((save) => save.wake());
-  }
-
-  private switchAll() {
-    if (this.account === undefined) return;
-    const userId = this.stillSignedIn();
-    this.opened.forEach((save) => save.switchTo(userId));
-  }
-
-  private stillSignedIn(): string | null {
-    const userId = this.account ?? null;
-    try {
-      const account = localStorage.getItem(ACCOUNT_KEY);
-      return account === null || account === userId ? userId : null;
-    } catch {
-      return userId;
-    }
   }
 
   private url(userId: string, name: SaveName) {

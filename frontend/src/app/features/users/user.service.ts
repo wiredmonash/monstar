@@ -7,6 +7,7 @@ import { environment } from 'environments/environment';
 import {
   BehaviorSubject,
   catchError,
+  combineLatest,
   defer,
   distinctUntilChanged,
   EMPTY,
@@ -83,7 +84,18 @@ export class UserService {
 
   // Another tab changed the account, and the server has not yet said whose
   // cookies there are now. Until then this tab must not tell the others.
-  private accountInDoubt = false;
+  // Set the user before this goes false, or the old account counts as confirmed.
+  private accountInDoubt = new BehaviorSubject(false);
+  /** Whose private data this tab may show: nobody's while that is in doubt. */
+  confirmedAccount$: Observable<string | null> = combineLatest([
+    this._currentUser,
+    this._sessionAnswered,
+    this.accountInDoubt,
+  ]).pipe(
+    filter(([, answered]) => answered),
+    map(([user, , inDoubt]) => (inDoubt ? null : (user?._id ?? null))),
+    distinctUntilChanged()
+  );
 
   constructor() {
     this._currentUser
@@ -94,7 +106,7 @@ export class UserService {
         skip(1)
       )
       .subscribe((id) => {
-        if (!this.accountInDoubt) this.noteAccount(id);
+        if (!this.accountInDoubt.value) this.noteAccount(id);
       });
 
     merge(
@@ -104,7 +116,7 @@ export class UserService {
         tap(({ newValue }) => {
           const news = newValue !== (this.getId() ?? '');
           if (newValue !== null && (news || !this.sessionChecked()))
-            this.accountInDoubt = true;
+            this.accountInDoubt.next(true);
         })
       ),
       // A sleeping page misses storage events
@@ -116,7 +128,7 @@ export class UserService {
         switchMap(() =>
           (this.sessionCheck$ ?? EMPTY).pipe(
             timeout({ first: MAX_ANSWER_WAIT, with: () => of(null) }),
-            filter(() => this.accountInDoubt || this.accountChanged()),
+            filter(() => this.accountInDoubt.value || this.accountChanged()),
             switchMap(() => this.followAccount())
           )
         ),
@@ -161,6 +173,7 @@ export class UserService {
    */
   private followAccount(): Observable<unknown> {
     const session = ++this.sessionNumber; // Ignore answers about the old account
+    this.accountInDoubt.next(true);
     return this.http
       .get<SessionResponse>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
@@ -168,21 +181,21 @@ export class UserService {
         map((response) => response.data),
         tap((user) => {
           if (session !== this.sessionNumber) return;
-          this.accountInDoubt = false;
           // No user: the browser has no session cookies any more
           if (user?._id !== this.getId()) this._currentUser.next(user);
+          this.accountInDoubt.next(false);
           this.noteAccount(user?._id ?? '');
         }),
         catchError((error: HttpErrorResponse) => {
           const signedOut = [401, 403, 404].includes(error.status);
           if (session === this.sessionNumber) {
             // Nobody is safer than the old account, whose cookies are gone
-            this.accountInDoubt = !signedOut;
             if (this.getId()) this._currentUser.next(null);
+            this.accountInDoubt.next(!signedOut);
           }
           if (signedOut) this.noteAccount(this.getId() ?? '');
           return timer(ASK_AGAIN_AFTER).pipe(
-            filter(() => this.accountInDoubt),
+            filter(() => this.accountInDoubt.value),
             switchMap(() => this.followAccount())
           );
         })
@@ -212,7 +225,7 @@ export class UserService {
 
   /** Drops the user after the server said that the session is over. */
   private endSession(): void {
-    if (!this.accountInDoubt) this.changeSession(null);
+    if (!this.accountInDoubt.value) this.changeSession(null);
     // The question about the new account is still open, and tells the other tabs
     else if (this.getId()) this._currentUser.next(null);
   }
@@ -220,9 +233,9 @@ export class UserService {
   /** Sets the user after a sign-in or sign-out. */
   private changeSession(user: IUser | null): void {
     this.sessionNumber++;
-    this.accountInDoubt = false;
     // Open pages load again on every value, so don't repeat that nobody is here
     if (user || this.getId()) this._currentUser.next(user);
+    this.accountInDoubt.next(false);
     // Also when this tab showed the same before, but another tab did not
     if (user || this.latestAccount()) this.noteAccount(user?._id ?? '');
     this._sessionAnswered.next(true);
