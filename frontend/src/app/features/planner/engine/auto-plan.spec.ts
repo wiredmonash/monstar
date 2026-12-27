@@ -4,6 +4,7 @@ import {
   autoPlan,
   Budget,
   findFixes,
+  Fix,
   Goal,
   slotsFor,
 } from './auto-plan';
@@ -654,4 +655,52 @@ describe('autoPlan', () => {
     for (const fix of fixes)
       expect(autoPlan(applyFix(goal, fix), catalogue).status).toBe('found');
   });
+
+  const three = ['AAA1001', 'AAA1002', 'AAA1003'];
+  const suggestions: [Fix, Goal, Catalogue][] = [
+    [
+      { kind: 'open', open: ['S1', 'S2', 'SSB', 'WS', 'SSA'] },
+      goalOf(three.join(' '), { limit: 6 }),
+      catalogueOf(
+        ...three.map((code) =>
+          rawUnit(code, {
+            offerings: {
+              'First semester': ['Clayton'],
+              'Second semester': ['Clayton'],
+              'Winter semester': ['Clayton'],
+            },
+          })
+        )
+      ),
+    ],
+    [
+      { kind: 'limit', limit: 12 },
+      goalOf(three.join(' '), { limit: 6 }),
+      catalogueOf(...three.map((code) => rawUnit(code))),
+    ],
+    [
+      { kind: 'campuses' },
+      goalOf('AAA1001', { campuses: ['Malaysia'] }),
+      catalogueOf(rawUnit('AAA1001')),
+    ],
+    [
+      { kind: 'unlock' },
+      goalOf('AAA1001', { locked: place({ '2027S1': 'AAA2001' }) }),
+      catalogueOf(
+        rawUnit('AAA1001'),
+        rawUnit('AAA2001', { prerequisites: [{ need: 1, units: ['AAA1001'] }] })
+      ),
+    ],
+  ];
+  for (const [fix, goal, catalogue] of suggestions)
+    it(`suggests to change: ${fix.kind}`, () => {
+      const result = autoPlan(goal, catalogue, NO_LIMIT);
+      if (result.status !== 'impossible') return fail(result.status);
+      expect(findFixes(goal, catalogue, result.conflict)).toContain(fix);
+      const fixed = autoPlan(applyFix(goal, fix), catalogue, NO_LIMIT);
+      if (fixed.status !== 'found') return fail(fixed.status);
+      expect(fixed.placements.map(({ code }) => code).sort()).toEqual(
+        [...goal.wanted, ...goal.locked.map(({ code }) => code)].sort()
+      );
+    });
 });
