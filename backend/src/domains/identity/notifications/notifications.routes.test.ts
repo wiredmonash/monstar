@@ -9,6 +9,7 @@ import {
   seedReactionGraph,
 } from '@shared/testing/helpers';
 
+import Notification from './notification.model';
 import NotificationService from './notification.service';
 
 /**
@@ -120,6 +121,28 @@ describe('DELETE /api/v2/notifications/:notificationId', () => {
       .set('x-csrf-token', token);
 
     expect(res.status).toBe(401);
+  });
+
+  it("deletes your own notification, but not someone else's", async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const [mine, theirs] = await Notification.create(
+      [userId, new mongoose.Types.ObjectId()].map((user) => ({
+        data: { message: 'someone liked your review on ACB2420' },
+        navigateTo: '/unit/acb2420',
+        user,
+      }))
+    );
+    const { token, cookies } = await getCsrf(global.app);
+    const dismiss = (id: string) =>
+      request(global.app)
+        .delete(`/api/v2/notifications/${id}`)
+        .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+        .set('x-csrf-token', token);
+
+    expect((await dismiss(mine.id)).status).toBe(200);
+    expect((await dismiss(theirs.id)).status).toBe(403);
+    const left = await Notification.find();
+    expect(left.map((n) => n.id)).toEqual([theirs.id]);
   });
 });
 
