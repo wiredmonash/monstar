@@ -17,6 +17,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 
 const GAP = 8;
+const MARGIN = 20; // At the sides of a page on a phone, also in the styles
 
 export interface DropdownGroup {
   label?: string;
@@ -158,6 +159,7 @@ export class DropdownComponent implements ControlValueAccessor {
 
     panel.style.minWidth = `${pill.width}px`;
     panel.style.maxHeight = '';
+    panel.style.left = '0'; // The room to its right limits its width
     const below = clientHeight - pill.bottom - 2 * GAP;
     const above = pill.top - 2 * GAP;
     const up = panel.offsetHeight > below && above > below;
@@ -169,9 +171,11 @@ export class DropdownComponent implements ControlValueAccessor {
     const inside = (at: number, end: number) =>
       Math.max(GAP, Math.min(at, end - GAP));
     const top = up ? pill.top - GAP - height : pill.bottom + GAP;
+    const fits = Math.floor(pill.left) + width <= clientWidth - GAP;
+    const left = fits ? pill.left : Math.max(MARGIN, pill.right - width);
     // From the top of the page, so that the panel scrolls along with the pill
     panel.style.top = `${scrollY + inside(top, clientHeight - height)}px`;
-    panel.style.left = `${scrollX + inside(pill.left, clientWidth - width)}px`;
+    panel.style.left = `${scrollX + inside(left, clientWidth - width)}px`;
   }
 
   onPointerdown({ target }: Event) {

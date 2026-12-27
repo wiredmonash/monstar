@@ -178,6 +178,22 @@ describe('DropdownComponent', () => {
     expect(box().left).toBeGreaterThanOrEqual(7);
   });
 
+  it('ends where the pill ends without room to the right', async () => {
+    page.componentInstance.towns = [
+      { label: 'South', items: ['Clayton by the sea'] },
+    ];
+    page.nativeElement.querySelector('.towns').style.cssText =
+      'position: fixed; right: 30px; width: 60px';
+    await click(pill('towns'));
+    const panel = document.querySelector<HTMLElement>('.panel')!;
+    const end = pill('towns').getBoundingClientRect().right;
+    expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
+
+    panel.style.left = `${end}px`; // Firefox starts it here, squeezed
+    window.dispatchEvent(new Event('resize'));
+    expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
+  });
+
   it('follows the pill when a part of the page scrolls', async () => {
     const host: HTMLElement = page.nativeElement;
     host.style.cssText =
