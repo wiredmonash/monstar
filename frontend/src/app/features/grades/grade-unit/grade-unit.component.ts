@@ -1,3 +1,4 @@
+import { animate, style, transition, trigger } from '@angular/animations';
 import {
   afterNextRender,
   Component,
@@ -46,6 +47,17 @@ const UNIT_TRACK = whatIfTrack(
     .reverse()
 );
 
+// Over before the units regroup, which can move the row
+const FOLD = '250ms cubic-bezier(0.2, 0, 0, 1)';
+const FOLDED = style({
+  height: 0,
+  marginTop: 0,
+  marginBottom: 0,
+  paddingTop: 0,
+  paddingBottom: 0,
+  opacity: 0,
+});
+
 /** One unit as a row on the shared scale, and all about it once opened. */
 @Component({
   selector: 'app-grade-unit',
@@ -53,6 +65,12 @@ const UNIT_TRACK = whatIfTrack(
   imports: [DecimalPipe, NumberBoxComponent, RouterLink],
   templateUrl: './grade-unit.component.html',
   styleUrl: './grade-unit.component.scss',
+  animations: [
+    trigger('fold', [
+      transition(':enter', [FOLDED, animate(FOLD)]),
+      transition(':leave', animate(FOLD, FOLDED)),
+    ]),
+  ],
 })
 export class GradeUnitComponent {
   readonly unit = input.required<RecordUnit>();
@@ -64,6 +82,9 @@ export class GradeUnitComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+
+  /** Not at first, so that the page can scroll to all of a new unit. */
+  protected readonly folds = signal(false);
 
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
@@ -196,6 +217,11 @@ export class GradeUnitComponent {
 
   protected readonly article = (grade: string) =>
     /^[HN]/.test(grade) ? 'an' : 'a';
+
+  constructor() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    afterNextRender(() => this.folds.set(true));
+  }
 
   /* --------------------------------- Edits -------------------------------- */
 

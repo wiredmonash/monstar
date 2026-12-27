@@ -42,7 +42,8 @@ import {
 
 type Group = 'now' | 'done' | 'half' | 'none';
 
-// Long enough for the click that took the focus to land where it was aimed
+// Long enough for the click that took the focus to land where it was aimed, and
+// for a unit to fold
 const REGROUP_AFTER = 300;
 
 function groupOf(unit: RecordUnit): Group {
@@ -223,11 +224,26 @@ export class GradesComponent implements OnDestroy {
   protected showRepeated({ code }: FoundUnit) {
     this.repeated.set(null);
     const unit = this.record().units.find((other) => other.code === code);
-    if (unit) this.show(unit.id);
+    // A unit above it that still folds would take it past the top
+    if (unit) this.show(unit.id, REGROUP_AFTER);
   }
 
   protected toggle(unit: RecordUnit, open: boolean) {
+    if (open && this.openUnit() !== null) this.holdStill(unit.id);
     this.openUnit.set(open ? unit.id : null);
+  }
+
+  /** Keeps a row where it was clicked while the unit that was open folds. */
+  private holdStill(id: number) {
+    const row = this.host.nativeElement.querySelector(`#grade-unit-${id}`)!;
+    const { top } = row.getBoundingClientRect();
+    const end = performance.now() + REGROUP_AFTER;
+    const hold = () => {
+      const moved = row.getBoundingClientRect().top - top;
+      window.scrollBy({ top: moved, behavior: 'instant' });
+      if (performance.now() < end) requestAnimationFrame(hold);
+    };
+    afterNextRender(hold, { injector: this.injector });
   }
 
   protected hold(unit: RecordUnit) {
@@ -258,7 +274,7 @@ export class GradesComponent implements OnDestroy {
   }
 
   /** Opens a unit and brings it to the top, ready for the keyboard. */
-  private show(id: number) {
+  private show(id: number, after = 0) {
     this.openUnit.set(id);
     afterNextRender(
       () => {
@@ -266,7 +282,7 @@ export class GradesComponent implements OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
-        unit?.scrollIntoView({ block: 'start' });
+        setTimeout(() => unit?.scrollIntoView({ block: 'start' }), after);
       },
       { injector: this.injector }
     );

@@ -4,6 +4,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
@@ -123,6 +124,7 @@ describe('GradesComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideNoopAnimations(),
         provideRouter([]),
         { provide: GetUnitService, useValue: units },
       ],
@@ -355,6 +357,7 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Your mark"]', '80');
     click('.summary');
     expect(text('.fix')).toContain('Weights add up to 90%');
+    await settle(); // the panel leaves once it has folded
     click('.summary');
     click('.add');
     expect(text('.tasks .fix')).toBe('');
@@ -380,6 +383,7 @@ describe('GradesComponent', () => {
   it('brings a new unit to the top, and the keyboard with it', async () => {
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     await add('FIT2004');
+    await settle();
     expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
     expect((scroll.calls.mostRecent().object as Element).id).toBe(
       'grade-unit-1'
@@ -399,6 +403,34 @@ describe('GradesComponent', () => {
     await add('FIT2004');
     button('Add it again');
     expect(page.querySelectorAll('article').length).toBe(2);
+  });
+
+  it('goes to a repeated unit once the open one has folded', async () => {
+    show([unit('FIT2099'), unit('FIT2004', { id: 2 })]);
+    click('.summary');
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    await add('FIT2004');
+    button('Show it');
+    await settle(200);
+    expect(scroll).not.toHaveBeenCalled();
+    await settle(150);
+    expect((scroll.calls.mostRecent().object as Element).id).toBe(
+      'grade-unit-2'
+    );
+  });
+
+  it('holds a clicked row still while the unit above it folds', async () => {
+    const tasks = Array.from({ length: 12 }, (_, i) => task({ id: i + 1 }));
+    show([unit('FIT2004', { tasks }), unit('FIT2099', { id: 2 })]);
+    click('.summary');
+    const row = find('#grade-unit-2');
+    row.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { top } = row.getBoundingClientRect();
+    find('#grade-unit-2 .summary').click();
+    await settle();
+    await settle(50);
+    expect(find('#grade-unit-1 .panel')).toBeNull();
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
   it('finds a code typed with a space', async () => {

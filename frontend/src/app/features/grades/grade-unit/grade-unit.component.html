@@ -2,6 +2,7 @@
 <article
   [id]="'grade-unit-' + u.id"
   [class.open]="open()"
+  [@.disabled]="!folds()"
   (pointerdown)="touch()"
   (pointercancel)="scroll()"
 >
@@ -106,7 +107,7 @@
   }
 
   @if (open()) {
-    <div class="panel">
+    <div class="panel" @fold>
       @if (u.mark !== null || u.outcome !== null) {
         @if (u.tasks.length > 0) {
           <p class="hint">

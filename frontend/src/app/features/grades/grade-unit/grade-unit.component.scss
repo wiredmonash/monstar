@@ -404,6 +404,10 @@ article {
   border-radius: 18px;
   background: $bg-dark-color;
 
+  &.ng-animating {
+    overflow: hidden;
+  }
+
   @media (max-width: 640px) {
     padding: 1rem 0.85rem;
   }
