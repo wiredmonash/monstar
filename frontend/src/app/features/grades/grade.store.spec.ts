@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AccountSyncService } from '@features/account-sync/account-sync.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { EMPTY_RECORD, GradeRecord } from './engine/grade-record';
 import { GradeStore } from './grade.store';
 
@@ -19,9 +19,7 @@ describe('GradeStore', () => {
     data.set(null);
     const save = { data, set: (record: GradeRecord) => data.set(record) };
     TestBed.configureTestingModule({
-      providers: [
-        { provide: AccountSyncService, useValue: { open: () => save } },
-      ],
+      providers: [{ provide: AutoSaveService, useValue: { open: () => save } }],
     });
     store = TestBed.inject(GradeStore);
   });

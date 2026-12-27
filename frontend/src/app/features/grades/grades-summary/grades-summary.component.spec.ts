@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AccountSyncService } from '@features/account-sync/account-sync.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { EMPTY_RECORD, GradeRecord, parseRecord } from '../engine/grade-record';
 import { GradesSummaryComponent } from './grades-summary.component';
 
@@ -37,7 +37,7 @@ describe('GradesSummaryComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AccountSyncService, useValue: { open: () => ({ data }) } },
+        { provide: AutoSaveService, useValue: { open: () => ({ data }) } },
       ],
     });
   });

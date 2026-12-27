@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { AccountSyncService } from '@features/account-sync/account-sync.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import {
   EMPTY_RECORD,
   GradeRecord,
@@ -12,7 +12,7 @@ import { GRADES } from './grades.save';
 @Injectable({ providedIn: 'root' })
 export class GradeStore {
   /** Where they are kept, and whether that worked. */
-  readonly save = inject(AccountSyncService).open(GRADES);
+  readonly save = inject(AutoSaveService).open(GRADES);
   readonly record = computed(() => this.save.data() ?? EMPTY_RECORD);
 
   private readonly swap = signal<{ old: GradeRecord; now: GradeRecord } | null>(

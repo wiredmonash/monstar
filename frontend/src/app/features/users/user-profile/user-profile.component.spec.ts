@@ -5,8 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AccountSyncService } from '@features/account-sync/account-sync.service';
-import { unsentKey } from '@features/account-sync/save-kind';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
+import { unsentKey } from '@features/auto-save/save-kind';
 import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
 import { GRADES } from '@features/grades/grades.save';
 import { environment } from 'environments/environment';
@@ -77,7 +77,7 @@ describe('UserProfileComponent logout', () => {
   });
 
   it('keeps an unsaved mark for the next sign-in when the session has expired', fakeAsync(() => {
-    const marks = TestBed.inject(AccountSyncService).open(GRADES);
+    const marks = TestBed.inject(AutoSaveService).open(GRADES);
     const save = `${users}/u1/grades`;
     httpMock.expectOne(save).flush({ version: 1, data: EMPTY_RECORD });
     tick();

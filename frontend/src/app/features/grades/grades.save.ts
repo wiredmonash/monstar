@@ -1,5 +1,5 @@
-import { mergeLists, same } from '@features/account-sync/merge';
-import { SaveKind } from '@features/account-sync/save-kind';
+import { mergeLists, same } from '@features/auto-save/merge';
+import { SaveKind } from '@features/auto-save/save-kind';
 import { GradeRecord, readRecord, RecordUnit } from './engine/grade-record';
 
 /** A unit without the ids, which each device makes up for itself. */
