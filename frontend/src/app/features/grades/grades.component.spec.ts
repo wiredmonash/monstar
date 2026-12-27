@@ -32,7 +32,6 @@ describe('GradesComponent', () => {
     fixture.detectChanges();
   }
 
-  /** Types in the unit search and presses Enter on the first match. */
   async function add(code: string) {
     enter('[role="combobox"]', code, 'input');
     await new Promise((done) => setTimeout(done, 250));
@@ -55,7 +54,6 @@ describe('GradesComponent', () => {
     found.click();
     fixture.detectChanges();
   };
-  /** Lets the page and the saves finish what they have started. */
   const settle = async (ms = 0) => {
     await new Promise((done) => setTimeout(done, ms));
     fixture.detectChanges();
@@ -63,7 +61,6 @@ describe('GradesComponent', () => {
   const http = () => TestBed.inject(HttpTestingController);
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
 
-  /** Switches to another student, whose account has these marks. */
   async function signIn(data: object) {
     TestBed.inject(UserService).me().subscribe();
     http()
@@ -289,7 +286,6 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('95.000');
     expect(find(box).value).toBe('95');
 
-    // Emptied to type another final mark, it does not turn into the what-if
     find(box).focus();
     fixture.detectChanges();
     enter(box, '', 'input');
@@ -330,7 +326,6 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Your mark"]', '85');
     enter('[aria-label^="Out of"]', '100');
     expect(text('.wam dd')).toBe('85.000');
-    // The unit is open again, and stays where it is while that is unsolved
     find('[aria-label^="Out of"]').focus();
     enter('[aria-label^="Out of"]', '50');
     // The box sets its message after a render, as the app does on its own
@@ -403,8 +398,13 @@ describe('GradesComponent', () => {
     expect(find('.summary').getAttribute('aria-expanded')).toBe('true');
     expect(text('.notices')).toBe('');
     await add('FIT2004');
+    // As in the app, where the new unit is drawn before the page goes to it
+    fixture.autoDetectChanges();
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
     button('Add it again');
     expect(page.querySelectorAll('article').length).toBe(2);
+    await settle(100);
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('goes to a repeated unit once the open one has folded', async () => {
@@ -483,7 +483,6 @@ describe('GradesComponent', () => {
     expect(text('.code')).toContain('FIT1008');
     expect(text('.level')).toContain('counts half');
     expect(text('.fix')).toBe('Add its credit points for this unit to count.');
-    // Nobody else knows them, so they can be put right later
     enter('.credit input', '6');
     expect(find('.credit input').value).toBe('6');
   });
@@ -588,7 +587,6 @@ describe('GradesComponent', () => {
     expect(find('.reset')).toBeNull();
     expect(find('.what-if-slider').classList).toContain('unset');
 
-    // A mark takes the place of the slider, so there is nothing to reset
     enter('.what-if-slider', '80', 'input');
     enter('[aria-label="Your mark, assessment 1"]', '50');
     expect(find('.reset')).toBeNull();
@@ -628,7 +626,6 @@ describe('GradesComponent', () => {
 
   it('answers what the target WAM takes', () => {
     show([unit('FIT2004', { mark: 70 })]);
-    // Nothing left to average over, so it asks
     expect(text('.sentence')).toContain('how many units do you have left?');
     expect(text('.answer')).toBe('');
     enter('.left input', '1');
@@ -760,7 +757,6 @@ describe('GradesComponent', () => {
   });
 
   describe('with two changes in one call of the observer', () => {
-    /** Whether the small copy of the WAM shows after these changes. */
     async function copyShows(...inView: boolean[]) {
       // Saved already, since a page that still has to save is never stable
       await signIn({

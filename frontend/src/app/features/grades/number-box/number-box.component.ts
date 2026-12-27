@@ -13,10 +13,6 @@ import { readNumber } from '../read-number';
 
 let boxes = 0;
 
-/**
- * A box for a number. What the student types stays as typed: a number outside
- * the limits is not saved, and a message says so until it is put right.
- */
 @Component({
   selector: 'app-number-box',
   standalone: true,
@@ -80,7 +76,6 @@ export class NumberBoxComponent {
     );
   }
 
-  /** What is in the box, if it fits this maximum. */
   typed(max: number): number | null {
     return this.read(max).value;
   }

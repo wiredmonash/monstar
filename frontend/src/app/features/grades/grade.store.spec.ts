@@ -64,7 +64,7 @@ describe('GradeStore', () => {
       const [old] = [1, 2, 3, 4].map(() => store.addUnit(FIT2004));
       expect(left()).toBe(8);
       expect(store.record().laterUnits).toBe(4);
-      // One was finished long ago. Its mark is typed, cleared and typed again.
+      // Typed digit by digit, cleared and typed again
       for (const mark of [8, 81, null, 7, 75]) {
         setMark(old, mark);
         expect(left()).toBe(8);

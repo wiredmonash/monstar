@@ -1,5 +1,4 @@
-// One pink, brighter for a better grade. A fail is the only other colour, and
-// every use carries the grade's letters as well.
+// Never colour alone: every use carries the grade's letters as well
 @mixin grade-colours {
   --grade-n: #d9605b;
   --grade-p: #855385;
@@ -50,7 +49,6 @@
   }
 }
 
-// The columns of the shared scale: the header and every row use them
 @mixin scale-row {
   display: grid;
   grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) 8.5rem;

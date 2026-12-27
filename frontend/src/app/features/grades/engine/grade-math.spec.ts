@@ -50,7 +50,6 @@ function randomFrom(seed: number) {
 }
 type Random = ReturnType<typeof randomFrom>;
 
-/** Two to six tasks whose weights add up to 100. */
 function randomTasks(random: Random, hurdles: boolean): Task[] {
   const count = random.int(2, 6);
   let left = 1000;
@@ -67,14 +66,12 @@ function randomTasks(random: Random, hurdles: boolean): Task[] {
   });
 }
 
-/** Gives every open task the same per cent, or its hurdle if that is more. */
 const sit = (tasks: Task[], percent: Fraction): Task[] =>
   tasks.map((t) =>
     t.mark !== null
       ? t
       : {
           ...t,
-          // Out of 100, so the per cent is the mark
           outOf: 100,
           mark: Math.max(percent.ceil(6), t.hurdle ?? 0),
         }
@@ -123,7 +120,6 @@ describe('grade bands', () => {
 describe('unit result from tasks', () => {
   it('adds the weighted marks', () => {
     const tasks = [task(20, 17, 20), task(30, 21, 30), task(50, 40, 50)];
-    // 17 + 21 + 40
     expect(resultFromTasks(tasks)).toEqual({ mark: 78, grade: 'D' });
   });
 
@@ -225,7 +221,6 @@ describe('needForMark', () => {
       const full = Fraction.of(100);
 
       if (need.status === 'certain') {
-        // Zero on everything, hurdles included
         const worst = tasks.map((t) => ({ ...t, mark: t.mark ?? 0 }));
         expect(resultFromTasks(worst)!.mark)
           .withContext(context)
@@ -239,7 +234,6 @@ describe('needForMark', () => {
           .withContext(context)
           .toBeGreaterThanOrEqual(target);
 
-        // A little less on average must miss, however the marks are spread
         const { open } = unitProgress(tasks);
         const less = need.average.minus(Fraction.of(0.001));
         if (open.isZero() || !less.atLeast(zero)) continue;
@@ -271,7 +265,6 @@ describe('needForMark', () => {
       const need = needForMark(tasks, 50)!;
       if (need.status !== 'needed') continue;
 
-      // Any marks at all that pass must average at least the answer
       const sat = tasks.map((t) =>
         t.mark === null ? { ...t, outOf: 100, mark: random.int(0, 100) } : t
       );
@@ -420,7 +413,6 @@ describe('needForWam', () => {
     expect(needForWam([unit(50), unit(50)], [next], 66.668).status).toBe(
       'impossible'
     );
-    // A WAM of 75.000 is below 75.0004
     const finer = needForWam([unit(75), unit(75)], [next], 75.0004);
     expect(finer.status === 'needed' && finer.average.ceil(1)).toBe(75.1);
   });

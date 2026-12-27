@@ -80,19 +80,14 @@ export class GradesComponent implements OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly score = viewChild.required<ElementRef<HTMLElement>>('score');
 
-  /** For the links to the sign-in page, once a session has ended. */
   protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
   protected readonly openUnit = signal<string | null>(null);
   protected readonly importFailed = signal(false);
   protected readonly clearing = signal(false);
-  /** A unit that was picked but is in the list already. */
   protected readonly repeated = signal<FoundUnit | null>(null);
-  /** The score has scrolled away, so the bar at the bottom shows it. */
   protected readonly scoreHidden = signal(false);
   private observer?: IntersectionObserver;
-
-  /* -------------------------------- The WAM ------------------------------- */
 
   protected readonly split = computed(() => splitUnits(this.record().units));
   protected readonly scale = computed(() =>
@@ -119,8 +114,6 @@ export class GradesComponent implements OnDestroy {
     gpa(this.imagined(), this.scale())
   );
 
-  /* ------------------------------- The target ------------------------------ */
-
   protected readonly unitsNow = computed(() => unitsNow(this.record().units));
   protected readonly unitsLeft = computed(
     () => this.unitsNow() + this.record().laterUnits
@@ -131,15 +124,14 @@ export class GradesComponent implements OnDestroy {
     return need?.status === 'needed' ? need.average.ceil(1) : null;
   });
 
-  /* -------------------------------- The list ------------------------------- */
-
   protected readonly placeOf = placeOf;
   /**
-   * Units being edited, as they were before. Their row stays where it is until
-   * the student leaves it. The first digit of a mark would move it otherwise.
+   * Units being edited, as they were before: a mark's first digit would
+   * otherwise move the row away.
    */
   private readonly held = signal<ReadonlyMap<string, RecordUnit>>(new Map());
   private regrouping?: ReturnType<typeof setTimeout>;
+  private scrolling?: ReturnType<typeof setTimeout>;
 
   protected readonly groups = computed(() => {
     const held = this.held();
@@ -166,7 +158,6 @@ export class GradesComponent implements OnDestroy {
     () => this.record().units.length >= MOST_UNITS
   );
 
-  /** Where each grade starts, and the middle of its part of the scale. */
   protected readonly bands = BANDS.map(({ grade, from }, i) => {
     const to = i === 0 ? 100 : BANDS[i - 1].from;
     return { grade, from, middle: (Math.max(from, SCALE_FROM) + to) / 2 };
@@ -205,6 +196,7 @@ export class GradesComponent implements OnDestroy {
   ngOnDestroy() {
     this.observer?.disconnect();
     clearTimeout(this.regrouping);
+    clearTimeout(this.scrolling);
     this.seo.clear();
   }
 
@@ -216,7 +208,7 @@ export class GradesComponent implements OnDestroy {
     if (!this.repeated()) this.addAnyway(found);
   }
 
-  /** Repeats a unit that is in the list, as after a fail. */
+  /** A student who failed a unit takes it again. */
   protected addAnyway(found: FoundUnit) {
     this.repeated.set(null);
     this.show(this.store.addUnit(found));
@@ -253,10 +245,7 @@ export class GradesComponent implements OnDestroy {
     this.regroupSoon();
   }
 
-  /**
-   * Lets go of every unit but the one with the focus, and any with a slip: the
-   * move would empty the box and take its message away.
-   */
+  /** A unit with a slip stays too: the move would empty its box. */
   protected regroupSoon() {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
@@ -274,7 +263,6 @@ export class GradesComponent implements OnDestroy {
     this.store.update({ laterUnits: units - this.unitsNow() });
   }
 
-  /** Opens a unit and brings it to the top, ready for the keyboard. */
   private show(id: string, after = 0) {
     this.openUnit.set(id);
     afterNextRender(
@@ -283,7 +271,11 @@ export class GradesComponent implements OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
-        setTimeout(() => unit?.scrollIntoView({ block: 'start' }), after);
+        clearTimeout(this.scrolling);
+        this.scrolling = setTimeout(
+          () => unit?.scrollIntoView({ block: 'start' }),
+          after
+        );
       },
       { injector: this.injector }
     );

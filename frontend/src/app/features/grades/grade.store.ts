@@ -8,10 +8,8 @@ import {
 } from './engine/grade-record';
 import { GRADES } from './grades.save';
 
-/** The student's grades, and the edits the page makes to them. */
 @Injectable({ providedIn: 'root' })
 export class GradeStore {
-  /** Where they are kept, and whether that worked. */
   readonly save = inject(AutoSaveService).open(GRADES);
   readonly record = computed(() => this.save.data() ?? EMPTY_RECORD);
 
@@ -19,12 +17,10 @@ export class GradeStore {
     null
   );
   /**
-   * Units added since the page opened that "units left" had counted before, so
-   * that number stays as typed while the student fills in the list. By object:
-   * a unit from a backup or another device is never one of these.
+   * New units that "units left" had counted before, so that it stays as typed.
+   * By object: a unit from a backup or another device is never one of these.
    */
   private readonly counted = new WeakSet<RecordUnit>();
-  /** Until the next edit, or until another device or account changes it. */
   readonly canUndo = computed(() => this.swap()?.now === this.record());
 
   update(change: Partial<GradeRecord>) {
@@ -70,7 +66,6 @@ export class GradeStore {
     );
   }
 
-  /** The record with these units, which differ from the old ones in `changed`. */
   private withUnits(units: RecordUnit[], changed?: RecordUnit): GradeRecord {
     const record = this.record();
     if (!changed || !this.counted.has(changed)) return { ...record, units };
@@ -82,7 +77,6 @@ export class GradeStore {
     };
   }
 
-  /** Swaps the whole record. `undo` brings the old one back. */
   replace(record: GradeRecord) {
     const old = this.record();
     this.save.set(record);

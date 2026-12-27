@@ -39,8 +39,6 @@ select {
   }
 }
 
-/* ----------------------------------- Row ---------------------------------- */
-
 article {
   scroll-margin-top: 5rem; // below the navbar
 }
@@ -52,7 +50,6 @@ article {
   isolation: isolate;
   min-height: 3.25rem;
 
-  // A click anywhere on it opens the unit, so all of it lights up
   &::before {
     content: '';
     position: absolute;
@@ -83,7 +80,7 @@ article {
   text-align: left;
   cursor: pointer;
 
-  // The whole line, under the slider and the boxes on it
+  // The whole line opens the unit, under the slider and the boxes on it
   &::after {
     content: '';
     position: absolute;
@@ -133,7 +130,7 @@ article {
   }
 }
 
-// Lines for the grades, the WAM and the target run through all rows
+// The lines are P, C, D and HD on a scale from 40 to 100, as in scale.ts
 .scale {
   position: relative;
   background:
@@ -178,7 +175,6 @@ article {
   pointer-events: none;
 }
 
-// From the WAM to the mark: how far the unit is off
 .stem {
   position: absolute;
   top: calc(50% - 1.5px);
@@ -229,8 +225,6 @@ article {
   }
 }
 
-/* ---------------------------------- Band ---------------------------------- */
-
 .band {
   position: absolute;
   top: calc(50% - 1rem);
@@ -248,7 +242,6 @@ article {
   font-size: 0.8rem;
   font-weight: 500;
 
-  // No room for the numbers
   &.short {
     padding: 0;
 
@@ -317,8 +310,6 @@ article {
   }
 }
 
-/* ---------------------------------- Entry --------------------------------- */
-
 .entry {
   display: flex;
   align-items: center;
@@ -337,7 +328,6 @@ article {
   align-items: flex-end; // a message grows to the left, inside the card
   width: 5.5rem;
 
-  // With a grade beside it
   &.known {
     width: 3.5rem;
 
@@ -368,7 +358,6 @@ article {
   font-weight: 500;
 }
 
-// A what-if is only an outline until it is real
 .what-if {
   ::ng-deep app-number-box input {
     border: 2px dashed $primary-color;
@@ -381,8 +370,6 @@ article {
     color: white;
   }
 }
-
-/* ---------------------------------- Panel --------------------------------- */
 
 .fix {
   margin: 0;
@@ -440,8 +427,6 @@ h3 {
   font-weight: 600;
 }
 
-/* ---------------------------------- Tasks --------------------------------- */
-
 .task {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 4.25rem 10.5rem;
@@ -467,7 +452,6 @@ h3 {
   box-sizing: border-box;
   text-overflow: ellipsis;
 
-  // Plain text until the student goes to change it
   &:not(:placeholder-shown, :hover, :focus) {
     border-color: transparent;
     background: none;
@@ -512,7 +496,6 @@ h3 {
     padding-right: 1.1rem;
   }
 
-  // In the box, behind the number
   > span {
     position: absolute;
     top: 0.75rem;
@@ -531,7 +514,6 @@ h3 {
     width: 4.1rem;
   }
 
-  // Next to the mark it is only its unit
   .out-of {
     align-items: flex-end; // as for the final mark
     width: 3rem;
@@ -632,8 +614,6 @@ h3 {
   color: $primary-color;
   font-weight: 500;
 }
-
-/* ---------------------------------- Ahead --------------------------------- */
 
 .ahead {
   display: flex;
@@ -778,7 +758,6 @@ h3 {
     --track: rgba(255, 255, 255, 0.25) !important;
   }
 
-  // Not moved yet: a hollow thumb that says nothing about the mark
   &.unset {
     &::-webkit-slider-thumb {
       border: 2px solid rgba(255, 255, 255, 0.8);
@@ -791,8 +770,6 @@ h3 {
     }
   }
 }
-
-/* -------------------------------- Settings -------------------------------- */
 
 .settings {
   display: flex;

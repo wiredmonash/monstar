@@ -1,9 +1,6 @@
 const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
 
-/**
- * A slider track painted with the grade each position gives. `starts` holds
- * where P, C, D and HD begin, in per cent; Infinity for one out of reach.
- */
+/** `starts`: where P, C, D and HD begin, or Infinity for one out of reach. */
 export function whatIfTrack(starts: number[]): string {
   // The thumb's centre stops half a thumb short of each end
   const at = (percent: number) =>

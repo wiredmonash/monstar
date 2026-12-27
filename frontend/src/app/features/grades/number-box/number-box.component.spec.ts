@@ -25,7 +25,6 @@ describe('NumberBoxComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(NumberBoxComponent);
     saved = [];
-    // The parent hands back what the box saved, as the page does
     fixture.componentInstance.changed.subscribe((value) => {
       saved.push(value);
       fixture.componentRef.setInput('value', value);
@@ -63,7 +62,6 @@ describe('NumberBoxComponent', () => {
     );
     expect(saved).toEqual([8, null]);
 
-    // For when the student meant another maximum
     expect(fixture.componentInstance.typed(80)).toBeNull();
     expect(fixture.componentInstance.typed(100)).toBe(85);
   });

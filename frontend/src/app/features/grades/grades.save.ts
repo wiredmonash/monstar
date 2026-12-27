@@ -8,10 +8,7 @@ const contentOf = ({ id: _, tasks, ...unit }: RecordUnit) => ({
   tasks: tasks.map(({ id: _id, ...task }) => task),
 });
 
-/**
- * My units, where one that both devices added has the account's id. That is a
- * unit with the same content, or else one with the same code.
- */
+/** Both devices may have added the same unit, each with an id of its own. */
 function pairUp(base: RecordUnit[], mine: RecordUnit[], theirs: RecordUnit[]) {
   const missingIn = (...lists: RecordUnit[][]) => {
     const ids = new Set(lists.flat().map(({ id }) => id));
@@ -34,7 +31,6 @@ function pairUp(base: RecordUnit[], mine: RecordUnit[], theirs: RecordUnit[]) {
   return mine.map((unit) => ({ ...unit, id: (twins.get(unit) ?? unit).id }));
 }
 
-/** How the student's marks are saved, and merged when two devices differ. */
 export const GRADES: SaveKind<GradeRecord> = {
   name: 'grades',
   read: readRecord,
@@ -48,7 +44,6 @@ export const GRADES: SaveKind<GradeRecord> = {
       contentOf,
       prefer,
     });
-    // With nothing in common, the settings of the account stay
     const setting = <K extends 'targetWam' | 'laterUnits' | 'malaysia'>(
       key: K
     ) => (base && mine[key] !== base[key] ? mine : theirs)[key];

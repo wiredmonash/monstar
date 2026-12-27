@@ -58,7 +58,6 @@ const FOLDED = style({
   opacity: 0,
 });
 
-/** One unit as a row on the shared scale, and all about it once opened. */
 @Component({
   selector: 'app-grade-unit',
   standalone: true,
@@ -75,7 +74,6 @@ const FOLDED = style({
 export class GradeUnitComponent {
   readonly unit = input.required<RecordUnit>();
   readonly open = model(false);
-  /** The WAM if every what-if comes true. */
   readonly whatIfWam = input<number | null>(null);
   readonly changed = output<RecordUnit>();
   readonly removed = output<void>();
@@ -93,13 +91,12 @@ export class GradeUnitComponent {
   protected readonly result = computed(() => finalResult(this.unit()));
   protected readonly tasksGuess = computed(() => tasksWhatIf(this.unit()));
   protected readonly whatIf = computed(() => whatIfResult(this.unit()));
-  /** What the row shows: the result, or else the what-if. */
   protected readonly shown = computed(() => {
     const result = this.result();
     return result === 'uncounted' ? null : (result ?? this.whatIf());
   });
 
-  /** Set while the student is in the box of the row: what it was for then. */
+  /** What the box was for on entering it: typing must not change that. */
   protected readonly boxTries = signal<boolean | null>(null);
   /** The box in the row shows a what-if to type over, not the final mark. */
   protected readonly tries = computed(
@@ -108,10 +105,7 @@ export class GradeUnitComponent {
       (this.result() === null && this.whatIf() !== null && this.band() !== null)
   );
 
-  /* ------------------------------- The scale ------------------------------ */
-
   protected readonly range = computed(() => markRange(this.unit().tasks));
-  /** Marks the student can drag to, or null when there is nothing to try. */
   protected readonly band = computed(() => {
     const { tasks, guess } = this.unit();
     if (!canAim(this.unit()) || (tasks.length === 0 && guess === null))
@@ -120,7 +114,7 @@ export class GradeUnitComponent {
     return { low, high, from: Math.min(Math.max(low, SCALE_FROM), high) };
   });
   protected readonly aimed = computed(() => aimedMark(this.unit()));
-  /** A unit that counts half has a dot of half the size. */
+  /** The area of the dot shows how much the unit counts. */
   protected readonly dot = computed(() => {
     const unit = this.unit();
     const weight = isSized(unit)
@@ -129,9 +123,6 @@ export class GradeUnitComponent {
     return Math.min(26, Math.max(10, 17 * Math.sqrt(weight / 6)));
   });
 
-  /* ----------------------------- What to put right ----------------------------- */
-
-  /** What to fill in before the unit can count. */
   protected readonly missing = computed(() => {
     const { level, creditPoints } = this.unit();
     if (this.result() === 'uncounted') return '';
@@ -144,22 +135,18 @@ export class GradeUnitComponent {
   });
 
   protected readonly progress = computed(() => unitProgress(this.unit().tasks));
-  /** What the weights lack for 100%, or have too much when below zero. */
   protected readonly weightLeft = computed(() => {
     const { tasks, mark, outcome } = this.unit();
     if (tasks.length === 0 || mark !== null || outcome !== null) return 0;
     return Fraction.of(100).minus(this.progress().weights).round(2);
   });
   protected readonly weights = computed(() => this.progress().weights.round(2));
-  /** Closed, the row still says why a unit with all its marks does not count. */
   protected readonly stuck = computed(
     () =>
       this.weightLeft() < 0 ||
       (this.weightLeft() > 0 &&
         this.unit().tasks.every((task) => task.mark !== null))
   );
-
-  /* ------------------------------- The needs ------------------------------ */
 
   protected readonly needs = computed(() =>
     this.result() === null ? unitNeeds(this.unit().tasks) : null
@@ -173,7 +160,6 @@ export class GradeUnitComponent {
   protected readonly toTry = computed(() =>
     this.unit().tasks.filter((task) => task.mark === null && !isPassFail(task))
   );
-  /** "If you get 70%", or what else the what-ifs come to. */
   protected readonly condition = computed(() => {
     const guesses = new Set(this.toTry().map((task) => task.guess));
     const [guess] = guesses;
@@ -190,7 +176,6 @@ export class GradeUnitComponent {
     return need.status === 'needed' ? need.average.ceil(1) : null;
   }
 
-  /** The same answer in the task's own marks, such as 43.1 out of 60. */
   protected needMarks(need: Need, task: RecordTask | null): string | null {
     if (need.status !== 'needed' || !task || task.outOf === 100) return null;
     const marks = need.average
@@ -223,8 +208,6 @@ export class GradeUnitComponent {
     afterNextRender(() => this.folds.set(true));
   }
 
-  /* --------------------------------- Edits -------------------------------- */
-
   protected set(change: Partial<RecordUnit>) {
     this.changed.emit({ ...this.unit(), ...change });
   }
@@ -239,7 +222,6 @@ export class GradeUnitComponent {
     else this.set({ mark });
   }
 
-  /** The unit when a finger landed on it. */
   private touched?: RecordUnit;
 
   protected touch() {
@@ -247,9 +229,8 @@ export class GradeUnitComponent {
   }
 
   /**
-   * That finger scrolls the page. A slider under it has moved to it by then, so
-   * this undoes that. Not at once: Firefox moves the slider back itself after
-   * this event, which counts as a change too.
+   * A finger that scrolls the page has moved the slider under it, so undo that.
+   * Not at once: Firefox then moves it back itself, which is a change too.
    */
   protected scroll() {
     const { touched } = this;
@@ -303,7 +284,6 @@ export class GradeUnitComponent {
     }
   }
 
-  /** A hurdle with no weight is out of 1: met or missed. */
   private hurdleScale(weight: number): Partial<RecordTask> {
     return weight === 0
       ? { hurdle: 100, outOf: 1, mark: null, guess: null }
