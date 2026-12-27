@@ -22,7 +22,6 @@ export interface Period {
   load: { term: LoadTerm; offset: number }[];
 }
 
-/** The longest plan */
 export const MAX_YEARS = 8;
 
 const day = (month: number, date: number, offset = 0) =>
@@ -90,7 +89,6 @@ const ROWS: Row[] = [
 
 const ALTERNATE = ' - alternate';
 
-/** Every known period, in the order they start */
 export const PERIODS: readonly Period[] = ROWS.map(
   ([name, id, label, start, end, load]) => ({
     name,
@@ -116,7 +114,7 @@ export const periodByName = (name: string) =>
     name.endsWith(ALTERNATE) ? name.slice(0, -ALTERNATE.length) : name
   );
 
-/** A teaching period in a calendar year. Slots are compared by `key`. */
+/** Compared with `===`, so get one from slotOf(), never build it by hand */
 export interface Slot {
   key: string;
   year: number;
@@ -150,7 +148,6 @@ export const slotByKey = (key: string): Slot | undefined => {
   return period ? slotOf(Number(match[1]), period) : undefined;
 };
 
-/** The parts of a year in order, each with its own study load */
 export const TERM_ORDER: LoadTerm[] = [
   'summerB',
   'sem1',

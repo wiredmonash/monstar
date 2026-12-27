@@ -43,11 +43,9 @@ import {
 export interface Goal extends Settings {
   wanted: readonly string[];
   done: readonly string[];
-  /** Placements that have to stay where they are */
   locked: readonly Placement[];
   startYear: number;
   years: number;
-  /** Start in the middle of the first year */
   midYear: boolean;
   /** Period ids units go in. Others are used for units offered in none of them. */
   open: readonly string[];
@@ -85,7 +83,6 @@ export const DEFAULT_BUDGET: Budget = {
   explain: 3000,
 };
 
-/** The slots each unit may go in */
 export const slotsFor = (unit: Unit, goal: Goal): Slot[] => {
   const first = termIndex(goal.startYear, 'summerB');
   const last = termIndex(goal.startYear + goal.years, 'summerB');
@@ -159,8 +156,7 @@ const isLost = (
 /**
  * How many semesters should come before a unit whose prerequisites have left
  * the handbook. Nothing else in the data holds such a unit back, so its level
- * does: levels 1 to 4 are the years of a bachelor's degree. Units already
- * passed count as time studied. 0 for every other unit.
+ * does: levels 1 to 4 are the years of a bachelor's degree.
  */
 const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   const level = Number(unit.code[3]);
@@ -179,7 +175,6 @@ const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   return Math.max(0, 2 * (level - 1) - Math.floor(passed / STANDARD_LOAD));
 };
 
-/** How many semesters of the plan are over when a slot starts */
 const semestersUntil = (slot: Slot, goal: Goal) => {
   const { term, offset } = slot.period.load[0];
   const first = termIndex(goal.startYear, goal.midYear ? 'sem2' : 'sem1');
@@ -382,7 +377,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
   /** Every place of the units that should wait */
   const late = new Set<number>();
 
-  /** Each one stands for a "check" the plan would carry */
   const checks: Term[] = [];
   const newCheck = () => {
     const literal = solver.newVariable();
@@ -822,7 +816,6 @@ const improve = (model: Model, limit: number, deadline: number) => {
   return { best, proven };
 };
 
-/** The smallest set of rules that cannot all hold, given one that cannot */
 const smallestConflict = (
   model: Model,
   core: readonly number[],
@@ -973,7 +966,6 @@ export const autoPlan = (
   };
 };
 
-/** Something to loosen when no plan exists */
 export type Fix =
   | { kind: 'limit'; limit: number }
   | { kind: 'years'; years: number }
@@ -1025,7 +1017,6 @@ export const findFixes = (
       kind: 'open',
       open: [...new Set([...goal.open, ...intensive])],
     });
-  // The fewest more years that will do, if any number does
   if (goal.years < MAX_YEARS && works({ kind: 'years', years: MAX_YEARS })) {
     let years = goal.years + 1;
     while (years < MAX_YEARS && !works({ kind: 'years', years })) years++;
