@@ -38,13 +38,13 @@ import {
   ruleText,
   slotName,
   swapText,
-} from './planner-text';
+} from './planner-text.helper';
 import {
   META_PLANNER_DESCRIPTION,
   META_PLANNER_KEYWORDS,
   META_PLANNER_TITLE,
 } from './planner.seo';
-import { MOST_PLANS } from './planner.save';
+import { MOST_PLANS } from './planner-save.helper';
 import { PlannerStore } from './planner.store';
 import {
   Card,

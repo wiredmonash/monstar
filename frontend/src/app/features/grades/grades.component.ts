@@ -34,7 +34,7 @@ import {
   META_GRADES_TITLE,
 } from './grades.seo';
 import { NumberBoxComponent } from './number-box/number-box.component';
-import { placeOf, SCALE_FROM } from './scale';
+import { placeOf, SCALE_FROM } from './scale.helper';
 import {
   FoundUnit,
   UnitSearchComponent,

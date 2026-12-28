@@ -10,7 +10,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, from, of, startWith, switchMap } from 'rxjs';
-import { requestWrittenRules } from '../catalogue-request';
+import { requestWrittenRules } from '../catalogue-request.helper';
 import { Unit } from '../engine/catalogue';
 import { countsTowards, ELECTIVE } from '../engine/catalogue';
 import { Item, Place } from '../engine/edit';
@@ -24,7 +24,7 @@ import {
   oldOptionsOf,
   optionsOf,
   plural,
-} from '../planner-text';
+} from '../planner-text.helper';
 import { PlannerStore } from '../planner.store';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 

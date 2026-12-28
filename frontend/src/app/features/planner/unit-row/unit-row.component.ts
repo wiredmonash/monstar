@@ -5,7 +5,7 @@ import {
   output,
 } from '@angular/core';
 import { Unit } from '../engine/catalogue';
-import { plural } from '../planner-text';
+import { plural } from '../planner-text.helper';
 
 /** A unit to pick from a list, with what students think of it */
 @Component({

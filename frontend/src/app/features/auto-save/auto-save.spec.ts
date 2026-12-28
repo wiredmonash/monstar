@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AutoSave, unsentKey } from './auto-save';
 import { Known, SaveApi, SaveKind } from './auto-save.types';
-import { mergeLists } from './merge';
+import { mergeLists } from './merge.helper';
 
 type Marks = Record<string, number>;
 

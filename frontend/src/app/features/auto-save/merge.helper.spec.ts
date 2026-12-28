@@ -1,4 +1,4 @@
-import { mergeLists, same } from './merge';
+import { mergeLists, same } from './merge.helper';
 
 interface Item {
   id: number;

@@ -12,7 +12,7 @@ import {
 } from 'rxjs';
 import { AutoSave, readJson, remove, unsentKey } from './auto-save';
 import { Known, SaveApi, SaveKind, SaveName, Unsent } from './auto-save.types';
-import { same } from './merge';
+import { same } from './merge.helper';
 
 const NAMES: SaveName[] = ['grades', 'planning'];
 const MOST_WAIT = 20_000;

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { requestCatalogue } from '@features/planner/catalogue-request';
+import { requestCatalogue } from '@features/planner/catalogue-request.helper';
 
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
