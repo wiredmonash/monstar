@@ -11,7 +11,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
-import { knownNumber, RecordUnit } from '../engine/grade-record';
+import { knownNumber } from '../engine/grade-record';
+import { RecordUnit } from '../engine/grade-record.types';
 
 export type FoundUnit = Pick<
   RecordUnit,

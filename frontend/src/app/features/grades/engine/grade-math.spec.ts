@@ -1,6 +1,5 @@
 import { Fraction } from './fraction';
 import {
-  CountedUnit,
   gpa,
   gradeFor,
   markRange,
@@ -8,11 +7,11 @@ import {
   needForWam,
   resultFor,
   resultFromTasks,
-  Task,
   unitProgress,
   unitResult,
   wam,
 } from './grade-math';
+import { CountedUnit, Task } from './grade-math.types';
 
 const task = (
   weight: number,

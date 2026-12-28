@@ -1,4 +1,5 @@
-import { EMPTY_RECORD, GradeRecord, RecordUnit } from './engine/grade-record';
+import { EMPTY_RECORD } from './engine/grade-record';
+import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 import { GRADES } from './grades-save.helper';
 
 const unit = (code: string, change: Partial<RecordUnit> = {}): RecordUnit => ({

@@ -1,11 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import {
-  EMPTY_RECORD,
-  GradeRecord,
-  RecordUnit,
-  unitsNow,
-} from './engine/grade-record';
+import { EMPTY_RECORD, unitsNow } from './engine/grade-record';
+import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 import { GRADES } from './grades-save.helper';
 
 @Injectable({ providedIn: 'root' })

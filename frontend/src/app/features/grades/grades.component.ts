@@ -19,13 +19,13 @@ import {
   finalResult,
   MOST_UNITS,
   parseRecord,
-  RecordUnit,
   splitUnits,
   tasksWhatIf,
   unitsNow,
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
+import { RecordUnit } from './engine/grade-record.types';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
   META_GRADES_DESCRIPTION,
