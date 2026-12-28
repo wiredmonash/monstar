@@ -1,3 +1,4 @@
+import { NgZone } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import {
@@ -157,6 +158,27 @@ describe('GradesComponent', () => {
     enter('[aria-label="Final mark, FIT2004"]', '90');
     expect(text('.wam dd')).toBe('80.000');
     expect(text('.gpa dd')).toBe('3.000');
+  });
+
+  it('keeps what was typed when the next tap comes before the page redraws', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [task({ name: 'Quiz', weight: 20, mark: 17 })],
+      }),
+    ]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    const typeAndTap = (selector: string, value: string) => {
+      const box = find(selector);
+      box.value = value;
+      TestBed.inject(NgZone).run(() => {
+        box.dispatchEvent(new Event('change'));
+        find('.hurdle').click();
+      });
+      return TestBed.inject(GradesService).record().units[0].tasks[0];
+    };
+    expect(typeAndTap('.out-of input', '20').outOf).toBe(20);
+    expect(typeAndTap('.task-name', 'Exam').name).toBe('Exam');
   });
 
   it('moves the WAM while the student types', async () => {

@@ -1,6 +1,7 @@
 import { animate, style, transition, trigger } from '@angular/animations';
 import {
   afterNextRender,
+  ApplicationRef,
   Component,
   computed,
   ElementRef,
@@ -90,6 +91,7 @@ export class GradeUnitComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly app = inject(ApplicationRef);
 
   protected readonly folds = signal(false);
 
@@ -216,6 +218,7 @@ export class GradeUnitComponent {
 
   protected set(change: Partial<RecordUnit>) {
     this.changed.emit({ ...this.unit(), ...change });
+    this.app.tick();
   }
 
   protected aim(event: Event) {
