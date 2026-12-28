@@ -50,7 +50,6 @@ export class DropdownComponent implements ControlValueAccessor {
   options = input.required<
     readonly DropdownOption[] | readonly DropdownGroup[]
   >();
-  /** A PrimeIcons class, such as `pi-sliders-h`. */
   icon = input('');
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
