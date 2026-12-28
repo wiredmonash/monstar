@@ -386,3 +386,14 @@ $padding: 40px;
     }
   }
 }
+
+// On a phone the sort pill ends at the page's margin
+@media (max-width: 480px) {
+  .results .dropdown-container {
+    flex: 1;
+
+    app-dropdown {
+      width: 100%;
+    }
+  }
+}
