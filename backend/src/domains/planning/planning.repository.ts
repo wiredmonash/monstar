@@ -3,7 +3,6 @@ import type { Id } from '@shared/types';
 import Planning from './planning.model';
 
 interface SavedPlanning {
-  /** 0 is a student who never saved. */
   version: number;
   data: object | null;
 }
@@ -18,10 +17,6 @@ class PlanningRepository {
       : { version: 0, data: null };
   }
 
-  /**
-   * Throws on data the model does not allow. One atomic write, so of two
-   * devices saving at once only one does.
-   */
   static async replace(
     userId: Id,
     version: number,
@@ -33,7 +28,6 @@ class PlanningRepository {
       data,
       savedAt: new Date(),
     });
-    // An update would not check all of it by itself
     await next.validate();
     if (version > 0) {
       const { matchedCount } = await Planning.replaceOne(

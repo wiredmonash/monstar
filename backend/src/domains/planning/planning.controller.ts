@@ -10,10 +10,6 @@ import asyncHandler from '@shared/utilities/asyncHandler';
 
 import PlanningRepository from './planning.repository';
 
-/**
- * Refuses admins too. The id is in the address because another tab can sign in
- * to another account, and this tab must not read or change that one's data.
- */
 const ownId = (req: Request) => {
   const { userId } = req.params;
   if (req.user?.id !== userId)

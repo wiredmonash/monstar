@@ -43,9 +43,7 @@ export class NumberBoxComponent {
   readonly min = input(0);
   readonly max = input(100);
   readonly whole = input(false, { transform: booleanAttribute });
-  /** Emptying the box brings the old number back. */
   readonly required = input(false, { transform: booleanAttribute });
-  /** Waits until the student leaves the box. */
   readonly late = input(false, { transform: booleanAttribute });
   readonly placeholder = input('');
   readonly changed = output<number | null>();
@@ -56,8 +54,6 @@ export class NumberBoxComponent {
     viewChild.required<ElementRef<HTMLInputElement>>('box');
 
   constructor() {
-    // The box is only written to when its number changed somewhere else, so
-    // that nothing moves under the student's fingers
     effect(
       () => {
         const value = this.value();
@@ -82,7 +78,6 @@ export class NumberBoxComponent {
 
   protected type() {
     const { value, slip } = this.read();
-    // On the way to a longer number, too little is no slip yet
     this.slip.set(this.tooLittle() ? null : slip);
     if (!this.late()) this.save(value);
   }

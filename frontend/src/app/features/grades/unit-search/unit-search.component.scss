@@ -22,7 +22,7 @@ input {
   border-radius: 999px;
   background: $fg-dark-color;
   color: white;
-  font-size: 1rem; // iOS zooms into anything smaller
+  font-size: 1rem;
 
   &::placeholder {
     color: rgba(255, 255, 255, 0.55);

@@ -66,7 +66,6 @@ userSchema.pre('findOneAndDelete', async function (next) {
  * * Handles cleanup when a user is deleted
  *
  * - When a user is deleted, all reviews written by the user are also deleted.
- * - The marks and course plans the user saved are deleted.
  * - The likes and dislikes of the reviews are decremented.
  * - The average ratings of the units are recalculated.
  * - The profile image of the user is deleted from Cloudinary.
@@ -100,7 +99,6 @@ async function handleUserDeletion(user: any) {
       // Delete all user notifications
       await Notification.deleteMany({ user }).session(session);
 
-      // Delete the marks and course plans the user saved
       await Grades.deleteOne({ _id: user._id }).session(session);
       await Planning.deleteOne({ _id: user._id }).session(session);
 

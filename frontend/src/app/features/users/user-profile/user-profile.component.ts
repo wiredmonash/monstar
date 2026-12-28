@@ -178,7 +178,6 @@ export class UserProfileComponent {
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
-      // The session ended first, so what is unsaved waits for the next sign-in
       this.router.navigate(['/']);
       return;
     }
@@ -204,7 +203,6 @@ export class UserProfileComponent {
       .subscribe({
         next: forget,
         error: () => {
-          // The session had already ended, so the interceptor cleared it
           if (!this.userService.currentUserValue) {
             forget();
             return;

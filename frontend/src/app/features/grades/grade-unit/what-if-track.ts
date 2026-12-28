@@ -1,8 +1,6 @@
 const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
 
-/** `starts`: where P, C, D and HD begin, or Infinity for one out of reach. */
 export function whatIfTrack(starts: number[]): string {
-  // The thumb's centre stops half a thumb short of each end
   const at = (percent: number) =>
     `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${Math.min(percent, 100) / 100})`;
   const stops = COLOURS.map((colour, i) => {

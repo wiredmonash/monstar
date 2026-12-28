@@ -16,10 +16,6 @@ export class GradeStore {
   private readonly swap = signal<{ old: GradeRecord; now: GradeRecord } | null>(
     null
   );
-  /**
-   * New units that "units left" had counted before, so that it stays as typed.
-   * By object: a unit from a backup or another device is never one of these.
-   */
   private readonly counted = new WeakSet<RecordUnit>();
   readonly canUndo = computed(() => this.swap()?.now === this.record());
 
