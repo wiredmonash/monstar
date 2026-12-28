@@ -9,7 +9,7 @@ import {
 import { GRADES } from './grades-save.helper';
 
 @Injectable({ providedIn: 'root' })
-export class GradeStore {
+export class GradesService {
   readonly save = inject(AutoSaveService).open(GRADES);
   readonly record = computed(() => this.save.data() ?? EMPTY_RECORD);
 
