@@ -189,7 +189,7 @@ describe('DropdownComponent', () => {
     const end = pill('towns').getBoundingClientRect().right;
     expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
 
-    panel.style.left = `${end}px`; // Firefox starts it here, squeezed
+    panel.style.left = `${end}px`;
     window.dispatchEvent(new Event('resize'));
     expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
   });

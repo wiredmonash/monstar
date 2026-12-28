@@ -126,8 +126,6 @@ describe('ReviewCardComponent', () => {
       component.writeReviewDialog.review!.description = description;
     };
 
-    // PrimeNG's dialog joins the page as late as here. It would stay there and
-    // take the focus from a later test
     afterEach(async () => {
       TestBed.resetTestingModule();
       await new Promise((resolve) => setTimeout(resolve));

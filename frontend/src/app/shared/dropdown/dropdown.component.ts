@@ -17,17 +17,13 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
 
 const GAP = 8;
-const MARGIN = 20; // At the sides of a page on a phone, also in the styles
+const MARGIN = 20;
 
 export interface DropdownGroup {
   label?: string;
   items: readonly string[];
 }
 
-/**
- * The CDK moves the focus, jumps to typed letters and sets the listbox roles.
- * The panel is a popover, so nothing on the page can cover or clip it.
- */
 @Component({
   selector: 'app-dropdown',
   standalone: true,
@@ -64,7 +60,6 @@ export class DropdownComponent implements ControlValueAccessor {
       : (options as readonly DropdownGroup[]);
   });
   private items = computed(() => this.groups().flatMap(({ items }) => items));
-  // A shared link can name a value we don't offer, which the CDK refuses
   offered = computed(() =>
     this.value().filter((value) => this.items().includes(value))
   );
@@ -88,7 +83,6 @@ export class DropdownComponent implements ControlValueAccessor {
   onTouched = () => {};
 
   constructor() {
-    // Angular has no way to hear a part of the page scroll, which takes the pill along
     effect((onCleanup) => {
       if (!this.isOpen()) return;
       const follow = ({ target }: Event) => {
@@ -99,8 +93,6 @@ export class DropdownComponent implements ControlValueAccessor {
       onCleanup(() => document.removeEventListener('scroll', follow, true));
     });
   }
-
-  /* ------------------------------ Form binding ------------------------------ */
 
   writeValue(value: string | string[] | null) {
     this.value.set(value ? [value].flat() : []);
@@ -118,8 +110,6 @@ export class DropdownComponent implements ControlValueAccessor {
     this.disabled.set(disabled);
   }
 
-  /* --------------------------- Opening and closing -------------------------- */
-
   toggle() {
     if (this.isOpen()) this.close();
     else this.open();
@@ -132,7 +122,6 @@ export class DropdownComponent implements ControlValueAccessor {
       const { top, bottom } = pill.getBoundingClientRect();
       if (top < 0 || bottom > innerHeight)
         pill.scrollIntoView({ block: 'center', behavior: 'instant' });
-      // Browsers from before 2024 may lack popovers, and show a plain element
       this.panel()?.nativeElement.showPopover?.();
       this.place();
       const listbox = this.listbox()?.nativeElement;
@@ -147,23 +136,22 @@ export class DropdownComponent implements ControlValueAccessor {
     const panel = this.panel()?.nativeElement;
     if (panel?.contains(document.activeElement))
       this.trigger().nativeElement.focus({ preventScroll: true });
-    panel?.hidePopover?.(); // Angular removes it later, and Tab must not enter it
+    panel?.hidePopover?.();
     this.isOpen.set(false);
   }
 
   place() {
     const panel = this.panel()?.nativeElement;
-    if (!panel?.showPopover) return; // A plain element is at its pill already
+    if (!panel?.showPopover) return;
     const pill = this.trigger().nativeElement.getBoundingClientRect();
     const { clientWidth, clientHeight } = document.documentElement;
 
     panel.style.minWidth = `${pill.width}px`;
     panel.style.maxHeight = '';
-    panel.style.left = '0'; // The room to its right limits its width
+    panel.style.left = '0';
     const below = clientHeight - pill.bottom - 2 * GAP;
     const above = pill.top - 2 * GAP;
     const up = panel.offsetHeight > below && above > below;
-    // With little room at both sides it covers the pill, to show a few options
     const room = Math.max(up ? above : below, 160);
     panel.style.maxHeight = `min(22rem, ${room}px)`;
 
@@ -173,7 +161,6 @@ export class DropdownComponent implements ControlValueAccessor {
     const top = up ? pill.top - GAP - height : pill.bottom + GAP;
     const fits = Math.floor(pill.left) + width <= clientWidth - GAP;
     const left = fits ? pill.left : Math.max(MARGIN, pill.right - width);
-    // From the top of the page, so that the panel scrolls along with the pill
     panel.style.top = `${scrollY + inside(top, clientHeight - height)}px`;
     panel.style.left = `${scrollX + inside(left, clientWidth - width)}px`;
   }
@@ -192,12 +179,9 @@ export class DropdownComponent implements ControlValueAccessor {
     } else if (key.length === 1 && key !== ' ') this.open(key);
   }
 
-  /* ---------------------------------- List ---------------------------------- */
-
   onPick(picked: readonly string[]) {
     if (!this.multiple()) this.value.set(picked);
     else {
-      // The CDK sorts them like the options, but the pill shows the first pick
       const kept = this.value().filter(
         (value) => picked.includes(value) || !this.items().includes(value)
       );
@@ -216,20 +200,17 @@ export class DropdownComponent implements ControlValueAccessor {
     const picks = event.key === 'Enter' || event.key === ' ';
     if (event.key === 'Escape') {
       event.preventDefault();
-      event.stopPropagation(); // Pages have their own use for Escape
+      event.stopPropagation();
       this.close();
     }
-    // Shift+Tab would stop at the pill and leave the list open
     if (event.key === 'Tab' || (picks && !this.multiple())) this.close();
   }
 
-  /** Closes when a shortcut or script moves the focus out of the panel. */
   onPanelFocusout({ relatedTarget }: FocusEvent) {
     const next = relatedTarget as Node | null;
     if (
       next &&
       !this.panel()?.nativeElement.contains(next) &&
-      // Safari focuses a parent of a clicked pill. The click closes the panel
       !next.contains(this.trigger().nativeElement)
     )
       this.close();
