@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD, GradeRecord, parseRecord } from '../engine/grade-record';
+import { EMPTY_RECORD, parseRecord } from '../engine/grade-record';
+import { GradeRecord } from '../engine/grade-record.types';
 import { GradesSummaryComponent } from './grades-summary.component';
 
 describe('GradesSummaryComponent', () => {

@@ -1,6 +1,7 @@
 import { SaveKind } from '@features/auto-save/auto-save.types';
 import { mergeLists, same } from '@features/auto-save/merge.helper';
-import { GradeRecord, readRecord, RecordUnit } from './engine/grade-record';
+import { readRecord } from './engine/grade-record';
+import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 
 const contentOf = ({ id: _, tasks, ...unit }: RecordUnit) => ({
   ...unit,

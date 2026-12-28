@@ -1,19 +1,24 @@
 import { Fraction } from './fraction';
 import {
   BANDS,
-  CountedUnit,
   markRange,
-  Need,
   needForMark,
   needForWam,
-  Result,
   resultFor,
   resultFromTasks,
   SET_FAILS,
-  Task,
   unitProgress,
   wamWeight,
 } from './grade-math';
+import { CountedUnit, Result, Task } from './grade-math.types';
+import {
+  GradeRecord,
+  RecordTask,
+  RecordUnit,
+  SizedUnit,
+  UnitNeeds,
+  WamNeed,
+} from './grade-record.types';
 
 export const UNCOUNTED = [
   { value: 'CREDIT', label: 'Credit or exemption' },
@@ -23,35 +28,6 @@ export const UNCOUNTED = [
   { value: 'NGO', label: 'NGO (fail, no mark)' },
   { value: 'WDN', label: 'WDN (withdrawn, no penalty)' },
 ] as const;
-
-type SetFail = (typeof SET_FAILS)[number]['grade'];
-type Uncounted = (typeof UNCOUNTED)[number]['value'];
-
-export interface RecordTask extends Task {
-  id: number;
-  name: string;
-  guess: number | null;
-}
-
-export interface RecordUnit {
-  id: string;
-  code: string;
-  name: string;
-  level: number | null;
-  creditPoints: number | null;
-  tasks: RecordTask[];
-  mark: number | null;
-  outcome: SetFail | Uncounted | null;
-  guess: number | null;
-}
-
-export interface GradeRecord {
-  version: 1;
-  units: RecordUnit[];
-  targetWam: number;
-  laterUnits: number;
-  malaysia: boolean;
-}
 
 export const EMPTY_RECORD: GradeRecord = {
   version: 1,
@@ -131,8 +107,6 @@ export const canAim = (unit: RecordUnit): boolean =>
   finalResult(unit) === null &&
   (openTasks(unit.tasks).length > 0 || tasksWhatIf(unit) === null);
 
-export type SizedUnit = RecordUnit & { level: number; creditPoints: number };
-
 export const isSized = (unit: RecordUnit): unit is SizedUnit =>
   unit.level !== null && unit.creditPoints !== null;
 
@@ -157,11 +131,6 @@ export function splitUnits(units: RecordUnit[]) {
 export const unitsNow = (units: RecordUnit[]): number =>
   splitUnits(units).open.filter((unit) => unit.creditPoints > 0).length;
 
-export type WamNeed = Need & {
-  over: number;
-  mixed: boolean;
-};
-
 export function wamNeed(record: GradeRecord): WamNeed | null {
   const { done, open } = splitUnits(record.units);
   const later = Array.from({ length: record.laterUnits }, () => ({
@@ -183,12 +152,6 @@ export function wamNeed(record: GradeRecord): WamNeed | null {
     over: toCome.length,
     mixed: new Set(weights).size > 1,
   };
-}
-
-export interface UnitNeeds {
-  task: RecordTask | null;
-  hurdles: RecordTask[];
-  rows: { grade: string; need: Need }[];
 }
 
 export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {

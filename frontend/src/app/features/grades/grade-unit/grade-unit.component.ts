@@ -17,10 +17,10 @@ import { Fraction } from '../engine/fraction';
 import {
   BANDS,
   markRange,
-  Need,
   unitProgress,
   wamWeight,
 } from '../engine/grade-math';
+import { Need } from '../engine/grade-math.types';
 import {
   aimAt,
   aimedMark,
@@ -30,13 +30,12 @@ import {
   isSized,
   MOST_TASKS,
   nextId,
-  RecordTask,
-  RecordUnit,
   tasksWhatIf,
   UNCOUNTED,
   unitNeeds,
   whatIfResult,
 } from '../engine/grade-record';
+import { RecordTask, RecordUnit } from '../engine/grade-record.types';
 import { NumberBoxComponent } from '../number-box/number-box.component';
 import { placeOf, SCALE_FROM } from '../scale.helper';
 

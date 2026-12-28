@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD, GradeRecord } from './engine/grade-record';
+import { EMPTY_RECORD } from './engine/grade-record';
+import { GradeRecord } from './engine/grade-record.types';
 import { GradesService } from './grades.service';
 
 const FIT2004 = {
