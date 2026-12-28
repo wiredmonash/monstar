@@ -872,21 +872,6 @@ describe('GradesComponent', () => {
     expect(page.querySelectorAll('[role="group"].task').length).toBe(50);
   });
 
-  it('shows the small WAM as soon as the big one has left the screen', async () => {
-    show(Array.from({ length: 12 }, () => unit('FIT2004', { mark: 90 })));
-    const scroll = async (top: number) => {
-      window.scrollTo({ top, behavior: 'instant' });
-      await new Promise((done) => new IntersectionObserver(done).observe(page));
-      await settle();
-    };
-    const { bottom } = find('.wam dd').getBoundingClientRect();
-    await scroll(window.scrollY + bottom + 1);
-    expect(find('.score').getBoundingClientRect().bottom).toBeGreaterThan(0);
-    expect(find('.dock')).not.toBeNull();
-    await scroll(0);
-    expect(find('.dock')).toBeNull();
-  });
-
   describe('with two changes in one call of the observer', () => {
     async function copyShows(...inView: boolean[]) {
       await signIn({
@@ -894,15 +879,19 @@ describe('GradesComponent', () => {
         units: [unit('FIT2004', { mark: 90 })],
       });
       let report!: IntersectionObserverCallback;
+      const observe = jasmine.createSpy();
       spyOn(window, 'IntersectionObserver').and.callFake(function (
         callback: IntersectionObserverCallback
       ) {
         report = callback;
-        return { observe: () => {}, disconnect: () => {} };
+        return { observe, disconnect: () => {} };
       } as never);
       const second = TestBed.createComponent(GradesComponent);
       second.detectChanges();
       await second.whenStable();
+      expect(observe).toHaveBeenCalledOnceWith(
+        second.nativeElement.querySelector('.wam dd')
+      );
       report(
         inView.map((isIntersecting) => ({ isIntersecting })) as never,
         null!
