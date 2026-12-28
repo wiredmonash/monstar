@@ -57,7 +57,7 @@ describe('WriteReviewUnitComponent length limits', () => {
   });
 
   for (const [step, limit] of [
-    ['title', 100],
+    ['title', 120],
     ['description', 5000],
   ] as const) {
     it(`stops the ${step} at ${limit} characters`, fakeAsync(() => {
@@ -82,56 +82,4 @@ describe('WriteReviewUnitComponent length limits', () => {
       flush();
     }));
   }
-
-  it('lets a longer review from before the limit through unchanged', fakeAsync(() => {
-    openAt('description', 'a'.repeat(6000));
-    expect(count()).toBe('6000 / 5000');
-
-    component.nextState();
-    tick(400); // The slide between two steps
-    expect(component.stateList[component.stateIndex]).toBe('semester');
-    flush();
-  }));
-
-  it('lets a longer review through after an undo', fakeAsync(() => {
-    openAt('description', 'a'.repeat(6000));
-    type('a'.repeat(5999));
-    type('a'.repeat(6000));
-
-    component.nextState();
-    tick(400);
-    expect(component.stateList[component.stateIndex]).toBe('semester');
-    flush();
-  }));
-
-  it('forgets a discarded change when it opens again', fakeAsync(() => {
-    openAt('title', 'a'.repeat(200));
-    type('a'.repeat(199));
-    component.onDialogHide();
-    render();
-
-    openAt('title', 'a'.repeat(200));
-    component.nextState();
-    tick(400);
-    expect(component.stateList[component.stateIndex]).toBe('description');
-    flush();
-  }));
-
-  it('stays on changed text until it fits', fakeAsync(() => {
-    openAt('description', 'a'.repeat(6000));
-
-    type('a'.repeat(5999));
-    component.nextState();
-    component.prevState();
-    tick(400);
-    expect(component.stateList[component.stateIndex]).toBe('description');
-    render();
-    expect(inDialog('.p-toast-message-error')).toContain('999 over the limit');
-
-    type('a'.repeat(5000));
-    component.nextState();
-    tick(400);
-    expect(component.stateList[component.stateIndex]).toBe('semester');
-    flush();
-  }));
 });

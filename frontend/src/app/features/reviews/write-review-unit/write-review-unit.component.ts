@@ -7,9 +7,7 @@ import {
   HostListener,
   inject,
   Input,
-  OnChanges,
   Output,
-  SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -58,7 +56,7 @@ import { RatingComponent } from '../rating/rating.component';
     ]),
   ],
 })
-export class WriteReviewUnitComponent implements OnChanges {
+export class WriteReviewUnitComponent {
   // View children for the input fields and buttons
   @ViewChild('titleInput') titleInput?: ElementRef;
   @ViewChild('semesterInput') semesterInput?: Dropdown;
@@ -120,36 +118,8 @@ export class WriteReviewUnitComponent implements OnChanges {
   private messageService = inject(MessageService);
   private viewportService = inject(ViewportService);
 
-  // The review as it was passed in, before any typing
-  private original?: IUpdateReview;
-
   constructor() {
     this.initialiseYearOptions();
-  }
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['review'] && this.review) this.original = { ...this.review };
-  }
-
-  /**
-   * Whether the text on this step is over its limit, with a toast if it is.
-   * Text from before the limits may be longer, as long as it's unchanged.
-   */
-  private refuseLongText() {
-    const step = this.stateList[this.stateIndex];
-    if (!this.review || (step !== 'title' && step !== 'description'))
-      return false;
-
-    const text = this.review[step];
-    const excess = text.length - this.maxLengths[step];
-    if (excess <= 0 || text === this.original?.[step]) return false;
-
-    this.messageService.add({
-      key: 'error-toast',
-      severity: 'error',
-      summary: `${excess} over the limit`,
-    });
-    return true;
   }
 
   openDialog() {
@@ -195,7 +165,6 @@ export class WriteReviewUnitComponent implements OnChanges {
    * - Sets isAnimating to false.
    */
   nextState() {
-    if (this.refuseLongText()) return;
     if (this.stateIndex < this.stateList.length - 1 && !this.isAnimating) {
       this.isAnimating = true;
       const content = document.querySelector('.dialog-content > div');
@@ -226,7 +195,6 @@ export class WriteReviewUnitComponent implements OnChanges {
    * - Sets isAnimating to false.
    */
   prevState() {
-    if (this.refuseLongText()) return;
     if (this.stateIndex > 0 && !this.isAnimating) {
       this.isAnimating = true;
       const content = document.querySelector('.dialog-content > div');

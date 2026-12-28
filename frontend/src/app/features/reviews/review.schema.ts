@@ -49,11 +49,8 @@ export interface IUpdateReview extends ICreateReview {
   _id: string;
 }
 
-/**
- * Longest title and description the API accepts (MAX_LENGTHS in the backend's
- * review.service.ts).
- */
-export const REVIEW_MAX_LENGTHS = { title: 100, description: 5000 };
+/** The same limits as in the backend's review.model.ts */
+export const REVIEW_MAX_LENGTHS = { title: 120, description: 5000 };
 
 /**
  * A blank review for the write-review form to start from.
