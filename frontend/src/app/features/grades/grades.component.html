@@ -73,11 +73,11 @@
     }
   </div>
 
-  <section class="score" aria-label="Your score" [inert]="!save.ready()" #score>
+  <section class="score" aria-label="Your score" [inert]="!save.ready()">
     <dl aria-live="polite">
       <div class="wam">
         <dt>Your WAM</dt>
-        <dd>{{ wam() === null ? '–' : (wam() | number: '1.3-3') }}</dd>
+        <dd #score>{{ wam() === null ? '–' : (wam() | number: '1.3-3') }}</dd>
         <dd class="about">
           @if (loading) {
             Loading your marks…
