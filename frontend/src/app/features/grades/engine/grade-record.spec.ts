@@ -111,7 +111,6 @@ describe('unitNeeds', () => {
   it('names the one task left', () => {
     const final = task({ id: 2, weight: 50 });
     expect(unitNeeds([half, final])?.task).toBe(final);
-    // 35 banked: 14.5, 24.5, 34.5 and 44.5 more from 50
     expect(needs([half, final])).toEqual({ P: 29, C: 49, D: 69, HD: 89 });
   });
 
@@ -138,7 +137,6 @@ describe('unitNeeds', () => {
     const open = task({ id: 2, weight: 20 });
     expect(unitNeeds([half, open])?.task).toBeNull();
     expect(unitNeeds([half, { ...open, guess: 50 }])?.task).toBeNull();
-    // 35 and 10 banked, 24.5 more from the 30 that is missing
     expect(needs([half, { ...open, guess: 50 }])['D']).toBe(81.7);
   });
 

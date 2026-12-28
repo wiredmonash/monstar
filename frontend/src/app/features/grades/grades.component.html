@@ -8,7 +8,6 @@
     }
   </header>
 
-  <!-- Always in the page, so that screen readers hear what lands in it -->
   <div class="notices" role="status">
     @if (repeated(); as found) {
       <p>
@@ -190,7 +189,6 @@
     }
 
     @if (r.units.length > 0) {
-      <!-- The rows hold the same marks and grades as text -->
       <div class="axis" aria-hidden="true">
         <div class="ruler" [class.swapped]="(wam() ?? 0) > r.targetWam">
           @if (wam() !== null) {

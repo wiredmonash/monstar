@@ -45,7 +45,6 @@ describe('UserService session state', () => {
     validateAs('u1');
     expect(account()).toBe('u1');
 
-    // Another tab signed in since. A change to this tab's old user is no news.
     localStorage.setItem(ACCOUNT_KEY, 'u2');
     validateAs('u1');
     expect(account()).toBe('u2');

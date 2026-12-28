@@ -64,7 +64,6 @@ describe('GradeStore', () => {
       const [old] = [1, 2, 3, 4].map(() => store.addUnit(FIT2004));
       expect(left()).toBe(8);
       expect(store.record().laterUnits).toBe(4);
-      // Typed digit by digit, cleared and typed again
       for (const mark of [8, 81, null, 7, 75]) {
         setMark(old, mark);
         expect(left()).toBe(8);
@@ -74,7 +73,6 @@ describe('GradeStore', () => {
     it('goes down when a unit from an earlier visit is finished', () => {
       store.addUnit(FIT2004);
       const [unit] = store.record().units;
-      // As it comes back from the browser or the account
       data.set({ ...EMPTY_RECORD, units: [{ ...unit }], laterUnits: 4 });
       setMark(unit.id, 80);
       expect(left()).toBe(4);

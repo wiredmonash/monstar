@@ -47,7 +47,6 @@ const UNIT_TRACK = whatIfTrack(
     .reverse()
 );
 
-// Over before the units regroup, which can move the row
 const FOLD = '250ms cubic-bezier(0.2, 0, 0, 1)';
 const FOLDED = style({
   height: 0,
@@ -81,7 +80,6 @@ export class GradeUnitComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  /** Not at first, so that the page can scroll to all of a new unit. */
   protected readonly folds = signal(false);
 
   protected readonly uncounted = UNCOUNTED;
@@ -96,9 +94,7 @@ export class GradeUnitComponent {
     return result === 'uncounted' ? null : (result ?? this.whatIf());
   });
 
-  /** What the box was for on entering it: typing must not change that. */
   protected readonly boxTries = signal<boolean | null>(null);
-  /** The box in the row shows a what-if to type over, not the final mark. */
   protected readonly tries = computed(
     () =>
       this.boxTries() ??
@@ -114,7 +110,6 @@ export class GradeUnitComponent {
     return { low, high, from: Math.min(Math.max(low, SCALE_FROM), high) };
   });
   protected readonly aimed = computed(() => aimedMark(this.unit()));
-  /** The area of the dot shows how much the unit counts. */
   protected readonly dot = computed(() => {
     const unit = this.unit();
     const weight = isSized(unit)
@@ -228,10 +223,6 @@ export class GradeUnitComponent {
     this.touched = this.unit();
   }
 
-  /**
-   * A finger that scrolls the page has moved the slider under it, so undo that.
-   * Not at once: Firefox then moves it back itself, which is a change too.
-   */
   protected scroll() {
     const { touched } = this;
     setTimeout(() => {
@@ -266,7 +257,6 @@ export class GradeUnitComponent {
     }
   }
 
-  /** A mark that was too high may fit the new maximum, or the other way. */
   protected setOutOf(task: RecordTask, outOf: number, box: NumberBoxComponent) {
     this.setTask(task, { outOf, mark: box.typed(outOf) });
   }
@@ -314,7 +304,6 @@ export class GradeUnitComponent {
         },
       ],
     });
-    // The button may be gone, and the keyboard goes on with the new row
     afterNextRender(
       () => {
         const names =

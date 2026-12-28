@@ -26,10 +26,8 @@ interface Search {
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
 const asCode = (text: string) => {
   const code = text.replace(/[\s-]+/g, '').toUpperCase();
-  // From the first digit on: before it, a word can still become a name
   return /^[A-Z]{3}[0-9]{1,4}$/.test(code) ? code : null;
 };
-/** The first digit of a Monash unit code is its level. */
 const levelOf = (code: string) => knownNumber(Number(code[3]), 0, 9);
 const IDLE: Search = { status: 'idle', units: [] };
 
@@ -129,7 +127,6 @@ export class UnitSearchComponent {
           })),
         })
       ),
-      // The API answers 404 when no unit matches
       catchError((error: HttpErrorResponse) =>
         of<Search>({
           status: error.status === 404 ? 'done' : 'failed',

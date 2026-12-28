@@ -68,7 +68,6 @@ describe('merging the grades of two devices', () => {
       const { data, clashes } = GRADES.merge(base, mine, theirs, prefer);
       expect(clashes).toEqual(['FIT3']);
       const { mark } = { mine, theirs }[prefer].units[0];
-      // The account's id stays, since other devices know the unit by it
       expect(data.units).toEqual([{ ...theirs.units[0], mark }, ...base.units]);
     }
   });
