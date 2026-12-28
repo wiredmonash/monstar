@@ -1,4 +1,4 @@
-import { Side } from './merge';
+import { Side } from './merge.helper';
 
 export type SaveName = 'grades';
 

@@ -38,8 +38,20 @@ import {
   whatIfResult,
 } from '../engine/grade-record';
 import { NumberBoxComponent } from '../number-box/number-box.component';
-import { placeOf, SCALE_FROM } from '../scale';
-import { whatIfTrack } from './what-if-track';
+import { placeOf, SCALE_FROM } from '../scale.helper';
+
+const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
+
+function whatIfTrack(starts: number[]): string {
+  const at = (percent: number) =>
+    `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${Math.min(percent, 100) / 100})`;
+  const stops = COLOURS.map((colour, i) => {
+    const from = i === 0 ? '0%' : at(starts[i - 1]);
+    const to = i < starts.length ? at(starts[i]) : '100%';
+    return `var(--grade-${colour}) ${from} ${to}`;
+  });
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
 
 const UNIT_TRACK = whatIfTrack(
   BANDS.filter((band) => band.from > 0)
