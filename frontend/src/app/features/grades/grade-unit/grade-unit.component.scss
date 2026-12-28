@@ -483,7 +483,7 @@ h3 {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: start;
   gap: 0 0.5rem;
   min-height: 2.25rem;
   color: $muted;
@@ -501,9 +501,20 @@ h3 {
     }
   }
 
+  .drop {
+    margin-left: auto;
+  }
+
   i {
     margin-right: 0.15rem;
     font-size: 0.7rem;
+  }
+
+  @media not all and (max-width: 640px) {
+    ::ng-deep input {
+      height: 2rem;
+      margin-top: 0.125rem;
+    }
   }
 }
 

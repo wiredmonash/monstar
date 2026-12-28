@@ -785,6 +785,23 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('45.000');
   });
 
+  it('keeps Hurdle and Remove still while the box between them comes and goes', async () => {
+    await add('FIT2004');
+    click('.add');
+    const places = () =>
+      ['.hurdle', '.drop', '.add'].map((button) => {
+        const { left, top } = find(button).getBoundingClientRect();
+        return [left, top];
+      });
+    const before = places();
+    click('.hurdle');
+    expect(find('.minimum')).not.toBeNull();
+    expect(places()).toEqual(before);
+    enter('.minimum input', '150', 'input');
+    expect(find('.minimum small')).not.toBeNull();
+    expect(places().slice(0, 2)).toEqual(before.slice(0, 2));
+  });
+
   it('leaves an exempt unit out, and switches to the Malaysian scale', async () => {
     show([unit('FIT2004', { mark: 75 })]);
     await add('FIT3155');
