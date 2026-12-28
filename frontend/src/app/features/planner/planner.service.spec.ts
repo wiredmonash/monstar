@@ -9,12 +9,12 @@ import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { MOST_PLANS, SavedPlans } from './planner-save.helper';
-import { PlannerStore } from './planner.store';
+import { PlannerService } from './planner.service';
 
-describe('PlannerStore', () => {
+describe('PlannerService', () => {
   const data = signal<SavedPlans | null>(null);
   const ready = signal(true);
-  let store: PlannerStore;
+  let store: PlannerService;
 
   beforeEach(() => {
     data.set(null);
@@ -23,11 +23,11 @@ describe('PlannerStore', () => {
     const save = { data, ready, set: (plans: SavedPlans) => data.set(plans) };
     TestBed.configureTestingModule({
       providers: [
-        PlannerStore,
+        PlannerService,
         { provide: AutoSaveService, useValue: { open: () => save } },
       ],
     });
-    store = TestBed.inject(PlannerStore);
+    store = TestBed.inject(PlannerService);
     TestBed.flushEffects();
   });
 
@@ -97,7 +97,7 @@ describe('PlannerStore', () => {
   });
 });
 
-describe('PlannerStore with an account', () => {
+describe('PlannerService with an account', () => {
   const [mine, theirs] = [crypto.randomUUID(), crypto.randomUUID()];
   const plan = (id: string, name: string, units = '') => ({
     id,
@@ -112,7 +112,7 @@ describe('PlannerStore with an account', () => {
     spyOn(window, 'fetch').and.returnValue(new Promise(() => undefined));
     TestBed.configureTestingModule({
       providers: [
-        PlannerStore,
+        PlannerService,
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -125,7 +125,7 @@ describe('PlannerStore with an account', () => {
       .expectOne(`${environment.apiV2Url}/users/validate`)
       .flush({ message: '', data: { _id: 'ann' } });
 
-    const store = TestBed.inject(PlannerStore);
+    const store = TestBed.inject(PlannerService);
     TestBed.flushEffects();
     request().flush({
       version: 2,
