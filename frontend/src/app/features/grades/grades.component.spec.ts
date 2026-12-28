@@ -240,12 +240,10 @@ describe('GradesComponent', () => {
       find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
     for (const slider of ['.circle', '.what-if-slider']) {
       const { value } = find(slider);
-      // The browser moves the slider when the finger lands on it
       point(slider, 'pointerdown');
       enter(slider, '60', 'input');
       expect(find('.then')).not.toBeNull();
       point(slider, 'pointercancel');
-      // Firefox then puts the old value back by itself
       enter(slider, value, 'input');
       await settle();
       expect(find('.then')).toBeNull();
@@ -328,7 +326,6 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('85.000');
     find('[aria-label^="Out of"]').focus();
     enter('[aria-label^="Out of"]', '50');
-    // The box sets its message after a render, as the app does on its own
     fixture.detectChanges();
     find('[aria-label^="Out of"]').blur();
     await settle(500);
@@ -339,7 +336,6 @@ describe('GradesComponent', () => {
 
   it('puts the keyboard on the row it adds', async () => {
     await add('FIT2004');
-    // As in the app, where the render after the click moves the focus
     fixture.autoDetectChanges();
     click('.pill');
     await settle(50);
@@ -356,7 +352,7 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Your mark"]', '80');
     click('.summary');
     expect(text('.fix')).toContain('Weights add up to 90%');
-    await settle(); // the panel leaves once it has folded
+    await settle();
     click('.summary');
     click('.add');
     expect(text('.tasks .fix')).toBe('');
@@ -398,7 +394,6 @@ describe('GradesComponent', () => {
     expect(find('.summary').getAttribute('aria-expanded')).toBe('true');
     expect(text('.notices')).toBe('');
     await add('FIT2004');
-    // As in the app, where the new unit is drawn before the page goes to it
     fixture.autoDetectChanges();
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     button('Add it again');
@@ -612,7 +607,6 @@ describe('GradesComponent', () => {
       const input = find('input[type="file"]');
       input.files = files.files;
       input.dispatchEvent(new Event('change'));
-      // The page empties the input once it has read the file
       while (input.files?.length) await settle(5);
       fixture.detectChanges();
     };
@@ -758,7 +752,6 @@ describe('GradesComponent', () => {
 
   describe('with two changes in one call of the observer', () => {
     async function copyShows(...inView: boolean[]) {
-      // Saved already, since a page that still has to save is never stable
       await signIn({
         ...EMPTY_RECORD,
         units: [unit('FIT2004', { mark: 90 })],
@@ -772,7 +765,6 @@ describe('GradesComponent', () => {
       } as never);
       const second = TestBed.createComponent(GradesComponent);
       second.detectChanges();
-      // The page starts to observe once Angular has rendered it
       await second.whenStable();
       report(
         inView.map((isIntersecting) => ({ isIntersecting })) as never,

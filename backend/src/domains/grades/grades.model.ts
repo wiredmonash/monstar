@@ -1,8 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 
-// `id: false` turns off Mongoose's own `id`: the browser makes these ids
 const options = { _id: false, id: false };
-// `cast: false` refuses a wrong type instead of converting it
 const number = { type: Number, cast: false };
 const text = {
   type: String,
@@ -11,7 +9,6 @@ const text = {
   maxlength: 200,
   validate: (value: string | null) => value !== null,
 };
-// Random, so that two devices never give different items the same id
 const uuid = {
   type: String,
   cast: false,

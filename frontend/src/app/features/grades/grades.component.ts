@@ -42,8 +42,6 @@ import {
 
 type Group = 'now' | 'done' | 'half' | 'none';
 
-// Long enough for the click that took the focus to land where it was aimed, and
-// for a unit to fold
 const REGROUP_AFTER = 300;
 
 function groupOf(unit: RecordUnit): Group {
@@ -96,7 +94,6 @@ export class GradesComponent implements OnDestroy {
   protected readonly wam = computed(() => wam(this.split().done));
   protected readonly gpa = computed(() => gpa(this.split().done, this.scale()));
 
-  /** A slider has moved, even if its unit has no result yet. */
   protected readonly hasGuess = computed(() =>
     this.record().units.some(
       (unit) =>
@@ -125,10 +122,6 @@ export class GradesComponent implements OnDestroy {
   });
 
   protected readonly placeOf = placeOf;
-  /**
-   * Units being edited, as they were before: a mark's first digit would
-   * otherwise move the row away.
-   */
   private readonly held = signal<ReadonlyMap<string, RecordUnit>>(new Map());
   private regrouping?: ReturnType<typeof setTimeout>;
   private scrolling?: ReturnType<typeof setTimeout>;
@@ -185,7 +178,6 @@ export class GradesComponent implements OnDestroy {
       BASE_URL + '/grades'
     );
     afterNextRender(() => {
-      // One call can bring several changes, the newest last
       this.observer = new IntersectionObserver((changes) =>
         this.scoreHidden.set(!changes.at(-1)!.isIntersecting)
       );
@@ -208,7 +200,6 @@ export class GradesComponent implements OnDestroy {
     if (!this.repeated()) this.addAnyway(found);
   }
 
-  /** A student who failed a unit takes it again. */
   protected addAnyway(found: FoundUnit) {
     this.repeated.set(null);
     this.show(this.store.addUnit(found));
@@ -217,7 +208,6 @@ export class GradesComponent implements OnDestroy {
   protected showRepeated({ code }: FoundUnit) {
     this.repeated.set(null);
     const unit = this.record().units.find((other) => other.code === code);
-    // A unit above it that still folds would take it past the top
     if (unit) this.show(unit.id, REGROUP_AFTER);
   }
 
@@ -226,7 +216,6 @@ export class GradesComponent implements OnDestroy {
     this.openUnit.set(open ? unit.id : null);
   }
 
-  /** Keeps a row where it was clicked while the unit that was open folds. */
   private holdStill(id: string) {
     const row = this.host.nativeElement.querySelector(`#grade-unit-${id}`)!;
     const { top } = row.getBoundingClientRect();
@@ -245,7 +234,6 @@ export class GradesComponent implements OnDestroy {
     this.regroupSoon();
   }
 
-  /** A unit with a slip stays too: the move would empty its box. */
   protected regroupSoon() {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
@@ -307,7 +295,6 @@ export class GradesComponent implements OnDestroy {
     link.href = url;
     link.download = 'monstar-grades.json';
     link.click();
-    // Some browsers read the file only after the click has returned
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -322,7 +309,6 @@ export class GradesComponent implements OnDestroy {
     } catch {
       this.importFailed.set(true);
     }
-    // So that picking the same file again counts as a change
     input.value = '';
   }
 }

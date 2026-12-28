@@ -1,9 +1,5 @@
 const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? a : gcd(b, a % b));
 
-/**
- * An exact number. Floating point can turn a total of 79.5 into
- * 79.49999999999999, which rounds to a D instead of an HD.
- */
 export class Fraction {
   static readonly ZERO = Fraction.of(0);
 
@@ -57,7 +53,6 @@ export class Fraction {
     return this.top === 0n;
   }
 
-  /** Halves go up. */
   round(places = 0): number {
     return this.scaled(places, (top, bottom) => [
       2n * top + bottom,
@@ -75,7 +70,6 @@ export class Fraction {
   ): number {
     const scale = 10n ** BigInt(places);
     const [top, bottom] = shift(this.top * scale, this.bottom);
-    // BigInt division drops the remainder, which is a floor only above zero
     const floor = top / bottom - (top < 0n && top % bottom !== 0n ? 1n : 0n);
     return Number(floor) / Number(scale);
   }

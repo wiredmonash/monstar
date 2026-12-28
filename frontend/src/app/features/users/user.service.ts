@@ -18,10 +18,6 @@ interface UserResponse {
   data: IUser;
 }
 
-/**
- * Local storage key for the id of the account signed in on this browser, empty
- * once signed out. Other tabs only learn of either through it.
- */
 export const ACCOUNT_KEY = 'signedInAccount';
 
 @Injectable({
@@ -45,7 +41,6 @@ export class UserService {
   }
 
   private _sessionAnswered = new BehaviorSubject(false);
-  /** False until the first session check ends: no user can mean not known yet. */
   sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
 
   private sessionLost = false;
@@ -55,7 +50,6 @@ export class UserService {
       .pipe(
         map((user) => user?._id ?? ''),
         distinctUntilChanged(),
-        // Nobody has signed in or out yet
         skip(1),
         filter(() => !this.sessionLost)
       )
@@ -63,11 +57,10 @@ export class UserService {
         try {
           localStorage.setItem(ACCOUNT_KEY, id);
         } catch {
-          // Storage is blocked or full: no answer is better than an old one
           try {
             localStorage.removeItem(ACCOUNT_KEY);
           } catch {
-            // Blocked, so there is no old answer either
+            return;
           }
         }
       });
@@ -87,7 +80,6 @@ export class UserService {
    * just drop the in-memory user so every caller observes a logged-out state.
    */
   clearSession(): void {
-    // Not for other tabs: one of them may have won the race to refresh
     this.sessionLost = true;
     this._currentUser.next(null);
     this.sessionLost = false;
@@ -205,7 +197,6 @@ export class UserService {
       .pipe(
         map((response) => response.data),
         tap((user) => {
-          // Another tab may have signed out this same user, who is back now
           this.clearSession();
           this._currentUser.next(user);
         })
