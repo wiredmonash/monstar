@@ -10,17 +10,9 @@ import {
   map,
   timeout,
 } from 'rxjs';
+import { AutoSave, readJson, remove, unsentKey } from './auto-save';
+import { Known, SaveApi, SaveKind, SaveName, Unsent } from './auto-save.types';
 import { same } from './merge';
-import {
-  Known,
-  readJson,
-  remove,
-  SaveKind,
-  SaveName,
-  Unsent,
-  unsentKey,
-} from './save-kind';
-import { SaveApi, AutoSave } from './auto-save';
 
 const NAMES: SaveName[] = ['grades', 'planning'];
 const MOST_WAIT = 20_000;
