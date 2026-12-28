@@ -446,6 +446,20 @@ dd {
   }
 }
 
+.another {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-weight: 500;
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+}
+
 .empty {
   padding: 2.5rem 1rem;
   color: $muted;

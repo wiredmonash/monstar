@@ -249,6 +249,11 @@
           (focusin)="hold(unit)"
           (focusout)="regroupSoon()"
         />
+        @if (unit.id === added() && unit.id === openUnit() && !full()) {
+          <button type="button" class="another" (click)="search()?.focus()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Add another unit
+          </button>
+        }
       }
     } @empty {
       @if (save.ready()) {

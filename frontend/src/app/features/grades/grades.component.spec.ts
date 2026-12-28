@@ -531,6 +531,16 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.summary'));
   });
 
+  it('leads from a new unit back to the search box', async () => {
+    await add('FIT2004');
+    click('.another');
+    expect(document.activeElement).toBe(find('[role="combobox"]'));
+    await add('FIT3155');
+    expect(page.querySelectorAll('.another').length).toBe(1);
+    click('.summary');
+    expect(find('.another')).toBeNull();
+  });
+
   it('asks before it adds a unit twice', async () => {
     await add('FIT2004');
     await add('FIT2004');

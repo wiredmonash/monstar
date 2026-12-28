@@ -73,6 +73,10 @@ export class UnitSearchComponent {
     () => this.focused() && this.query().length >= 2
   );
 
+  focus() {
+    this.input().nativeElement.focus();
+  }
+
   protected type(event: Event) {
     const text = (event.target as HTMLInputElement).value.trim();
     this.query.set(asCode(text) ?? text);

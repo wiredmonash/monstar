@@ -85,6 +85,8 @@ export class GradesComponent implements OnDestroy {
   protected readonly importFailed = signal(false);
   protected readonly clearing = signal(false);
   protected readonly repeated = signal<FoundUnit | null>(null);
+  protected readonly added = signal<string | null>(null);
+  protected readonly search = viewChild(UnitSearchComponent);
   protected readonly scoreHidden = signal(false);
   private observer?: IntersectionObserver;
 
@@ -212,7 +214,9 @@ export class GradesComponent implements OnDestroy {
 
   protected addAnyway(found: FoundUnit) {
     this.repeated.set(null);
-    this.show(this.store.addUnit(found));
+    const id = this.store.addUnit(found);
+    this.added.set(id);
+    this.show(id);
   }
 
   protected showRepeated({ code }: FoundUnit) {
