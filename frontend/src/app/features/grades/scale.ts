@@ -1,4 +1,3 @@
-/** Few marks are lower, and those sit at the edge of the scale. */
 export const SCALE_FROM = 40;
 
 export const placeOf = (mark: number): string =>

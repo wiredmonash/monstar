@@ -4,15 +4,12 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 
 import { User } from '@domains/identity/users';
-import { accessTokenCookie } from '@shared/testing/helpers';
 import {
+  accessTokenCookie,
   addUser,
-  deleteAccount,
-  get,
-  put,
-  url,
-  users,
-} from '@shared/testing/studentRecords';
+  getCsrf,
+  signedIn,
+} from '@shared/testing/helpers';
 
 const task = {
   id: 1,
@@ -42,6 +39,15 @@ const grades = {
   malaysia: false,
 };
 const records = () => mongoose.connection.collection('grades');
+const users = () => mongoose.connection.collection('users');
+
+const url = (userId: string) => `/api/v2/users/${userId}/grades`;
+const get = async (userId: string, as = userId, admin = false) =>
+  (await signedIn(as, admin)).get(url(userId));
+const put = async (userId: string, body: object, as = userId, admin = false) =>
+  (await signedIn(as, admin)).put(url(userId)).send(body);
+const deleteAccount = async (userId: string) =>
+  (await signedIn(userId)).delete(`/api/v2/users/delete/${userId}`);
 
 describe('saved grades', () => {
   it('starts empty at version 0', async () => {
@@ -133,14 +139,15 @@ describe('saved grades are private', () => {
       [other, false],
       [admin, true],
     ] as const) {
-      const read = await get(owner, 'grades', as, isAdmin);
+      const read = await get(owner, as, isAdmin);
       expect(read.status).toBe(403);
       expect(read.text).not.toContain('FIT2004');
 
       const write = await put(
         owner,
         { version: 1, data: { ...grades, units: [] } },
-        { as, admin: isAdmin }
+        as,
+        isAdmin
       );
       expect(write.status).toBe(403);
       expect(write.text).not.toContain('FIT2004');
@@ -151,7 +158,12 @@ describe('saved grades are private', () => {
   it('refuses a signed-out visitor (401)', async () => {
     const userId = await addUser();
     expect((await request(global.app).get(url(userId))).status).toBe(401);
-    const res = await put(userId, { version: 0, data: grades }, { as: null });
+    const { token, cookies } = await getCsrf(global.app);
+    const res = await request(global.app)
+      .put(url(userId))
+      .set('Cookie', cookies.join('; '))
+      .set('x-csrf-token', token)
+      .send({ version: 0, data: grades });
     expect(res.status).toBe(401);
   });
 

@@ -30,10 +30,8 @@ const unit = (mark: number, level = 2, creditPoints = 6): CountedUnit => ({
 const average = (need: ReturnType<typeof needForMark>) =>
   need?.status === 'needed' ? need.average.ceil(3) : need?.status;
 
-// The same numbers on every run, so a failure can be repeated
 const RUNS = 2000;
 function randomFrom(seed: number) {
-  // mulberry32
   const next = () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -150,7 +148,6 @@ describe('unit result from tasks', () => {
 
 describe('needForMark', () => {
   it('counts the rounding: 69.5 is enough for a D', () => {
-    // 30 of 50 banked, 39.5 more needed from the other 50
     expect(average(needForMark([task(50, 60), task(50)], 70))).toBe(79);
   });
 
@@ -190,7 +187,6 @@ describe('needForMark', () => {
 
   it('lifts the average when hurdle minimums ask for more than the target', () => {
     const tasks = [task(50, 90), task(20, null, 100, 80), task(30)];
-    // A pass needs 4.5 more points, but 80% of the 20 is already 16
     expect(average(needForMark(tasks, 50))).toBe(32);
     expect(average(needForMark(tasks, 80))).toBe(69);
   });
@@ -254,7 +250,6 @@ describe('needForMark', () => {
         }
       }
     }
-    // The generator has to reach every answer for this to mean anything
     expect(Math.min(...Object.values(seen))).toBeGreaterThan(50);
   });
 
@@ -327,7 +322,6 @@ describe('wam', () => {
       let points = 0;
       let weight = 0;
       for (const { level, creditPoints, result } of units) {
-        // Doubled, so level 1 stays a whole number
         const share = creditPoints * (level === 1 ? 1 : 2);
         points += share * result.mark;
         weight += share;
@@ -407,7 +401,6 @@ describe('needForWam', () => {
   });
 
   it('agrees with the three decimals of the WAM', () => {
-    // 200 / 3 shows as 66.667
     const need = needForWam([unit(50), unit(50)], [next], 66.667);
     expect(need.status === 'needed' && need.average.ceil(1)).toBe(100);
     expect(needForWam([unit(50), unit(50)], [next], 66.668).status).toBe(
@@ -458,8 +451,6 @@ describe('needForWam', () => {
         expect(wamAt(need.average.ceil(1)))
           .withContext(context)
           .toBeGreaterThanOrEqual(target);
-        // The WAM itself rounds to 0.001, so step down by more than that
-        // even when these units are a small part of the record
         const less = need.average.ceil(6) - 0.2;
         if (less >= 0) {
           expect(wamAt(less)).withContext(context).toBeLessThan(target);

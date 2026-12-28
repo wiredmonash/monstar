@@ -5,15 +5,12 @@
   grid-column: 1 / -1;
   margin-bottom: 1.5rem;
 
-  // The profile stacks its panels below this width
   @media (max-width: 1150px) {
     margin-top: 1rem;
-    // Undoes the column's padding, to line up with the panel above
     margin-left: -1rem;
   }
 }
 
-// Not .card: PrimeNG has one, which stacks its content
 .tile {
   display: flex;
   flex-wrap: wrap;
