@@ -181,7 +181,8 @@ export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
   const hurdles = unmarked.filter(
     (other) => other !== task && other.guess === null && !!other.hurdle
   );
-  return { task, hurdles, rows };
+  const guessed = open.filter((other) => !subject.includes(other));
+  return { task, hurdles, guessed, rows };
 }
 
 export const MOST_UNITS = 100;

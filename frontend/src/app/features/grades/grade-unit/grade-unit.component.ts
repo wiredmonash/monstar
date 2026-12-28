@@ -241,8 +241,11 @@ export class GradeUnitComponent {
     afterNextRender(() => this.folds.set(true));
   }
 
-  protected set(change: Partial<RecordUnit>) {
-    this.holdStill(this.host.nativeElement.querySelector('.editing'), () =>
+  protected set(
+    change: Partial<RecordUnit>,
+    still = this.host.nativeElement.querySelector('.editing')
+  ) {
+    this.holdStill(still, () =>
       this.changed.emit({ ...this.unit(), ...change })
     );
   }
@@ -265,6 +268,13 @@ export class GradeUnitComponent {
     else this.set({ mark });
   }
 
+  protected forget() {
+    this.set({
+      guess: null,
+      tasks: this.unit().tasks.map((task) => ({ ...task, guess: null })),
+    });
+  }
+
   private touched?: RecordUnit;
 
   protected touch() {
@@ -283,17 +293,15 @@ export class GradeUnitComponent {
     this.set({ outcome: (value || null) as RecordUnit['outcome'] });
   }
 
-  protected setTask(task: RecordTask, change: Partial<RecordTask>) {
-    this.set({
-      tasks: this.unit().tasks.map((old) =>
-        old === task ? { ...old, ...change } : old
-      ),
-    });
-  }
-
-  protected tryTask(task: RecordTask, event: Event) {
-    const { valueAsNumber } = event.target as HTMLInputElement;
-    this.setTask(task, { guess: valueAsNumber });
+  protected setTask(
+    task: RecordTask,
+    change: Partial<RecordTask>,
+    still?: Element
+  ) {
+    const tasks = this.unit().tasks.map((old) =>
+      old === task ? { ...old, ...change } : old
+    );
+    this.set({ tasks }, still);
   }
 
   protected setWeight(task: RecordTask, weight: number) {

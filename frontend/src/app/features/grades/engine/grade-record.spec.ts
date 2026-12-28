@@ -109,6 +109,7 @@ describe('unitNeeds', () => {
   it('names the one task left', () => {
     const final = task({ id: 2, weight: 50 });
     expect(unitNeeds([half, final])?.task).toBe(final);
+    expect(unitNeeds([half, final])?.guessed).toEqual([]);
     expect(needs([half, final])).toEqual({ P: 29, C: 49, D: 69, HD: 89 });
   });
 
@@ -122,6 +123,7 @@ describe('unitNeeds', () => {
     const quiz = task({ id: 2, weight: 20, guess: 100 });
     const final = task({ id: 3, weight: 30 });
     expect(unitNeeds([half, quiz, final])?.task).toBe(final);
+    expect(unitNeeds([half, quiz, final])?.guessed).toEqual([quiz]);
     expect(needs([half, quiz, final])['D']).toBe(48.4);
   });
 
@@ -129,6 +131,7 @@ describe('unitNeeds', () => {
     const quiz = task({ id: 2, weight: 20, guess: 100 });
     const final = task({ id: 3, weight: 30, guess: 10 });
     expect(unitNeeds([half, quiz, final])?.task).toBe(final);
+    expect(unitNeeds([half, quiz, final])?.guessed).toEqual([quiz]);
   });
 
   it('does not name a task while weight is missing', () => {

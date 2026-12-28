@@ -38,5 +38,6 @@ export type WamNeed = Need & {
 export interface UnitNeeds {
   task: RecordTask | null;
   hurdles: RecordTask[];
+  guessed: RecordTask[];
   rows: { grade: string; need: Need }[];
 }

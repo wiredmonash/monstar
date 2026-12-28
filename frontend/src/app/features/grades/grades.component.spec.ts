@@ -280,6 +280,47 @@ describe('GradesComponent', () => {
     }
   });
 
+  it('takes back one what-if, or all those of a unit', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz' }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+      unit('FIT3155', { guess: 80 }),
+    ]);
+    click('.summary');
+    enter('[aria-label="What if I get, Quiz"]', '94', 'input');
+    expect(text('.needs h3')).toBe('What you need on Exam');
+    expect(text('.needs .note')).toBe('if you get 94% on Quiz');
+    click('[aria-label="Take back 94%, Quiz"]');
+    expect(text('.needs h3')).toBe('What you need on average for the rest');
+    expect(find('.needs .note')).toBeNull();
+
+    enter('.circle', '76', 'input');
+    expect(find('.final input').value).toBe('76');
+    click('[aria-label="Take back the what-if, FIT2004"]');
+    expect(find('.final input').placeholder).toBe('Final mark');
+    expect(document.activeElement).toBe(find('.summary'));
+    expect(find('.ahead .back')).toBeNull();
+    expect(text('.then b')).toBe('80.000');
+    click('[aria-label="Take back the what-if, FIT3155"]');
+    expect(find('.then')).toBeNull();
+  });
+
+  it('opens a unit from its what-if on a phone, away from the final mark', () => {
+    show([unit('FIT2004', { guess: 76 })]);
+    const tiled = () => find('.line').classList.contains('blank');
+    expect(tiled()).toBeTrue();
+    expect(text('.summary .tile')).toBe('What if 76 D');
+    click('.tile');
+    expect(tiled()).toBeFalse();
+    click('[aria-label="Take back 76, FIT2004"]');
+    expect(find('.what-if-slider').classList).toContain('unset');
+    expect(find('.tile')).toBeNull();
+  });
+
   it('moves a what-if by typing over it, apart from the final mark', async () => {
     show([
       unit('FIT2004', {
@@ -454,6 +495,33 @@ describe('GradesComponent', () => {
     expect(find('.needs')).toBeNull();
     expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
     frame.style.width = '';
+    root.style.overflowAnchor = '';
+  });
+
+  it('holds a what-if slider still while the line above it comes and goes', () => {
+    const root = document.documentElement;
+    root.style.overflowAnchor = 'none';
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz' }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+      ...Array.from({ length: 10 }, () => unit('FIT2014', { mark: 70 })),
+    ]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    const slider = '.tries [aria-label="What if I get, Quiz"]';
+    find(slider).scrollIntoView({ block: 'center', behavior: 'instant' });
+    const top = () => find(slider).getBoundingClientRect().top;
+    const before = top();
+    enter(slider, '94', 'input');
+    expect(find('.needs .note')).not.toBeNull();
+    expect(top()).toBeCloseTo(before, 0);
+    click('.tries .back');
+    expect(find('.needs .note')).toBeNull();
+    expect(top()).toBeCloseTo(before, 0);
     root.style.overflowAnchor = '';
   });
 
