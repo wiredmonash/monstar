@@ -8,7 +8,7 @@ import { provideRouter, Router } from '@angular/router';
 import { unsentKey } from '@features/auto-save/auto-save';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
-import { GRADES } from '@features/grades/grades.save';
+import { GRADES } from '@features/grades/grades-save.helper';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
 import { authInterceptor } from '../auth.interceptor';

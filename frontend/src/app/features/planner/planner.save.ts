@@ -1,5 +1,5 @@
 import { SaveKind } from '@features/auto-save/auto-save.types';
-import { mergeLists } from '@features/auto-save/merge';
+import { mergeLists } from '@features/auto-save/merge.helper';
 import { decodePlan } from './engine/share';
 
 /** One plan as it is saved: `text` is what `encodePlan` writes */

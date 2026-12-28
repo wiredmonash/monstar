@@ -8,7 +8,7 @@ import {
   SaveStatus,
   Unsent,
 } from './auto-save.types';
-import { same, Side, textOf } from './merge';
+import { same, Side, textOf } from './merge.helper';
 
 const SEND_AFTER = 1000;
 const SEND_FOR_OTHER_TAB_AFTER = 5000;
