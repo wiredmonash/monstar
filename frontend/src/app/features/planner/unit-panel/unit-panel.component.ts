@@ -21,7 +21,7 @@ import {
   oldOptionsOf,
   optionsOf,
   plural,
-} from '../planner-text';
+} from '../planner-text.helper';
 import { PlannerStore } from '../planner.store';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 

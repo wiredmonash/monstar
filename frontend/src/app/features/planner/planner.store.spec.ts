@@ -8,7 +8,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { MOST_PLANS, SavedPlans } from './planner.save';
+import { MOST_PLANS, SavedPlans } from './planner-save.helper';
 import { PlannerStore } from './planner.store';
 
 describe('PlannerStore', () => {

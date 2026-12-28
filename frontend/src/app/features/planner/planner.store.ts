@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { requestCatalogue } from './catalogue-request';
+import { requestCatalogue } from './catalogue-request.helper';
 import { Fix } from './engine/auto-plan';
 import { AutoPlanReply, AutoPlanRequest } from './engine/auto-plan.messages';
 import { CatalogueResponse, ELECTIVE, readCatalogue } from './engine/catalogue';
@@ -34,7 +34,7 @@ import { Slot, slotByKey } from './engine/periods';
 import { checkPlan, Level } from './engine/rules';
 import { decodePlan, encodePlan, SavedPlan } from './engine/share';
 import { breaks, fitOf, progressOf, slotForSwap } from './engine/suggest';
-import { freeName, MOST_PLANS, PLANS } from './planner.save';
+import { freeName, MOST_PLANS, PLANS } from './planner-save.helper';
 
 export interface NamedPlan {
   id: string;

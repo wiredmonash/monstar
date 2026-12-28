@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MOST_PLANS } from '../planner.save';
+import { MOST_PLANS } from '../planner-save.helper';
 import { PlannerStore } from '../planner.store';
 
 /** What went wrong with saving, or needs an answer. Nothing when all is well. */

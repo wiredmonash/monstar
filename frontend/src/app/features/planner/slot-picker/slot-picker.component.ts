@@ -17,7 +17,7 @@ import {
   suggestionsIn,
   unitsFitting,
 } from '../engine/suggest';
-import { issueText, periodNames, slotName } from '../planner-text';
+import { issueText, periodNames, slotName } from '../planner-text.helper';
 import { PlannerStore } from '../planner.store';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 

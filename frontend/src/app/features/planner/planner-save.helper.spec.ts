@@ -1,4 +1,4 @@
-import { PLANS, SavedPlans } from './planner.save';
+import { PLANS, SavedPlans } from './planner-save.helper';
 
 const text = (...codes: string[]) =>
   'v=1&y=2027-3&l=24' + (codes.length ? `&w=${codes.join('.')}` : '');
