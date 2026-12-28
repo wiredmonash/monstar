@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MOST_PLANS } from '../planner-save.helper';
-import { PlannerStore } from '../planner.store';
+import { PlannerService } from '../planner.service';
 
 /** What went wrong with saving, or needs an answer. Nothing when all is well. */
 @Component({
@@ -18,7 +18,7 @@ import { PlannerStore } from '../planner.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaveStatusComponent {
-  save = input.required<PlannerStore['save']>();
+  save = input.required<PlannerService['save']>();
 
   readonly returnHere = { returnTo: '/planner' };
   readonly MOST_PLANS = MOST_PLANS;

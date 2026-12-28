@@ -26,13 +26,13 @@ import {
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
-import { GradeStore } from './grade.store';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
   META_GRADES_DESCRIPTION,
   META_GRADES_KEYWORDS,
   META_GRADES_TITLE,
 } from './grades.seo';
+import { GradesService } from './grades.service';
 import { NumberBoxComponent } from './number-box/number-box.component';
 import { placeOf, SCALE_FROM } from './scale.helper';
 import {
@@ -71,7 +71,7 @@ function markOf(unit: RecordUnit): number {
   styleUrl: './grades.component.scss',
 })
 export class GradesComponent implements OnDestroy {
-  protected readonly store = inject(GradeStore);
+  protected readonly store = inject(GradesService);
   protected readonly save = this.store.save;
   private readonly seo = inject(SeoService);
   private readonly injector = inject(Injector);

@@ -45,7 +45,7 @@ import {
   META_PLANNER_TITLE,
 } from './planner.seo';
 import { MOST_PLANS } from './planner-save.helper';
-import { PlannerStore } from './planner.store';
+import { PlannerService } from './planner.service';
 import {
   Card,
   levelOf,
@@ -103,13 +103,13 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
     UnitAdderComponent,
     UnitPanelComponent,
   ],
-  providers: [PlannerStore],
+  providers: [PlannerService],
   templateUrl: './planner.component.html',
   styleUrl: './planner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannerComponent implements OnInit, OnDestroy {
-  store = inject(PlannerStore);
+  store = inject(PlannerService);
   private seo = inject(SeoService);
   private location = inject(Location);
   private announcer = inject(LiveAnnouncer);

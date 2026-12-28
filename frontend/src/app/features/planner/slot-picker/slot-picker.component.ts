@@ -18,7 +18,7 @@ import {
   unitsFitting,
 } from '../engine/suggest';
 import { issueText, periodNames, slotName } from '../planner-text.helper';
-import { PlannerStore } from '../planner.store';
+import { PlannerService } from '../planner.service';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 
 const SHOWN = 4;
@@ -35,7 +35,7 @@ const MISFITS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SlotPickerComponent {
-  store = inject(PlannerStore);
+  store = inject(PlannerService);
 
   slot = input.required<Slot>();
   /** The elective whose place the unit takes */

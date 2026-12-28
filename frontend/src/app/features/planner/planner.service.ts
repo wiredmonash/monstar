@@ -64,7 +64,7 @@ const UNDO_STEPS = 50;
  * happen in the browser.
  */
 @Injectable()
-export class PlannerStore implements OnDestroy {
+export class PlannerService implements OnDestroy {
   private response?: CatalogueResponse;
   private worker?: Worker;
   private past: { id: string; plan: SavedPlan }[] = [];

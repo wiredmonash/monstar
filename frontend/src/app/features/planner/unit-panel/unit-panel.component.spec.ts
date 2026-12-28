@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { catalogueOf, rawUnit } from '../engine/testing';
-import { PlannerStore } from '../planner.store';
+import { PlannerService } from '../planner.service';
 import { UnitPanelComponent } from './unit-panel.component';
 
 describe('UnitPanelComponent', () => {
@@ -26,10 +26,10 @@ describe('UnitPanelComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        PlannerStore,
+        PlannerService,
       ],
     });
-    TestBed.inject(PlannerStore).catalogue.set(
+    TestBed.inject(PlannerService).catalogue.set(
       catalogueOf(
         rawUnit('AAA1001'),
         rawUnit('AAA2001', { written: true }),

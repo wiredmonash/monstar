@@ -25,7 +25,7 @@ import {
   optionsOf,
   plural,
 } from '../planner-text.helper';
-import { PlannerStore } from '../planner.store';
+import { PlannerService } from '../planner.service';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 
 const SHOWN = 12;
@@ -41,7 +41,7 @@ const SWAPS = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitPanelComponent {
-  store = inject(PlannerStore);
+  store = inject(PlannerService);
 
   code = input.required<string>();
   /** Where the unit is, if the plan has it */

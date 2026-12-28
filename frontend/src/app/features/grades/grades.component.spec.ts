@@ -12,8 +12,8 @@ import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
 import { of, throwError } from 'rxjs';
 import { EMPTY_RECORD, parseRecord } from './engine/grade-record';
-import { GradeStore } from './grade.store';
 import { GradesComponent } from './grades.component';
+import { GradesService } from './grades.service';
 
 describe('GradesComponent', () => {
   let fixture: ComponentFixture<GradesComponent>;
@@ -97,7 +97,7 @@ describe('GradesComponent', () => {
     ...change,
   });
   const show = (units: object[]) => {
-    TestBed.inject(GradeStore).replace(
+    TestBed.inject(GradesService).replace(
       parseRecord(JSON.stringify({ ...EMPTY_RECORD, units }))
     );
     fixture.detectChanges();
@@ -590,7 +590,7 @@ describe('GradesComponent', () => {
   it('asks before it clears, undoes, and loads a backup', async () => {
     await add('FIT2004');
     enter('[aria-label="Final mark, FIT2004"]', '70');
-    const saved = JSON.stringify(TestBed.inject(GradeStore).record());
+    const saved = JSON.stringify(TestBed.inject(GradesService).record());
     button('Clear');
     expect(text('.files')).toContain('Remove all 1 unit?');
     button('Keep them');
@@ -634,7 +634,7 @@ describe('GradesComponent', () => {
   it('puts the lower of WAM and target left of its line, the other right', () => {
     const swapped = (mark: number, targetWam: number) => {
       show([unit('FIT2004', { mark })]);
-      TestBed.inject(GradeStore).update({ targetWam });
+      TestBed.inject(GradesService).update({ targetWam });
       fixture.detectChanges();
       return find('.ruler').classList.contains('swapped');
     };
@@ -647,7 +647,7 @@ describe('GradesComponent', () => {
     show([unit('FIT2004', { mark: 70 }), unit('FIT3155')]);
     expect(find('.left input').value).toBe('1');
     enter('.left input', '4');
-    expect(TestBed.inject(GradeStore).record().laterUnits).toBe(3);
+    expect(TestBed.inject(GradesService).record().laterUnits).toBe(3);
     enter('.left input', '0');
     expect(text('.left')).toBe('The minimum is 1');
   });
@@ -694,7 +694,7 @@ describe('GradesComponent', () => {
       });
       await signIn(marked(60));
       enter('.final input', '70');
-      TestBed.inject(GradeStore).save.retry();
+      TestBed.inject(GradesService).save.retry();
       http()
         .expectOne(forSaves)
         .flush(
@@ -716,7 +716,7 @@ describe('GradesComponent', () => {
       expect(text('.status')).toBe(
         'Saved to your account. Only you can see this.'
       );
-      TestBed.inject(GradeStore).update({ targetWam: 80 });
+      TestBed.inject(GradesService).update({ targetWam: 80 });
       fixture.detectChanges();
       expect(text('.status')).toBe('Saving…');
     });
