@@ -48,7 +48,7 @@ export function writeText(key: string, text: string) {
   try {
     localStorage.setItem(key, text);
   } catch {
-    // The edit is still sent, but a reload before that loses it
+    return;
   }
 }
 
@@ -56,7 +56,7 @@ export function remove(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // Blocked, so there is nothing in it either
+    return;
   }
 }
 

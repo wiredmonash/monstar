@@ -73,10 +73,9 @@ describe('NumberBoxComponent', () => {
     it(`keeps a mark that a lower maximum rules out, ${order[0]} first`, () => {
       type('85');
       const now: Record<string, unknown> = { value: null, max: 50 };
-      // One edit of the page changes both before the next render
       for (const name of order) fixture.componentRef.setInput(name, now[name]);
       fixture.detectChanges();
-      fixture.detectChanges(); // draws the message
+      fixture.detectChanges();
       expect(box.value).toBe('85');
       expect(slip()).toBe('The maximum is 50');
     });

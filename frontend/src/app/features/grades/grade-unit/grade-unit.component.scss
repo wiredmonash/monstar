@@ -32,7 +32,7 @@ select {
   background: $bg-dark-color;
   color: white;
   font-family: inherit;
-  font-size: 1rem; // iOS zooms into anything smaller
+  font-size: 1rem;
 
   &::placeholder {
     color: rgba(255, 255, 255, 0.6);
@@ -40,10 +40,9 @@ select {
 }
 
 article {
-  scroll-margin-top: 5rem; // below the navbar
+  scroll-margin-top: 5rem;
 }
 
-// Not .row: PrimeNG has one, with margins
 .line {
   @include scale-row;
   position: relative;
@@ -80,7 +79,6 @@ article {
   text-align: left;
   cursor: pointer;
 
-  // The whole line opens the unit, under the slider and the boxes on it
   &::after {
     content: '';
     position: absolute;
@@ -121,7 +119,6 @@ article {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  // Hidden from sight only: the band carries it, and screen readers need it
   @media (max-width: 640px) {
     position: absolute;
     width: 1px;
@@ -130,7 +127,6 @@ article {
   }
 }
 
-// The lines are P, C, D and HD on a scale from 40 to 100, as in scale.ts
 .scale {
   position: relative;
   background:
@@ -256,7 +252,6 @@ article {
   }
 }
 
-// A half thumb wider at both ends, so its centre is on the mark
 .circle {
   position: absolute;
   z-index: 2;
@@ -285,7 +280,6 @@ article {
     box-shadow: 0 0 0 3px $fg-dark-color;
   }
 
-  // Not moved yet: hollow, as it says nothing about the mark
   @mixin unset {
     border: 2px solid white;
     background: rgba($fg-dark-color, 0.6);
@@ -325,7 +319,7 @@ article {
 .final {
   z-index: 2;
   flex: 0 1 auto;
-  align-items: flex-end; // a message grows to the left, inside the card
+  align-items: flex-end;
   width: 5.5rem;
 
   &.known {
@@ -346,7 +340,6 @@ article {
     }
   }
 
-  // Leaves room for "Add assessments"
   @media (max-width: 385px) {
     &:not(.known) {
       width: 5rem;
@@ -515,7 +508,7 @@ h3 {
   }
 
   .out-of {
-    align-items: flex-end; // as for the final mark
+    align-items: flex-end;
     width: 3rem;
   }
 

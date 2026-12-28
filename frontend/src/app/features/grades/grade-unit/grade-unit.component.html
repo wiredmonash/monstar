@@ -274,7 +274,6 @@
                   }
                 </h3>
                 <ol>
-                  <!-- P first, as on the scale -->
                   @for (row of n.rows.slice().reverse(); track row.grade) {
                     <li [class]="row.need.status">
                       <span [class]="'chip ' + row.grade.toLowerCase()">{{
@@ -383,7 +382,6 @@
 
       <div class="settings">
         @if (u.outcome === null && (u.tasks.length > 0 || u.guess !== null)) {
-          <!-- The box in the row can be busy with a what-if -->
           <span class="setting"
             >Final mark
             <app-number-box
@@ -440,7 +438,6 @@
           }
         </span>
         <span class="setting credit">
-          <!-- Only a code the search does not know comes without a name -->
           @if (u.creditPoints === null || !u.name) {
             Credit points
             <app-number-box

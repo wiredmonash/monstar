@@ -31,6 +31,14 @@ const getCsrf = async (app: Express) => {
   return { token: res.body.csrfToken, cookies };
 };
 
+const signedIn = async (userId: Id, isAdmin = false) => {
+  const { token, cookies } = await getCsrf(global.app);
+  return request
+    .agent(global.app)
+    .set('Cookie', [...cookies, accessTokenCookie(userId, isAdmin)].join('; '))
+    .set('x-csrf-token', token);
+};
+
 const insertUser = (
   id: mongoose.Types.ObjectId,
   username: string,
@@ -47,6 +55,12 @@ const insertUser = (
     notifications: [],
     ...extra,
   });
+
+const addUser = async (extra: Record<string, unknown> = {}) => {
+  const id = new mongoose.Types.ObjectId();
+  await insertUser(id, `student${id}`, extra);
+  return id.toString();
+};
 
 const insertReview = async (
   id: mongoose.Types.ObjectId,
@@ -124,6 +138,8 @@ const expectPublicUserFields = (user: Record<string, unknown>) => {
 export {
   accessTokenCookie,
   getCsrf,
+  signedIn,
+  addUser,
   seedUserWithReview,
   seedReactionGraph,
   expectPublicUserFields,

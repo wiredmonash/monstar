@@ -2,13 +2,11 @@ import { mergeLists, same } from '@features/auto-save/merge';
 import { SaveKind } from '@features/auto-save/save-kind';
 import { GradeRecord, readRecord, RecordUnit } from './engine/grade-record';
 
-/** A unit without the ids, which each device makes up for itself. */
 const contentOf = ({ id: _, tasks, ...unit }: RecordUnit) => ({
   ...unit,
   tasks: tasks.map(({ id: _id, ...task }) => task),
 });
 
-/** Both devices may have added the same unit, each with an id of its own. */
 function pairUp(base: RecordUnit[], mine: RecordUnit[], theirs: RecordUnit[]) {
   const missingIn = (...lists: RecordUnit[][]) => {
     const ids = new Set(lists.flat().map(({ id }) => id));
