@@ -429,6 +429,34 @@ describe('GradesComponent', () => {
     expect(editing()).toEqual([]);
   });
 
+  it('holds an assessment still on a phone while the last mark is typed', () => {
+    const frame = window.frameElement as HTMLElement;
+    const root = document.documentElement;
+    frame.style.width = '390px';
+    root.style.overflowAnchor = 'none';
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz', mark: 80 }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+      ...Array.from({ length: 10 }, () => unit('FIT2014', { mark: 70 })),
+    ]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    const row = find('[role="group"][aria-label="Exam"]');
+    row.querySelector<HTMLElement>('.sum')!.click();
+    row.scrollIntoView({ behavior: 'instant' });
+    const { top } = row.getBoundingClientRect();
+    expect(find('.needs').getBoundingClientRect().bottom).toBeLessThan(top);
+    enter('[aria-label="Your mark, Exam"]', '70', 'input');
+    expect(find('.needs')).toBeNull();
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    frame.style.width = '';
+    root.style.overflowAnchor = '';
+  });
+
   it('keeps the box of a mark in the row while it is typed over', () => {
     show([unit('FIT2004', { mark: 82 })]);
     const blank = () => find('.line').classList.contains('blank');

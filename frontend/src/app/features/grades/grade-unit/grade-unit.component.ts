@@ -241,8 +241,17 @@ export class GradeUnitComponent {
   }
 
   protected set(change: Partial<RecordUnit>) {
-    this.changed.emit({ ...this.unit(), ...change });
+    this.holdStill(this.host.nativeElement.querySelector('.editing'), () =>
+      this.changed.emit({ ...this.unit(), ...change })
+    );
+  }
+
+  private holdStill(row: Element | null, change: () => void) {
+    const top = row?.getBoundingClientRect().top ?? 0;
+    change();
     this.app.tick();
+    const moved = row?.isConnected ? row.getBoundingClientRect().top - top : 0;
+    if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
   }
 
   protected aim(event: Event) {
@@ -354,8 +363,9 @@ export class GradeUnitComponent {
     const slip = this.host.nativeElement.querySelector<HTMLElement>(
       '.editing [aria-invalid]'
     );
-    if (!slip) this.editing.set(id);
-    this.app.tick();
+    this.holdStill(row, () => {
+      if (!slip) this.editing.set(id);
+    });
     const target = id === null ? '.sum' : '.score input, .met';
     (slip ?? row.querySelector<HTMLElement>(target))?.focus();
   }
