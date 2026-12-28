@@ -7,8 +7,9 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { SaveKind, unsentKey } from './save-kind';
+import { unsentKey } from './auto-save';
 import { AutoSaveService } from './auto-save.service';
+import { SaveKind } from './auto-save.types';
 
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {

@@ -5,8 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { unsentKey } from '@features/auto-save/auto-save';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { unsentKey } from '@features/auto-save/save-kind';
 import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
 import { GRADES } from '@features/grades/grades.save';
 import { environment } from 'environments/environment';
