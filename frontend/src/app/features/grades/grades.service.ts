@@ -65,7 +65,7 @@ export class GradesService {
     return {
       ...record,
       units,
-      laterUnits: Math.max(0, left - unitsNow(units)),
+      laterUnits: Math.min(48, Math.max(0, left - unitsNow(units))),
     };
   }
 

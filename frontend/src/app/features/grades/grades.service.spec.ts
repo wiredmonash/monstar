@@ -87,6 +87,14 @@ describe('GradesService', () => {
       expect(left()).toBe(1);
     });
 
+    it('stays within what the server takes when a unit is removed', () => {
+      store.update({ laterUnits: 48 });
+      const id = store.addUnit(FIT2004);
+      store.update({ laterUnits: 48 });
+      store.removeUnit(id);
+      expect(left()).toBe(48);
+    });
+
     it('is what it was after a unit is removed, and after an undo', () => {
       store.update({ laterUnits: 8 });
       const id = store.addUnit(FIT2004);
