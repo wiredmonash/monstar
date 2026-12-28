@@ -1,6 +1,6 @@
-import { Side } from './merge.helper';
-
 export type SaveName = 'grades' | 'planning';
+
+export type Side = 'mine' | 'theirs';
 
 export interface SaveKind<T> {
   name: SaveName;
@@ -36,4 +36,13 @@ export interface Unsent {
 export interface SaveApi {
   get(userId: string, name: SaveName): Promise<Known>;
   put(userId: string, name: SaveName, save: Known): Promise<Known>;
+}
+
+export interface ListMerge<T> {
+  base: T[];
+  mine: T[];
+  theirs: T[];
+  keyOf: (item: T) => string;
+  contentOf?: (item: T) => unknown;
+  prefer?: Side;
 }

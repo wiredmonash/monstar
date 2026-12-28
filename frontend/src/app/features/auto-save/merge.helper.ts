@@ -1,4 +1,4 @@
-export type Side = 'mine' | 'theirs';
+import { ListMerge } from './auto-save.types';
 
 export const textOf = (data: unknown): string =>
   JSON.stringify(data, (_, value: unknown) =>
@@ -10,15 +10,6 @@ export const textOf = (data: unknown): string =>
   ) ?? '';
 
 export const same = (a: unknown, b: unknown) => textOf(a) === textOf(b);
-
-export interface ListMerge<T> {
-  base: T[];
-  mine: T[];
-  theirs: T[];
-  keyOf: (item: T) => string;
-  contentOf?: (item: T) => unknown;
-  prefer?: Side;
-}
 
 export function mergeLists<T>({
   base,
