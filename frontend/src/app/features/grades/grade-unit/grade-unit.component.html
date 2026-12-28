@@ -299,7 +299,6 @@
                 } @else {
                   <span class="amount score">
                     <app-number-box
-                      #mark
                       placeholder="Not yet"
                       [label]="'Your mark, ' + name"
                       [max]="task.outOf"
@@ -310,12 +309,11 @@
                     ><app-number-box
                       class="out-of"
                       required
-                      [lateBelow]="task.mark ?? 0"
                       [label]="'Out of, ' + name"
-                      [min]="0.01"
+                      [min]="task.mark || 0.01"
                       [max]="10000"
                       [value]="task.outOf"
-                      (changed)="setOutOf(task, $event!, mark)"
+                      (changed)="setTask(task, { outOf: $event! })"
                     />
                   </span>
                 }

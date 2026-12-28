@@ -253,10 +253,7 @@ export class GradesComponent implements OnDestroy {
     this.regrouping = setTimeout(() => {
       const focused = document.activeElement?.closest('app-grade-unit article');
       const stays = ([id]: [string, RecordUnit]) =>
-        focused?.id === `grade-unit-${id}` ||
-        this.host.nativeElement.querySelector(
-          `#grade-unit-${id} [aria-invalid]`
-        );
+        focused?.id === `grade-unit-${id}`;
       this.held.update((held) => new Map([...held].filter(stays)));
     }, REGROUP_AFTER);
   }

@@ -26,10 +26,11 @@ describe('GradesComponent', () => {
   const text = (selector: string) =>
     find(selector).textContent!.replace(/\s+/g, ' ').trim();
 
-  function enter(selector: string, value: string, event = 'change') {
+  function enter(selector: string, value: string, ...events: string[]) {
     const input = find(selector);
     input.value = value;
-    input.dispatchEvent(new Event(event));
+    for (const event of events.length ? events : ['input', 'change', 'blur'])
+      input.dispatchEvent(new Event(event));
     fixture.detectChanges();
   }
 
@@ -192,7 +193,7 @@ describe('GradesComponent', () => {
       });
       return TestBed.inject(GradesService).record().units[0].tasks[0];
     };
-    expect(typeAndTap('.out-of input', '20', 'change').outOf).toBe(20);
+    expect(typeAndTap('.out-of input', '20', 'input').outOf).toBe(20);
     expect(typeAndTap('.task-name', 'Exam', 'input').name).toBe('Exam');
   });
 
@@ -376,8 +377,9 @@ describe('GradesComponent', () => {
     expect(find('.circle').value).toBe('88');
     expect(text('.then b')).toBe('88.000');
     expect(text('.wam dd')).toBe('–');
-    enter(box, '89');
-    expect(text('.final [role="alert"]')).toBe('The maximum is 88');
+    enter(box, '89', 'input');
+    expect(text('.final [role="alert"]')).toBe('At most 88');
+    expect(find(box).value).toBe('88');
 
     click('.summary');
     const final = '.settings [aria-label="Final mark, FIT2004"]';
@@ -398,41 +400,20 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('–');
   });
 
-  it('keeps a mark above the maximum in its box, and says so', async () => {
+  it('keeps a mark at or below its maximum', async () => {
     await add('FIT2004');
     click('.add');
-    enter('[aria-label^="Out of"]', '20');
-    enter('[aria-label^="Your mark"]', '85');
-    expect(find('[aria-label^="Your mark"]').value).toBe('85');
-    expect(text('.task [role="alert"]')).toBe('The maximum is 20');
-    expect(text('.wam dd')).toBe('–');
-    enter('[aria-label^="Your mark"]', '15');
-    expect(find('.task [role="alert"]')).toBeNull();
+    const mark = '[aria-label^="Your mark"]';
+    const outOf = '[aria-label^="Out of"]';
+    enter(outOf, '20');
+    enter(mark, '15');
+    enter(mark, '155', 'input');
+    expect(find(mark).value).toBe('15');
+    expect(text('.score [role="alert"]')).toBe('At most 20');
+    enter(outOf, '12');
+    expect(find(outOf).value).toBe('20');
+    expect(text('.out-of [role="alert"]')).toBe('At least 15');
     expect(text('.wam dd')).toBe('75.000');
-  });
-
-  it('counts a mark once its maximum is put right, but not after an undo', async () => {
-    const saved = unit('FIT2004');
-    show([{ ...saved, tasks: [task({ weight: 100, outOf: 100 })] }]);
-    show([{ ...saved, tasks: [task({ weight: 100, outOf: 20 })] }]);
-    click('.summary');
-    enter('[aria-label^="Your mark"]', '85');
-    click('.undo button');
-    expect(find('[aria-label^="Your mark"]').value).toBe('');
-    expect(text('.wam dd')).toBe('–');
-
-    enter('[aria-label^="Out of"]', '20');
-    enter('[aria-label^="Your mark"]', '85');
-    enter('[aria-label^="Out of"]', '100');
-    expect(text('.wam dd')).toBe('85.000');
-    find('[aria-label^="Out of"]').focus();
-    enter('[aria-label^="Out of"]', '50');
-    fixture.detectChanges();
-    find('[aria-label^="Out of"]').blur();
-    await settle(500);
-    expect(text('.wam dd')).toBe('–');
-    expect(find('[aria-label^="Your mark"]').value).toBe('85');
-    expect(text('.task [role="alert"]')).toBe('The maximum is 50');
   });
 
   it('puts the keyboard on the row it adds', async () => {
@@ -466,7 +447,7 @@ describe('GradesComponent', () => {
     ]);
   });
 
-  it('edits one assessment at a time on a phone, and keeps a slip open', async () => {
+  it('edits one assessment at a time on a phone, and shows a refusal first', async () => {
     show([
       unit('FIT2004', {
         tasks: [
@@ -489,10 +470,13 @@ describe('GradesComponent', () => {
     find(line('Exam')).click();
     expect(editing()).toEqual(['Exam']);
 
-    enter('[aria-label="Out of, Exam"]', '0');
+    const outOf = find('[aria-label="Out of, Exam"]');
+    outOf.focus();
+    document.execCommand('insertText', false, '0');
     find('.editing .done').click();
     expect(editing()).toEqual(['Exam']);
-    expect(document.activeElement).toBe(find('[aria-label="Out of, Exam"]'));
+    expect(document.activeElement).toBe(outOf);
+    expect(outOf.value).toBe('100');
 
     enter('[aria-label="Out of, Exam"]', '50');
     enter(mark, '40');
@@ -924,7 +908,7 @@ describe('GradesComponent', () => {
     enter('.left input', '4');
     expect(TestBed.inject(GradesService).record().laterUnits).toBe(3);
     enter('.left input', '0');
-    expect(text('.left')).toBe('The minimum is 1');
+    expect(text('.left')).toBe('At least 1');
   });
 
   describe('where the marks are kept', () => {

@@ -313,10 +313,6 @@ export class GradeUnitComponent {
     }
   }
 
-  protected setOutOf(task: RecordTask, outOf: number, box: NumberBoxComponent) {
-    this.setTask(task, { outOf, mark: box.typed(outOf) });
-  }
-
   protected toggleHurdle(task: RecordTask) {
     if (task.hurdle !== null) {
       this.setTask(task, {
@@ -368,6 +364,7 @@ export class GradeUnitComponent {
   }
 
   protected edit(row: HTMLElement, id: number | null) {
+    (document.activeElement as HTMLElement).blur();
     this.app.tick();
     const slip = this.host.nativeElement.querySelector<HTMLElement>(
       '.editing [aria-invalid]'
