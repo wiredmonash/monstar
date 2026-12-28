@@ -1,4 +1,14 @@
 import { Fraction } from './fraction';
+import {
+  BandGrade,
+  CountedUnit,
+  GpaScale,
+  Grade,
+  Need,
+  OpenUnit,
+  Result,
+  Task,
+} from './grade-math.types';
 
 export const BANDS = [
   { grade: 'HD', from: 80, gpa: 4, cgpa: 4 },
@@ -12,40 +22,6 @@ export const SET_FAILS = [
   { grade: 'NH', mark: 45, gpa: 0.3, cgpa: 1.15 },
   { grade: 'WN', mark: 0, gpa: 0, cgpa: 0 },
 ] as const;
-
-export type BandGrade = (typeof BANDS)[number]['grade'];
-export type Grade = BandGrade | (typeof SET_FAILS)[number]['grade'];
-export type GpaScale = 'gpa' | 'cgpa';
-
-export interface Task {
-  weight: number;
-  mark: number | null;
-  outOf: number;
-  hurdle: number | null;
-}
-
-export interface Result {
-  mark: number;
-  grade: Grade;
-}
-
-export interface CountedUnit {
-  level: number;
-  creditPoints: number;
-  result: Result;
-}
-
-export interface OpenUnit {
-  level: number;
-  creditPoints: number;
-  low: number;
-  high: number;
-}
-
-export type Need =
-  | { status: 'certain' }
-  | { status: 'impossible'; best: number }
-  | { status: 'needed'; average: Fraction };
 
 const HUNDRED = Fraction.of(100);
 const HALF = Fraction.of(0.5);

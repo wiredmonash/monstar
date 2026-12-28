@@ -5,16 +5,14 @@ import {
   canAim,
   EMPTY_RECORD,
   finalResult,
-  GradeRecord,
   parseRecord,
-  RecordTask,
-  RecordUnit,
   splitUnits,
   UNCOUNTED,
   unitNeeds,
   wamNeed,
   whatIfResult,
 } from './grade-record';
+import { GradeRecord, RecordTask, RecordUnit } from './grade-record.types';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
