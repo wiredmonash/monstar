@@ -96,6 +96,24 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([8, 8.5]);
   }));
 
+  it('can say why a number is too high in other words', fakeAsync(() => {
+    set('max', 35);
+    set('maxNote', 'Only 35% left');
+    type('36');
+    expect(slip()).toBe('Only 35% left');
+    tick(3000);
+  }));
+
+  it('says nothing about a number that was too high before the visit', () => {
+    set('value', 40);
+    set('max', 20);
+    box.focus();
+    leave();
+    expect(slip()).toBeNull();
+    expect(box.value).toBe('40');
+    expect(saved).toEqual([]);
+  });
+
   it('says "too low" once the student stops typing, then goes back', fakeAsync(() => {
     set('value', 40);
     set('min', 24);
@@ -128,8 +146,9 @@ describe('NumberBoxComponent', () => {
     expect(box.value).toBe('');
     expect(slip()).toBe('At least 12');
     box.focus();
-    expect(slip()).toBeNull();
+    expect(slip()).toBe('At least 12');
     tick(3000);
+    expect(slip()).toBeNull();
     expect(saved).toEqual([]);
   }));
 

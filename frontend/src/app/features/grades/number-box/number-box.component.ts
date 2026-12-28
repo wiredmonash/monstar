@@ -40,7 +40,7 @@ function onlyNumber(text: string): string {
       (input)="type()"
       (blur)="leave()"
       (keydown.enter)="leave()"
-      (focus)="entered = true; box.select(); clearSlip()"
+      (focus)="entered = true; box.select()"
       (click)="entered && box.select(); entered = false"
     />
     @if (slip(); as message) {
@@ -54,6 +54,7 @@ export class NumberBoxComponent implements OnDestroy {
   readonly label = input.required<string>();
   readonly min = input(0);
   readonly max = input(100);
+  readonly maxNote = input('');
   readonly whole = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly late = input(false, { transform: booleanAttribute });
@@ -92,7 +93,8 @@ export class NumberBoxComponent implements OnDestroy {
     const box = this.box().nativeElement;
     const { value, selectionStart } = box;
     const text = onlyNumber(value);
-    const tooHigh = this.number(text) > this.max();
+    const number = this.number(text);
+    const tooHigh = number > this.max() && number !== this.kept;
     if (!tooHigh) this.text = text;
     if (this.text !== value) {
       const cursor = selectionStart! - (value.length - this.text.length);
@@ -102,7 +104,7 @@ export class NumberBoxComponent implements OnDestroy {
 
     this.clearSlip();
     if (tooHigh) {
-      this.refuse(`At most ${this.max()}`);
+      this.refuse(this.maxNote() || `At most ${this.max()}`);
     } else if (this.tooLow()) {
       this.timer = setTimeout(() => this.refuseLow(), TOO_LOW_AFTER);
     } else if (!this.late()) {
@@ -117,7 +119,7 @@ export class NumberBoxComponent implements OnDestroy {
     this.showKept();
   }
 
-  protected clearSlip() {
+  private clearSlip() {
     clearTimeout(this.timer);
     this.slip.set(null);
   }
