@@ -877,7 +877,7 @@ describe('GradesComponent', () => {
     const scroll = async (top: number) => {
       window.scrollTo({ top, behavior: 'instant' });
       await new Promise((done) => new IntersectionObserver(done).observe(page));
-      fixture.detectChanges();
+      await settle();
     };
     const { bottom } = find('.wam dd').getBoundingClientRect();
     await scroll(window.scrollY + bottom + 1);
