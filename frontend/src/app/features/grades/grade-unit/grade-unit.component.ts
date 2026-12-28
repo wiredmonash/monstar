@@ -11,13 +11,15 @@ import {
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Fraction } from '../engine/fraction';
 import {
   BANDS,
   markRange,
+  percentOf,
+  resultFromTasks,
   unitProgress,
   wamWeight,
 } from '../engine/grade-math';
@@ -26,19 +28,19 @@ import {
   aimAt,
   aimedMark,
   canAim,
+  canTry,
   finalResult,
-  isPassFail,
   isSized,
   MOST_TASKS,
   nextId,
-  tasksWhatIf,
   UNCOUNTED,
   unitNeeds,
   whatIfResult,
 } from '../engine/grade-record';
 import { RecordTask, RecordUnit } from '../engine/grade-record.types';
+import { holdStill } from '../hold-still.helper';
 import { NumberBoxComponent } from '../number-box/number-box.component';
-import { dotSize, placeOf, SCALE_BANDS, SCALE_FROM } from '../scale.helper';
+import { dotSize, placeOf, SCALE_FROM } from '../scale.helper';
 
 const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
 
@@ -72,7 +74,7 @@ const FOLDED = style({
 @Component({
   selector: 'app-grade-unit',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, NumberBoxComponent, RouterLink],
+  imports: [NumberBoxComponent, RouterLink],
   templateUrl: './grade-unit.component.html',
   styleUrls: ['./grade-unit.component.scss', './grade-unit.phone.scss'],
   animations: [
@@ -85,25 +87,26 @@ const FOLDED = style({
 export class GradeUnitComponent {
   readonly unit = input.required<RecordUnit>();
   readonly open = model(false);
-  readonly whatIfWam = input<number | null>(null);
   readonly changed = output<RecordUnit>();
   readonly removed = output<void>();
   readonly taskRemoved = output<RecordTask>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly app = inject(ApplicationRef);
+  private readonly editor = viewChild<ElementRef<HTMLElement>>('editor');
 
   protected readonly folds = signal(false);
   protected readonly editing = signal<number | null>(null);
   protected readonly more = signal(false);
+  protected readonly released = signal(false);
 
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
   protected readonly placeOf = placeOf;
-  protected readonly bands = SCALE_BANDS;
+  protected readonly percentOf = percentOf;
+  protected readonly canTry = canTry;
 
   protected readonly result = computed(() => finalResult(this.unit()));
-  protected readonly tasksGuess = computed(() => tasksWhatIf(this.unit()));
   protected readonly whatIf = computed(() => whatIfResult(this.unit()));
   protected readonly shown = computed(() => {
     const result = this.result();
@@ -173,60 +176,81 @@ export class GradeUnitComponent {
         this.unit().tasks.every((task) => task.mark !== null))
   );
 
-  protected readonly needs = computed(() =>
-    this.result() === null ? unitNeeds(this.unit().tasks) : null
-  );
-  protected readonly best = computed(() => {
-    const missed = this.needs()?.rows.find(
-      (row) => row.need.status === 'impossible'
-    );
-    return missed?.need.status === 'impossible' ? missed.need.best : null;
-  });
-  protected readonly toTry = computed(() =>
-    this.unit().tasks.filter((task) => task.mark === null && !isPassFail(task))
-  );
-  protected readonly condition = computed(() => {
-    const guesses = new Set(this.toTry().map((task) => task.guess));
-    const [guess] = guesses;
-    if (guesses.size !== 1 || !this.tasksGuess()) return null;
+  protected readonly needs = computed(() => unitNeeds(this.unit().tasks));
+  protected readonly heading = computed(() => {
+    const result = this.result();
+    if (result === null || result === 'uncounted') {
+      return { title: 'What you need', line: this.needed() };
+    }
+    const { mark, grade } = result;
     return {
-      verb: this.toTry().length === 1 ? 'get' : 'average',
-      guess,
+      title: `You finish on ${mark}, ${this.article(grade)} ${grade}`,
+      line: grade === 'NH' ? 'because of a missed hurdle' : 'all marks are in',
     };
   });
 
-  protected readonly isPassFail = isPassFail;
+  private needed(): string {
+    const needs = this.needs();
+    const left = this.weightLeft();
+    if (!needs)
+      return `Weights add up to ${this.weights()}%: take ${-left}% off`;
+    if (this.progress().hurdleMissed) {
+      return `Hurdle missed: ${this.range().high} at most`;
+    }
+    const { task, hurdles, guessed } = needs;
+    const pass =
+      hurdles.length > 1 ? `pass ${hurdles.length} hurdles` : 'pass the hurdle';
+    let rest = 'on average for the rest';
+    if (task) rest = `on ${this.nameOf(task)}`;
+    else if (!this.unit().tasks.some(canTry)) {
+      if (left === 0) return `just to ${pass}`;
+      rest = `on average for the last ${left}%`;
+    }
+    if (guessed.length > 0) {
+      rest += `, with your what-if${guessed.length > 1 ? 's' : ''}`;
+    }
+    return hurdles.length > 0 ? `${rest}, and ${pass}` : rest;
+  }
 
   protected needPercent(need: Need): number | null {
     return need.status === 'needed' ? need.average.ceil(1) : null;
-  }
-
-  protected needMarks(need: Need, task: RecordTask | null): string | null {
-    if (need.status !== 'needed' || !task || task.outOf === 100) return null;
-    const marks = need.average
-      .times(Fraction.of(task.outOf))
-      .over(Fraction.of(100));
-    return `${marks.ceil(1)}/${task.outOf}`;
   }
 
   protected track(task: RecordTask): string | null {
     const needs = this.needs();
     if (!needs || needs.task !== task) return null;
     return whatIfTrack(
-      needs.rows
-        .map(({ need }) =>
-          need.status === 'needed'
-            ? need.average.ceil(1)
-            : need.status === 'certain'
-              ? 0
-              : Infinity
-        )
-        .reverse()
+      needs.rows.map(({ need }) =>
+        need.status === 'needed'
+          ? need.average.ceil(1)
+          : need.status === 'certain'
+            ? 0
+            : Infinity
+      )
     );
   }
 
   protected readonly article = (grade: string) =>
     /^[HN]/.test(grade) ? 'an' : 'a';
+
+  protected nameOf(task: RecordTask): string {
+    return task.name || `Assessment ${this.unit().tasks.indexOf(task) + 1}`;
+  }
+
+  protected gradeOf(task: RecordTask): string {
+    return resultFromTasks([{ ...task, weight: 100 }])?.grade ?? '';
+  }
+
+  protected weightFor(task?: RecordTask): number {
+    const others = this.unit().tasks.filter((other) => other !== task);
+    const left = Fraction.of(100).minus(unitProgress(others).weights);
+    return Math.max(0, left.round(6));
+  }
+
+  protected weightNote(left: number): string {
+    if (left === 100) return '';
+    return left > 0 ? `Only ${left}% left` : 'Lower another one first';
+  }
 
   constructor() {
     effect(
@@ -241,21 +265,19 @@ export class GradeUnitComponent {
     afterNextRender(() => this.folds.set(true));
   }
 
-  protected set(
-    change: Partial<RecordUnit>,
-    still = this.host.nativeElement.querySelector('.editing')
-  ) {
-    this.holdStill(still, () =>
-      this.changed.emit({ ...this.unit(), ...change })
-    );
+  protected toggle() {
+    const above = !this.open() && document.querySelector('article.open');
+    const hold = holdStill(above ? this.host.nativeElement : null, true);
+    this.open.set(!this.open());
+    this.app.tick();
+    hold();
   }
 
-  private holdStill(row: Element | null, change: () => void) {
-    const top = row?.getBoundingClientRect().top ?? 0;
-    change();
+  protected set(change: Partial<RecordUnit>) {
+    const hold = holdStill(this.editor()?.nativeElement);
+    this.changed.emit({ ...this.unit(), ...change });
     this.app.tick();
-    const moved = row?.isConnected ? row.getBoundingClientRect().top - top : 0;
-    if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
+    hold();
   }
 
   protected aim(event: Event) {
@@ -293,87 +315,63 @@ export class GradeUnitComponent {
     this.set({ outcome: (value || null) as RecordUnit['outcome'] });
   }
 
-  protected setTask(
-    task: RecordTask,
-    change: Partial<RecordTask>,
-    still?: Element
-  ) {
+  protected setTask(task: RecordTask, change: Partial<RecordTask>) {
     const tasks = this.unit().tasks.map((old) =>
       old === task ? { ...old, ...change } : old
     );
-    this.set({ tasks }, still);
-  }
-
-  protected setWeight(task: RecordTask, weight: number) {
-    const change = { ...task, weight };
-    if (isPassFail(change) === isPassFail(task)) {
-      this.setTask(task, { weight });
-    } else {
-      this.setTask(task, { weight, ...this.hurdleScale(weight) });
-    }
-  }
-
-  protected toggleHurdle(task: RecordTask) {
-    if (task.hurdle !== null) {
-      this.setTask(task, {
-        hurdle: null,
-        ...(task.weight === 0 && { outOf: 100, mark: null }),
-      });
-    } else if (task.weight === 0) {
-      this.setTask(task, this.hurdleScale(0));
-    } else {
-      this.setTask(task, { hurdle: 50 });
-    }
-  }
-
-  private hurdleScale(weight: number): Partial<RecordTask> {
-    return weight === 0
-      ? { hurdle: 100, outOf: 1, mark: null, guess: null }
-      : { hurdle: 50, outOf: 100, mark: null };
-  }
-
-  protected setMet(task: RecordTask, event: Event) {
-    const { value } = event.target as HTMLSelectElement;
-    this.setTask(task, { mark: value === '' ? null : Number(value) });
+    this.set({ tasks });
   }
 
   protected addTask() {
-    const { tasks } = this.unit();
-    if (tasks.length >= MOST_TASKS) return;
-    this.open.set(true);
-    const left = 100 - this.weights();
-    const id = nextId(tasks);
-    this.editing.set(id);
-    this.set({
-      tasks: [
-        ...tasks,
-        {
-          id,
-          name: '',
-          weight: Math.max(0, Math.round(left * 100) / 100),
-          mark: null,
-          outOf: 100,
-          hurdle: null,
-          guess: null,
-        },
-      ],
+    if (this.unit().tasks.length >= MOST_TASKS) return;
+    const page = this.host.nativeElement;
+    const tiles = page.querySelectorAll<HTMLElement>('.assessment');
+    const id = nextId(this.unit().tasks);
+    this.turnTo(id, Array.from(tiles).at(-1) ?? page, '.task-name', () => {
+      const { tasks } = this.unit();
+      const added: RecordTask = {
+        id,
+        name: '',
+        weight: this.weightFor(),
+        mark: null,
+        outOf: 100,
+        hurdle: null,
+        guess: null,
+      };
+      this.open.set(true);
+      this.changed.emit({ ...this.unit(), tasks: [...tasks, added] });
     });
-    const names =
-      this.host.nativeElement.querySelectorAll<HTMLElement>('.task-name');
-    names[names.length - 1]?.focus();
   }
 
-  protected edit(row: HTMLElement, id: number | null) {
+  protected edit(id: number | null, tile: HTMLElement) {
+    this.turnTo(id, tile, '.score input');
+  }
+
+  private turnTo(
+    id: number | null,
+    tile: HTMLElement,
+    field: string,
+    change = () => {}
+  ) {
     (document.activeElement as HTMLElement).blur();
     this.app.tick();
-    const slip = this.host.nativeElement.querySelector<HTMLElement>(
-      '.editing [aria-invalid]'
-    );
-    this.holdStill(row, () => {
-      if (!slip) this.editing.set(id);
-    });
-    const target = id === null ? '.sum' : '.score input, .met';
-    (slip ?? row.querySelector<HTMLElement>(target))?.focus();
+    const card = () => this.editor()?.nativeElement;
+    const slip = card()?.querySelector<HTMLElement>('[aria-invalid]');
+    if (slip) return slip.focus();
+    const hold = holdStill(id === null ? null : tile, true, card);
+    change();
+    this.editing.set(id);
+    this.app.tick();
+    (card()?.querySelector<HTMLElement>(field) ?? tile).focus();
+    hold();
+  }
+
+  protected release() {
+    this.released.set(true);
+    this.app.tick();
+    this.host.nativeElement
+      .querySelector<HTMLElement>('.release input')
+      ?.focus();
   }
 
   protected missedHurdle(task: RecordTask): boolean {

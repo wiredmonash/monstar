@@ -20,6 +20,8 @@ describe('GradesComponent', () => {
   let fixture: ComponentFixture<GradesComponent>;
   let page: HTMLElement;
   let units: jasmine.SpyObj<GetUnitService>;
+  const root = document.documentElement;
+  const frame = window.frameElement as HTMLElement;
 
   const find = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
     page.querySelector<T>(selector)!;
@@ -46,6 +48,14 @@ describe('GradesComponent', () => {
 
   const click = (selector: string) => {
     find(selector).click();
+    fixture.detectChanges();
+  };
+  const tile = (name: string) =>
+    Array.from(page.querySelectorAll<HTMLElement>('.assessment')).find(
+      ({ textContent }) => textContent!.trim().startsWith(name)
+    )!;
+  const openTile = (name: string) => {
+    tile(name).click();
     fixture.detectChanges();
   };
   const button = (label: string) => {
@@ -151,6 +161,8 @@ describe('GradesComponent', () => {
     fixture.destroy();
     localStorage.clear();
     sessionStorage.clear();
+    root.style.overflowAnchor = '';
+    frame.style.cssText = '';
   });
 
   it('counts a level 1 unit half', async () => {
@@ -184,6 +196,7 @@ describe('GradesComponent', () => {
     ]);
     fixture.autoDetectChanges();
     click('.summary');
+    openTile('Quiz');
     const typeAndTap = (selector: string, value: string, event: string) => {
       const box = find(selector);
       box.value = value;
@@ -215,8 +228,10 @@ describe('GradesComponent', () => {
       }),
     ]);
     click('.summary');
-    enter('[aria-label="Exam"] .task-name', 'Essay', 'input');
+    openTile('Exam');
+    enter('.task-name', 'Essay', 'input');
     expect(text('.needs h3')).toBe('What you need on Essay');
+    openTile('Quiz');
 
     const outOf = '[aria-label="Out of, Quiz"]';
     const quiz = () => {
@@ -249,7 +264,9 @@ describe('GradesComponent', () => {
     expect(text('.try span')).toBe('What if I get…');
     expect(find('.final input').placeholder).toBe('Final mark');
     click('.add');
-    expect(text('.heads')).toBe('AssessmentWorthYour mark');
+    expect(text('.editor')).toBe(
+      'NameWorth %Your markOut of Hurdle Remove What if I get'
+    );
   });
 
   it('shows what the final needs, and finishes the unit with that mark', async () => {
@@ -258,9 +275,12 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Worth"]', '50');
     enter('[aria-label^="Your mark"]', '70');
     click('.add');
-    expect(text('.needs ol')).toBe('P29%C49%D69%HD89%');
+    expect(text('.needs h3')).toBe('What you need on Assessment 2');
+    expect(text('.needs ol')).toBe('P 29% C 49% D 69% HD 89%');
 
-    enter('[aria-label="Your mark, assessment 2"]', '69');
+    enter('[aria-label="Your mark, Assessment 2"]', '69');
+    expect(text('.needs h3')).toBe('You finish on 70, a D all marks are in');
+    expect(text('.needs ol')).toBe('PCDHD–');
     expect(text('.entry .chip')).toBe('D');
     expect(text('.wam dd')).toBe('70.000');
   });
@@ -281,11 +301,6 @@ describe('GradesComponent', () => {
     enter('.circle', '88', 'input');
     expect(circle.getAttribute('aria-valuetext')).toBe('88, HD');
     expect(text('.then b')).toBe('88.000');
-    enter('.circle', '76', 'input');
-    click('.summary');
-    expect(text('.story')).toBe(
-      'If you get 70%, you finish on 76, a D, and your WAM becomes 76.000.'
-    );
   });
 
   it('takes a what-if back when the finger on it scrolls the page', async () => {
@@ -297,6 +312,7 @@ describe('GradesComponent', () => {
     });
     show([saved]);
     click('.summary');
+    openTile('Exam');
     const point = (slider: string, type: string) =>
       find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
     for (const slider of ['.circle', '.what-if-slider']) {
@@ -330,19 +346,22 @@ describe('GradesComponent', () => {
       unit('FIT3155', { guess: 80 }),
     ]);
     click('.summary');
+    openTile('Quiz');
     enter('[aria-label="What if I get, Quiz"]', '94', 'input');
-    expect(text('.needs h3')).toBe('What you need on Exam');
-    expect(text('.needs .note')).toBe('if you get 94% on Quiz');
+    expect(text('.needs h3')).toBe('What you need on Exam, with your what-if');
+    expect(text('.assessment')).toBe('Quiz 40% What if 94%');
     click('[aria-label="Take back 94%, Quiz"]');
     expect(text('.needs h3')).toBe('What you need on average for the rest');
-    expect(find('.needs .note')).toBeNull();
+    expect(text('.assessment')).toBe('Quiz 40% Add mark');
 
+    const needed = text('.needs');
     enter('.circle', '76', 'input');
+    expect(text('.needs')).toBe(needed);
     expect(find('.final input').value).toBe('76');
     click('[aria-label="Take back the what-if, FIT2004"]');
     expect(find('.final input').placeholder).toBe('Final mark');
     expect(document.activeElement).toBe(find('.summary'));
-    expect(find('.ahead .back')).toBeNull();
+    expect(find('.editor .back')).toBeNull();
     expect(text('.then b')).toBe('80.000');
     click('[aria-label="Take back the what-if, FIT3155"]');
     expect(find('.then')).toBeNull();
@@ -369,6 +388,7 @@ describe('GradesComponent', () => {
         ],
       }),
     ]);
+    fixture.autoDetectChanges();
     const box = '.final input';
     expect(find(box).placeholder).toBe('Final mark');
     enter('.circle', '76', 'input');
@@ -382,7 +402,9 @@ describe('GradesComponent', () => {
     expect(find(box).value).toBe('88');
 
     click('.summary');
+    button('Results out?');
     const final = '.settings [aria-label="Final mark, FIT2004"]';
+    expect(document.activeElement).toBe(find(final));
     enter(final, '95');
     expect(text('.wam dd')).toBe('95.000');
     expect(find(box).value).toBe('95');
@@ -404,7 +426,7 @@ describe('GradesComponent', () => {
     await add('FIT2004');
     click('.add');
     const mark = '[aria-label^="Your mark"]';
-    const outOf = '[aria-label^="Out of"]';
+    const outOf = '[aria-label^="Out of,"]';
     enter(outOf, '20');
     enter(mark, '15');
     enter(mark, '155', 'input');
@@ -447,7 +469,7 @@ describe('GradesComponent', () => {
     ]);
   });
 
-  it('edits one assessment at a time on a phone, and shows a refusal first', async () => {
+  it('opens one assessment at a time, and shows a refusal first', async () => {
     show([
       unit('FIT2004', {
         tasks: [
@@ -458,93 +480,204 @@ describe('GradesComponent', () => {
     ]);
     fixture.autoDetectChanges();
     click('.summary');
-    const line = (name: string) => `[role="group"][aria-label="${name}"] .sum`;
     const editing = () =>
-      Array.from(page.querySelectorAll('.editing')).map((row) =>
-        row.getAttribute('aria-label')
+      Array.from(page.querySelectorAll('.editor'), (editor) =>
+        editor.getAttribute('aria-label')
       );
-    const mark = '[aria-label="Your mark, Exam"]';
-    find(line('Quiz')).click();
+    openTile('Quiz');
     expect(editing()).toEqual(['Quiz']);
     expect(document.activeElement).toBe(find('[aria-label="Your mark, Quiz"]'));
-    find(line('Exam')).click();
+    openTile('Exam');
+    await settle();
     expect(editing()).toEqual(['Exam']);
+    expect(tile('Exam').getAttribute('aria-expanded')).toBe('true');
 
     const outOf = find('[aria-label="Out of, Exam"]');
     outOf.focus();
     document.execCommand('insertText', false, '0');
-    find('.editing .done').click();
+    click('.done');
     expect(editing()).toEqual(['Exam']);
     expect(document.activeElement).toBe(outOf);
     expect(outOf.value).toBe('100');
+    expect(text('.out-of [role="alert"]')).toBe('At least 0.01');
 
     enter('[aria-label="Out of, Exam"]', '50');
-    enter(mark, '40');
-    find('.editing .done').click();
+    enter('[aria-label="Your mark, Exam"]', '40');
+    click('.done');
+    await settle();
     expect(editing()).toEqual([]);
-    expect(text(line('Exam'))).toBe('Exam 60% 40 of 50');
+    expect(document.activeElement).toBe(tile('Exam'));
+    expect(tile('Exam').innerText.replace(/\s+/g, ' ')).toBe('Exam 60% 40/50');
 
-    find(line('Exam')).click();
+    openTile('Exam');
+    openTile('Exam');
+    await settle();
+    expect(editing()).toEqual([]);
+
+    openTile('Exam');
     click('.summary');
     await settle();
     click('.summary');
-    expect(find('.panel')).not.toBeNull();
+    expect(find('article .panel')).not.toBeNull();
     expect(editing()).toEqual([]);
   });
 
-  it('holds an assessment still on a phone while the last mark is typed', () => {
-    const frame = window.frameElement as HTMLElement;
-    const root = document.documentElement;
-    frame.style.width = '390px';
-    root.style.overflowAnchor = 'none';
-    show([
-      unit('FIT2004', {
-        tasks: [
-          task({ weight: 40, name: 'Quiz', mark: 80 }),
-          task({ id: 2, weight: 60, name: 'Exam' }),
-        ],
-      }),
-      ...Array.from({ length: 10 }, () => unit('FIT2014', { mark: 70 })),
+  it('gives a tile the grade of its mark, and red for a missed hurdle', () => {
+    const saved = unit('FIT2004');
+    const looks = (change: object) => {
+      show([{ ...saved, tasks: [task({ weight: 40, ...change })] }]);
+      if (!find('article .panel')) click('.summary');
+      const { classList } = find('.assessment');
+      return [
+        ['p', 'c', 'd', 'hd', 'nh', 'todo', 'tried']
+          .filter((name) => classList.contains(name))
+          .join(' '),
+        text('.assessment'),
+      ];
+    };
+    expect(looks({ mark: 5.6, outOf: 7 })).toEqual([
+      'hd',
+      'Assessment 1 40% 5.6/7',
     ]);
-    fixture.autoDetectChanges();
-    click('.summary');
-    const row = find('[role="group"][aria-label="Exam"]');
-    row.querySelector<HTMLElement>('.sum')!.click();
-    row.scrollIntoView({ behavior: 'instant' });
-    const { top } = row.getBoundingClientRect();
-    expect(find('.needs').getBoundingClientRect().bottom).toBeLessThan(top);
-    enter('[aria-label="Your mark, Exam"]', '70', 'input');
-    expect(find('.needs')).toBeNull();
-    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
-    frame.style.width = '';
-    root.style.overflowAnchor = '';
+    expect(looks({ mark: 79.4 })).toEqual(['d', 'Assessment 1 40% 79.4']);
+    expect(looks({ hurdle: 50 })).toEqual([
+      'todo',
+      'Assessment 1 40% at least 50% Add mark',
+    ]);
+    expect(looks({ hurdle: 50, mark: 50 })).toEqual([
+      'p',
+      'Assessment 1 40% passed 50',
+    ]);
+    expect(looks({ hurdle: 60, mark: 59 })).toEqual([
+      'nh',
+      'Assessment 1 40% needed 60% 59',
+    ]);
+    expect(looks({ guess: 80 })).toEqual([
+      'todo tried',
+      'Assessment 1 40% What if 80%',
+    ]);
+    expect(looks({ guess: 80, weight: 0 })).toEqual([
+      'todo',
+      'Assessment 1 0% Add mark',
+    ]);
   });
 
-  it('holds a what-if slider still while the line above it comes and goes', () => {
-    const root = document.documentElement;
+  it('keeps one line about the hurdles, however many there are', async () => {
+    const saved = unit('FIT2004');
+    const hurdle = (id: number, change = {}) =>
+      task({ id, name: `Task ${id}`, weight: 20, hurdle: 50, ...change });
+    const line = async (...tasks: object[]) => {
+      show([{ ...saved, tasks }]);
+      if (!find('article .panel')) click('.summary');
+      await settle();
+      return text('.needs small');
+    };
+    const rest = [hurdle(3), hurdle(4), task({ id: 5, weight: 20 })];
+    expect(await line(hurdle(1), hurdle(2), ...rest)).toBe(
+      'on average for the rest, and pass 4 hurdles'
+    );
+    expect(await line(hurdle(1, { guess: 60 }), hurdle(2), ...rest)).toBe(
+      'on average for the rest, with your what-if, and pass 3 hurdles'
+    );
+    expect(await line(hurdle(1, { mark: 49 }), hurdle(2), ...rest)).toBe(
+      'Hurdle missed: 45 at most'
+    );
+    const exam = task({ name: 'Exam', weight: 100 });
+    const lab = hurdle(2, { weight: 0 });
+    expect(await line(exam, lab)).toBe('on Exam, and pass the hurdle');
+    expect(await line({ ...exam, mark: 80 }, lab)).toBe(
+      'just to pass the hurdle'
+    );
+    expect(await line({ ...exam, mark: 80 }, { ...lab, mark: 40 })).toBe(
+      'because of a missed hurdle'
+    );
+    openTile('Task 2');
+    expect(text('.tip')).toBe('Only pass or fail? Type 100 or 0.');
+  });
+
+  it('says what a mark comes to in per cent', () => {
+    show([
+      unit('FIT2004', { tasks: [task({ weight: 40, mark: 27, outOf: 40 })] }),
+    ]);
+    click('.summary');
+    click('.assessment');
+    expect(text('.tip')).toBe('That is 67.5%, a C.');
+    click('.hurdle');
+    enter('.minimum input', '70');
+    expect(text('.tip')).toBe('That is 67.5%, below the hurdle.');
+  });
+
+  it('holds the open assessment still while the line above it wraps', () => {
+    frame.style.width = '390px';
     root.style.overflowAnchor = 'none';
+    const exam = 'Written examination at the end of the semester, on campus';
     show([
       unit('FIT2004', {
         tasks: [
           task({ weight: 40, name: 'Quiz' }),
-          task({ id: 2, weight: 60, name: 'Exam' }),
+          task({ id: 2, weight: 60, name: exam }),
         ],
       }),
       ...Array.from({ length: 10 }, () => unit('FIT2014', { mark: 70 })),
     ]);
     fixture.autoDetectChanges();
     click('.summary');
-    const slider = '.tries [aria-label="What if I get, Quiz"]';
-    find(slider).scrollIntoView({ block: 'center', behavior: 'instant' });
-    const top = () => find(slider).getBoundingClientRect().top;
-    const before = top();
-    enter(slider, '94', 'input');
-    expect(find('.needs .note')).not.toBeNull();
+    const top = () => find('.editor').getBoundingClientRect().top;
+    const lines = () => find('.needs small').getClientRects()[0].height;
+
+    openTile('Quiz');
+    find('.editor').scrollIntoView({ behavior: 'instant' });
+    let before = top();
+    const short = lines();
+    enter('.what-if-slider', '94', 'input');
+    expect(lines()).toBeGreaterThan(short);
     expect(top()).toBeCloseTo(before, 0);
-    click('.tries .back');
-    expect(find('.needs .note')).toBeNull();
+    click('.editor .back');
+    expect(lines()).toBe(short);
     expect(top()).toBeCloseTo(before, 0);
-    root.style.overflowAnchor = '';
+
+    enter('[aria-label="Your mark, Quiz"]', '80', 'input');
+    openTile(exam);
+    before = top();
+    expect(lines()).toBeGreaterThan(short);
+    enter(`[aria-label="Your mark, ${exam}"]`, '70', 'input');
+    expect(text('.needs small')).toBe('all marks are in');
+    expect(lines()).toBe(short);
+    expect(top()).toBeCloseTo(before, 0);
+  });
+
+  it('holds a clicked assessment still while the one above it closes', async () => {
+    root.style.overflowAnchor = 'none';
+    const tasks = Array.from({ length: 24 }, (_, i) =>
+      task({ id: i + 1, name: `Quiz ${i + 1}!`, weight: 4 })
+    );
+    show([unit('FIT2004', { tasks })]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    openTile('Quiz 1!');
+    frame.style.height = '800px';
+    tile('Quiz 24!').scrollIntoView({ behavior: 'instant' });
+    const { top } = tile('Quiz 24!').getBoundingClientRect();
+    openTile('Quiz 24!');
+    await settle(50);
+    expect(page.querySelectorAll('.editor').length).toBe(1);
+    expect(tile('Quiz 24!').getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
+  it('scrolls an assessment that opens near the bottom edge into view', async () => {
+    const tasks = Array.from({ length: 24 }, (_, i) =>
+      task({ id: i + 1, name: `Quiz ${i + 1}!`, weight: 4 })
+    );
+    show([unit('FIT2004', { tasks })]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    frame.style.height = '800px';
+    tile('Quiz 12!').scrollIntoView({ block: 'end', behavior: 'instant' });
+    openTile('Quiz 12!');
+    await settle(50);
+    const { top, bottom } = find('.editor').getBoundingClientRect();
+    expect(top).toBeGreaterThan(79);
+    expect(bottom).toBeLessThan(window.innerHeight - 79);
   });
 
   it('keeps the box of a mark in the row while it is typed over', () => {
@@ -560,24 +693,57 @@ describe('GradesComponent', () => {
     expect(text('.tile')).toBe('Add marks');
   });
 
-  it('says what to do about weights that are not 100%', async () => {
+  it('says how much weight is left, and lets no one go past 100%', async () => {
     await add('FIT2004');
     click('.add');
-    enter('[aria-label^="Worth"]', '90');
-    expect(text('.tasks .fix')).toBe(
-      'Weights add up to 90%. Add the last 10% for this unit to count.'
-    );
+    enter('[aria-label^="Worth"]', '101', 'input');
+    expect(text('.worth [role="alert"]')).toBe('At most 100');
+    enter('[aria-label^="Worth"]', '65.5');
+    expect(text('.add')).toBe('Add assessment 34.5% left');
     enter('[aria-label^="Your mark"]', '80');
+    expect(text('.needs small')).toBe('on average for the last 34.5%');
     click('.summary');
-    expect(text('.fix')).toContain('Weights add up to 90%');
+    expect(text('.fix')).toContain('Weights add up to 65.5%');
     await settle();
     click('.summary');
+
     click('.add');
-    expect(text('.tasks .fix')).toBe('');
-    enter('[aria-label="Worth, per cent, assessment 2"]', '30');
-    expect(text('.tasks .fix')).toBe(
-      'Weights add up to 120%. Take 20% off for this unit to count.'
+    expect(text('.add')).toBe('Add assessment');
+    const second = '[aria-label="Worth, per cent, Assessment 2"]';
+    expect(find(second).value).toBe('34.5');
+    enter(second, '35', 'input');
+    expect(text('.worth [role="alert"]')).toBe('Only 34.5% left');
+    expect(find(second).value).toBe('34.5');
+    enter(second, '34.5');
+
+    click('.add');
+    await settle();
+    const third = '[aria-label="Worth, per cent, Assessment 3"]';
+    expect(find(third).value).toBe('0');
+    enter(third, '1', 'input');
+    expect(text('.worth [role="alert"]')).toBe('Lower another one first');
+    const { tasks } = TestBed.inject(GradesService).record().units[0];
+    expect(tasks.map(({ weight }) => weight)).toEqual([65.5, 34.5, 0]);
+  });
+
+  it('says how to get older weights back to 100%', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, name: 'Quiz' }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    expect(text('.needs')).toBe(
+      'What you need Weights add up to 120%: take 20% off'
     );
+    openTile('Quiz');
+    enter('[aria-label="Worth, per cent, Quiz"]', '50', 'input');
+    expect(text('.worth [role="alert"]')).toBe('Only 40% left');
+    enter('[aria-label="Worth, per cent, Quiz"]', '40', 'input');
+    expect(text('.needs small')).toBe('on average for the rest');
   });
 
   it('brings back a removed assessment, and says which one', () => {
@@ -590,12 +756,15 @@ describe('GradesComponent', () => {
       }),
     ]);
     click('.summary');
+    openTile('Quiz');
     click('[aria-label="Remove Quiz"]');
+    expect(document.activeElement).toBe(find('.add'));
     expect(text('.undo span')).toBe('Quiz removed');
     click('.undo button');
     expect(find('.undo')).toBeNull();
     expect(find('[aria-label="Your mark, Quiz"]').value).toBe('80');
-    click('[aria-label="Remove assessment 2"]');
+    openTile('Assessment 2');
+    click('[aria-label="Remove Assessment 2"]');
     expect(text('.undo span')).toBe('Assessment removed');
   });
 
@@ -604,12 +773,12 @@ describe('GradesComponent', () => {
     click('.add');
     click('.add');
     enter('.final input', '80');
-    expect(find('.task')).toBeNull();
+    expect(find('.assessment')).toBeNull();
     expect(text('.hint')).toBe(
       'Your 2 assessments are still saved. Clear the final mark to see them.'
     );
     enter('.final input', '');
-    expect(page.querySelectorAll('[role="group"].task').length).toBe(2);
+    expect(page.querySelectorAll('.assessment').length).toBe(2);
   });
 
   it('brings a new unit to the top, and the keyboard with it', async () => {
@@ -668,6 +837,7 @@ describe('GradesComponent', () => {
     const tasks = Array.from({ length: 12 }, (_, i) => task({ id: i + 1 }));
     const [above, below] = [unit('FIT2004', { tasks }), unit('FIT2099')];
     show([above, below]);
+    fixture.autoDetectChanges();
     click('.summary');
     const row = find(`#grade-unit-${below.id}`);
     row.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -697,6 +867,36 @@ describe('GradesComponent', () => {
     find('.goal input').focus();
     await settle(350);
     expect(text('.units h3')).toBe('Finished');
+  });
+
+  it('leaves an open unit in its group while nothing has the focus', async () => {
+    await add('FIT2004');
+    find('.final input').focus();
+    enter('.final input', '80', 'input');
+    find('.final input').blur();
+    await settle(350);
+    expect(text('.units h3')).toBe('This semester');
+    click('.summary');
+    await settle(350);
+    expect(text('.units h3')).toBe('Finished');
+  });
+
+  it('holds a unit still while the one above it moves to Finished', async () => {
+    root.style.overflowAnchor = 'none';
+    const [above, below] = [unit('FIT2004'), unit('FIT2099')];
+    const others = Array.from({ length: 12 }, () => unit('FIT2014'));
+    show([above, below, ...others]);
+    fixture.autoDetectChanges();
+    find('.final input').focus();
+    enter('.final input', '80', 'input');
+    const row = find(`#grade-unit-${below.id}`);
+    row.scrollIntoView({ block: 'center', behavior: 'instant' });
+    row.querySelector('input')!.focus({ preventScroll: true });
+    const { top } = row.getBoundingClientRect();
+    expect(find('.code').textContent).toBe('FIT2004');
+    await settle(350);
+    expect(find('.code').textContent).toBe('FIT2099');
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
   it('lists the best mark first, but moves no unit that is being edited', async () => {
@@ -731,6 +931,8 @@ describe('GradesComponent', () => {
 
   it('takes the level and the credit points from the unit', async () => {
     await add('FIT1045');
+    expect(find('.level')).toBeNull();
+    click('.more');
     expect(text('.level')).toBe('Level 1, counts half');
     expect(text('.credit')).toBe('6 credit points');
     expect(find('.level input, .credit input')).toBeNull();
@@ -827,7 +1029,8 @@ describe('GradesComponent', () => {
   it('leaves an exempt unit out, and switches to the Malaysian scale', async () => {
     show([unit('FIT2004', { mark: 75 })]);
     await add('FIT3155');
-    enter('.settings select', 'CREDIT');
+    click('.more');
+    enter('.details select', 'CREDIT');
     expect(text('.wam dd')).toBe('75.000');
     click('.malaysia input');
     expect(text('.gpa dt')).toBe('CGPA');
@@ -841,6 +1044,7 @@ describe('GradesComponent', () => {
       }),
     ]);
     click('.summary');
+    click('.assessment');
     enter('.what-if-slider', '80', 'input');
     expect(find('.what-if-slider').classList).not.toContain('unset');
     expect(find('.then')).toBeNull();
@@ -1006,7 +1210,7 @@ describe('GradesComponent', () => {
     click('.summary');
     click('.add');
     click('.add');
-    expect(page.querySelectorAll('[role="group"].task').length).toBe(50);
+    expect(page.querySelectorAll('.assessment').length).toBe(50);
   });
 
   describe('with two changes in one call of the observer', () => {

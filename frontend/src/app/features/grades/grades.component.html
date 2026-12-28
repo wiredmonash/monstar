@@ -240,8 +240,7 @@
         <app-grade-unit
           [unit]="unit"
           [open]="openUnit() === unit.id"
-          [whatIfWam]="whatIfWam()"
-          (openChange)="toggle(unit, $event)"
+          (openChange)="openUnit.set($event ? unit.id : null); regroupSoon()"
           (changed)="store.updateUnit($event)"
           (removed)="store.removeUnit(unit)"
           (taskRemoved)="store.removeTask(unit, $event)"

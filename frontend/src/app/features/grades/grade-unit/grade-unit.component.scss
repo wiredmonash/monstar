@@ -20,6 +20,10 @@ button {
   font: inherit;
 }
 
+label {
+  margin: 0;
+}
+
 :is(button, input, select, a):focus-visible {
   outline: 2px solid $primary-color;
   outline-offset: 2px;
@@ -343,13 +347,13 @@ article {
 
 .panel {
   margin: 0.25rem 0 0.75rem;
-  padding: 1.25rem 1.5rem;
+  padding: 1.25rem 1.5rem 0.4rem;
   border-radius: 18px;
   background: $bg-dark-color;
+}
 
-  &.ng-animating {
-    overflow: hidden;
-  }
+.ng-animating {
+  overflow: clip;
 }
 
 .hint {
@@ -363,275 +367,327 @@ article {
   }
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.5rem 3rem;
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
 
-  @media (max-width: 1000px) {
-    grid-template-columns: minmax(0, 1fr);
+  h3 {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    color: $muted;
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 7.25rem));
+    margin: 0 -1.25rem 0 0;
+    padding: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 }
 
-h3 {
-  margin: 0 0 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.task {
+.tiles {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.25rem 10.5rem;
-  align-items: start;
-  gap: 0 0.75rem;
-  padding-bottom: 0.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: 0.75rem;
+  margin: 0.25rem 0 0.4rem;
 
-  > .try {
-    display: none;
+  > * {
+    margin-top: 0.75rem;
   }
 }
 
-.heads {
-  padding-bottom: 0.4rem;
-  color: $muted;
-  font-size: 0.8rem;
-}
-
-.named {
-  display: contents;
-}
-
-.task-name {
-  width: 100%;
+.assessment,
+.tiles .add {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  box-sizing: border-box;
-  text-overflow: ellipsis;
+  min-height: 8.5rem;
+  padding: 0.7rem 0.8rem 0.6rem;
+  border-radius: 18px 18px 38px 18px;
+}
 
-  @media not all and (max-width: 640px) {
-    &:not(:placeholder-shown, :hover, :focus) {
-      border-color: transparent;
-      background: none;
-    }
+.assessment {
+  border: 2px solid var(--badge);
+  background: var(--badge);
+  color: var(--ink, white);
+  line-height: 1.25;
+  text-align: left;
+
+  > :last-child {
+    margin-top: auto;
+  }
+
+  b {
+    font-size: 1.95rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .start b {
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+
+  &.todo {
+    border: 2px dashed rgba(255, 255, 255, 0.34);
+    background: none;
+  }
+
+  &.tried {
+    border-color: $primary-color;
   }
 
   @media (hover: hover) {
-    padding: 0 0.5rem;
-    margin-left: -0.5rem;
-    width: calc(100% + 0.5rem);
+    &:hover {
+      filter: brightness(1.08);
+    }
+
+    &.todo:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  &[aria-expanded='true'] {
+    outline: 3px solid white;
+    outline-offset: 2px;
   }
 }
 
-.amount {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  color: $muted;
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 0.9rem;
-
-  app-number-box {
-    width: 3.6rem;
-  }
+  font-weight: 600;
 }
 
 .weight {
-  position: relative;
-
-  app-number-box {
-    width: 100%;
-  }
-
-  ::ng-deep app-number-box input {
-    padding-right: 1.1rem;
-  }
-
-  > span {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.55rem;
-    pointer-events: none;
-  }
-}
-
-.score {
-  app-number-box {
-    width: 4.1rem;
-  }
-
-  .out-of {
-    align-items: flex-end;
-    width: 3rem;
-  }
-
-  @media not all and (max-width: 640px) {
-    ::ng-deep .out-of input:not(:hover, :focus) {
-      border-color: transparent;
-      background: none;
-    }
-  }
-}
-
-.of {
-  white-space: nowrap;
-}
-
-.met {
-  width: 100%;
-  padding: 0 0.5rem;
-}
-
-.extras {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
   gap: 0 0.5rem;
-  min-height: 2.25rem;
-  color: $muted;
+  margin-top: 0.15rem;
   font-size: 0.8rem;
+  opacity: 0.9;
 
-  button {
-    min-height: 2.25rem;
-    padding: 0 0.6rem;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-
-    &:hover {
-      background: $fg-dark-color;
-    }
-  }
-
-  .drop {
-    margin-left: auto;
+  span {
+    white-space: nowrap;
   }
 
   i {
     margin-right: 0.15rem;
     font-size: 0.7rem;
   }
-
-  @media not all and (max-width: 640px) {
-    ::ng-deep input {
-      height: 2rem;
-      margin-top: 0.125rem;
-    }
-  }
 }
 
-.hurdle[aria-pressed='true'] {
+.start {
   color: $primary-color;
-}
-
-.missed :is(.hurdle, .minimum),
-.note.missed {
-  color: $warn;
-}
-
-.add,
-.remove {
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-
-  i {
-    margin-right: 0.25rem;
-    font-size: 0.8rem;
-  }
-
-  &:hover {
-    background: $fg-dark-color;
-  }
+  font-weight: 500;
 }
 
 .add {
-  margin-left: -0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 14px;
+  background: $fg-dark-color;
   color: $primary-color;
   font-weight: 500;
-  text-align: left;
-}
 
-.ahead {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  font-size: 0.95rem;
-}
-
-.needs {
-  container-type: inline-size;
-
-  ol {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.6rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    @container (max-width: 17rem) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.75rem 0.25rem;
-    border-radius: 12px;
-    background: $fg-dark-color;
-  }
-
-  b {
-    font-size: 1.15rem;
-    font-weight: 600;
+  .tiles & {
+    gap: 0.25rem;
   }
 
   small {
     color: $muted;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 400;
   }
 
-  .impossible {
-    color: $muted;
+  &:hover {
+    background: $raised;
+  }
+}
 
-    .chip {
-      opacity: 0.45;
+.editor {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2.4fr repeat(3, 1fr) 2.9rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: $fg-dark-color;
+  color: $muted;
+  font-size: 0.95rem;
+
+  > :is(.under, .try, .tip) {
+    grid-column: 1 / -1;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+.field {
+  position: relative;
+  display: grid;
+
+  small {
+    position: absolute;
+    z-index: 1;
+    top: 0.55rem;
+    left: 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  app-number-box {
+    width: 100%;
+  }
+
+  ::ng-deep input {
+    width: 100%;
+    height: 3.6rem;
+    padding: 1.3rem 0.4rem 0.2rem 0.85rem;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: left;
+
+    &::placeholder {
+      font-size: 1rem;
+    }
+  }
+
+  &.worth ::ng-deep [role='alert'] {
+    left: 0;
+    transform: none;
+  }
+}
+
+.editor .done {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  background: $primary-color;
+  color: black;
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+
+  app-number-box {
+    width: 3.6rem;
+  }
+
+  ::ng-deep input {
+    height: 2.25rem;
+  }
+}
+
+.minimum {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.drop {
+  margin-left: auto;
+
+  i {
+    margin-right: 0.15rem;
+    font-size: 0.75rem;
+  }
+}
+
+.hurdle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  &::before {
+    content: '';
+    width: 2.5rem;
+    height: 1.4rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at 0.7rem,
+      white 0.42rem,
+      transparent 0.45rem
+    );
+  }
+
+  &[aria-pressed='true'] {
+    color: $primary-color;
+
+    &::before {
+      border-color: $primary-color;
+      background: radial-gradient(
+        circle at calc(100% - 0.7rem),
+        black 0.42rem,
+        $primary-color 0.45rem
+      );
     }
   }
 }
 
-.note {
-  margin: 0.6rem 0 0;
-  color: $muted;
-  font-size: 0.85rem;
-}
-
-.story {
+.tip {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
   margin: 0;
-  color: $muted;
-
-  b {
-    color: white;
-    font-weight: 600;
-  }
 }
 
 .try {
   display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4rem;
+  grid-template-columns: auto minmax(0, 1fr) 4rem;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.9rem;
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
   .back {
     text-align: right;
@@ -699,22 +755,15 @@ h3 {
   }
 }
 
-.settings {
+.settings,
+.details {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid $hairline;
+  gap: 0.25rem 1.25rem;
+  min-height: 2.75rem;
   color: $muted;
-  font-size: 0.85rem;
-
-  &:first-child {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
+  font-size: 0.9rem;
 
   label,
   .setting {
@@ -731,12 +780,6 @@ h3 {
     border-color: $primary-color;
   }
 
-  @media not all and (max-width: 640px) {
-    .release ::ng-deep input::placeholder {
-      color: transparent;
-    }
-  }
-
   select {
     max-width: 11rem;
     padding: 0 0.5rem;
@@ -746,9 +789,34 @@ h3 {
     color: $primary-color;
   }
 
-  .remove {
-    margin-left: auto;
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
   }
+
+  i {
+    margin: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.more {
+  margin-left: auto;
+
+  &[aria-expanded='true'] i {
+    transform: rotate(180deg);
+  }
+}
+
+.remove {
+  margin-left: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

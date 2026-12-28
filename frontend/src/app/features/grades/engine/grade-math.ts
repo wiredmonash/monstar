@@ -43,7 +43,7 @@ export function unitResult(total: Fraction, hurdleMissed: boolean): Result {
 
 const isOpen = (task: Task) => task.mark === null;
 
-const percentOf = (task: Task): Fraction =>
+export const percentOf = (task: Task): Fraction =>
   Fraction.of(task.mark ?? 0)
     .times(HUNDRED)
     .over(Fraction.of(task.outOf));

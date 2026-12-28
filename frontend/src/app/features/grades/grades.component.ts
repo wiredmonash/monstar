@@ -34,6 +34,7 @@ import {
   META_GRADES_TITLE,
 } from './grades.seo';
 import { GradesService } from './grades.service';
+import { holdStill, isFolding } from './hold-still.helper';
 import { NumberBoxComponent } from './number-box/number-box.component';
 import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
 import {
@@ -225,23 +226,6 @@ export class GradesComponent implements OnDestroy {
     if (unit) this.show(unit.id, REGROUP_AFTER);
   }
 
-  protected toggle(unit: RecordUnit, open: boolean) {
-    if (open && this.openUnit() !== null) this.holdStill(unit.id);
-    this.openUnit.set(open ? unit.id : null);
-  }
-
-  private holdStill(id: string) {
-    const row = this.host.nativeElement.querySelector(`#grade-unit-${id}`)!;
-    const { top } = row.getBoundingClientRect();
-    const end = performance.now() + REGROUP_AFTER;
-    const hold = () => {
-      const moved = row.getBoundingClientRect().top - top;
-      window.scrollBy({ top: moved, behavior: 'instant' });
-      if (performance.now() < end) requestAnimationFrame(hold);
-    };
-    afterNextRender(hold, { injector: this.injector });
-  }
-
   protected hold(unit: RecordUnit) {
     if (!this.held().has(unit.id))
       this.held.update((held) => new Map(held).set(unit.id, unit));
@@ -251,10 +235,16 @@ export class GradesComponent implements OnDestroy {
   protected regroupSoon() {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
-      const focused = document.activeElement?.closest('app-grade-unit article');
+      if (isFolding()) return this.regroupSoon();
+      const active = document.activeElement ?? document.body;
+      const row =
+        active === document.body
+          ? this.rowOf(this.openUnit())
+          : active.closest('app-grade-unit article');
       const stays = ([id]: [string, RecordUnit]) =>
-        focused?.id === `grade-unit-${id}`;
+        row?.id === `grade-unit-${id}`;
       this.held.update((held) => new Map([...held].filter(stays)));
+      afterNextRender(holdStill(row), { injector: this.injector });
     }, REGROUP_AFTER);
   }
 
@@ -262,11 +252,15 @@ export class GradesComponent implements OnDestroy {
     this.store.update({ laterUnits: units - this.unitsNow() });
   }
 
+  private rowOf(id: string | null) {
+    return this.host.nativeElement.querySelector(`#grade-unit-${id}`);
+  }
+
   private show(id: string, after = 0) {
     this.openUnit.set(id);
     afterNextRender(
       () => {
-        const unit = this.host.nativeElement.querySelector(`#grade-unit-${id}`);
+        const unit = this.rowOf(id);
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });

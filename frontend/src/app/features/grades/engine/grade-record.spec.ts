@@ -80,11 +80,8 @@ describe('unit results', () => {
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(70);
   });
 
-  it('takes an open pass or fail hurdle as met in a what-if only', () => {
-    const tasks = [
-      task({ mark: 80 }),
-      task({ id: 2, weight: 0, outOf: 1, hurdle: 100 }),
-    ];
+  it('takes an open hurdle worth nothing as passed in a what-if only', () => {
+    const tasks = [task({ mark: 80 }), task({ id: 2, weight: 0, hurdle: 50 })];
     expect(finalResult(unit({ tasks }))).toBeNull();
     expect(whatIfResult(unit({ tasks }))?.mark).toBe(80);
   });
@@ -127,11 +124,12 @@ describe('unitNeeds', () => {
     expect(needs([half, quiz, final])['D']).toBe(48.4);
   });
 
-  it('answers for the heaviest task once every slider has moved', () => {
+  it('answers for all that is left once every slider has moved', () => {
     const quiz = task({ id: 2, weight: 20, guess: 100 });
     const final = task({ id: 3, weight: 30, guess: 10 });
-    expect(unitNeeds([half, quiz, final])?.task).toBe(final);
-    expect(unitNeeds([half, quiz, final])?.guessed).toEqual([quiz]);
+    expect(unitNeeds([half, quiz, final])?.task).toBeNull();
+    expect(unitNeeds([half, quiz, final])?.guessed).toEqual([]);
+    expect(needs([half, quiz, final])['D']).toBe(69);
   });
 
   it('does not name a task while weight is missing', () => {
@@ -149,6 +147,8 @@ describe('unitNeeds', () => {
     expect(unitNeeds([half, only])?.hurdles).toEqual([]);
     const guessed = { ...hurdle, guess: 80 };
     expect(unitNeeds([half, guessed, rest])?.hurdles).toEqual([]);
+    const both = [half, guessed, { ...rest, guess: 80 }];
+    expect(unitNeeds(both)?.hurdles).toEqual([guessed]);
     expect(needs([half, only])['P']).toBe(50);
   });
 
@@ -158,8 +158,8 @@ describe('unitNeeds', () => {
     expect(needs([half])['D']).toBe(69);
   });
 
-  it('names open pass or fail hurdles next to the answer', () => {
-    const hurdle = task({ id: 2, weight: 0, outOf: 1, hurdle: 100 });
+  it('names an open hurdle worth nothing next to the answer', () => {
+    const hurdle = task({ id: 2, weight: 0, hurdle: 50 });
     const final = task({ id: 3, weight: 50 });
     const result = unitNeeds([half, hurdle, final]);
     expect(result?.hurdles).toEqual([hurdle]);
@@ -167,9 +167,23 @@ describe('unitNeeds', () => {
     expect(needs([half, hurdle, final])['D']).toBe(69);
   });
 
-  it('has nothing to say with no tasks, all marked, or too much weight', () => {
-    expect(unitNeeds([])).toBeNull();
-    expect(unitNeeds([task({ mark: 60 })])).toBeNull();
+  it('asks nothing of an assessment worth nothing', () => {
+    const final = task({ id: 2, weight: 50 });
+    const practice = task({ id: 3, weight: 0 });
+    expect(unitNeeds([half, final, practice])?.task).toBe(final);
+    expect(unitNeeds([half, final, practice])?.hurdles).toEqual([]);
+  });
+
+  it('shows what was reached once all marks are in', () => {
+    expect(needs([task({ mark: 60 })])).toEqual({
+      P: 'certain',
+      C: 'certain',
+      D: 'impossible',
+      HD: 'impossible',
+    });
+  });
+
+  it('has nothing to say about too much weight', () => {
     expect(unitNeeds([task(), task({ id: 2, weight: 1 })])).toBeNull();
   });
 });
@@ -294,21 +308,10 @@ describe('parseRecord', () => {
     expect(() => parseRecord('not json')).toThrow();
   });
 
-  it('turns a scored hurdle with no weight into met or missed', () => {
-    const read = (mark: number | null) =>
-      parseRecord(
-        JSON.stringify({
-          ...full,
-          units: [
-            unit({ tasks: [task({ weight: 0, hurdle: 50, mark, guess: 70 })] }),
-          ],
-        })
-      ).units[0].tasks[0];
-    expect(read(60)).toEqual(
-      task({ weight: 0, hurdle: 100, outOf: 1, mark: 1 })
-    );
-    expect(read(40).mark).toBe(0);
-    expect(read(null).mark).toBeNull();
+  it('keeps the mark of a hurdle worth nothing', () => {
+    const tasks = [task({ weight: 0, hurdle: 50, mark: 60 })];
+    const saved = { ...full, units: [unit({ tasks })] };
+    expect(parseRecord(JSON.stringify(saved))).toEqual(saved);
   });
 
   it('keeps names short and unit marks whole', () => {
@@ -389,10 +392,10 @@ describe('aimAt', () => {
     expect(whatIfResult(high)?.mark).toBe(60);
   });
 
-  it('is not offered where only a pass or fail hurdle is open', () => {
-    const met = task({ id: 2, weight: 0, outOf: 1, hurdle: 100 });
-    expect(canAim(unit({ tasks: [task({ mark: 80 }), met] }))).toBeFalse();
-    expect(canAim(unit({ tasks: [task(), met] }))).toBeTrue();
+  it('is not offered where only a hurdle worth nothing is open', () => {
+    const hurdle = task({ id: 2, weight: 0, hurdle: 50 });
+    expect(canAim(unit({ tasks: [task({ mark: 80 }), hurdle] }))).toBeFalse();
+    expect(canAim(unit({ tasks: [task(), hurdle] }))).toBeTrue();
     expect(canAim(unit())).toBeTrue();
     expect(canAim(unit({ mark: 70 }))).toBeFalse();
   });
