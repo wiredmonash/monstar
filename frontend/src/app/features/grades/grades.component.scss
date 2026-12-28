@@ -156,10 +156,17 @@ header {
       right: -20%;
     }
   }
+
+  @media (max-width: 640px) {
+    row-gap: 0.6rem;
+    padding: 1rem 1.1rem;
+    border-bottom-right-radius: 56px;
+  }
 }
 
 dl {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem 2.75rem;
   margin: 0;
@@ -186,11 +193,19 @@ dd {
 }
 
 .wam dd {
-  font-size: clamp(3.4rem, 15vw, 5rem);
+  font-size: 5rem;
+
+  @media (max-width: 640px) {
+    font-size: min(3rem, 22vw);
+  }
 }
 
 .gpa dd {
-  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  font-size: 2.6rem;
+
+  @media (max-width: 640px) {
+    font-size: 1.6rem;
+  }
 }
 
 .score .about {
@@ -267,7 +282,8 @@ dd {
 
   @media (max-width: 640px) {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
+    line-height: 2.1rem;
   }
 }
 
@@ -292,6 +308,10 @@ dd {
       color: $muted;
       font-size: 0.85rem;
       font-weight: 400;
+    }
+
+    @media (max-width: 640px) {
+      margin-top: 1.1rem;
     }
   }
 }
@@ -326,8 +346,8 @@ dd {
 
   @media (max-width: 640px) {
     display: block;
-    margin-top: 0.9rem;
-    padding: 1rem 1.1rem 0.9rem;
+    margin-top: 0.6rem;
+    padding: 0.7rem 1.1rem;
     border-radius: 22px;
     background: var(--row);
   }
@@ -591,6 +611,10 @@ dd {
   summary {
     padding: 0.5rem 0;
     cursor: pointer;
+  }
+
+  div {
+    overflow-x: auto;
   }
 
   table {

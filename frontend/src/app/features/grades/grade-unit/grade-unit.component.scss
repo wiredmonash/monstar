@@ -538,6 +538,7 @@ h3 {
   margin-left: -0.75rem;
   color: $primary-color;
   font-weight: 500;
+  text-align: left;
 }
 
 .ahead {
@@ -548,6 +549,8 @@ h3 {
 }
 
 .needs {
+  container-type: inline-size;
+
   ol {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -555,6 +558,10 @@ h3 {
     margin: 0;
     padding: 0;
     list-style: none;
+
+    @container (max-width: 17rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   li {

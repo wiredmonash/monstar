@@ -9,6 +9,7 @@ $warn: #ff9b96;
 @media (max-width: 640px) {
   article {
     border-bottom: 1px solid $hairline;
+    container-type: inline-size;
 
     &.open {
       margin: 0 -1rem;
@@ -20,9 +21,10 @@ $warn: #ff9b96;
 
   .line {
     --row: transparent;
-    min-height: 4.25rem;
+    min-height: 3.75rem;
 
     .open & {
+      min-height: 4.25rem;
       padding-top: 0.75rem;
     }
   }
@@ -180,22 +182,24 @@ $warn: #ff9b96;
 
   .blank .entry,
   .open .tile,
+  .finish,
   .scale {
     display: none;
   }
 
-  .open .scale {
+  .open :is(.finish, .scale) {
     display: block;
     z-index: 2;
     grid-column: 1 / -1;
+  }
+
+  .open .scale {
     height: 2.9rem;
-    margin: 3rem 0 2.9rem;
+    margin-bottom: 2.9rem;
   }
 
   .finish {
-    position: absolute;
-    bottom: calc(100% + 0.6rem);
-    margin: 0;
+    margin: 0.9rem 0 0.6rem;
 
     b {
       font-weight: 700;
@@ -568,6 +572,31 @@ $warn: #ff9b96;
 
     &[aria-expanded='true'] i {
       transform: rotate(180deg);
+    }
+  }
+
+  @container (max-width: 12rem) {
+    .line {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 0.6rem;
+    }
+
+    .entry {
+      grid-area: 2 / 1;
+      justify-self: start;
+    }
+
+    .tile {
+      grid-area: auto / 1 / auto / -1;
+      justify-self: start;
+    }
+
+    .try {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .what-if-slider {
+      grid-area: 2 / 1 / auto / -1;
     }
   }
 }

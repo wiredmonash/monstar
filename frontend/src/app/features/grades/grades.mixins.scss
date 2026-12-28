@@ -109,7 +109,7 @@
 }
 
 @mixin small-chip {
-  min-width: 1.6rem;
+  min-width: min(1.6rem, 10vw);
   height: 1.35rem;
   padding: 0 0.2rem;
   border-radius: 7px;

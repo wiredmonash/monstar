@@ -147,8 +147,9 @@
           </span>
         </p>
         @if (unitsNow() > 0) {
-          <p class="about wide">
-            Units left includes the
+          <p class="about">
+            <span class="wide">Units left includes</span>
+            <span class="phone">Including</span> the
             {{ unitsNow() === 1 ? 'one' : unitsNow() }} you are taking now.
           </p>
         }
@@ -171,9 +172,7 @@
           Dots right of the white line lift your WAM. Dots left of it pull it
           down.
         </p>
-        <p class="phone">
-          Each dot is a unit. Left of the white line pulls your WAM down.
-        </p>
+        <p class="phone">Dots left of the line pull your WAM down.</p>
       }
     </div>
 
@@ -343,26 +342,28 @@
 
   <details class="rules">
     <summary class="prevent-select">How it counts</summary>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Grade</th>
-          <th scope="col">Mark</th>
-          <th scope="col">GPA</th>
-          <th scope="col">CGPA</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rules; track row.grade) {
+    <div>
+      <table>
+        <thead>
           <tr>
-            <th scope="row">{{ row.grade }}</th>
-            <td>{{ row.mark }}</td>
-            <td>{{ row.gpa }}</td>
-            <td>{{ row.cgpa | number: '1.2-2' }}</td>
+            <th scope="col">Grade</th>
+            <th scope="col">Mark</th>
+            <th scope="col">GPA</th>
+            <th scope="col">CGPA</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (row of rules; track row.grade) {
+            <tr>
+              <th scope="row">{{ row.grade }}</th>
+              <td>{{ row.mark }}</td>
+              <td>{{ row.gpa }}</td>
+              <td>{{ row.cgpa | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     <ul>
       <li>
         WAM is your weighted average mark. It weighs units by credit points.

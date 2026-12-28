@@ -44,6 +44,11 @@
       }
     </button>
 
+    @if (finish(); as b) {
+      <p class="finish phone">
+        You can still finish on <b>{{ b.low }} to {{ b.high }}</b>
+      </p>
+    }
     <div class="scale" [class.wide]="!finish()">
       @if (band(); as b) {
         <div
@@ -89,10 +94,7 @@
           [style.--size.px]="dot()"
         ></span>
       }
-      @if (finish(); as b) {
-        <p class="finish phone">
-          You can still finish on <b>{{ b.low }} to {{ b.high }}</b>
-        </p>
+      @if (finish()) {
         <div class="grades phone" aria-hidden="true">
           @for (band of bands; track band.grade) {
             <span
