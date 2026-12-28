@@ -68,7 +68,10 @@ export function unitProgress(tasks: Task[]) {
     weights,
     hurdleMissed: tasks.some(missedHurdle),
     complete:
-      weights.minus(HUNDRED).isZero() && tasks.every((task) => !isOpen(task)),
+      weights.minus(HUNDRED).isZero() &&
+      tasks.every(
+        (task) => !isOpen(task) || (task.weight === 0 && task.hurdle === null)
+      ),
   };
 }
 

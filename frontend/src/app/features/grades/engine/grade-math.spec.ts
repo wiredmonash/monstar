@@ -135,6 +135,10 @@ describe('unit result from tasks', () => {
     expect(resultFromTasks([task(33.3, 50), task(66.7, 50)])?.mark).toBe(50);
   });
 
+  it('does not wait for a mark on a row that is worth nothing', () => {
+    expect(resultFromTasks([task(100, 90), task(0)])?.mark).toBe(90);
+  });
+
   it('waits for a hurdle that carries no weight', () => {
     expect(resultFromTasks([task(100, 90), task(0, null, 1, 100)])).toBeNull();
     expect(resultFromTasks([task(100, 90), task(0, 0, 1, 100)])).toEqual({
