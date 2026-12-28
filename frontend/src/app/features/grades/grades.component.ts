@@ -302,7 +302,7 @@ export class GradesComponent implements OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      this.store.replace(parseRecord(await file.text()));
+      this.store.replace(parseRecord(await file.text()), 'Backup loaded');
       this.importFailed.set(false);
       this.openUnit.set(null);
     } catch {

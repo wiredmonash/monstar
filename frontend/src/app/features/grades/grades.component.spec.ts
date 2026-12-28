@@ -99,7 +99,8 @@ describe('GradesComponent', () => {
   });
   const show = (units: object[]) => {
     TestBed.inject(GradesService).replace(
-      parseRecord(JSON.stringify({ ...EMPTY_RECORD, units }))
+      parseRecord(JSON.stringify({ ...EMPTY_RECORD, units })),
+      'Backup loaded'
     );
     fixture.detectChanges();
   };
@@ -487,6 +488,25 @@ describe('GradesComponent', () => {
     expect(text('.tasks .fix')).toBe(
       'Weights add up to 120%. Take 20% off for this unit to count.'
     );
+  });
+
+  it('brings back a removed assessment, and says which one', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz', mark: 80 }),
+          task({ id: 2, weight: 60 }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    click('[aria-label="Remove Quiz"]');
+    expect(text('.undo span')).toBe('Quiz removed');
+    click('.undo button');
+    expect(find('.undo')).toBeNull();
+    expect(find('[aria-label="Your mark, Quiz"]').value).toBe('80');
+    click('[aria-label="Remove assessment 2"]');
+    expect(text('.undo span')).toBe('Assessment removed');
   });
 
   it('says that assessments are still there under a final mark', async () => {

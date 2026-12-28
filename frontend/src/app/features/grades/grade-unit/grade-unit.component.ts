@@ -88,6 +88,7 @@ export class GradeUnitComponent {
   readonly whatIfWam = input<number | null>(null);
   readonly changed = output<RecordUnit>();
   readonly removed = output<void>();
+  readonly taskRemoved = output<RecordTask>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly app = inject(ApplicationRef);
@@ -368,10 +369,6 @@ export class GradeUnitComponent {
     });
     const target = id === null ? '.sum' : '.score input, .met';
     (slip ?? row.querySelector<HTMLElement>(target))?.focus();
-  }
-
-  protected removeTask(task: RecordTask) {
-    this.set({ tasks: this.unit().tasks.filter((old) => old !== task) });
   }
 
   protected missedHurdle(task: RecordTask): boolean {

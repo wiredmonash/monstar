@@ -64,13 +64,6 @@
         </button>
       </p>
     }
-    @if (store.canUndo()) {
-      <p class="undo">
-        <button type="button" (click)="store.undo()">
-          <i class="pi pi-undo" aria-hidden="true"></i> Undo
-        </button>
-      </p>
-    }
   </div>
 
   <section class="score" aria-label="Your score" [inert]="!save.ready()">
@@ -251,7 +244,8 @@
           [whatIfWam]="whatIfWam()"
           (openChange)="toggle(unit, $event)"
           (changed)="store.updateUnit($event)"
-          (removed)="store.removeUnit(unit.id)"
+          (removed)="store.removeUnit(unit)"
+          (taskRemoved)="store.removeTask(unit, $event)"
           (focusin)="hold(unit)"
           (focusout)="regroupSoon()"
         />
@@ -408,17 +402,27 @@
   </details>
 </div>
 
-@if (scoreHidden() && (wam() !== null || whatIfWam() !== null)) {
-  <div class="dock prevent-select" aria-hidden="true">
-    <span>WAM</span>
-    @if (wam() !== null) {
-      <b>{{ wam() | number: '1.3-3' }}</b>
-    }
-    @if (whatIfWam() !== null) {
-      <b class="then"
-        ><i class="pi pi-arrow-right"></i>
-        {{ whatIfWam() | number: '1.3-3' }}</b
-      >
+<div class="floating">
+  <div role="status">
+    @if (store.undoable(); as change) {
+      <p class="undo">
+        <span>{{ change.what }}</span>
+        <button type="button" (click)="store.undo()">Undo</button>
+      </p>
     }
   </div>
-}
+  @if (scoreHidden() && (wam() !== null || whatIfWam() !== null)) {
+    <div class="dock prevent-select" aria-hidden="true">
+      <span>WAM</span>
+      @if (wam() !== null) {
+        <b>{{ wam() | number: '1.3-3' }}</b>
+      }
+      @if (whatIfWam() !== null) {
+        <b class="then"
+          ><i class="pi pi-arrow-right"></i>
+          {{ whatIfWam() | number: '1.3-3' }}</b
+        >
+      }
+    </div>
+  }
+</div>

@@ -312,7 +312,7 @@
                     type="button"
                     class="drop"
                     [attr.aria-label]="'Remove ' + name"
-                    (click)="removeTask(task)"
+                    (click)="taskRemoved.emit(task)"
                   >
                     <i class="pi pi-times" aria-hidden="true"></i> Remove
                   </button>
