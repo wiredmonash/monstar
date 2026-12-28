@@ -1,22 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, signal } from '@angular/core';
-import { same, Side, textOf } from './merge';
 import {
   Known,
-  keysOf,
-  remove,
+  SaveApi,
   SaveKind,
   SaveName,
   SaveStatus,
   Unsent,
-  unsentKey,
-  writeText,
-} from './save-kind';
-
-export interface SaveApi {
-  get(userId: string, name: SaveName): Promise<Known>;
-  put(userId: string, name: SaveName, save: Known): Promise<Known>;
-}
+} from './auto-save.types';
+import { same, Side, textOf } from './merge';
 
 const SEND_AFTER = 1000;
 const SEND_FOR_OTHER_TAB_AFTER = 5000;
@@ -30,6 +22,41 @@ interface Confirmed<T> {
 
 const becomes = (version: number, data: unknown) =>
   `${version + 1}:${textOf(data)}`;
+
+export const unsentKey = (name: SaveName, userId: string) =>
+  `monstar.unsent.${name}.${userId}`;
+
+export function readJson(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+function writeText(key: string, text: string) {
+  try {
+    localStorage.setItem(key, text);
+  } catch {
+    return;
+  }
+}
+
+export function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
+function keysOf(start: string): string[] {
+  try {
+    return Object.keys(localStorage).filter((key) => key.startsWith(start));
+  } catch {
+    return [];
+  }
+}
 
 export class AutoSave<T> {
   private readonly state = signal<T | null>(null);
