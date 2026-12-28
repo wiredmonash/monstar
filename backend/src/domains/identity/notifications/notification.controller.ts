@@ -1,5 +1,3 @@
-import { isValidObjectId } from 'mongoose';
-
 import asyncHandler from '@shared/utilities/asyncHandler';
 
 import NotificationService from './notification.service';
@@ -51,11 +49,8 @@ class NotificationController {
     }
 
     const { ids } = req.body;
-    const valid =
-      Array.isArray(ids) &&
-      ids.every((id) => typeof id === 'string' && isValidObjectId(id));
-    if (!valid) {
-      return res.status(400).json({ error: 'ids must be notification ids' });
+    if (!Array.isArray(ids)) {
+      return res.status(400).json({ error: 'ids must be a list' });
     }
 
     await NotificationService.deleteMany(ids, req.user.id);
