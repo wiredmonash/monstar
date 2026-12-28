@@ -125,6 +125,18 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([20]);
   });
 
+  it('selects its number on the tap that enters it, not on later ones', () => {
+    set('value', 100);
+    box.focus();
+    const select = spyOn(box, 'select').and.callThrough();
+    box.click();
+    expect(select).toHaveBeenCalledTimes(1);
+    document.execCommand('insertText', false, '20');
+    expect(saved).toEqual([20]);
+    box.click();
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a number that changed somewhere else', () => {
     set('max', 20);
     type('85');

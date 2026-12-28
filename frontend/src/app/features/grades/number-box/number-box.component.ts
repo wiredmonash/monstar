@@ -41,6 +41,8 @@ function readNumber(
       [attr.aria-describedby]="slip() ? id : null"
       (input)="type()"
       (change)="leave()"
+      (focus)="entered = true; box.select()"
+      (click)="entered && box.select(); entered = false"
     />
     @if (slip(); as message) {
       <small role="alert" [id]="id">{{ message }}</small>
@@ -61,6 +63,7 @@ export class NumberBoxComponent {
 
   protected readonly id = `number-box-${++boxes}`;
   protected readonly slip = signal<string | null>(null);
+  protected entered = false;
   private readonly box =
     viewChild.required<ElementRef<HTMLInputElement>>('box');
 
