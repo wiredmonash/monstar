@@ -6,7 +6,7 @@
   (pointerdown)="touch()"
   (pointercancel)="scroll()"
 >
-  <div class="line" [class.blank]="blank()">
+  <div class="line prevent-select" [class.blank]="blank()">
     <button
       type="button"
       class="summary"
@@ -157,7 +157,7 @@
         <button type="button" class="add" (click)="addTask()">
           <i class="pi pi-plus" aria-hidden="true"></i> Add assessment
         </button>
-        <label class="try">
+        <label class="try prevent-select">
           <span>What if I get…</span>
           <input
             type="range"
@@ -177,7 +177,7 @@
         </label>
       } @else {
         <div class="columns">
-          <div class="tasks">
+          <div class="tasks prevent-select">
             <div class="task heads" aria-hidden="true">
               <span>Assessment</span><span>Worth</span><span>Your mark</span>
             </div>
@@ -440,7 +440,10 @@
         </div>
       }
 
-      <div class="settings" [class.all]="more() || showsSettings()">
+      <div
+        class="settings prevent-select"
+        [class.all]="more() || showsSettings()"
+      >
         @if (u.outcome === null && (u.tasks.length > 0 || u.guess !== null)) {
           <span class="setting release"
             >Final mark
@@ -536,7 +539,7 @@
 </article>
 
 <ng-template #slider let-task>
-  <label class="try">
+  <label class="try prevent-select">
     <span class="wide">{{ task.name || 'Assessment' }}</span>
     <span class="phone">What if</span>
     <input
