@@ -249,14 +249,13 @@ describe('GradesComponent', () => {
   });
 
   it('takes a what-if back when the finger on it scrolls the page', async () => {
-    show([
-      unit('FIT2004', {
-        tasks: [
-          task({ weight: 60, mark: 80 }),
-          task({ id: 2, weight: 40, name: 'Exam' }),
-        ],
-      }),
-    ]);
+    const saved = unit('FIT2004', {
+      tasks: [
+        task({ weight: 60, mark: 80 }),
+        task({ id: 2, weight: 40, name: 'Exam' }),
+      ],
+    });
+    show([saved]);
     click('.summary');
     const point = (slider: string, type: string) =>
       find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
@@ -276,7 +275,7 @@ describe('GradesComponent', () => {
       point(slider, 'pointerup');
       await settle();
       expect(find('.then')).not.toBeNull();
-      click('.reset');
+      show([saved]);
     }
   });
 
@@ -698,7 +697,7 @@ describe('GradesComponent', () => {
     expect(text('.gpa dd')).toBe('3.670');
   });
 
-  it('can reset a slider before its unit has a what-if result', () => {
+  it('shows no what-if WAM while a unit has sliders left to set', () => {
     show([
       unit('FIT2004', {
         tasks: [task({ weight: 40 }), task({ id: 2, weight: 60 })],
@@ -706,13 +705,8 @@ describe('GradesComponent', () => {
     ]);
     click('.summary');
     enter('.what-if-slider', '80', 'input');
-    click('.reset');
-    expect(find('.reset')).toBeNull();
-    expect(find('.what-if-slider').classList).toContain('unset');
-
-    enter('.what-if-slider', '80', 'input');
-    enter('[aria-label="Your mark, assessment 1"]', '50');
-    expect(find('.reset')).toBeNull();
+    expect(find('.what-if-slider').classList).not.toContain('unset');
+    expect(find('.then')).toBeNull();
   });
 
   it('asks before it clears, undoes, and loads a backup', async () => {
@@ -850,9 +844,9 @@ describe('GradesComponent', () => {
     });
   });
 
-  it('has nothing to reset once marks replace the unit slider', () => {
+  it('shows no what-if WAM once marks replace the unit slider', () => {
     show([unit('FIT2004', { guess: 80 })]);
-    expect(find('.reset')).not.toBeNull();
+    expect(find('.then')).not.toBeNull();
     show([
       unit('FIT2004', {
         guess: 80,
@@ -862,7 +856,7 @@ describe('GradesComponent', () => {
         ],
       }),
     ]);
-    expect(find('.reset')).toBeNull();
+    expect(find('.then')).toBeNull();
   });
 
   it('stops adding where it would stop reading', () => {

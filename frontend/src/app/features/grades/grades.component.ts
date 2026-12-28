@@ -279,17 +279,6 @@ export class GradesComponent implements OnDestroy {
     );
   }
 
-  protected resetWhatIfs() {
-    this.store.replace({
-      ...this.record(),
-      units: this.record().units.map((unit) => ({
-        ...unit,
-        guess: null,
-        tasks: unit.tasks.map((task) => ({ ...task, guess: null })),
-      })),
-    });
-  }
-
   protected clear() {
     this.store.clear();
     this.clearing.set(false);
