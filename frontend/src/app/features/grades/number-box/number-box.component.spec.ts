@@ -40,6 +40,25 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([8, 83]);
   });
 
+  it('takes only digits and one decimal point', () => {
+    const typed = ['8e5', '-5', '8,5', '8.5.2', '75%', 'abc'];
+    const shown = typed.map((text) => {
+      type(text);
+      return box.value;
+    });
+    expect(shown).toEqual(['85', '5', '8.5', '8.52', '75', '']);
+    expect(saved).toEqual([85, 5, 8.5, 8.52, 75, null]);
+  });
+
+  it('keeps the cursor in its place when it drops a letter', () => {
+    type('85');
+    box.focus();
+    box.setSelectionRange(1, 1);
+    document.execCommand('insertText', false, 'a');
+    expect(box.value).toBe('85');
+    expect(box.selectionStart).toBe(1);
+  });
+
   it('rounds a whole number only once the student leaves the box', () => {
     set('whole', true);
     type('69.5');
@@ -123,6 +142,18 @@ describe('NumberBoxComponent', () => {
     type('20');
     leave();
     expect(saved).toEqual([20]);
+  });
+
+  it('can wait with low numbers only', () => {
+    set('value', 100);
+    set('lateBelow', 30);
+    type('4');
+    expect(saved).toEqual([]);
+    type('40');
+    expect(saved).toEqual([40]);
+    type('4');
+    leave();
+    expect(saved).toEqual([40, 4]);
   });
 
   it('selects its number on the tap that enters it, not on later ones', () => {

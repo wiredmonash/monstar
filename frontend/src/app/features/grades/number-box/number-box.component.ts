@@ -12,6 +12,14 @@ import {
 
 let boxes = 0;
 
+function onlyNumber(text: string): string {
+  const [whole, ...decimals] = text
+    .replaceAll(',', '.')
+    .replace(/[^\d.]/g, '')
+    .split('.');
+  return decimals.length > 0 ? `${whole}.${decimals.join('')}` : whole;
+}
+
 function readNumber(
   text: string,
   { min, max, whole }: { min: number; max: number; whole: boolean }
@@ -30,10 +38,8 @@ function readNumber(
   template: `
     <input
       #box
-      type="number"
-      [min]="min()"
-      [max]="max()"
-      [step]="whole() ? 1 : 'any'"
+      type="text"
+      autocomplete="off"
       [inputMode]="whole() ? 'numeric' : 'decimal'"
       [placeholder]="placeholder()"
       [attr.aria-label]="label()"
@@ -58,6 +64,7 @@ export class NumberBoxComponent {
   readonly whole = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly late = input(false, { transform: booleanAttribute });
+  readonly lateBelow = input(0);
   readonly placeholder = input('');
   readonly changed = output<number | null>();
 
@@ -91,9 +98,21 @@ export class NumberBoxComponent {
   }
 
   protected type() {
+    this.dropLetters();
     const { value, slip } = this.read();
     this.slip.set(this.tooLittle() ? null : slip);
-    if (!this.late()) this.save(value);
+    if (this.late() || (value !== null && value < this.lateBelow())) return;
+    this.save(value);
+  }
+
+  private dropLetters() {
+    const box = this.box().nativeElement;
+    const { value, selectionStart } = box;
+    const number = onlyNumber(value);
+    if (number === value) return;
+    const cursor = selectionStart! - (value.length - number.length);
+    box.value = number;
+    box.setSelectionRange(cursor, cursor);
   }
 
   protected leave() {
@@ -111,7 +130,7 @@ export class NumberBoxComponent {
   }
 
   private tooLittle() {
-    return this.box().nativeElement.valueAsNumber < this.min();
+    return Number(this.box().nativeElement.value) < this.min();
   }
 
   private read(max = this.max()) {

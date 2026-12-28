@@ -169,17 +169,17 @@ describe('GradesComponent', () => {
     ]);
     fixture.autoDetectChanges();
     click('.summary');
-    const typeAndTap = (selector: string, value: string) => {
+    const typeAndTap = (selector: string, value: string, event: string) => {
       const box = find(selector);
       box.value = value;
       TestBed.inject(NgZone).run(() => {
-        box.dispatchEvent(new Event('change'));
+        box.dispatchEvent(new Event(event));
         find('.hurdle').click();
       });
       return TestBed.inject(GradesService).record().units[0].tasks[0];
     };
-    expect(typeAndTap('.out-of input', '20').outOf).toBe(20);
-    expect(typeAndTap('.task-name', 'Exam').name).toBe('Exam');
+    expect(typeAndTap('.out-of input', '20', 'change').outOf).toBe(20);
+    expect(typeAndTap('.task-name', 'Exam', 'input').name).toBe('Exam');
   });
 
   it('moves the WAM while the student types', async () => {
@@ -188,6 +188,30 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('8.000');
     enter('[aria-label="Final mark, FIT2004"]', '83', 'input');
     expect(text('.wam dd')).toBe('83.000');
+  });
+
+  it('follows a name and a maximum while the student types', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ name: 'Quiz', weight: 40, mark: 15, outOf: 20 }),
+          task({ id: 2, name: 'Exam', weight: 60 }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    enter('[aria-label="Exam"] .task-name', 'Essay', 'input');
+    expect(text('.needs h3')).toBe('What you need on Essay');
+
+    const outOf = '[aria-label="Out of, Quiz"]';
+    const quiz = () => {
+      const [saved] = TestBed.inject(GradesService).record().units[0].tasks;
+      return `${saved.mark}/${saved.outOf}`;
+    };
+    enter(outOf, '3', 'input');
+    expect(quiz()).toBe('15/20');
+    enter(outOf, '30', 'input');
+    expect(quiz()).toBe('15/30');
   });
 
   it('moves the WAM at once when a what-if slider moves', async () => {

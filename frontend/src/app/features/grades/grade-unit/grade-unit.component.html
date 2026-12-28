@@ -259,9 +259,9 @@
                     class="task-name"
                     maxlength="200"
                     placeholder="Name"
-                    [attr.aria-label]="'Name, ' + name"
+                    aria-label="Name"
                     [value]="task.name"
-                    (change)="
+                    (input)="
                       setTask(task, { name: $any($event.target).value })
                     "
                 /></span>
@@ -310,7 +310,7 @@
                     ><app-number-box
                       class="out-of"
                       required
-                      late
+                      [lateBelow]="task.mark ?? 0"
                       [label]="'Out of, ' + name"
                       [min]="0.01"
                       [max]="10000"
