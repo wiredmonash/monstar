@@ -364,6 +364,84 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.task-name'));
   });
 
+  it('puts a dot on the shared scale for each finished and what-if unit', () => {
+    show([
+      unit('FIT2004', { mark: 82 }),
+      unit('FIT1045', { mark: 81, level: 1 }),
+      unit('FIT3155', { guess: 60 }),
+      unit('FIT3077'),
+      unit('FIT1047', { outcome: 'CREDIT' }),
+    ]);
+    const rows = Array.from(page.querySelectorAll('.dots > div')).map((row) =>
+      Array.from(row.children).map((dot) => [
+        ['c', 'hd', 'guess'].filter((name) => dot.classList.contains(name)),
+        (dot as HTMLElement).style.getPropertyValue('--size'),
+      ])
+    );
+    expect(rows).toEqual([
+      [
+        [['c', 'guess'], '17px'],
+        [['hd'], jasmine.stringMatching(/^12\./)],
+      ],
+      [[['hd'], '17px']],
+    ]);
+  });
+
+  it('edits one assessment at a time on a phone, and keeps a slip open', async () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz' }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    fixture.autoDetectChanges();
+    click('.summary');
+    const line = (name: string) => `[role="group"][aria-label="${name}"] .sum`;
+    const editing = () =>
+      Array.from(page.querySelectorAll('.editing')).map((row) =>
+        row.getAttribute('aria-label')
+      );
+    const mark = '[aria-label="Your mark, Exam"]';
+    find(line('Quiz')).click();
+    expect(editing()).toEqual(['Quiz']);
+    expect(document.activeElement).toBe(find('[aria-label="Your mark, Quiz"]'));
+    find(line('Exam')).click();
+    expect(editing()).toEqual(['Exam']);
+
+    enter('[aria-label="Out of, Exam"]', '0');
+    find('.editing .done').click();
+    expect(editing()).toEqual(['Exam']);
+    expect(document.activeElement).toBe(find('[aria-label="Out of, Exam"]'));
+
+    enter('[aria-label="Out of, Exam"]', '50');
+    enter(mark, '40');
+    find('.editing .done').click();
+    expect(editing()).toEqual([]);
+    expect(text(line('Exam'))).toBe('Exam 60% 40 of 50');
+
+    find(line('Exam')).click();
+    click('.summary');
+    await settle();
+    click('.summary');
+    expect(find('.panel')).not.toBeNull();
+    expect(editing()).toEqual([]);
+  });
+
+  it('keeps the box of a mark in the row while it is typed over', () => {
+    show([unit('FIT2004', { mark: 82 })]);
+    const blank = () => find('.line').classList.contains('blank');
+    const box = '.final input';
+    find(box).focus();
+    enter(box, '', 'input');
+    expect(blank()).toBeFalse();
+    find(box).blur();
+    fixture.detectChanges();
+    expect(blank()).toBeTrue();
+    expect(text('.tile')).toBe('Add marks');
+  });
+
   it('says what to do about weights that are not 100%', async () => {
     await add('FIT2004');
     click('.add');

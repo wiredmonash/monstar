@@ -9,6 +9,7 @@ $warn: #ff9b96;
 :host {
   @include grade-colours;
   @include grade-chip;
+  @include by-width;
   --thumb: 26px;
   --row: #{$fg-dark-color};
   display: block;
@@ -102,14 +103,6 @@ article {
   .open & i {
     transform: rotate(180deg);
   }
-
-  @media (max-width: 640px) {
-    font-size: 0.85rem;
-
-    i {
-      margin-left: 0.2rem;
-    }
-  }
 }
 
 .name {
@@ -118,57 +111,14 @@ article {
   font-size: 0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-
-  @media (max-width: 640px) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
 }
 
 .scale {
-  position: relative;
-  background:
-    linear-gradient($hairline, $hairline) 16.667% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 33.333% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 50% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 66.667% 0 / 1px 100% no-repeat;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset-block: 0;
-    pointer-events: none;
-  }
-
-  &::before {
-    left: var(--wam, 0);
-    opacity: var(--has-wam, 0);
-    border-left: 2px solid white;
-    transform: translateX(-1px);
-  }
-
-  &::after {
-    left: var(--target);
-    border-left: 1px dashed rgba(255, 255, 255, 0.75);
-  }
+  @include scale-lines($hairline);
 }
 
 .dot {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: var(--at);
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--row);
-  background: var(--badge);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  @include grade-dot;
 }
 
 .stem {
@@ -206,19 +156,6 @@ article {
   &:hover {
     background: $raised;
   }
-
-  @media (max-width: 640px) {
-    padding: 0 0.6rem;
-    font-size: 0.7rem;
-
-    i {
-      margin-right: 0.2rem;
-    }
-  }
-
-  @media (max-width: 385px) {
-    padding: 0 0.45rem;
-  }
 }
 
 .band {
@@ -244,11 +181,6 @@ article {
     span {
       display: none;
     }
-  }
-
-  @media (max-width: 640px) {
-    padding: 0 0.35rem;
-    font-size: 0.7rem;
   }
 }
 
@@ -310,10 +242,6 @@ article {
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.25rem 0;
-
-  @media (max-width: 640px) {
-    gap: 0.35rem;
-  }
 }
 
 .final {
@@ -329,20 +257,6 @@ article {
       color: white;
       font-size: 1rem;
       font-weight: 500;
-    }
-  }
-
-  @media (max-width: 640px) {
-    width: 100%;
-
-    &.known {
-      width: 3.4rem;
-    }
-  }
-
-  @media (max-width: 385px) {
-    &:not(.known) {
-      width: 5rem;
     }
   }
 }
@@ -387,10 +301,6 @@ article {
   &.ng-animating {
     overflow: hidden;
   }
-
-  @media (max-width: 640px) {
-    padding: 1rem 0.85rem;
-  }
 }
 
 .hint {
@@ -427,9 +337,8 @@ h3 {
   gap: 0 0.75rem;
   padding-bottom: 0.25rem;
 
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) 2.9rem 6.3rem;
-    gap: 0 0.35rem;
+  > .try {
+    display: none;
   }
 }
 
@@ -439,15 +348,21 @@ h3 {
   font-size: 0.8rem;
 }
 
+.named {
+  display: contents;
+}
+
 .task-name {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   text-overflow: ellipsis;
 
-  &:not(:placeholder-shown, :hover, :focus) {
-    border-color: transparent;
-    background: none;
+  @media not all and (max-width: 640px) {
+    &:not(:placeholder-shown, :hover, :focus) {
+      border-color: transparent;
+      background: none;
+    }
   }
 
   @media (hover: hover) {
@@ -467,15 +382,6 @@ h3 {
   app-number-box {
     width: 3.6rem;
   }
-
-  @media (max-width: 640px) {
-    gap: 0.2rem;
-    font-size: 0.8rem;
-
-    ::ng-deep app-number-box input {
-      padding: 0;
-    }
-  }
 }
 
 .weight {
@@ -494,11 +400,6 @@ h3 {
     top: 0.75rem;
     right: 0.55rem;
     pointer-events: none;
-
-    @media (max-width: 640px) {
-      top: 0.85rem;
-      right: 0.3rem;
-    }
   }
 }
 
@@ -512,34 +413,16 @@ h3 {
     width: 3rem;
   }
 
-  ::ng-deep .out-of input:not(:hover, :focus) {
-    border-color: transparent;
-    background: none;
-  }
-
-  @media (max-width: 640px) {
-    app-number-box {
-      width: 2.8rem;
-    }
-
-    .out-of {
-      width: 2.3rem;
-    }
-
-    ::ng-deep app-number-box input::placeholder {
-      font-size: 0.7rem;
+  @media not all and (max-width: 640px) {
+    ::ng-deep .out-of input:not(:hover, :focus) {
+      border-color: transparent;
+      background: none;
     }
   }
 }
 
 .of {
   white-space: nowrap;
-
-  @media (max-width: 640px) {
-    span {
-      display: none;
-    }
-  }
 }
 
 .met {
@@ -623,10 +506,6 @@ h3 {
     margin: 0;
     padding: 0;
     list-style: none;
-
-    @media (max-width: 640px) {
-      gap: 0.4rem;
-    }
   }
 
   li {
@@ -642,10 +521,6 @@ h3 {
   b {
     font-size: 1.15rem;
     font-weight: 600;
-
-    @media (max-width: 640px) {
-      font-size: 0.95rem;
-    }
   }
 
   small {
@@ -695,11 +570,6 @@ h3 {
     color: $primary-color;
     font-weight: 600;
     text-align: right;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 3.1rem;
-    gap: 0.5rem;
   }
 }
 
@@ -794,6 +664,12 @@ h3 {
 
   .wanted ::ng-deep input {
     border-color: $primary-color;
+  }
+
+  @media not all and (max-width: 640px) {
+    .release ::ng-deep input::placeholder {
+      color: transparent;
+    }
   }
 
   select {

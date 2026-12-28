@@ -6,7 +6,7 @@
   (pointerdown)="touch()"
   (pointercancel)="scroll()"
 >
-  <div class="line">
+  <div class="line" [class.blank]="blank()">
     <button
       type="button"
       class="summary"
@@ -16,16 +16,26 @@
       <span class="code"
         >{{ u.code }}<i class="pi pi-chevron-down" aria-hidden="true"></i
       ></span>
-      <span class="name">
-        @if (u.tasks.length > 0 && band(); as b) {
+      @if (finish(); as b) {
+        <span class="name wide">
           You can still finish on {{ b.low }} to {{ b.high }}
-        } @else {
-          {{ u.name }}
-        }
-      </span>
+        </span>
+      }
+      <span class="name" [class.phone]="finish()">{{ u.name }}</span>
+      @if (blank()) {
+        <span class="tile phone">
+          @if (finish(); as b) {
+            {{ b.low }} to {{ b.high }}
+          } @else {
+            <span class="start"
+              ><i class="pi pi-plus" aria-hidden="true"></i> Add marks</span
+            >
+          }
+        </span>
+      }
     </button>
 
-    <div class="scale">
+    <div class="scale" [class.wide]="!finish()">
       @if (band(); as b) {
         <div
           class="band"
@@ -70,9 +80,27 @@
           [style.--size.px]="dot()"
         ></span>
       }
+      @if (finish(); as b) {
+        <p class="finish phone">
+          You can still finish on <b>{{ b.low }} to {{ b.high }}</b>
+        </p>
+        <div class="grades phone" aria-hidden="true">
+          @for (band of bands; track band.grade) {
+            <span
+              [class]="'chip ' + band.grade.toLowerCase()"
+              [style.left]="placeOf(band.middle)"
+              >{{ band.grade }}</span
+            >
+          }
+        </div>
+      }
     </div>
 
-    <div class="entry" [class.what-if]="result() === null && shown()">
+    @let grade = u.outcome ?? shown()?.grade ?? '';
+    <div
+      [class]="'entry ' + grade.toLowerCase()"
+      [class.what-if]="result() === null && shown()"
+    >
       @if (u.outcome) {
         <span class="set">{{ shown()?.mark ?? '' }}</span>
       } @else {
@@ -91,7 +119,7 @@
           (focusout)="boxTries.set(null)"
         />
       }
-      @if (u.outcome ?? shown()?.grade; as grade) {
+      @if (grade) {
         <span [class]="'chip ' + grade.toLowerCase()">{{ grade }}</span>
       }
     </div>
@@ -160,16 +188,59 @@
                 role="group"
                 [attr.aria-label]="name"
                 [class.missed]="missedHurdle(task)"
+                [class.editing]="editing() === task.id"
+                #row
               >
-                <input
-                  type="text"
-                  class="task-name"
-                  maxlength="200"
-                  placeholder="Name"
-                  [attr.aria-label]="'Name, ' + name"
-                  [value]="task.name"
-                  (change)="setTask(task, { name: $any($event.target).value })"
-                />
+                <button
+                  type="button"
+                  class="sum phone"
+                  (click)="edit(row, task.id)"
+                >
+                  <span>{{ task.name || 'Assessment ' + ($index + 1) }}</span>
+                  <small>
+                    @if (!isPassFail(task)) {
+                      {{ task.weight }}%
+                    }
+                    @if (task.hurdle !== null) {
+                      <i class="pi pi-flag" aria-hidden="true"></i> hurdle
+                      {{ isPassFail(task) ? '' : task.hurdle + '%' }}
+                    }
+                  </small>
+                  @if (task.mark === null) {
+                    <span class="start">
+                      Add {{ isPassFail(task) ? 'result' : 'mark' }}
+                    </span>
+                  } @else if (isPassFail(task)) {
+                    <span class="got"
+                      ><b>{{ task.mark === 0 ? 'Missed' : 'Met' }}</b></span
+                    >
+                  } @else {
+                    <span class="got"
+                      ><b>{{ task.mark }}</b>
+                      {{ task.outOf === 100 ? '' : 'of ' + task.outOf }}</span
+                    >
+                  }
+                </button>
+                <span class="named"
+                  ><input
+                    type="text"
+                    class="task-name"
+                    maxlength="200"
+                    placeholder="Name"
+                    [attr.aria-label]="'Name, ' + name"
+                    [value]="task.name"
+                    (change)="
+                      setTask(task, { name: $any($event.target).value })
+                    "
+                /></span>
+                <button
+                  type="button"
+                  class="done phone"
+                  [attr.aria-label]="'Done, ' + name"
+                  (click)="edit(row, null)"
+                >
+                  <i class="pi pi-check" aria-hidden="true"></i>
+                </button>
                 <span class="amount weight">
                   <app-number-box
                     required
@@ -246,6 +317,13 @@
                     <i class="pi pi-times" aria-hidden="true"></i> Remove
                   </button>
                 </div>
+
+                @if (toTry().includes(task)) {
+                  <ng-container
+                    [ngTemplateOutlet]="slider"
+                    [ngTemplateOutletContext]="{ $implicit: task }"
+                  />
+                }
               </div>
             }
 
@@ -275,7 +353,9 @@
                 </h3>
                 <ol>
                   @for (row of n.rows.slice().reverse(); track row.grade) {
-                    <li [class]="row.need.status">
+                    <li
+                      [class]="row.need.status + ' ' + row.grade.toLowerCase()"
+                    >
                       <span [class]="'chip ' + row.grade.toLowerCase()">{{
                         row.grade
                       }}</span>
@@ -330,30 +410,10 @@
               <section class="tries" [attr.aria-label]="'What if, ' + u.code">
                 <h3>What if I get…</h3>
                 @for (task of toTry(); track task.id) {
-                  <label class="try">
-                    <span>{{ task.name || 'Assessment' }}</span>
-                    <input
-                      type="range"
-                      class="what-if-slider"
-                      min="0"
-                      max="100"
-                      step="0.1"
-                      [class.unset]="task.guess === null"
-                      [class.plain]="!track(task)"
-                      [style.--track]="track(task)"
-                      [value]="task.guess ?? 50"
-                      [attr.aria-label]="
-                        'What if I get, ' + (task.name || 'assessment')
-                      "
-                      [attr.aria-valuetext]="
-                        task.guess === null ? 'Not set' : task.guess + '%'
-                      "
-                      (input)="tryTask(task, $event)"
-                    />
-                    <output>{{
-                      task.guess === null ? '' : task.guess + '%'
-                    }}</output>
-                  </label>
+                  <ng-container
+                    [ngTemplateOutlet]="slider"
+                    [ngTemplateOutletContext]="{ $implicit: task }"
+                  />
                 }
               </section>
             }
@@ -380,17 +440,29 @@
         </div>
       }
 
-      <div class="settings">
+      <div class="settings" [class.all]="more() || showsSettings()">
         @if (u.outcome === null && (u.tasks.length > 0 || u.guess !== null)) {
-          <span class="setting"
+          <span class="setting release"
             >Final mark
+            <small class="phone">Once Monash has released it</small>
             <app-number-box
               whole
               late
+              placeholder="Add mark"
               [label]="'Final mark, ' + u.code"
               [value]="u.mark"
               (changed)="set({ mark: $event })"
           /></span>
+        }
+        @if (!showsSettings()) {
+          <button
+            type="button"
+            class="more phone"
+            [attr.aria-expanded]="more()"
+            (click)="more.set(!more())"
+          >
+            More <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
         }
         <label
           >No mark?
@@ -462,3 +534,25 @@
     </div>
   }
 </article>
+
+<ng-template #slider let-task>
+  <label class="try">
+    <span class="wide">{{ task.name || 'Assessment' }}</span>
+    <span class="phone">What if</span>
+    <input
+      type="range"
+      class="what-if-slider"
+      min="0"
+      max="100"
+      step="0.1"
+      [class.unset]="task.guess === null"
+      [class.plain]="!track(task)"
+      [style.--track]="track(task)"
+      [value]="task.guess ?? 50"
+      [attr.aria-label]="'What if I get, ' + (task.name || 'assessment')"
+      [attr.aria-valuetext]="task.guess === null ? 'Not set' : task.guess + '%'"
+      (input)="tryTask(task, $event)"
+    />
+    <output>{{ task.guess === null ? '' : task.guess + '%' }}</output>
+  </label>
+</ng-template>

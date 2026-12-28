@@ -4,15 +4,15 @@ import {
   ApplicationRef,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
-  Injector,
   input,
   model,
   output,
   signal,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Fraction } from '../engine/fraction';
 import {
@@ -38,7 +38,7 @@ import {
 } from '../engine/grade-record';
 import { RecordTask, RecordUnit } from '../engine/grade-record.types';
 import { NumberBoxComponent } from '../number-box/number-box.component';
-import { placeOf, SCALE_FROM } from '../scale.helper';
+import { dotSize, placeOf, SCALE_BANDS, SCALE_FROM } from '../scale.helper';
 
 const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
 
@@ -72,9 +72,9 @@ const FOLDED = style({
 @Component({
   selector: 'app-grade-unit',
   standalone: true,
-  imports: [DecimalPipe, NumberBoxComponent, RouterLink],
+  imports: [DecimalPipe, NgTemplateOutlet, NumberBoxComponent, RouterLink],
   templateUrl: './grade-unit.component.html',
-  styleUrl: './grade-unit.component.scss',
+  styleUrls: ['./grade-unit.component.scss', './grade-unit.phone.scss'],
   animations: [
     trigger('fold', [
       transition(':enter', [FOLDED, animate(FOLD)]),
@@ -90,14 +90,16 @@ export class GradeUnitComponent {
   readonly removed = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private readonly app = inject(ApplicationRef);
 
   protected readonly folds = signal(false);
+  protected readonly editing = signal<number | null>(null);
+  protected readonly more = signal(false);
 
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
   protected readonly placeOf = placeOf;
+  protected readonly bands = SCALE_BANDS;
 
   protected readonly result = computed(() => finalResult(this.unit()));
   protected readonly tasksGuess = computed(() => tasksWhatIf(this.unit()));
@@ -122,13 +124,23 @@ export class GradeUnitComponent {
     const { low, high } = this.range();
     return { low, high, from: Math.min(Math.max(low, SCALE_FROM), high) };
   });
+  protected readonly finish = computed(() =>
+    this.unit().tasks.length > 0 ? this.band() : null
+  );
+  protected readonly blank = computed(
+    () =>
+      this.shown() === null &&
+      this.unit().outcome === null &&
+      this.boxTries() === null &&
+      (!this.open() || this.unit().tasks.length > 0)
+  );
   protected readonly aimed = computed(() => aimedMark(this.unit()));
   protected readonly dot = computed(() => {
     const unit = this.unit();
     const weight = isSized(unit)
       ? wamWeight(unit.level, unit.creditPoints).round(2)
       : 6;
-    return Math.min(26, Math.max(10, 17 * Math.sqrt(weight / 6)));
+    return dotSize(weight);
   });
 
   protected readonly missing = computed(() => {
@@ -140,6 +152,10 @@ export class GradeUnitComponent {
     ]
       .filter(Boolean)
       .join(' and ');
+  });
+  protected readonly showsSettings = computed(() => {
+    const { mark, outcome } = this.unit();
+    return mark !== null || outcome !== null || this.missing() !== '';
   });
 
   protected readonly progress = computed(() => unitProgress(this.unit().tasks));
@@ -212,6 +228,14 @@ export class GradeUnitComponent {
     /^[HN]/.test(grade) ? 'an' : 'a';
 
   constructor() {
+    effect(
+      () => {
+        if (this.open()) return;
+        this.editing.set(null);
+        this.more.set(false);
+      },
+      { allowSignalWrites: true }
+    );
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     afterNextRender(() => this.folds.set(true));
   }
@@ -304,11 +328,13 @@ export class GradeUnitComponent {
     if (tasks.length >= MOST_TASKS) return;
     this.open.set(true);
     const left = 100 - this.weights();
+    const id = nextId(tasks);
+    this.editing.set(id);
     this.set({
       tasks: [
         ...tasks,
         {
-          id: nextId(tasks),
+          id,
           name: '',
           weight: Math.max(0, Math.round(left * 100) / 100),
           mark: null,
@@ -318,14 +344,20 @@ export class GradeUnitComponent {
         },
       ],
     });
-    afterNextRender(
-      () => {
-        const names =
-          this.host.nativeElement.querySelectorAll<HTMLElement>('.task-name');
-        names[names.length - 1]?.focus();
-      },
-      { injector: this.injector }
+    const names =
+      this.host.nativeElement.querySelectorAll<HTMLElement>('.task-name');
+    names[names.length - 1]?.focus();
+  }
+
+  protected edit(row: HTMLElement, id: number | null) {
+    this.app.tick();
+    const slip = this.host.nativeElement.querySelector<HTMLElement>(
+      '.editing [aria-invalid]'
     );
+    if (!slip) this.editing.set(id);
+    this.app.tick();
+    const target = id === null ? '.sum' : '.score input, .met';
+    (slip ?? row.querySelector<HTMLElement>(target))?.focus();
   }
 
   protected removeTask(task: RecordTask) {

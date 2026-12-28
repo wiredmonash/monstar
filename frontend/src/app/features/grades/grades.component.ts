@@ -14,7 +14,8 @@ import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { BANDS, gpa, SET_FAILS, wam } from './engine/grade-math';
+import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './engine/grade-math';
+import { CountedUnit } from './engine/grade-math.types';
 import {
   finalResult,
   MOST_UNITS,
@@ -34,7 +35,7 @@ import {
 } from './grades.seo';
 import { GradesService } from './grades.service';
 import { NumberBoxComponent } from './number-box/number-box.component';
-import { placeOf, SCALE_FROM } from './scale.helper';
+import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
 import {
   FoundUnit,
   UnitSearchComponent,
@@ -147,14 +148,23 @@ export class GradesComponent implements OnDestroy {
         (unit.tasks.length > 0 || whatIfResult(unit))
     )
   );
+  protected readonly dots = computed(() => {
+    const { done, guessed } = this.split();
+    const dot = (unit: CountedUnit, guess: boolean) => ({
+      ...unit.result,
+      guess,
+      size: dotSize(wamWeight(unit.level, unit.creditPoints).round(2)),
+    });
+    return dotRows([
+      ...done.map((unit) => dot(unit, false)),
+      ...guessed.map((unit) => dot(unit, true)),
+    ]);
+  });
   protected readonly full = computed(
     () => this.record().units.length >= MOST_UNITS
   );
 
-  protected readonly bands = BANDS.map(({ grade, from }, i) => {
-    const to = i === 0 ? 100 : BANDS[i - 1].from;
-    return { grade, from, middle: (Math.max(from, SCALE_FROM) + to) / 2 };
-  });
+  protected readonly bands = SCALE_BANDS;
   protected readonly rules = [
     ...BANDS.map((band, i) => ({
       ...band,

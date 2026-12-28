@@ -10,6 +10,8 @@ $ink: #1c1822;
 :host {
   @include grade-colours;
   @include grade-chip;
+  @include by-width;
+  --row: #{$fg-dark-color};
   display: block;
   font-family: $poppins;
   color: white;
@@ -170,6 +172,10 @@ dl {
   @media (max-width: 1000px) {
     justify-content: space-between;
   }
+
+  @media (max-width: 640px) {
+    column-gap: 1rem;
+  }
 }
 
 dt {
@@ -199,12 +205,6 @@ dd {
   font-weight: 400;
   letter-spacing: normal;
   line-height: 1.5;
-
-  @media (max-width: 640px) {
-    .long {
-      display: none;
-    }
-  }
 }
 
 .score .then {
@@ -232,6 +232,10 @@ dd {
 
   i {
     font-size: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    margin-left: auto;
   }
 }
 
@@ -284,7 +288,8 @@ dd {
   }
 
   @media (max-width: 640px) {
-    font-size: 1.15rem;
+    margin: 0;
+    font-size: 1.2rem;
   }
 }
 
@@ -294,7 +299,9 @@ dd {
   background: $fg-dark-color;
 
   @media (max-width: 640px) {
-    padding: 1.25rem 0.8rem 0.75rem;
+    padding: 0.75rem 0 0;
+    border-radius: 0;
+    background: none;
   }
 
   h3 {
@@ -307,13 +314,6 @@ dd {
       color: $muted;
       font-size: 0.85rem;
       font-weight: 400;
-    }
-
-    @media (max-width: 640px) {
-      small {
-        display: block;
-        margin: 0;
-      }
     }
   }
 }
@@ -345,6 +345,14 @@ dd {
 
 .axis {
   @include scale-row;
+
+  @media (max-width: 640px) {
+    display: block;
+    margin-top: 0.9rem;
+    padding: 1rem 1.1rem 0.9rem;
+    border-radius: 22px;
+    background: var(--row);
+  }
 }
 
 .ruler {
@@ -365,19 +373,45 @@ dd {
   }
 
   @media (max-width: 640px) {
-    height: 3.6rem;
+    height: auto;
+    padding: 1.55rem 0 1.65rem;
 
     .chip {
-      min-width: 1.35rem;
-      height: 1.35rem;
-      padding: 0 0.1rem;
-      border-radius: 6px;
-      font-size: 0.65rem;
+      @include small-chip;
     }
 
     .from {
       display: none;
     }
+
+    > .dots {
+      position: relative;
+      transform: none;
+    }
+  }
+}
+
+.dots {
+  @include scale-lines(rgba(255, 255, 255, 0.16));
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  min-height: 5rem;
+  max-height: 11rem;
+  padding: 0.75rem 0;
+
+  > div {
+    position: relative;
+    flex: 0 1 1.4rem;
+  }
+}
+
+.dot {
+  @include grade-dot;
+
+  &.guess {
+    border: 2px dashed $primary-color;
+    background: var(--row);
   }
 }
 
@@ -420,11 +454,17 @@ dd {
 
   @media (max-width: 640px) {
     .ruler > & {
-      bottom: 1.7rem;
+      top: 0;
+      bottom: auto;
     }
 
-    padding: 0.05rem 0.35rem;
-    font-size: 0.7rem;
+    &.now {
+      left: clamp(4.4rem, var(--wam), 100% - 4.4rem);
+    }
+
+    &.goal {
+      left: clamp(4.4rem, var(--target), 100% - 4.4rem);
+    }
   }
 }
 

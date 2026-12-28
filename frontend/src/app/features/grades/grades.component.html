@@ -82,7 +82,7 @@
           @if (loading) {
             Loading your marks…
           } @else {
-            <span class="long">Weighted average mark, </span
+            <span class="wide">Weighted average mark, </span
             >{{ split().done.length }} finished
             {{ split().done.length === 1 ? 'unit' : 'units' }}
           }
@@ -98,7 +98,7 @@
       <p class="then" aria-live="polite">
         @if (whatIfWam() !== null) {
           With your what-ifs <b>{{ whatIfWam() | number: '1.3-3' }}</b>
-          <span
+          <span class="wide"
             >{{ r.malaysia ? 'CGPA' : 'GPA' }}
             {{ whatIfGpa() | number: '1.3-3' }}</span
           >
@@ -112,7 +112,8 @@
     @if (r.units.length > 0) {
       <div class="target">
         <p class="sentence">
-          {{ unitsLeft() > 0 ? 'To reach' : 'For' }} a WAM of
+          {{ unitsLeft() > 0 ? 'To reach' : 'For' }}
+          <span [class.wide]="unitsLeft() > 0">a WAM of </span>
           <app-number-box
             class="goal"
             required
@@ -145,8 +146,11 @@
                   >.
                 }
                 @default {
-                  you need
-                  {{ n.mixed ? 'a weighted average of' : 'to average' }}
+                  @if (n.mixed) {
+                    you need a weighted average of
+                  } @else {
+                    <span class="wide">you need to</span> average
+                  }
                   <b>{{ needAverage() }}</b
                   >.
                 }
@@ -155,7 +159,7 @@
           </span>
         </p>
         @if (unitsNow() > 0) {
-          <p class="about">
+          <p class="about wide">
             Units left includes the
             {{ unitsNow() === 1 ? 'one' : unitsNow() }} you are taking now.
           </p>
@@ -175,9 +179,12 @@
     <div class="top">
       <h2>Your units</h2>
       @if (wam() !== null) {
-        <p>
+        <p class="wide">
           Dots right of the white line lift your WAM. Dots left of it pull it
           down.
+        </p>
+        <p class="phone">
+          Each dot is a unit. Left of the white line pulls your WAM down.
         </p>
       }
     </div>
@@ -189,12 +196,26 @@
     }
 
     @if (r.units.length > 0) {
-      <div class="axis" aria-hidden="true">
+      <div class="axis" [class.wide]="dots().length === 0" aria-hidden="true">
         <div class="ruler" [class.swapped]="(wam() ?? 0) > r.targetWam">
           @if (wam() !== null) {
             <span class="tag now">WAM {{ wam() | number: '1.1-1' }}</span>
           }
           <span class="tag goal">Target {{ r.targetWam }}</span>
+          <div class="dots phone">
+            @for (row of dots(); track $index) {
+              <div>
+                @for (dot of row; track $index) {
+                  <span
+                    [class]="'dot ' + dot.grade.toLowerCase()"
+                    [class.guess]="dot.guess"
+                    [style.--at]="placeOf(dot.mark)"
+                    [style.--size.px]="dot.size"
+                  ></span>
+                }
+              </div>
+            }
+          </div>
           @for (band of bands; track band.grade) {
             <span
               [class]="'chip ' + band.grade.toLowerCase()"
@@ -215,9 +236,13 @@
       <h3>
         {{ group.title }}
         @if (group.id === 'now' && canDrag()) {
-          <small>Drag the circle to try a mark</small>
+          <small class="wide">Drag the circle to try a mark</small>
         } @else if (group.id === 'half') {
-          <small>These count half, so the dots are smaller</small>
+          <small
+            >These count half<span class="wide"
+              >, so the dots are smaller</span
+            ></small
+          >
         }
       </h3>
       @for (unit of group.units; track unit.id) {
