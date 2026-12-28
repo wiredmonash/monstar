@@ -24,8 +24,8 @@ describe('AutoSaveService', () => {
   let http: HttpTestingController;
   let users: UserService;
   let saves: AutoSaveService;
-  const url = (userId: string, name = 'grades') =>
-    `${environment.apiV2Url}/users/${userId}/${name}`;
+  const url = (userId: string) =>
+    `${environment.apiV2Url}/users/${userId}/grades`;
 
   const arriveAs = (id: string | null) => {
     users.validateSession().subscribe();
@@ -107,9 +107,9 @@ describe('AutoSaveService', () => {
   }));
 
   describe('before sign-out', () => {
-    const unsent = (name: 'grades' | 'planning') =>
+    const unsent = () =>
       localStorage.setItem(
-        unsentKey(name, 'ann'),
+        unsentKey('grades', 'ann'),
         JSON.stringify({ base: { version: 2, data: {} }, data: { FIT1: 70 } })
       );
     const flushed = (answer: () => void) => {
@@ -127,9 +127,9 @@ describe('AutoSaveService', () => {
 
     it('sends the edits of pages that are not open', fakeAsync(() => {
       arriveAs('ann');
-      unsent('planning');
+      unsent();
       const sent = flushed(() => {
-        const request = http.expectOne(url('ann', 'planning'));
+        const request = http.expectOne(url('ann'));
         expect(request.request.body).toEqual({
           version: 2,
           data: { FIT1: 70 },
@@ -137,25 +137,25 @@ describe('AutoSaveService', () => {
         request.flush({ version: 3 });
       });
       expect(sent).toBeTrue();
-      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
     }));
 
     it('knows a save that had arrived after all from a newer one', fakeAsync(() => {
       arriveAs('ann');
       const answer = (data: Data) => () =>
         http
-          .expectOne(url('ann', 'planning'))
+          .expectOne(url('ann'))
           .flush({ version: 3, data }, { status: 409, statusText: 'Conflict' });
-      unsent('planning');
+      unsent();
       expect(flushed(answer({ FIT1: 1 }))).toBeFalse();
-      expect(localStorage.getItem(unsentKey('planning', 'ann'))).not.toBeNull();
+      expect(localStorage.getItem(unsentKey('grades', 'ann'))).not.toBeNull();
       expect(flushed(answer({ FIT1: 70 }))).toBeTrue();
-      expect(localStorage.getItem(unsentKey('planning', 'ann'))).toBeNull();
+      expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
     }));
 
     it('says when something could not be sent, and forgets it if told to', fakeAsync(() => {
       arriveAs('ann');
-      unsent('grades');
+      unsent();
       const sent = flushed(() =>
         http.expectOne(url('ann')).error(new ProgressEvent('error'))
       );

@@ -636,66 +636,6 @@
         }
       }
     },
-    "/api/v2/users/{userId}/planning": {
-      "get": {
-        "tags": [
-          "Planning"
-        ],
-        "summary": "Get the course plans the signed-in student saved",
-        "description": "",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Planning"
-        ],
-        "summary": "Replace the course plans the signed-in student saved",
-        "description": "",
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "name": "body",
-            "in": "body",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "example": "any"
-                },
-                "data": {
-                  "example": "any"
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "409": {
-            "description": "Conflict"
-          }
-        }
-      }
-    },
     "/api/v2/notifications/user/{userId}": {
       "get": {
         "tags": [

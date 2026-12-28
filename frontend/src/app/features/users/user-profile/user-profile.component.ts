@@ -187,7 +187,7 @@ export class UserProfileComponent {
         severity: 'warn',
         summary: 'Not logged out',
         detail:
-          'Your last changes to your marks or plans are not saved. Log out again to lose them.',
+          'Your last changes to your marks are not saved. Log out again to lose them.',
         sticky: true,
       });
       setTimeout(() => (this.leaving = false), 1000);

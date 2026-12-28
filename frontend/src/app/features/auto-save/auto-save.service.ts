@@ -22,7 +22,7 @@ import {
 } from './save-kind';
 import { SaveApi, AutoSave } from './auto-save';
 
-const NAMES: SaveName[] = ['grades', 'planning'];
+const NAMES: SaveName[] = ['grades'];
 const MOST_WAIT = 20_000;
 
 @Injectable({ providedIn: 'root' })
