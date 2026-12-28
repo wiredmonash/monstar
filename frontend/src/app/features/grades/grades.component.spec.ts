@@ -161,6 +161,20 @@ describe('GradesComponent', () => {
     expect(text('.gpa dd')).toBe('3.000');
   });
 
+  it('keeps a number that is typed again before the page redraws', () => {
+    show([unit('FIT2004')]);
+    TestBed.inject(GradesService).update({ targetWam: 75 });
+    fixture.detectChanges();
+    const box = find('.goal input');
+    for (const typed of ['7', '75']) {
+      box.value = typed;
+      box.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    expect(box.value).toBe('75');
+    expect(TestBed.inject(GradesService).record().targetWam).toBe(75);
+  });
+
   it('keeps what was typed when the next tap comes before the page redraws', () => {
     show([
       unit('FIT2004', {

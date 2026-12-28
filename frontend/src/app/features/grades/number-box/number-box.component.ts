@@ -71,6 +71,7 @@ export class NumberBoxComponent {
   protected readonly id = `number-box-${++boxes}`;
   protected readonly slip = signal<string | null>(null);
   protected entered = false;
+  private kept: number | null = null;
   private readonly box =
     viewChild.required<ElementRef<HTMLInputElement>>('box');
 
@@ -81,6 +82,7 @@ export class NumberBoxComponent {
         const box = this.box().nativeElement;
         const typed = this.read();
         untracked(() => {
+          this.kept = value;
           if (typed.value === value) {
             this.slip.set(typed.slip);
           } else {
@@ -119,14 +121,13 @@ export class NumberBoxComponent {
     const { value, slip } = this.read();
     this.slip.set(slip);
     this.save(value);
-    if (slip) return;
-    const shown = value ?? (this.required() ? this.value() : null);
-    this.box().nativeElement.value = String(shown ?? '');
+    if (!slip) this.box().nativeElement.value = String(this.kept ?? '');
   }
 
   private save(value: number | null) {
-    if (value === null && this.required()) return;
-    if (value !== this.value()) this.changed.emit(value);
+    if (value === this.kept || (value === null && this.required())) return;
+    this.kept = value;
+    this.changed.emit(value);
   }
 
   private tooLittle() {
