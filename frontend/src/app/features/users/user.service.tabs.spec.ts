@@ -27,7 +27,6 @@ describe('UserService with other tabs', () => {
   const units = `${environment.apiV2Url}/units`;
   const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
-  /** What this tab sees after another tab signed in, or out with '' */
   const otherTab = (account: string) => {
     localStorage.setItem(KEY, account);
     window.dispatchEvent(
@@ -37,7 +36,6 @@ describe('UserService with other tabs', () => {
   const answer = (user: IUser) =>
     httpMock.expectOne(validate).flush({ message: '', data: user });
 
-  /** The server knows no session: neither token is valid */
   const answerNobody = () => {
     httpMock.expectOne(validate).flush(null, unauthorized);
     httpMock.expectOne(refresh).flush(null, unauthorized);
@@ -94,7 +92,6 @@ describe('UserService with other tabs', () => {
     httpMock.expectOne(validate).error(new ProgressEvent('error'));
     expect(service.currentUserValue).toBeNull();
 
-    // It must not tell the tab that signed in that nobody is, and tries again
     expect(localStorage.getItem(KEY)).toBe('u2');
     document.dispatchEvent(new Event('visibilitychange'));
     answer(second);
@@ -105,7 +102,6 @@ describe('UserService with other tabs', () => {
     answer(first);
     otherTab('');
     answer({ ...first });
-    // The same user again would make open pages load everything anew
     expect(shown).toEqual([null, first]);
     expect(localStorage.getItem(KEY)).toBe('u1');
   });
@@ -137,26 +133,22 @@ describe('UserService with other tabs', () => {
     answer(second);
     expect(news()).toEqual(['u2']);
 
-    // The other tab was wrong
     otherTab('');
     answer({ ...second });
     expect(news()).toEqual([null, 'u2']);
 
-    // It slept through this one
     localStorage.setItem(KEY, 'u1');
     document.dispatchEvent(new Event('visibilitychange'));
     expect(news()).toEqual([null]);
     answer(first);
     expect(news()).toEqual(['u1']);
 
-    // It signs in itself before the server has answered
     otherTab('');
     service.googleAuthenticate('token').subscribe();
     httpMock.expectOne(signIn).flush({ message: '', data: second });
     answer(first);
     expect(news()).toEqual([null, 'u2']);
 
-    // The server refuses
     otherTab('');
     httpMock
       .expectOne(validate)
@@ -215,9 +207,7 @@ describe('UserService with other tabs', () => {
     const startup = httpMock.expectOne(validate);
     otherTab('u2');
     startup.flush({ message: '', data: first });
-    // The tab that signed in must not hear of the old account
     expect(localStorage.getItem(KEY)).toBe('u2');
-    // Another event may cancel the question, not the need to ask
     document.dispatchEvent(new Event('visibilitychange'));
     httpMock.match(validate).forEach((question) => {
       if (!question.cancelled) question.flush({ message: '', data: second });
@@ -228,7 +218,6 @@ describe('UserService with other tabs', () => {
 
   it('notices a sign-in that this tab has just written over', () => {
     answer(first);
-    // The note says u1 again, but the event tells of u2
     const event = { key: KEY, newValue: 'u2' };
     window.dispatchEvent(new StorageEvent('storage', event));
     answer(second);
@@ -240,7 +229,6 @@ describe('UserService with other tabs', () => {
     answer(first);
     otherTab('u2');
     const hanging = httpMock.expectOne(validate);
-    // A refresh that waits for another tab may take over 10 seconds
     tick(15_000);
     expect(hanging.cancelled).toBeFalse();
     tick(5_000);
@@ -327,7 +315,7 @@ describe('UserService with other tabs', () => {
     service.googleAuthenticate('token').subscribe();
     httpMock.expectOne(signIn).flush({ message: '', data: second });
     question.flush(null, unauthorized);
-    httpMock.expectOne(refresh).flush({}); // With the new cookies
+    httpMock.expectOne(refresh).flush({});
     answer(second);
     expect(service.currentUserValue).toEqual(second);
     expect(localStorage.getItem(KEY)).toBe('u2');

@@ -38,10 +38,8 @@ interface SessionResponse {
 
 export const ACCOUNT_KEY = 'signedInAccount';
 
-/** Leaves room for a token refresh that itself waits for another tab. */
 const MAX_ANSWER_WAIT = 2 * MAX_SESSION_WAIT;
 
-/** How long a tab waits to ask again whose cookies it has. */
 const ASK_AGAIN_AFTER = 30_000;
 
 @Injectable({
@@ -59,7 +57,6 @@ export class UserService {
   }
 
   private _sessionAnswered = new BehaviorSubject(false);
-  /** False until the first session check ends: no user can mean not known yet. */
   sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
   readonly sessionChecked = toSignal(this._sessionAnswered, {
     requireSync: true,
@@ -77,11 +74,7 @@ export class UserService {
     return this._authState.getValue();
   }
 
-  // Another tab changed the account, and the server has not yet said whose
-  // cookies there are now. Until then this tab must not tell the others.
-  // Set the user before this goes false, or the old account counts as confirmed.
   private accountInDoubt = new BehaviorSubject(false);
-  /** Whose private data this tab may show: nobody's while that is in doubt. */
   confirmedAccount$: Observable<string | null> = combineLatest([
     this._currentUser,
     this._sessionAnswered,
@@ -106,19 +99,16 @@ export class UserService {
     merge(
       fromEvent<StorageEvent>(window, 'storage').pipe(
         filter(({ key }) => key === ACCOUNT_KEY),
-        // The note itself may already hold this tab's older answer again
         tap(({ newValue }) => {
           const news = newValue !== (this.getId() ?? '');
           if (newValue !== null && (news || !this.sessionChecked()))
             this.accountInDoubt.next(true);
         })
       ),
-      // A sleeping page misses storage events
       fromEvent(document, 'visibilitychange'),
       fromEvent(window, 'pageshow')
     )
       .pipe(
-        // Each event replaces a question about an account that is now an old one
         switchMap(() =>
           (this.sessionCheck$ ?? EMPTY).pipe(
             timeout({ first: MAX_ANSWER_WAIT, with: () => of(null) }),
@@ -131,22 +121,18 @@ export class UserService {
       .subscribe();
   }
 
-  /* ------------------------------- Other tabs ------------------------------- */
-
   private noteAccount(id: string): void {
     try {
       localStorage.setItem(ACCOUNT_KEY, id);
     } catch {
-      // Storage is blocked or full: no answer is better than an old one
       try {
         localStorage.removeItem(ACCOUNT_KEY);
       } catch {
-        // Blocked, so there is no old answer either
+        return;
       }
     }
   }
 
-  /** The account the last tab to sign in or out left, empty if signed out. */
   latestAccount(): string {
     const ours = this.getId() ?? '';
     try {
@@ -160,13 +146,8 @@ export class UserService {
     return this.latestAccount() !== (this.getId() ?? '');
   }
 
-  /**
-   * Shows the account that the cookies belong to, which another tab changed.
-   * The server decides, not the note: a tab can leave an old one. The page does
-   * not reload, so that an unsaved review stays.
-   */
   private followAccount(): Observable<unknown> {
-    const session = ++this.sessionNumber; // Ignore answers about the old account
+    const session = ++this.sessionNumber;
     this.accountInDoubt.next(true);
     return this.http
       .get<SessionResponse>(`${this.url}/validate`, { withCredentials: true })
@@ -175,7 +156,6 @@ export class UserService {
         map((response) => response.data),
         tap((user) => {
           if (session !== this.sessionNumber) return;
-          // No user: the browser has no session cookies any more
           if (user?._id !== this.getId()) this._currentUser.next(user);
           this.accountInDoubt.next(false);
           this.noteAccount(user?._id ?? '');
@@ -183,7 +163,6 @@ export class UserService {
         catchError((error: HttpErrorResponse) => {
           const signedOut = [401, 403, 404].includes(error.status);
           if (session === this.sessionNumber) {
-            // Nobody is safer than the old account, whose cookies are gone
             if (this.getId()) this._currentUser.next(null);
             this.accountInDoubt.next(!signedOut);
           }
@@ -217,20 +196,16 @@ export class UserService {
     this._authState.next('logged out');
   }
 
-  /** Drops the user after the server said that the session is over. */
   private endSession(): void {
     if (!this.accountInDoubt.value) this.changeSession(null);
-    // The question about the new account is still open, and tells the other tabs
     else if (this.getId()) this._currentUser.next(null);
   }
 
   /** Sets the user after a sign-in or sign-out. */
   private changeSession(user: IUser | null): void {
     this.sessionNumber++;
-    // Open pages load again on every value, so don't repeat that nobody is here
     if (user || this.getId()) this._currentUser.next(user);
     this.accountInDoubt.next(false);
-    // Also when this tab showed the same before, but another tab did not
     if (user || this.latestAccount()) this.noteAccount(user?._id ?? '');
     this._sessionAnswered.next(true);
   }
@@ -351,11 +326,6 @@ export class UserService {
       );
   }
 
-  /**
-   * Waits for the startup check first. If the check refreshed the tokens after
-   * the sign-in, its cookies would replace the new user's. A check that hangs
-   * does not block the sign-in forever.
-   */
   googleAuthenticate(idToken: string): Observable<IUser> {
     return (this.sessionCheck$ ?? of(null)).pipe(
       timeout({ first: MAX_SESSION_WAIT, with: () => of(null) }),

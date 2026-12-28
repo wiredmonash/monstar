@@ -68,7 +68,6 @@ export class AutoSaveService {
     const sent = await Promise.all(
       NAMES.map((name) => {
         const save = this.opened.get(name);
-        // While the account is in doubt, an opened save has let go of it
         return save && this.account === userId
           ? save.flush()
           : this.sendRaw(userId, name);

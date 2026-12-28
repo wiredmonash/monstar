@@ -24,7 +24,6 @@ describe('sessionLockInterceptor', () => {
   let httpMock: HttpTestingController;
   let freeOtherTab: () => void;
 
-  /** Waits for a request, which is sent once the browser hands over the lock */
   const sent = async (url: string) => {
     for (let i = 0; i < 100; i++) {
       const requests = httpMock.match(url);
@@ -37,7 +36,6 @@ describe('sessionLockInterceptor', () => {
   const settle = (ms = 60) => new Promise((done) => realSetTimeout(done, ms));
   const heldLocks = async () => (await navigator.locks.query()).held?.length;
 
-  /** Holds the lock as another tab would; resolves once it has it */
   const otherTabHoldsLock = () =>
     new Promise<void>((ready) => {
       navigator.locks
@@ -45,7 +43,7 @@ describe('sessionLockInterceptor', () => {
           ready();
           return new Promise<void>((free) => (freeOtherTab = free));
         })
-        .catch(() => {}); // Taken from it
+        .catch(() => {});
     });
 
   beforeEach(() => {

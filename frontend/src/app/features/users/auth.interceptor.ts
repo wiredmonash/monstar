@@ -75,8 +75,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        */
       if (error.status === 401) {
         const retry = () => {
-          // Another tab signed in meanwhile: don't post, delete or log out as
-          // that account
           const accountChanged =
             !!sentAs && sentAs !== userService.latestAccount();
           return accountChanged && req.method !== 'GET'

@@ -219,7 +219,6 @@ export class UserProfileComponent {
       });
   }
 
-  /** Takes the account on the page: another tab may have signed in since. */
   deleteAccount(userId = this.userService.getId()) {
     if (!userId) return;
 

@@ -37,7 +37,6 @@ describe('AutoSaveService', () => {
     http.expectOne(url(userId)).flush({ version, data });
     tick();
   };
-  /** What this tab hears when another one signs in, or out with '' */
   const otherTab = (account: string) => {
     localStorage.setItem(ACCOUNT_KEY, account);
     const event = { key: ACCOUNT_KEY, newValue: account };
