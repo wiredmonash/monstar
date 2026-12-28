@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { EMPTY_RECORD, GradeRecord } from './engine/grade-record';
-import { GradeStore } from './grade.store';
+import { GradesService } from './grades.service';
 
 const FIT2004 = {
   code: 'FIT2004',
@@ -11,9 +11,9 @@ const FIT2004 = {
   creditPoints: 6,
 };
 
-describe('GradeStore', () => {
+describe('GradesService', () => {
   const data = signal<GradeRecord | null>(null);
-  let store: GradeStore;
+  let store: GradesService;
 
   beforeEach(() => {
     data.set(null);
@@ -21,7 +21,7 @@ describe('GradeStore', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: AutoSaveService, useValue: { open: () => save } }],
     });
-    store = TestBed.inject(GradeStore);
+    store = TestBed.inject(GradesService);
   });
 
   it('is empty until something is saved', () => {
