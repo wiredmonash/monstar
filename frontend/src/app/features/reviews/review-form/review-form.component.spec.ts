@@ -308,16 +308,16 @@ describe('ReviewFormComponent', () => {
     it('counts near the limit, and refuses more without cutting it', async () => {
       await open('/unit/fit1045/review');
       const count = () => page().querySelector('.count')?.textContent;
-      await type('reviewTitle', 'a'.repeat(89));
+      await type('reviewTitle', 'a'.repeat(107));
       expect(count()).toBeUndefined();
-      await type('reviewTitle', 'a'.repeat(100));
-      expect(count()).toBe('100 / 100');
+      await type('reviewTitle', 'a'.repeat(120));
+      expect(count()).toBe('120 / 120');
       expect(errors()[0]).toBe('');
 
-      await type('reviewTitle', 'a'.repeat(101));
-      expect(count()).toBe('101 / 100');
+      await type('reviewTitle', 'a'.repeat(121));
+      expect(count()).toBe('121 / 120');
       expect(errors()[0]).toBe('Too long');
-      expect(field('reviewTitle').value.length).toBe(101);
+      expect(field('reviewTitle').value.length).toBe(121);
     });
 
     it('lets an old review keep its long text and characters', async () => {
