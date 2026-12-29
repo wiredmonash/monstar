@@ -1,0 +1,13 @@
+{
+  "name": "monstar-keys",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "SITE": "https://monstar.wired.org.au",
+    "GOOGLE_CLIENT_ID": "671526426147-a16p1qi3iq3mtf672f7ka5hlpq8mvl3d.apps.googleusercontent.com",
+  },
+  "secrets": { "required": ["MASTER_KEY"] },
+}

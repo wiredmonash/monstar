@@ -5,6 +5,7 @@ Contributions are welcome, Monash students preferred. Questions or ideas for new
 - [Development setup](#development-setup)
   - [Docker](#docker)
   - [npm](#npm)
+  - [Key service](#key-service)
 - [Seed data](#seed-data)
 - [Advanced: make shortcuts](#advanced-make-shortcuts)
 - [Development modes](#development-modes)
@@ -85,6 +86,16 @@ cd frontend && npm start     # Frontend only, localhost:4200
 ```
 
 The seeder only accepts a local MongoDB (`localhost`/`127.0.0.1`), so it can never wipe a shared database. Cloudinary credentials in `.env` are optional; profile picture uploads need them, nothing else does.
+
+### Key service
+
+The grade calculator encrypts marks with a key from a small service of its own, [key-service/](key-service/). Start it next to either setup when you work on the calculator. It needs Node.js 24:
+
+```shell
+make dev-key-service    # localhost:8787
+```
+
+You can sign in and use everything else without it.
 
 ## Seed data
 
