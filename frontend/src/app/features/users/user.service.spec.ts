@@ -233,4 +233,39 @@ describe('UserService session state', () => {
     expect(service.currentAuthStateValue).toBe('logged out');
     httpMock.expectNone(`${v2}/users/logout`);
   });
+
+  it('does not restore the previous user when a late reaction rolls back', () => {
+    const signIn = (data: IUser) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data });
+    };
+    const nextUser = { ...user, _id: 'u2' };
+
+    signIn(user);
+    const rollback = service.toggleReaction('r1', 'like');
+    service.clearSession();
+    signIn(nextUser);
+    rollback?.();
+
+    expect(service.currentUserValue).toEqual(nextUser);
+  });
+
+  it('takes back only the reactions that failed', () => {
+    service.validateSession().subscribe();
+    httpMock.expectOne(`${v2}/users/validate`).flush({
+      message: 'Authenticated',
+      data: { ...user, likedReviews: ['liked'], dislikedReviews: ['disliked'] },
+    });
+
+    const rollbacks = ['liked', 'disliked', 'new'].map((id) =>
+      service.toggleReaction(id, 'like')
+    );
+    service.toggleReaction('saved', 'like');
+    rollbacks.forEach((rollback) => rollback?.());
+
+    expect(service.currentUserValue?.likedReviews).toEqual(['saved', 'liked']);
+    expect(service.currentUserValue?.dislikedReviews).toEqual(['disliked']);
+  });
 });
