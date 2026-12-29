@@ -43,5 +43,6 @@ We left these out:
 
 - A rule can only be relaxed in `eslint.config.mjs`, where a reviewer sees it.
 - Reviewers have to catch the four things we left out. Each can become a rule once the open pull requests are merged.
+- ESLint accepts `unknown` everywhere, so reviewers also have to catch one that hides a type we know.
 - `user.service.ts` is exempt from the `index.ts` rule. The `index.ts` of units also loads the unit routes, and those need the user middleware before it exists.
 - Contributors who install ponytail run its hooks on their machine. They don't get new versions by themselves.

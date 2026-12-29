@@ -80,7 +80,7 @@ In the backend, use `@domains`, `@infrastructure` or `@shared`, and a relative p
 
 ## Types
 
-- Don't use `any`. If you can't know a type, use `unknown` and check what it is.
+- Write the type a value really has. Don't use `any`, and don't swap it for `unknown` or `as` to get past ESLint. `unknown` is only for something you can't know, such as a caught error, and you check what it is before you use it.
 - `!`, `as` and `$any()` in a template hide mistakes too, and ESLint lets them through. If something can be missing, deal with that. If you need an element from a template, name it: `<input #box (input)="rename(box.value)" />`.
 - Take a type from where it's defined, as in `DocOf<typeof Unit>` or `ChangelogEntry['content']`, so there's one place to change it.
 - `req.body`, `JSON.parse()` and `http.get<T>()` don't check anything. Trust our own API, and check what a person or another site sends.
