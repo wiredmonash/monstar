@@ -1,10 +1,13 @@
 <p-button
   [loading]="isLoading"
+  [disabled]="hasError"
   (click)="trigger()"
   styleClass="google-custom-btn"
 >
-  <img src="logos/google.svg" class="google-logo" />
-  <span>Sign in with Google</span>
+  <img src="logos/google.svg" alt="" class="google-logo" />
+  <span>{{
+    hasError ? 'Google sign-in unavailable' : 'Sign in with Google'
+  }}</span>
 </p-button>
 
 <div #hiddenGoogleBtn class="hidden-google-btn"></div>

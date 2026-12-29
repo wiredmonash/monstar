@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { IUnit, IUnitDeeplyPopulated } from './unit.schema';
+import { IUnit, IUnitDeeplyPopulated, ListedUnit } from './unit.schema';
 import { UnitMap } from './unit-map.model';
 import { environment } from 'environments/environment';
 import { GetUnitService } from './get-unit.service';
@@ -41,8 +41,9 @@ describe('GetUnitService', () => {
   afterEach(() => httpMock.verify());
 
   it('requests popular units from the v2 endpoint', () => {
-    const units = [{ unitCode: 'FIT1045' }] as IUnit[];
-    let result: IUnit[] | undefined;
+    // The backend sends null for a unit that is not offered
+    const units = [{ unitCode: 'FIT2081', offerings: null }] as ListedUnit[];
+    let result: ListedUnit[] | undefined;
 
     service.getPopularUnits().subscribe((res) => (result = res));
 
@@ -129,6 +130,40 @@ describe('GetUnitService', () => {
       ]);
       expect(result.prerequisiteUnitCodes).toEqual([' FIT1045', ' FIT1053']);
       expect(result.prerequisiteNumReq).toBe(1);
+    });
+
+    it('adds a unit that is in two prerequisite groups once', () => {
+      const unit = makeUnit({
+        requisites: {
+          permission: false,
+          prohibitions: [],
+          corequisites: [],
+          prerequisites: [
+            { NumReq: 1, units: ['FIT1045', 'FIT1053'] },
+            { NumReq: 1, units: ['FIT1045', 'MAT1830'] },
+          ],
+          cpRequired: 0,
+        },
+      });
+
+      const result = buildMap(unit, []);
+
+      expect(result.nodes.map((n) => n.id)).toEqual([
+        'fit2004',
+        'FIT1045',
+        'FIT1053',
+        'MAT1830',
+      ]);
+      expect(result.edges.map((e) => e.source)).toEqual([
+        'FIT1045',
+        'FIT1053',
+        'MAT1830',
+      ]);
+      expect(result.prerequisiteUnitCodes).toEqual([
+        ' FIT1045',
+        ' FIT1053',
+        ' MAT1830',
+      ]);
     });
 
     it('leaves corequisites and prohibitions out of the graph', () => {

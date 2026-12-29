@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   AfterViewInit,
   Component,
@@ -10,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
@@ -91,6 +92,9 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private userService = inject(UserService);
   private seo = inject(SeoService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  loadFailed = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');
@@ -105,6 +109,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   ]).pipe(
     map(([code, _]) => code),
     switchMap((code) => {
+      this.loadFailed = false;
       if (!code) return of(null);
 
       const populateReviews = true;
@@ -117,9 +122,21 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             this.resetScrollPosition();
             this.updateContainerHeight();
           }),
-          catchError(() => of(null))
+          catchError((error: HttpErrorResponse) => {
+            if (error.status === 404) {
+              // Shows the 404 page without changing the address
+              this.router.navigate(['/not-found'], {
+                skipLocationChange: true,
+              });
+            } else {
+              this.loadFailed = true;
+            }
+            return of(null);
+          })
         );
     }),
+    // A late 404 must not replace the page the visitor has moved on to
+    takeUntilDestroyed(this.destroyRef),
     shareReplay(1)
   );
 
@@ -203,7 +220,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not deleted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onAddReview(review: ICreateReview) {
@@ -225,7 +249,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not posted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onEditReview(review: IUpdateReview) {
@@ -242,7 +273,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not saved',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   /* ------------------------------- UI updates ------------------------------- */

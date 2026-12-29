@@ -15,6 +15,7 @@ import { IReviewFullyPopulated } from '@features/reviews/review.schema';
 import { MessageService } from 'primeng/api';
 import { DividerModule } from 'primeng/divider';
 import { SkeletonModule } from 'primeng/skeleton';
+import { ToastModule } from 'primeng/toast';
 import { map } from 'rxjs';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
 
@@ -32,6 +33,7 @@ interface State {
     AsyncPipe,
     SkeletonModule,
     RouterLink,
+    ToastModule,
   ],
   providers: [MessageService],
   templateUrl: './auth.component.html',
@@ -81,7 +83,7 @@ export class AuthComponent implements OnInit, OnDestroy {
         this.messageService.add({
           severity: 'error',
           summary: 'Error signing in',
-          detail: 'It did not work for some reason lol :()',
+          detail: 'Use your Monash email and try again',
         }),
     });
   }

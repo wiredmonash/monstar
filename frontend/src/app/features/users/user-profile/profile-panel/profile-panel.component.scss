@@ -58,11 +58,11 @@
 
     .username-input {
       color: inherit;
-      font: inherit;
+      font-family: inherit;
       background-color: $bg-dark-color;
       border-radius: 4px;
       outline: 2px solid $primary-color;
-      box-sizing: border-box;
+      box-sizing: content-box;
       padding: 0 6px;
     }
 
