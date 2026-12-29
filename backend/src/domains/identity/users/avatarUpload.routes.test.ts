@@ -1,15 +1,24 @@
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { PassThrough } from 'node:stream';
 
-import type { Request } from 'express';
+import type {
+  UploadApiErrorResponse,
+  UploadApiOptions,
+  UploadApiResponse,
+} from 'cloudinary';
 import mongoose from 'mongoose';
 import request from 'supertest';
 
 import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 
+type Callback = (
+  error?: UploadApiErrorResponse,
+  result?: Pick<UploadApiResponse, 'secure_url' | 'bytes' | 'public_id'>
+) => void;
+
 const uploader = vi.hoisted(() => ({
-  upload_stream: vi.fn(),
+  upload_stream:
+    vi.fn<(options: UploadApiOptions, callback: Callback) => PassThrough>(),
   destroy: vi.fn(),
 }));
 vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), uploader } }));
@@ -25,15 +34,12 @@ const UPLOADED = {
 };
 const URL = '/api/v2/users/upload-avatar';
 
-type Callback = (error?: unknown, result?: unknown) => void;
-
-const respondWith = (error?: unknown, result?: unknown) => {
+const respondWith = (...answer: Parameters<Callback>) => {
   const received: Buffer[] = [];
-  uploader.upload_stream.mockImplementation(
-    (_options: unknown, callback: Callback) =>
-      new PassThrough()
-        .on('data', (chunk) => received.push(chunk))
-        .on('end', () => callback(error, result))
+  uploader.upload_stream.mockImplementation((_options, callback) =>
+    new PassThrough()
+      .on('data', (chunk) => received.push(chunk))
+      .on('end', () => callback(...answer))
   );
   return received;
 };
@@ -59,7 +65,11 @@ beforeEach(async () => {
   uploader.upload_stream.mockReset();
   uploader.destroy.mockReset();
   uploader.destroy.mockImplementation(
-    async (_id: string, _options?: unknown, callback?: Callback) => {
+    async (
+      _id: string,
+      _options?: { invalidate: boolean },
+      callback?: (error: undefined, result: { result: string }) => void
+    ) => {
       callback?.(undefined, { result: 'ok' });
       return { result: 'ok' };
     }
@@ -131,16 +141,14 @@ describe('POST /api/v2/users/upload-avatar', () => {
 
   it('responds when Cloudinary rejects an oversized file before reading it all', async () => {
     const message = 'File size too large. Maximum is 10485760.';
-    uploader.upload_stream.mockImplementation(
-      (_options: unknown, callback: Callback) => {
-        const stream = new PassThrough();
-        stream.once('data', () => {
-          stream.pause();
-          callback({ message, http_code: 400, name: 'Error' });
-        });
-        return stream;
-      }
-    );
+    uploader.upload_stream.mockImplementation((_options, callback) => {
+      const stream = new PassThrough();
+      stream.once('data', () => {
+        stream.pause();
+        callback({ message, http_code: 400, name: 'Error' });
+      });
+      return stream;
+    });
 
     const res = await upload(Buffer.alloc(11 * 1024 * 1024));
 
@@ -186,8 +194,10 @@ describe('POST /api/v2/users/upload-avatar', () => {
 
     const server = http.createServer(global.app).listen(0);
     try {
+      const address = server.address();
+      assert(address && typeof address === 'object');
       const req = http.request({
-        port: (server.address() as AddressInfo).port,
+        port: address.port,
         path: URL,
         method: 'POST',
         headers: {
@@ -214,18 +224,17 @@ describe('POST /api/v2/users/upload-avatar', () => {
 
   it('reports a broken file stream without waiting for Cloudinary', async () => {
     const { storage } = await import('@infrastructure/storage/cloudinary');
-    uploader.upload_stream.mockReturnValue(new PassThrough());
-    const stream = new PassThrough();
+    const handleFile = storage._handleFile;
     const callback = vi.fn();
+    vi.spyOn(storage, '_handleFile').mockImplementation((req, file) => {
+      handleFile(req, file, callback);
+      file.stream.destroy(new Error('Request aborted'));
+    });
+    uploader.upload_stream.mockReturnValue(new PassThrough());
 
-    storage._handleFile(
-      {} as Request,
-      { stream } as unknown as Express.Multer.File,
-      callback
-    );
-    stream.destroy(new Error('Request aborted'));
+    await upload(Buffer.from('png'));
 
-    await vi.waitFor(() => expect(callback).toHaveBeenCalledOnce());
+    expect(callback).toHaveBeenCalledOnce();
     expect(callback.mock.calls[0][0]).toHaveProperty(
       'message',
       'Request aborted'
