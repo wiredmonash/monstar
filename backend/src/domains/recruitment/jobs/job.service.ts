@@ -116,7 +116,6 @@ class JobService {
   };
 
   static invalidateCache = async () => {
-    // First, because it cannot fail and the shared cache can
     NotionProvider.clearMetaCache();
     await CacheProvider.invalidate(`${this.CACHE_PREFIX}:*`);
   };

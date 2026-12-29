@@ -51,8 +51,7 @@ class CacheProvider {
   }
 
   /**
-   * Invalidate cache by key or pattern. Throws when Redis fails, because the
-   * old entries are then still served.
+   * Invalidate cache by key or pattern
    */
   static async invalidate(keyOrPattern: string) {
     const client = this.CLIENT;
