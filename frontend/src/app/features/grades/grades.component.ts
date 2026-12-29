@@ -229,7 +229,8 @@ export class GradesComponent implements DoCheck, OnDestroy {
   ngDoCheck() {
     const { drawn } = this;
     const record = (this.drawn = this.record());
-    if (record === drawn || record.units.length !== drawn?.units.length) return;
+    if (record === drawn || this.sliding()) return;
+    if (record.units.length !== drawn?.units.length) return;
     const { height } = this.card().nativeElement.getBoundingClientRect();
     afterNextRender(() => this.growFrom(height), { injector: this.injector });
   }
@@ -237,8 +238,8 @@ export class GradesComponent implements DoCheck, OnDestroy {
   private growFrom(before: number) {
     const card = this.card().nativeElement;
     this.growing?.cancel();
-    const { height } = card.getBoundingClientRect();
-    if (height === before || this.scoreHidden()) return;
+    const { height, bottom } = card.getBoundingClientRect();
+    if (height === before || bottom < 0) return;
     const style = getComputedStyle(card);
     this.growing = card.animate(
       { height: [`${before}px`, `${height}px`] },

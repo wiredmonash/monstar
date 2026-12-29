@@ -790,7 +790,6 @@ describe('GradesComponent', () => {
     click('.summary');
     openTile('Exam');
     await settle(50);
-    window.parent.scrollTo({ top: 0, behavior: 'instant' });
     window.scrollTo({ top: 60, behavior: 'instant' });
     await settle(50);
     const { height } = find('.score').getBoundingClientRect();
