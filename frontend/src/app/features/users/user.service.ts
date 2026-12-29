@@ -83,10 +83,13 @@ export class UserService {
     const user = this._currentUser.getValue();
     if (!user) return;
 
-    const previousState = { ...user };
-
     const likedSet = new Set(user.likedReviews);
     const dislikedSet = new Set(user.dislikedReviews);
+
+    // Toggling this puts the review back without undoing later changes
+    let undo = reactionType;
+    if (likedSet.has(reviewId)) undo = 'like';
+    if (dislikedSet.has(reviewId)) undo = 'dislike';
 
     if (reactionType === 'like') {
       if (likedSet.has(reviewId)) {
@@ -112,7 +115,9 @@ export class UserService {
 
     return () => {
       console.warn('API failed: rolling back reaction update');
-      this._currentUser.next(previousState);
+      // Signed out or switched account in the meantime: don't undo that
+      if (this._currentUser.value?._id !== user._id) return;
+      this.toggleReaction(reviewId, undo);
     };
   }
 
