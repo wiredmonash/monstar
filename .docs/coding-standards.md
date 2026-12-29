@@ -82,6 +82,8 @@ In the backend, use `@domains`, `@infrastructure` or `@shared`, and a relative p
 
 - Write the type a value really has. Don't use `any`, and don't swap it for `unknown` or `as` to get past ESLint. `unknown` is only for something you can't know, such as a caught error, and you check what it is before you use it.
 - `!`, `as` and `$any()` in a template hide mistakes too, and ESLint lets them through. If something can be missing, deal with that. If you need an element from a template, name it: `<input #box (input)="rename(box.value)" />`.
+- Types go in a `.types.ts` file, also when only one file uses them. In the frontend, our API's data goes in a `.schema.ts` file instead. Tests keep their own types.
+- A type starts with `I` when it comes from a Mongoose model, or when it describes our API's data in a `.schema.ts` file, as in `IUnit`. Other types have no prefix, as in `UnitFilters`.
 - Take a type from where it's defined, as in `DocOf<typeof Unit>` or `ChangelogEntry['content']`, so there's one place to change it.
 - `req.body`, `JSON.parse()` and `http.get<T>()` don't check anything. Trust our own API, and check what a person or another site sends.
 - Limits on a stored value, such as its length, go in the Mongoose model. Breaking one gets a 400 without any code in the service. An update needs `runValidators: true` for this.
