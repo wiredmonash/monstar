@@ -71,6 +71,9 @@ describe('UnitDiscoveryService', () => {
       discovery.start();
     });
     tick();
+    http
+      .expectOne((req) => req.url.endsWith('/units/reviewed-per-faculty'))
+      .flush({});
   }
 
   /** Answers the one request waiting and returns the query it carried. */

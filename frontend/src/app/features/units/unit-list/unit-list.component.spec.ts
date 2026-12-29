@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
-import { of } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
 import { UnitListComponent } from './unit-list.component';
 
@@ -15,8 +15,10 @@ describe('UnitListComponent', () => {
   beforeEach(() => {
     unitService = jasmine.createSpyObj<GetUnitService>('GetUnitService', [
       'getUnitsFiltered',
+      'getReviewedPerFaculty',
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
+    unitService.getReviewedPerFaculty.and.returnValue(NEVER);
     router = jasmine.createSpyObj<Router>('Router', [
       'navigate',
       'getCurrentNavigation',
@@ -82,6 +84,36 @@ describe('UnitListComponent', () => {
     );
     expect(desktop[5]).toBe('Information Technology');
     expect(read).toEqual(['Medicine, Nursing & Health', 'MNHS']);
+  });
+
+  it('counts the units with reviews on each tile, none included', () => {
+    const counts = new Subject<Partial<Record<string, number>>>();
+    unitService.getReviewedPerFaculty.and.returnValue(counts);
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const said = (tile: number) =>
+      page.nativeElement
+        .querySelectorAll('.tile')
+        [tile].textContent.replace(/\s+/g, ' ');
+    expect(said(5)).not.toContain('reviews');
+
+    counts.next({ 'Information Technology': 42, Law: 1 });
+    page.detectChanges();
+
+    expect(said(5)).toMatch(/42 ?units with reviews/);
+    expect(said(6)).toMatch(/1 ?unit with reviews/);
+    expect(said(9)).toMatch(/0 ?units with reviews/);
+  });
+
+  it('shows the tiles without numbers when those cannot load', () => {
+    unitService.getReviewedPerFaculty.and.returnValue(
+      throwError(() => new Error('offline'))
+    );
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+
+    expect(page.nativeElement.querySelectorAll('.tile').length).toBe(10);
+    expect(page.nativeElement.querySelector('.reviewed')).toBeNull();
   });
 
   it('lists each period once under a heading, the usual semesters first', () => {
