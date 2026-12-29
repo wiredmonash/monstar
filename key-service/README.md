@@ -2,15 +2,16 @@
 
 MonSTAR encrypts a student's marks in their browser and stores only the encrypted text. This [Cloudflare Worker](https://developers.cloudflare.com/workers/) gives the browser the key.
 
-It runs in the club's Cloudflare account, where only the maintainer can change it. The club's shared login can only edit DNS. GitHub also deploys it by itself when this folder changes on `main`, so everyone who can push to `main` can change it too. This is who could open the marks:
+It runs in the club's Cloudflare account, where the maintainer and the club's shared login are administrators. GitHub also deploys it by itself when this folder changes on `main`, so everyone who can push to `main` can change it too. This is who could open the marks:
 
-|                                      | Has the encrypted marks | Can make the key               |
-| ------------------------------------ | ----------------------- | ------------------------------ |
-| Someone who breaks into the database | Yes                     | No                             |
-| Someone who can push to `main`       | Yes                     | Only by changing the code here |
-| The maintainer                       | Yes                     | Yes                            |
+|                                      | Has the encrypted marks | Can make the key                           |
+| ------------------------------------ | ----------------------- | ------------------------------------------ |
+| Someone who breaks into the database | Yes                     | No                                         |
+| Someone who can push to `main`       | Yes                     | Only by changing the code here             |
+| Someone with the club's shared login | Yes                     | Only by changing the service in Cloudflare |
+| The maintainer                       | Yes                     | Yes                                        |
 
-Nobody sees a student's marks by accident, because no page or tool shows them. Everyone can see a change to the code here.
+Nobody sees a student's marks by accident, because no page or tool shows them. Everyone can see a change to the code here, but not one that is made in Cloudflare.
 
 ## When a student signs in
 
@@ -29,7 +30,7 @@ MonSTAR's own website sees the marks before it encrypts them. Someone who can ch
 
 ## Run it
 
-Use a Cloudflare account with two-step login where only you can change Workers. The free plan is enough. To use another account or address, change `account_id` and `routes` in [wrangler.jsonc](wrangler.jsonc).
+Use a Cloudflare account with two-step login that few people can get into. The free plan is enough. To use another account or address, change `account_id` and `routes` in [wrangler.jsonc](wrangler.jsonc).
 
 ```bash
 npx wrangler login
@@ -42,7 +43,7 @@ The second command makes the master key. Paste it when the third asks for it, an
 
 The last command prints the address. It has to match `keyServiceUrl` in [environment.ts](../frontend/src/environments/environment.ts) and `connect-src` in [vercel.json](../vercel.json).
 
-To hand the service over, make the new maintainer a Super Administrator of the club's Cloudflare account and give them the master key. Do this before you leave, because nobody else can manage that account. Students notice nothing.
+To hand the service over, make the new maintainer a Super Administrator of the club's Cloudflare account and give them the master key. Students notice nothing.
 
 ## Update it
 

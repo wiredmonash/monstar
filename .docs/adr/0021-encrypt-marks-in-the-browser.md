@@ -17,7 +17,7 @@ Monash doesn't run MonSTAR, students do. The people who could read those marks a
 
 The browser encrypts the marks, and the backend stores only the encrypted text. The key comes from the [key service](../../key-service/README.md), a Cloudflare Worker outside our backend. It makes the student's key from a master key and their Google account number each time they sign in with Google, and only that browser can read the answer.
 
-The key service runs in the club's Cloudflare account. Only the maintainer is an administrator there. The club's shared login can only edit DNS, because that login also owns our hosting, which has the database's address. GitHub deploys the service by itself when its files change on `main`, so the live service matches the public code.
+The key service runs in the club's Cloudflare account. The maintainer and the club's shared login are administrators there, so the club can manage it without the maintainer. GitHub deploys the service by itself when its files change on `main`, so the live service matches the public code.
 
 We rejected these:
 
@@ -30,7 +30,7 @@ We rejected these:
 
 - The maintainer has both the master key and the database, so one person could still open marks, on purpose. Someone outside the team could take over the key service.
 - Everyone who can push to `main` could change the key service so that it gives out the master key, and then open marks. That change would be public. GitHub could ask the maintainer to approve each deployment, but we chose to keep it automatic.
-- Only the maintainer can manage the club's Cloudflare account. They have to make someone else an administrator before they leave.
+- Everyone with the club's shared login could do the same in Cloudflare, where the change wouldn't be public. That login also owns our hosting, which has the database's address. We could limit it to DNS, but then only the maintainer could manage the account.
 - Without the master key, no new browser can open the saved marks. The maintainer keeps a copy.
 - The backend can't check, count or convert marks any more. If the calculator saves a wrong value, nothing refuses it. When the format changes, the calculator has to convert old saves itself.
 - When the key service is down, students can still sign in. In a browser without the key, the calculator says that it could not load the marks and tries again.
