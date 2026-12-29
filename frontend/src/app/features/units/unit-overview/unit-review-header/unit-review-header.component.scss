@@ -159,7 +159,6 @@
     - Reduce the font sizes of the unit code, unit name, and external link icon
     - Reduce the font size of the overall rating and review count
     - Reduce the font size of the detailed ratings and stars
-    - Reduce the font size of the action buttons
   */
   @media (max-width: 400px) {
     padding-left: 0rem;
@@ -231,14 +230,6 @@
         // }
       }
     }
-
-    .actions {
-      gap: 0.75rem;
-
-      ::ng-deep .p-button {
-        scale: 0.9;
-      }
-    }
   }
 
   /* 
@@ -251,12 +242,12 @@
 
     .header-content {
       flex: 1 1 45%;
-      min-width: 300px;
+      min-width: min(300px, 100%);
       margin: auto;
     }
     .detailed-ratings {
       flex: 1 1 45%;
-      min-width: 300px;
+      min-width: min(300px, 100%);
     }
     .actions {
       flex-basis: 100%;
@@ -329,6 +320,24 @@
       .rating-section:nth-child(3) {
         grid-column: 1 / -1;
         justify-self: center;
+      }
+    }
+  }
+
+  // At full size the rating boxes and the buttons are wider than the card
+  @media (max-width: 430px) {
+    .detailed-ratings .rating-section {
+      min-width: 8.5rem;
+      padding-inline: 0.5rem;
+    }
+
+    .actions {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+
+      ::ng-deep .p-button {
+        zoom: 0.9; // Unlike scale, also shrinks the space the button takes
       }
     }
   }

@@ -1,45 +1,48 @@
 import type { Job } from './job.types';
+import type {
+  NotionBlock,
+  NotionMeta,
+  NotionPage,
+  NotionRecord,
+  NotionRows,
+  NotionSchema,
+  NotionText,
+} from './notion.types';
 
 const NOTION_API_BASE = 'https://www.notion.so/api/v3';
 const NOTION_PAGE_ID = process.env.NOTION_PAGE_ID || null;
-
-type NotionSchema = Record<string, { type: string; name: string }>;
-
-interface NotionMeta {
-  collectionId: string;
-  collectionViewId: string;
-  spaceId: string;
-  schema: NotionSchema;
-}
 
 function toUUID(rawId: string) {
   if (rawId.includes('-')) return rawId;
   return `${rawId.slice(0, 8)}-${rawId.slice(8, 12)}-${rawId.slice(12, 16)}-${rawId.slice(16, 20)}-${rawId.slice(20)}`;
 }
 
-function _extractText(prop: any) {
-  if (!prop) return '';
-  return prop.map((segment: any) => segment[0]).join('');
+/**
+ * Notion wraps some records once (`{ value }`) and others twice
+ * (`{ value: { value, role } }`), and has moved records between the two.
+ */
+function _unwrap<T>(record?: NotionRecord<T>): T | undefined {
+  return record?.value?.value ?? record?.value;
 }
 
-function _extractSelect(prop: any) {
+function _extractText(prop?: NotionText) {
+  if (!prop) return '';
+  return prop.map((segment) => segment[0]).join('');
+}
+
+function _extractSelect(prop?: NotionText) {
   if (!prop) return null;
   return prop[0][0] ?? null;
 }
 
-function _extractMultiSelect(prop: any) {
+function _extractMultiSelect(prop?: NotionText) {
   if (!prop) return [];
   const raw = prop[0][0];
-  return raw ? raw.split(',').map((s: string) => s.trim()) : [];
+  return raw ? raw.split(',').map((s) => s.trim()) : [];
 }
 
-function _extractDate(prop: any) {
-  if (!prop) return null;
-  try {
-    return prop[0][1][0][1].start_date ?? null;
-  } catch {
-    return null;
-  }
+function _extractDate(prop?: NotionText) {
+  return prop?.[0]?.[1]?.[0]?.[1]?.start_date ?? null;
 }
 
 class NotionProvider {
@@ -49,7 +52,7 @@ class NotionProvider {
 
   /* ----------------------------- API Endpoints ----------------------------- */
 
-  static async _post(endpoint: string, body: unknown) {
+  static async _post<T>(endpoint: string, body: unknown): Promise<T> {
     const response = await fetch(`${NOTION_API_BASE}/${endpoint}`, {
       method: 'POST',
       headers: {
@@ -61,15 +64,11 @@ class NotionProvider {
     });
     if (!response.ok)
       throw new Error(`Notion ${endpoint} failed with ${response.status}`);
-    return (await response.json()) as any;
+    return (await response.json()) as T;
   }
 
-  /**
-   * @param {string} pageId
-   * @returns {Promise<Object>}
-   */
   static async _loadPageChunk(pageId: string) {
-    return await this._post('loadPageChunk', {
+    return await this._post<NotionPage>('loadPageChunk', {
       pageId: toUUID(pageId),
       limit: 50,
       chunkNumber: 0,
@@ -78,20 +77,13 @@ class NotionProvider {
     });
   }
 
-  /**
-   * @param {string} collectionId
-   * @param {string} collectionViewId
-   * @param {string} spaceId
-   * @param {number} [limit=999]
-   * @returns {Promise<Object>}
-   */
   static async _queryCollection(
     collectionId: string,
     collectionViewId: string,
     spaceId: string,
     limit = 999
   ) {
-    return await this._post('queryCollection', {
+    return await this._post<NotionRows>('queryCollection', {
       collection: { id: collectionId, spaceId },
       collectionView: { id: collectionViewId, spaceId },
       loader: {
@@ -110,28 +102,28 @@ class NotionProvider {
 
   /* ----------------------------- Metadata Cache ---------------------------- */
 
-  /**
-   * @param {string} pageId
-   * @returns {Promise<{ collectionId: string, collectionViewId: string, spaceId: string, schema: Object }>}
-   */
   static async _getOrLoadMeta(pageId: string): Promise<NotionMeta> {
     if (this._cachedMeta) return this._cachedMeta;
 
     const pageData = await this._loadPageChunk(pageId);
     const { block, collection } = pageData.recordMap;
 
-    const cvBlock = Object.values(block).find(
-      (b: any) => b.value?.type === 'collection_view'
-    ) as any;
+    const cvBlock = Object.values(block)
+      .map(_unwrap)
+      .find((b) => b?.type === 'collection_view');
 
     if (!cvBlock) {
       throw new Error('No collection_view block found on this Notion page');
     }
 
-    const collectionId = cvBlock.value.collection_id;
-    const collectionViewId = cvBlock.value.view_ids[0];
-    const spaceId = cvBlock.value.space_id;
-    const schema = collection[collectionId].value.schema;
+    const collectionId = cvBlock.collection_id;
+    const collectionViewId = cvBlock.view_ids[0];
+    const spaceId = cvBlock.space_id;
+    const schema = _unwrap(collection[collectionId])?.schema;
+
+    if (!schema) {
+      throw new Error(`No schema found for Notion collection ${collectionId}`);
+    }
 
     this._cachedMeta = { collectionId, collectionViewId, spaceId, schema };
     return this._cachedMeta;
@@ -139,15 +131,11 @@ class NotionProvider {
 
   /* ------------------------------ Row Parsing ------------------------------ */
 
-  /**
-   * @param {Object} block
-   * @param {Object} schema
-   * @returns {Object}
-   */
-  static _parseRow(block: any, schema: NotionSchema): Job {
-    const props =
-      block.value?.value?.properties ?? block.value?.properties ?? {};
-    const notionId = block.value?.value?.id ?? block.value?.id;
+  static _parseRow(
+    block: NotionRecord<NotionBlock> | undefined,
+    schema: NotionSchema
+  ): Job {
+    const { id: notionId, properties: props = {} } = _unwrap(block) ?? {};
 
     const row = { notionId } as Job;
 
@@ -178,8 +166,6 @@ class NotionProvider {
 
   /**
    * Fetch all rows from the Notion database page
-   * @param {string} [pageId]
-   * @returns {Promise<Array<Object>>}
    */
   static async fetchDatabase(
     pageId: string | null = this.PAGE_ID

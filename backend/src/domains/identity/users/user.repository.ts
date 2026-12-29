@@ -113,46 +113,39 @@ class UserRepository {
   /* -------------------------------- Reactions ------------------------------- */
 
   /**
-   * Add a review to user's liked reviews
+   * Add a like or dislike and drop the opposite one, unless the user already
+   * reacted this way. Returns the user as they were before, or null when
+   * nothing changed.
    */
-  static async addLikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $addToSet: { likedReviews: reviewId } },
-      { new: true }
+  static async addReaction(
+    userId: Id,
+    reviewId: Id,
+    reactionType: 'like' | 'dislike'
+  ) {
+    const [added, dropped] =
+      reactionType === 'like'
+        ? ['likedReviews', 'dislikedReviews']
+        : ['dislikedReviews', 'likedReviews'];
+    return await User.findOneAndUpdate(
+      { _id: userId, [added]: { $ne: reviewId } },
+      { $addToSet: { [added]: reviewId }, $pull: { [dropped]: reviewId } }
     );
   }
 
   /**
-   * Remove a review from user's liked reviews
+   * Remove a like or dislike, if the user still has it. Returns the user as
+   * they were before, or null when nothing changed.
    */
-  static async removeLikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $pull: { likedReviews: reviewId } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Add a review to user's disliked reviews
-   */
-  static async addDislikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $addToSet: { dislikedReviews: reviewId } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Remove a review from user's disliked reviews
-   */
-  static async removeDislikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $pull: { dislikedReviews: reviewId } },
-      { new: true }
+  static async removeReaction(
+    userId: Id,
+    reviewId: Id,
+    reactionType: 'like' | 'dislike'
+  ) {
+    const removed =
+      reactionType === 'like' ? 'likedReviews' : 'dislikedReviews';
+    return await User.findOneAndUpdate(
+      { _id: userId, [removed]: reviewId },
+      { $pull: { [removed]: reviewId } }
     );
   }
 

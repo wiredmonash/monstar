@@ -65,10 +65,10 @@ export class GetUnitService {
     );
   }
 
+  /** Each code once, because a unit can be in several prerequisite groups. */
   private flattenPrerequisiteCodes(unit: IUnit): string[] {
-    return (unit.requisites?.prerequisites ?? []).flatMap(
-      (group) => group.units
-    );
+    const groups = unit.requisites?.prerequisites ?? [];
+    return [...new Set(groups.flatMap((group) => group.units))];
   }
 
   private assembleUnitMap(unit: IUnit, parents: IUnit[]): UnitMap {

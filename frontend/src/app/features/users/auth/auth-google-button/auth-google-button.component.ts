@@ -23,7 +23,6 @@ import { ButtonModule } from 'primeng/button';
 })
 export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
-  @Output() error = new EventEmitter<string>();
 
   @Input() size: string = '1.3rem';
   @HostBinding('style.--font-size')
@@ -46,8 +45,11 @@ export class AuthGoogleButtonComponent implements OnInit {
   ngOnInit(): void {
     this.googleAuthButtonService.isLoaded$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((loaded) => {
-        if (loaded && !this.initialised) this.initialise();
+      .subscribe({
+        next: (loaded) => {
+          if (loaded && !this.initialised) this.initialise();
+        },
+        error: (err) => this.fail(err),
       });
   }
 
@@ -67,11 +69,14 @@ export class AuthGoogleButtonComponent implements OnInit {
       this.initialised = true;
       this.isLoading = false;
     } catch (err) {
-      console.error('Failed to initialise the google auth button', err);
-      this.hasError = true;
-      this.isLoading = true;
-      this.error.emit('Failed to intialise google sign in');
+      this.fail(err);
     }
+  }
+
+  private fail(err: unknown) {
+    console.error('Failed to initialise the google auth button', err);
+    this.hasError = true;
+    this.isLoading = false;
   }
 
   trigger() {

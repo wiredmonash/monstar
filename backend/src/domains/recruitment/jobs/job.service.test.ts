@@ -1,4 +1,5 @@
 import JobService from './job.service';
+import NotionProvider from './notion.gateway';
 
 describe(JobService.name, () => {
   describe(JobService.getDateKey.name, () => {
@@ -21,5 +22,53 @@ describe(JobService.name, () => {
     it('should give null for an invalid date', () => {
       expect(JobService.getDateKey('not a date')).toBeNull();
     });
+  });
+});
+
+describe(NotionProvider.name, () => {
+  const once = (value: object) => ({ value });
+  const twice = (value: object) => ({ value: { value, role: 'reader' } });
+
+  beforeEach(() => NotionProvider.clearMetaCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['once', once],
+    ['twice', twice],
+  ])('should read the jobs when Notion wraps records %s', async (_, wrap) => {
+    const answers: Record<string, object> = {
+      loadPageChunk: {
+        recordMap: {
+          block: {
+            page: wrap({ id: 'page', type: 'page' }),
+            table: wrap({
+              id: 'table',
+              type: 'collection_view',
+              collection_id: 'jobs',
+              view_ids: ['view'],
+              space_id: 'space',
+            }),
+          },
+          collection: {
+            jobs: wrap({ schema: { a: { type: 'title', name: 'Role' } } }),
+          },
+        },
+      },
+      queryCollection: {
+        result: {
+          reducerResults: { collection_group_results: { blockIds: ['job'] } },
+        },
+        recordMap: {
+          block: { job: wrap({ id: 'job', properties: { a: [['Tutor']] } }) },
+        },
+      },
+    };
+    vi.stubGlobal('fetch', async (url: string) =>
+      Response.json(answers[url.split('/').pop()!])
+    );
+
+    expect(await NotionProvider.fetchDatabase('0'.repeat(32))).toEqual([
+      { notionId: 'job', Role: 'Tutor' },
+    ]);
   });
 });
