@@ -8,9 +8,7 @@ import { Component, inject } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Subject } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
-import { UnitIndexService } from './unit-index.service';
 
 @Component({
   standalone: true,
@@ -37,29 +35,11 @@ describe('UnitDiscoveryService', () => {
   let location: Location;
   let harness: RouterTestingHarness;
   let discovery: UnitDiscoveryService;
-  let index: {
-    isReady: boolean;
-    isCached: boolean;
-    changed$: Subject<void>;
-    find: jasmine.Spy;
-    open: () => Promise<void>;
-    refresh: () => void;
-  };
 
   beforeEach(async () => {
     localStorage.clear();
-    // Nothing downloaded yet, so the backend answers
-    index = {
-      isReady: false,
-      isCached: false,
-      changed$: new Subject(),
-      find: jasmine.createSpy('find').and.returnValue(undefined),
-      open: async () => {},
-      refresh: () => {},
-    };
     TestBed.configureTestingModule({
       providers: [
-        { provide: UnitIndexService, useValue: index },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
@@ -109,17 +89,18 @@ describe('UnitDiscoveryService', () => {
 
   it('opens on the choices saved on this device', fakeAsync(() => {
     localStorage.setItem('sortBy', 'Alphabetic');
+    localStorage.setItem('rowsPerPage', '48');
     localStorage.setItem('selectedFaculty', '["Law"]');
     localStorage.setItem('selectedSemesters', '["First semester"]');
     localStorage.setItem('selectedCampuses', '["Clayton"]');
 
-    open('/list?search=fit');
+    open('/list?search=fit&page=2');
 
     const query = answer('fit1008');
     expect(query.get('search')).toBe('fit');
     expect(query.get('sort')).toBe('Alphabetic');
-    expect(query.get('limit')).toBe('24');
-    expect(query.get('offset')).toBe('0');
+    expect(query.get('limit')).toBe('48');
+    expect(query.get('offset')).toBe('48');
     expect(query.getAll('faculty')).toEqual(['Law']);
     expect(query.getAll('semesters')).toEqual(['First semester']);
     expect(query.getAll('campuses')).toEqual(['Clayton']);
@@ -219,7 +200,7 @@ describe('UnitDiscoveryService', () => {
   }));
 
   it('returns to the list before the search when going back', fakeAsync(() => {
-    open('/list?level=2');
+    open('/list?level=2&page=3');
     answer();
     type('fit');
     tick(400);
@@ -234,6 +215,7 @@ describe('UnitDiscoveryService', () => {
     const query = answer('acb2420', 'fit2004');
     expect(query.get('search')).toBe('');
     expect(query.getAll('level')).toEqual(['2']);
+    expect(query.get('offset')).toBe('48');
     expect(discovery.filterData.search).toBe('');
     expect(shown()).toEqual(['acb2420', 'fit2004']);
 
@@ -242,7 +224,7 @@ describe('UnitDiscoveryService', () => {
     expect(answer().get('search')).toBe('fit');
   }));
 
-  it('saves a filter and fetches its first units, in the same history entry', fakeAsync(() => {
+  it('saves a filter and fetches its first page, in the same history entry', fakeAsync(() => {
     open('/list?page=3');
     answer();
 
@@ -269,8 +251,8 @@ describe('UnitDiscoveryService', () => {
     expect(location.path()).toBe('');
   }));
 
-  it('saves the sort and keeps a half-typed search', fakeAsync(() => {
-    open('/list');
+  it('saves the sort and keeps the page and a half-typed search', fakeAsync(() => {
+    open('/list?page=3');
     answer();
 
     type('fi');
@@ -280,8 +262,9 @@ describe('UnitDiscoveryService', () => {
 
     const query = answer();
     expect(query.get('sort')).toBe('Alphabetic');
+    expect(query.get('offset')).toBe('48');
     expect(localStorage.getItem('sortBy')).toBe('Alphabetic');
-    expect(location.path()).toBe('/list?sort=Alphabetic');
+    expect(location.path()).toBe('/list?page=3&sort=Alphabetic');
     expect(discovery.filterData.search).toBe('fi');
 
     tick(400);
@@ -289,34 +272,22 @@ describe('UnitDiscoveryService', () => {
     expect(location.path()).toBe('/list?sort=Alphabetic&search=fi');
   }));
 
-  it('keeps the units shown when more fail to load, and lets a button retry', fakeAsync(() => {
+  it('changes page, leaving the URL until it is asked to sync', fakeAsync(() => {
     open('/list');
-    http.expectOne(toFilter).flush({ ...units('fit1008'), total: 60 });
+    answer();
 
-    discovery.loadMore();
-    http.expectOne(toFilter).error(new ProgressEvent('offline'));
-    expect(shown()).toEqual(['fit1008']);
-    expect(discovery.scrollLoads).toBeFalse();
-    discovery.loadMore();
-    http.expectNone(toFilter);
-
-    discovery.loadMore({ pressed: true });
-    expect(answer('fit2004').get('offset')).toBe('1');
-    expect(shown()).toEqual(['fit1008', 'fit2004']);
-  }));
-
-  it('drops more of the old units when a filter changes meanwhile', fakeAsync(() => {
-    open('/list');
-    http.expectOne(toFilter).flush({ ...units('fit1008'), total: 60 });
-    discovery.loadMore();
-    const more = http.expectOne(toFilter);
-    discovery.togglePick('selectedLevels', '1');
+    discovery.changePage({ first: 96, rows: 48 });
     tick();
 
-    expect(more.cancelled).toBeTrue();
-    expect(discovery.loadingMore).toBeFalse();
-    answer('fit1045');
-    expect(shown()).toEqual(['fit1045']);
+    const query = answer();
+    expect(query.get('offset')).toBe('96');
+    expect(query.get('limit')).toBe('48');
+    expect(localStorage.getItem('rowsPerPage')).toBe('48');
+    expect(location.path()).toBe('/list');
+
+    discovery.syncUrl();
+    tick();
+    expect(location.path()).toBe('/list?sort=Most%20Reviews&page=3');
   }));
 
   it('keeps the newest units when an older response arrives late', fakeAsync(() => {
@@ -380,99 +351,4 @@ describe('UnitDiscoveryService', () => {
 
     expect(location.path()).toBe('/slow');
   }));
-
-  describe('once the index is on this device', () => {
-    const arrive = (...codes: string[]) => {
-      index.isReady = true;
-      index.find.and.returnValue({ ...units(...codes), close: false });
-    };
-
-    it('answers from it when it arrives, in place of the backend', fakeAsync(() => {
-      open('/list');
-      arrive('fit1008');
-      index.changed$.next();
-
-      expect(http.expectOne(toFilter).cancelled).toBeTrue();
-      expect(shown()).toEqual(['fit1008']);
-      expect(discovery.loading).toBeFalse();
-    }));
-
-    it('opens on an earlier visit’s copy without asking the backend', fakeAsync(() => {
-      index.isCached = true;
-      index.open = async () => arrive('fit1008');
-      open('/list');
-
-      http.expectNone(toFilter);
-      expect(shown()).toEqual(['fit1008']);
-    }));
-
-    it('asks the backend when the copy takes long to open', fakeAsync(() => {
-      index.isCached = true;
-      index.open = () => new Promise(() => {});
-      open('/list');
-      http.expectNone(toFilter);
-
-      tick(500);
-      answer('fit1008');
-      expect(shown()).toEqual(['fit1008']);
-    }));
-
-    it('shows a copy that took long to open without waiting for the backend', fakeAsync(() => {
-      let opened = () => {};
-      index.isCached = true;
-      index.open = () => new Promise((resolve) => (opened = resolve));
-      open('/list');
-      tick(500);
-      const asked = http.expectOne(toFilter);
-      arrive('fit2004');
-      opened();
-      tick();
-
-      expect(asked.cancelled).toBeTrue();
-      expect(shown()).toEqual(['fit2004']);
-      expect(discovery.loading).toBeFalse();
-    }));
-
-    it('keeps what was typed while the copy opened', fakeAsync(() => {
-      let opened = () => {};
-      index.isCached = true;
-      index.open = () => new Promise((resolve) => (opened = resolve));
-      open('/list');
-      type('fit');
-      arrive('fit2004');
-      opened();
-      tick();
-
-      expect(discovery.filterData.search).toBe('fit');
-      expect(shown()).toEqual(['fit2004']);
-      tick(400);
-      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
-    }));
-
-    it('goes back to a search whose card was clicked at once', fakeAsync(() => {
-      arrive('fit2004');
-      open('/list');
-      type('fit2004');
-      harness.navigateByUrl('/unit/fit2004');
-      tick(400);
-      expect(location.path()).toBe('/unit/fit2004');
-
-      location.back();
-      tick();
-      expect(location.path()).toBe('/list?search=fit2004&sort=Most%20Reviews');
-    }));
-
-    it('answers each key, and writes the URL after a pause', fakeAsync(() => {
-      arrive('fit1008');
-      open('/list?page=3');
-      arrive('fit2004');
-      type('fit');
-
-      expect(shown()).toEqual(['fit2004']);
-      expect(location.path()).toBe('/list?page=3');
-
-      tick(400);
-      expect(location.path()).toBe('/list?search=fit&sort=Most%20Reviews');
-    }));
-  });
 });

@@ -1,44 +1,41 @@
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   ElementRef,
-  inject,
   Input,
-  NgZone,
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
 import { PrimeNgSeverity } from './types';
+import { CardModule } from 'primeng/card';
+import { ChipModule } from 'primeng/chip';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { UnitCardData } from '../unit.schema';
+import { IOffering, IUnit } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
-
-// The cards waiting to learn whether their chips fit
-let unmeasured: UnitCardComponent[] = [];
 
 @Component({
   selector: 'app-unit-card',
   standalone: true,
   imports: [
+    CardModule,
     UpperCasePipe,
     TruncatePipe,
     TooltipModule,
     CommonModule,
-    RouterLink,
+    ChipModule,
     TagModule,
   ],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitCardComponent implements OnInit, AfterViewInit {
+  Math = Math;
+
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
 
@@ -46,8 +43,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
-  @Input() unit: UnitCardData | undefined;
-  offerings: NonNullable<UnitCardData['offerings']> = [];
+  @Input() unit: IUnit | undefined;
+  offerings: IOffering[] = [];
   locations: string[] = [];
   teachingPeriods: string[] = [];
   // The chip a unit without offerings shows in place of its teaching periods
@@ -81,8 +78,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     },
   };
 
-  private cdr = inject(ChangeDetectorRef);
-  private zone = inject(NgZone);
+  constructor(private router: Router) {}
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -91,18 +87,10 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Wait for the view to render before checking for overflow. All new cards
-    // share one check, so the browser lays the page out once, not once a card
-    if (unmeasured.push(this) > 1) return;
-    this.zone.runOutsideAngular(() =>
-      requestAnimationFrame(() => {
-        const cards = unmeasured;
-        unmeasured = [];
-        cards
-          .filter((card) => card.overflows())
-          .forEach((card) => card.hideOverflow());
-      })
-    );
+    // Wait for the view to render before checking for overflow
+    requestAnimationFrame(() => {
+      this.checkOverflow();
+    });
   }
 
   /* -------------------------- Unit data processing -------------------------- */
@@ -135,7 +123,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     }
 
     // If the unit has offerings get them
-    this.offerings = this.unit.offerings;
+    this.offerings = this.unit!.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
     this.teachingPeriods = shortPeriodNames(this.offerings);
@@ -174,34 +162,37 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
-  /** Reads whether either row of chips wraps, without changing anything. */
-  private overflows(): boolean {
-    const tooHigh = (row: ElementRef<HTMLElement>) =>
-      row.nativeElement.offsetHeight > this.SINGLE_ROW_HEIGHT;
-    this.locationChipsOverflow = tooHigh(this.locationsRow);
-    this.periodChipsOverflow = tooHigh(this.periodsRow);
-    return this.locationChipsOverflow || this.periodChipsOverflow;
-  }
+  /**
+   * Check Overflow
+   *
+   * Checks if the locations and periods rows are overflowing and sets the
+   * visible locations and periods accordingly.
+   */
+  private checkOverflow(): void {
+    // Check locations row
+    const locationsRowHeight = this.locationsRow.nativeElement.offsetHeight;
+    if (locationsRowHeight > this.SINGLE_ROW_HEIGHT) {
+      // Only show the shortest location name
+      this.visibleLocations = [this.locations[0]];
 
-  /** Cuts rows that wrap down to the shortest location and two periods. */
-  private hideOverflow() {
-    this.visibleLocations = this.locations.slice(0, 1);
-    this.visiblePeriods = this.teachingPeriods.slice(0, 2);
-    this.cdr.detectChanges();
+      this.locationChipsOverflow = true;
+    }
+
+    // Check periods row
+    const periodsRowHeight = this.periodsRow.nativeElement.offsetHeight;
+    if (periodsRowHeight > this.SINGLE_ROW_HEIGHT) {
+      // Only show the first two periods
+      this.visiblePeriods = this.teachingPeriods.slice(0, 2);
+
+      this.periodChipsOverflow = true;
+    }
   }
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  /** The icon of each of the five stars. */
-  get stars(): string[] {
-    const rating = this.unit!.avgOverallRating;
-    return [1, 2, 3, 4, 5].map((star) =>
-      star <= Math.floor(rating)
-        ? 'star-fill'
-        : star <= Math.ceil(rating)
-          ? 'star-half'
-          : 'star'
-    );
+  // Navigates to the unit overview page for the selected unit.
+  onCardClick(): void {
+    this.router.navigate(['/unit', this.unit?.unitCode]);
   }
 
   // Returns the string to display for the number of reviews.

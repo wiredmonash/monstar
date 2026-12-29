@@ -80,7 +80,7 @@ describe('offline-worker.js', () => {
   it('leaves every other page and the API to the browser', async () => {
     expect(await ask('/unit/fit2004')).toBeUndefined();
     expect(await ask('/listing')).toBeUndefined();
-    expect(await ask('/api/v2/units/live', '')).toBeUndefined();
+    expect(await ask('/api/v2/units/filter', '')).toBeUndefined();
     // What the page itself fetches, such as the files to keep
     expect(await ask('/main-1.js', '')).toBeUndefined();
   });

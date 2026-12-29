@@ -2,8 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, finalize, map, Observable, tap } from 'rxjs';
-import { markReviewed } from '@features/reviews/reviewed-at';
+import { BehaviorSubject, map, Observable, tap } from 'rxjs';
 
 interface UserResponse {
   message: string;
@@ -184,8 +183,6 @@ export class UserService {
         message: string;
       }>(`${this.url}/delete/${userId}`, { withCredentials: true })
       .pipe(
-        // The account's reviews go with it
-        finalize(markReviewed),
         tap(() => {
           this._currentUser.next(null);
         })

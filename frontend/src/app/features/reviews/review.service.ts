@@ -7,8 +7,7 @@ import {
   IUpdateReview,
 } from './review.schema';
 import { environment } from 'environments/environment';
-import { finalize, map, Observable } from 'rxjs';
-import { markReviewed } from './reviewed-at';
+import { map, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -30,33 +29,26 @@ export class ReviewService {
     );
   }
 
-  // The review calls also mark one whose page closed before the answer: the
-  // server may have saved it
-
   createReview(unitCode: string, review: ICreateReview): Observable<IReview> {
-    return this.http
-      .post<IReview>(
-        `${this.url}/${unitCode}/create`,
-        { ...this.editableFields(review), author: review.author },
-        { withCredentials: true }
-      )
-      .pipe(finalize(markReviewed));
+    return this.http.post<IReview>(
+      `${this.url}/${unitCode}/create`,
+      { ...this.editableFields(review), author: review.author },
+      { withCredentials: true }
+    );
   }
 
   editReview(review: IUpdateReview) {
-    return this.http
-      .put(`${this.url}/update/${review._id}`, this.editableFields(review), {
-        withCredentials: true,
-      })
-      .pipe(finalize(markReviewed));
+    return this.http.put(
+      `${this.url}/update/${review._id}`,
+      this.editableFields(review),
+      { withCredentials: true }
+    );
   }
 
   deleteById(id: string) {
-    return this.http
-      .delete(`${this.url}/delete/${id}`, {
-        withCredentials: true,
-      })
-      .pipe(finalize(markReviewed));
+    return this.http.delete(`${this.url}/delete/${id}`, {
+      withCredentials: true,
+    });
   }
 
   toggleReaction(
