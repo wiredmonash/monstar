@@ -8,8 +8,9 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { MOST_PLANS, SavedPlans } from './planner-save.helper';
+import { MOST_PLANS } from './planner-save.helper';
 import { PlannerService } from './planner.service';
+import { SavedPlans } from './planner.types';
 
 describe('PlannerService', () => {
   const data = signal<SavedPlans | null>(null);

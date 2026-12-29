@@ -10,8 +10,8 @@ import {
   offeringIssue,
   STANDARD_LOAD,
 } from './rules';
-import { Issue } from './rules.types';
 import { SavedPlan } from './share.types';
+import { Fit, Reason, Swap } from './suggest.types';
 
 const LISTED_CODE = /\b([A-Z]{3})\s?(\d{4})\b/g;
 
@@ -100,10 +100,6 @@ export const unitsIn = (text: string, catalogue: Catalogue): string[] => {
   );
 };
 
-export type Reason =
-  | { code: string; group: Group }
-  | { code: string; credit: number };
-
 export const reasonFor = (
   plan: SavedPlan,
   index: number,
@@ -137,12 +133,6 @@ export const reasonFor = (
   }
   return spare;
 };
-
-export interface Fit {
-  unit: Unit;
-  issues: Issue[];
-  heavy: boolean;
-}
 
 export const breaks = ({ issues, heavy }: Fit) =>
   heavy || issues.some(({ level }) => level === 'error');
@@ -252,10 +242,6 @@ export const suggestionsIn = (fits: Fit[], plan: SavedPlan): Fit[] => {
     return true;
   });
 };
-
-export interface Swap extends Fit {
-  slot?: Slot;
-}
 
 const standInFor = (plan: SavedPlan, index: number, catalogue: Catalogue) => {
   const { code } = plan.placements[index];

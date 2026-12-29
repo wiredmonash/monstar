@@ -5,22 +5,8 @@ import {
   input,
 } from '@angular/core';
 import { ELECTIVE } from '../engine/catalogue';
-import { Item } from '../engine/edit';
-import { Level } from '../engine/rules.types';
 import { nameOf } from '../planner-text.helper';
-
-export interface Card {
-  item: Item;
-  title: string;
-  width: number;
-  level?: Level;
-  text?: string;
-  more: number;
-  reason?: string;
-  locked: boolean;
-  mark?: 'selected' | 'before' | 'after';
-  carried: boolean;
-}
+import { Card } from './planned-unit.types';
 
 @Component({
   selector: 'app-planned-unit',

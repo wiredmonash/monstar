@@ -23,7 +23,8 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { Fix } from './engine/auto-plan.types';
 import { countsTowards, ELECTIVE, unitsFor } from './engine/catalogue';
 import { Unit } from './engine/catalogue.types';
-import { findItem, fitsSpan, Item, MAIN_PERIODS, Place } from './engine/edit';
+import { findItem, fitsSpan, MAIN_PERIODS } from './engine/edit';
+import { Item, Place } from './engine/edit.types';
 import { MAX_YEARS, PERIODS, slotByKey, slotOf } from './engine/periods';
 import { Slot } from './engine/periods.types';
 import { Issue, Level } from './engine/rules.types';
@@ -48,31 +49,16 @@ import {
 } from './planner.seo';
 import { MOST_PLANS } from './planner-save.helper';
 import { PlannerService } from './planner.service';
+import { Semester, Shelf, Spot } from './planner.types';
 import {
-  Card,
   levelOf,
   PlannedUnitComponent,
 } from './planned-unit/planned-unit.component';
+import { Card } from './planned-unit/planned-unit.types';
 import { SaveStatusComponent } from './save-status/save-status.component';
 import { SlotPickerComponent } from './slot-picker/slot-picker.component';
 import { UnitAdderComponent } from './unit-adder/unit-adder.component';
 import { UnitPanelComponent } from './unit-panel/unit-panel.component';
-
-interface Semester {
-  slot: Slot;
-  cards: Card[];
-  gaps: number[];
-  load?: { credits: number; level?: Level };
-  closable: boolean;
-}
-
-interface Spot {
-  slot: Slot;
-  gap: number;
-  instead?: Item;
-}
-
-type Shelf = 'done' | 'waiting';
 
 const isSame = (a: Item, b?: Item) =>
   a.code === b?.code && a.place === b.place && a.index === b.index;

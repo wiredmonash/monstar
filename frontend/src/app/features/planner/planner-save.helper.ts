@@ -1,17 +1,7 @@
 import { SaveKind } from '@features/auto-save/auto-save.types';
 import { mergeLists } from '@features/auto-save/merge.helper';
 import { decodePlan } from './engine/share';
-
-export interface SavedEntry {
-  id: string;
-  name: string;
-  text: string;
-}
-
-export interface SavedPlans {
-  active: string | null;
-  plans: SavedEntry[];
-}
+import { SavedEntry, SavedPlans } from './planner.types';
 
 export const MOST_PLANS = 30;
 const MOST_NAME = 100;

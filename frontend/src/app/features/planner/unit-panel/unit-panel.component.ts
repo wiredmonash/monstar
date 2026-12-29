@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Unit } from '../engine/catalogue.types';
 import { countsTowards, ELECTIVE } from '../engine/catalogue';
-import { Item, Place } from '../engine/edit';
+import { Item, Place } from '../engine/edit.types';
 import { periodById } from '../engine/periods';
 import { relationOf } from '../engine/rules';
 import { reasonFor, swapsFor } from '../engine/suggest';

@@ -1,11 +1,10 @@
 /// <reference lib="webworker" />
 import { autoPlan, findFixes } from './auto-plan';
-import { Goal } from './auto-plan.types';
+import { AutoPlanReply, AutoPlanRequest, Goal } from './auto-plan.types';
 import { readCatalogue } from './catalogue';
 import { ICatalogueResponse } from './catalogue.schema';
 import { Catalogue } from './catalogue.types';
 import { slotByKey } from './periods';
-import { AutoPlanReply, AutoPlanRequest } from './auto-plan.messages';
 
 let catalogue: Catalogue | undefined;
 

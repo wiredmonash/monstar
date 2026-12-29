@@ -1,6 +1,7 @@
 import { AutoPlan, Goal } from './auto-plan.types';
 import { ELECTIVE } from './catalogue';
 import { Catalogue } from './catalogue.types';
+import { Item, Place, Span } from './edit.types';
 import {
   byTime,
   isAfterMidYear,
@@ -12,14 +13,6 @@ import { Slot } from './periods.types';
 import { Placement } from './rules.types';
 import { DEFAULT_TOTAL } from './share';
 import { PlanPlacement, SavedPlan } from './share.types';
-
-export type Place = string;
-
-export interface Item {
-  code: string;
-  place: Place;
-  index: number;
-}
 
 export const MAIN_PERIODS = ['S1', 'S2'];
 
@@ -127,8 +120,6 @@ export const toggleLock = (plan: SavedPlan, item: Item): SavedPlan => ({
     return locked ? open : { ...open, locked: true };
   }),
 });
-
-type Span = Pick<SavedPlan, 'startYear' | 'years' | 'midYear'>;
 
 export const fitsSpan = (slot: Slot, { startYear, years, midYear }: Span) =>
   slot.year >= startYear &&

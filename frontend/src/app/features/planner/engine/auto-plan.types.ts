@@ -62,3 +62,17 @@ export type Fix =
   | { kind: 'campuses' }
   | { kind: 'unlock' }
   | { kind: 'drop'; code: string };
+
+interface PlacementMessage {
+  code: string;
+  slot: string;
+}
+
+export interface AutoPlanRequest {
+  goal: Omit<Goal, 'locked'> & { locked: PlacementMessage[] };
+}
+
+export type AutoPlanReply =
+  | Exclude<AutoPlan, { status: 'found' }>
+  | { status: 'found'; proven: boolean; placements: PlacementMessage[] }
+  | { status: 'fixes'; fixes: Fix[] };

@@ -9,8 +9,7 @@ import {
 } from '@angular/core';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { requestCatalogue } from './catalogue-request.helper';
-import { Fix } from './engine/auto-plan.types';
-import { AutoPlanReply, AutoPlanRequest } from './engine/auto-plan.messages';
+import { AutoPlanReply, AutoPlanRequest, Fix } from './engine/auto-plan.types';
 import { ELECTIVE, readCatalogue } from './engine/catalogue';
 import { ICatalogueResponse } from './engine/catalogue.schema';
 import {
@@ -20,42 +19,24 @@ import {
   emptyPlan,
   findItem,
   goalOf,
-  Item,
   itemsOf,
   moveItem,
   openPeriods,
-  Place,
   removeItem,
   setSpan,
   slotsOf,
   swapUnit,
   toggleLock,
 } from './engine/edit';
+import { Item, Place } from './engine/edit.types';
 import { slotByKey } from './engine/periods';
 import { Slot } from './engine/periods.types';
 import { checkPlan } from './engine/rules';
-import { Level } from './engine/rules.types';
 import { decodePlan, encodePlan } from './engine/share';
 import { SavedPlan } from './engine/share.types';
 import { breaks, fitOf, progressOf, slotForSwap } from './engine/suggest';
 import { freeName, MOST_PLANS, PLANS } from './planner-save.helper';
-
-export interface NamedPlan {
-  id: string;
-  name: string;
-  plan: SavedPlan;
-}
-
-export type Suits = 'ok' | Level | undefined;
-
-export type AutoState =
-  | { status: 'idle' | 'working' | 'timeout' }
-  | { status: 'found'; units: number; electives: number; proven: boolean }
-  | {
-      status: 'impossible';
-      conflict: string[];
-      fixes?: Fix[];
-    };
+import { AutoState, NamedPlan, Suits } from './planner.types';
 
 const UNDO_STEPS = 50;
 

@@ -7,16 +7,17 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Item, removeItem } from '../engine/edit';
+import { removeItem } from '../engine/edit';
+import { Item } from '../engine/edit.types';
 import { Slot } from '../engine/periods.types';
 import {
-  Fit,
   fitOf,
   matcher,
   searchUnits,
   suggestionsIn,
   unitsFitting,
 } from '../engine/suggest';
+import { Fit } from '../engine/suggest.types';
 import { issueText, periodNames, slotName } from '../planner-text.helper';
 import { PlannerService } from '../planner.service';
 import { UnitRowComponent } from '../unit-row/unit-row.component';

@@ -4,7 +4,7 @@ import { Catalogue, Group, Unit } from './engine/catalogue.types';
 import { periodById } from './engine/periods';
 import { Slot } from './engine/periods.types';
 import { Issue } from './engine/rules.types';
-import { Reason } from './engine/suggest';
+import { Reason } from './engine/suggest.types';
 
 export const nameOf = (code: string) => (code === ELECTIVE ? 'Elective' : code);
 
