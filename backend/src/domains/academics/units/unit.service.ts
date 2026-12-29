@@ -19,7 +19,13 @@ class UnitService {
   /**
    * Get units filtered
    */
-  static fetchPaginated = async (filterOptions: Record<string, any>) => {
+  static fetchPaginated = async (
+    filterOptions: Record<string, unknown> & {
+      offset?: number;
+      limit?: number;
+      sort?: string;
+    }
+  ) => {
     const { offset = 0, limit = 10, sort = 'Alphabetic' } = filterOptions;
 
     const query = buildFilterQuery(filterOptions);

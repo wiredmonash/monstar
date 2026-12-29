@@ -14,8 +14,8 @@ function buildFilterQuery({
   showReviewed = 'false',
   showUnreviewed = 'false',
   hideNoOfferings = 'false',
-}: Record<string, any> = {}) {
-  const query: Record<string, any> = {};
+}: Record<string, unknown> = {}) {
+  const query: Record<string, unknown> = {};
 
   // Search filter (unit code or name), escaped so input matches as plain text
   if (search) {
@@ -27,19 +27,19 @@ function buildFilterQuery({
   }
 
   // A repeated query key arrives as an array and matches any of its values
-  const anyOf = (value: any, map = (v: any) => v) =>
+  const anyOf = (value: unknown, map = (v: unknown) => v) =>
     Array.isArray(value) && value.length > 0
       ? { $in: value.map(map) }
       : map(value);
 
   // Faculty filter
-  if (faculty) query.school = anyOf(faculty, (f) => 'Faculty of ' + f);
+  if (faculty) query.school = anyOf(faculty, (f) => `Faculty of ${f}`);
 
   // Year level filter
   if (level) query.level = anyOf(level, Number);
 
   // Semester and campus must hold for the same offering
-  const offering: Record<string, any> = {};
+  const offering: Record<string, unknown> = {};
   if (semesters) offering.period = anyOf(semesters);
   if (campuses) offering.location = anyOf(campuses);
   if (semesters || campuses) query.offerings = { $elemMatch: offering };
