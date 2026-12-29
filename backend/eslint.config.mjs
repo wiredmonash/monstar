@@ -5,6 +5,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   js.configs.recommended,
+  { linterOptions: { noInlineConfig: true } },
   // Global ignores
   {
     ignores: [
@@ -13,8 +14,6 @@ export default tseslint.config(
       'node_modules/',
       'dist/',
       'build/',
-      'src/**/*.test.ts',
-      'src/shared/testing/',
     ],
   },
   // Configuration for TypeScript files (type-aware)
@@ -30,8 +29,33 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    files: ['**/*.d.ts'],
+    rules: { 'no-var': 'off' },
+  },
+  {
+    files: ['src/domains/**/*.ts'],
+    ignores: ['**/*.test.ts', 'src/domains/identity/users/user.service.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./|@domains/[^/]+/[^/]+/(?!.*\\.model$))',
+              message: 'Import another subdomain from its index.ts.',
+            },
+          ],
+        },
+      ],
     },
   },
   prettierConfig

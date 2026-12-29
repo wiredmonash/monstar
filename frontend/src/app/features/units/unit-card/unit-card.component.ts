@@ -1,41 +1,42 @@
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
+  inject,
   Input,
+  NgZone,
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
-import { PrimeNgSeverity } from './types';
-import { CardModule } from 'primeng/card';
-import { ChipModule } from 'primeng/chip';
-import { TagModule } from 'primeng/tag';
+import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { IOffering, IUnit } from '../unit.schema';
+import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
+
+let unmeasured: UnitCardComponent[] = [];
 
 @Component({
   selector: 'app-unit-card',
   standalone: true,
   imports: [
-    CardModule,
     UpperCasePipe,
     TruncatePipe,
     TooltipModule,
     CommonModule,
-    ChipModule,
+    RouterLink,
     TagModule,
   ],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitCardComponent implements OnInit, AfterViewInit {
-  Math = Math;
-
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
 
@@ -43,8 +44,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
-  @Input() unit: IUnit | undefined;
-  offerings: IOffering[] = [];
+  @Input() unit: UnitCardData | undefined;
+  offerings: NonNullable<UnitCardData['offerings']> = [];
   locations: string[] = [];
   teachingPeriods: string[] = [];
   // The chip a unit without offerings shows in place of its teaching periods
@@ -63,7 +64,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   tagMapping: Record<
     IUnitCardEnum,
-    { name: string; severity: PrimeNgSeverity; icon: string }
+    { name: string; severity: Tag['severity']; icon: string }
   > = {
     'most-reviews': { name: 'Popular', severity: 'info', icon: 'pi pi-star' },
     controversial: {
@@ -78,40 +79,31 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     },
   };
 
-  constructor(private router: Router) {}
+  private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
-  async ngOnInit(): Promise<void> {
-    await this.processUnitData();
+  ngOnInit(): void {
+    this.processUnitData();
   }
 
   ngAfterViewInit(): void {
-    // Wait for the view to render before checking for overflow
-    requestAnimationFrame(() => {
-      this.checkOverflow();
-    });
+    if (unmeasured.push(this) > 1) return;
+    this.zone.runOutsideAngular(() =>
+      requestAnimationFrame(() => {
+        const cards = unmeasured;
+        unmeasured = [];
+        cards
+          .filter((card) => card.overflows())
+          .forEach((card) => card.hideOverflow());
+      })
+    );
   }
 
   /* -------------------------- Unit data processing -------------------------- */
 
-  /**
-   * * Process Unit Data
-   *
-   * Processes the unit data to extract the offerings, locations, and teaching
-   * periods.
-   *
-   * Time Complexity: O(n + mlog(m) + klog(k)) where
-   * - n = number of offerings
-   * - m = number of unique periods
-   * - k = number of unique locations
-   *
-   * @async
-   * @private
-   * @returns {Promise<void>} A promise that resolves when the data has been processed.
-   */
-  private async processUnitData(): Promise<void> {
-    // Check if the unit has offerings
+  private processUnitData(): void {
     if (!this.unit?.offerings || this.unit.offerings.length === 0) {
       const year = this.unit?.handbookYear;
       this.noOfferingsLabel = this.unit?.discontinued
@@ -122,8 +114,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    // If the unit has offerings get them
-    this.offerings = this.unit!.offerings;
+    this.offerings = this.unit.offerings;
 
     // & Get the teaching periods of the offerings (no duplicates)
     this.teachingPeriods = shortPeriodNames(this.offerings);
@@ -162,40 +153,33 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
-  /**
-   * Check Overflow
-   *
-   * Checks if the locations and periods rows are overflowing and sets the
-   * visible locations and periods accordingly.
-   */
-  private checkOverflow(): void {
-    // Check locations row
-    const locationsRowHeight = this.locationsRow.nativeElement.offsetHeight;
-    if (locationsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the shortest location name
-      this.visibleLocations = [this.locations[0]];
+  private overflows(): boolean {
+    const tooHigh = (row: ElementRef<HTMLElement>) =>
+      row.nativeElement.offsetHeight > this.SINGLE_ROW_HEIGHT;
+    this.locationChipsOverflow = tooHigh(this.locationsRow);
+    this.periodChipsOverflow = tooHigh(this.periodsRow);
+    return this.locationChipsOverflow || this.periodChipsOverflow;
+  }
 
-      this.locationChipsOverflow = true;
-    }
-
-    // Check periods row
-    const periodsRowHeight = this.periodsRow.nativeElement.offsetHeight;
-    if (periodsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the first two periods
-      this.visiblePeriods = this.teachingPeriods.slice(0, 2);
-
-      this.periodChipsOverflow = true;
-    }
+  private hideOverflow() {
+    this.visibleLocations = this.locations.slice(0, 1);
+    this.visiblePeriods = this.teachingPeriods.slice(0, 2);
+    this.cdr.detectChanges();
   }
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  // Navigates to the unit overview page for the selected unit.
-  onCardClick(): void {
-    this.router.navigate(['/unit', this.unit?.unitCode]);
+  get stars(): string[] {
+    const rating = this.unit!.avgOverallRating;
+    return [1, 2, 3, 4, 5].map((star) =>
+      star <= Math.floor(rating)
+        ? 'star-fill'
+        : star <= Math.ceil(rating)
+          ? 'star-half'
+          : 'star'
+    );
   }
 
-  // Returns the string to display for the number of reviews.
   getReviewsText(): string {
     return this.unit!.reviews.length > 1
       ? this.unit!.reviews.length + ' reviews'

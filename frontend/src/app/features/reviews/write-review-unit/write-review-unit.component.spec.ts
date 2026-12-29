@@ -90,4 +90,29 @@ describe('WriteReviewUnitComponent page-wide listeners', () => {
     expect(component.stateIndex).toBe(0);
     flush();
   }));
+
+  it('focuses the post button on the last step, and Enter posts once', fakeAsync(() => {
+    component.openDialog();
+    component.stateIndex = component.stateList.indexOf('submit') - 1;
+    fixture.detectChanges();
+    press('Enter');
+    tick(300); // The slide between two steps
+    fixture.detectChanges();
+    tick(500); // The delay before the focus
+
+    const button = document.activeElement as HTMLElement;
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.textContent).toContain('Post');
+
+    // Not cancelled, the browser would also click the button and post again
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    button.dispatchEvent(enter);
+    flush();
+    expect(enter.defaultPrevented).toBeTrue();
+    expect(submitted).toHaveBeenCalledTimes(1);
+  }));
 });

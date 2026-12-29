@@ -3,9 +3,69 @@
   <div class="content-wrapper mt-8">
     <h1 class="section-heading">MonSTAR Project Contributions</h1>
 
-    <div *ngIf="loading" class="loading-section">
-      <div class="loading-spinner"></div>
-      <p class="text-white text-center">Loading project contributions...</p>
+    <!-- Skeletons share the loaded layout's classes so nothing moves on load -->
+    <div
+      *ngIf="loading"
+      class="loading-section"
+      role="img"
+      aria-label="Loading contributions"
+    >
+      <div class="contributors-summary">
+        <div *ngFor="let i of [1, 2]" class="summary-item">
+          <div class="summary-label">
+            <p-skeleton width="8rem" height="100%" borderRadius="8px" />
+          </div>
+          <div class="summary-value">
+            <p-skeleton width="4rem" height="100%" borderRadius="8px" />
+          </div>
+        </div>
+      </div>
+
+      <div class="contributors-grid">
+        <div
+          *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
+          class="contributor-card"
+        >
+          <div class="contributor-header">
+            <p-skeleton shape="circle" size="60px" />
+            <div class="contributor-info">
+              <div class="contributor-name">
+                <p-skeleton width="9rem" height="100%" borderRadius="8px" />
+              </div>
+              <div class="contributor-username">
+                <p-skeleton width="7rem" height="100%" borderRadius="8px" />
+              </div>
+            </div>
+          </div>
+
+          <div class="contributor-stats">
+            <div class="stat-item">
+              <div class="stat-label">
+                <p-skeleton width="4.5rem" height="100%" borderRadius="8px" />
+              </div>
+              <div class="stat-value">
+                <p-skeleton width="2.5rem" height="100%" borderRadius="8px" />
+              </div>
+            </div>
+          </div>
+
+          <div class="contribution-progress">
+            <div class="progress-info">
+              <div class="progress-label">
+                <p-skeleton width="8rem" height="100%" borderRadius="8px" />
+              </div>
+              <div class="progress-percentage">
+                <p-skeleton width="2.5rem" height="100%" borderRadius="8px" />
+              </div>
+            </div>
+            <div class="progress-bar-container"></div>
+          </div>
+
+          <div class="github-link">
+            <p-skeleton width="6rem" height="100%" borderRadius="8px" />
+          </div>
+        </div>
+      </div>
     </div>
 
     <div *ngIf="error && !loading" class="error-section">
@@ -14,7 +74,7 @@
     </div>
 
     <div *ngIf="!loading && !error">
-      <div class="contributors-summary">
+      <div class="contributors-summary" *ngIf="totalContributions">
         <div class="summary-item">
           <span class="summary-label">Total Contributors</span>
           <span class="summary-value">{{ contributors.length }}</span>
@@ -44,14 +104,14 @@
             </div>
           </div>
 
-          <div class="contributor-stats">
+          <div class="contributor-stats" *ngIf="totalContributions">
             <div class="stat-item">
               <span class="stat-label">Contributions</span>
               <span class="stat-value">{{ contributor.contributions }}</span>
             </div>
           </div>
 
-          <div class="contribution-progress">
+          <div class="contribution-progress" *ngIf="totalContributions">
             <div class="progress-info">
               <span class="progress-label">Contribution Share</span>
               <span class="progress-percentage"
@@ -82,7 +142,9 @@
           </a>
         </div>
       </div>
+    </div>
 
+    <div *ngIf="!error">
       <div class="repository-info">
         <h3 class="subsection-heading">MonSTAR Repository</h3>
         <p class="text-white">

@@ -2,6 +2,10 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
+import {
+  Notification,
+  NotificationService,
+} from '@domains/identity/notifications';
 import { User } from '@domains/identity/users';
 import {
   accessTokenCookie,
@@ -122,6 +126,101 @@ describe('PATCH /api/v2/reviews/toggle-reaction/:reviewId', () => {
   });
 });
 
+describe('un-liking a review', () => {
+  // Notifications are written in the background, so wait for that work too
+  const toggleLike = async (userId: string, reviewId: string) => {
+    const spies = [
+      vi.spyOn(NotificationService, 'createLike'),
+      vi.spyOn(NotificationService, 'delete'),
+    ];
+    const res = await sendAs(
+      userId,
+      'patch',
+      `/api/v2/reviews/toggle-reaction/${reviewId}`,
+      { reactionType: 'like' }
+    );
+    expect(res.status).toBe(200);
+    for (const spy of spies) {
+      await Promise.all(spy.mock.results.map((result) => result.value));
+      spy.mockRestore();
+    }
+  };
+
+  it("removes the un-liker's notification and keeps everyone else's", async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    const other = await User.create({
+      email: 'other@example.com',
+      username: 'other',
+    });
+    await toggleLike(other.id, reviewId);
+    await toggleLike(reactorId, reviewId);
+    expect(await Notification.countDocuments({ user: authorId })).toBe(2);
+
+    await toggleLike(reactorId, reviewId);
+
+    const left = await Notification.find({ user: authorId });
+    expect(left.map((n) => n.data.message)).toEqual([
+      'other liked your review on ACB2420',
+    ]);
+    const author = await User.findById(authorId);
+    expect(author!.notifications.map(String)).toEqual([left[0].id]);
+  });
+
+  it("keeps other people's notifications when the author un-likes their own review", async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    await toggleLike(reactorId, reviewId);
+
+    await toggleLike(authorId, reviewId);
+    await toggleLike(authorId, reviewId);
+
+    expect(await Notification.countDocuments({ user: authorId })).toBe(1);
+  });
+
+  // Notifications from before the liker's id was stored
+  it.each([
+    { stored: { username: 'reactor', profileImg: 'a.png' }, left: 0 },
+    { stored: { username: 'reactor', profileImg: 'b.png' }, left: 1 },
+    { stored: { username: 'other', profileImg: 'a.png' }, left: 1 },
+  ])(
+    'leaves $left notifications when an old one names $stored.username with $stored.profileImg',
+    async ({ stored, left }) => {
+      const { authorId, reactorId, reviewId } = await seedReactionGraph();
+      await User.updateOne(
+        { _id: reactorId },
+        { profileImg: 'a.png', likedReviews: [reviewId] }
+      );
+      await Notification.create({
+        data: { message: 'liked your review', user: stored },
+        navigateTo: '/unit/acb2420',
+        review: reviewId,
+        user: authorId,
+      });
+
+      await toggleLike(reactorId, reviewId);
+
+      expect(await Notification.countDocuments({ user: authorId })).toBe(left);
+    }
+  );
+
+  it('keeps an old notification when the liker has no picture to match', async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    await User.updateOne(
+      { _id: reactorId },
+      { $unset: { profileImg: 1 }, likedReviews: [reviewId] }
+    );
+    await Notification.create({
+      data: { message: 'liked your review', user: { username: 'reactor' } },
+      navigateTo: '/unit/acb2420',
+      review: reviewId,
+      user: authorId,
+    });
+
+    await toggleLike(reactorId, reviewId);
+
+    expect(await Notification.countDocuments({ user: authorId })).toBe(1);
+  });
+});
+
 describe('PUT /api/v2/reviews/update/:reviewId', () => {
   it("updates the author's editable fields", async () => {
     const { userId, reviewId } = await seedUserWithReview();
@@ -156,6 +255,21 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     );
   });
 
+  it.each([
+    ['title', 120],
+    ['semester', 100],
+    ['description', 5000],
+  ])('takes a %s of up to %i characters', async (field, limit) => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const edit = (length: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, {
+        [field]: 'a'.repeat(length),
+      });
+
+    expect((await edit(limit)).status).toBe(200);
+    expect((await edit(limit + 1)).status).toBe(400);
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -169,6 +283,39 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     const review = await Review.findById(reviewId).lean();
     expect(review).toMatchObject({ likes: 0, overallRating: 4 });
     expect(String(review!.author)).toBe(userId);
+  });
+
+  it.each([
+    [200, { year: 2000 }],
+    [400, { year: 1999 }],
+    [400, { year: 2025.5 }],
+    [200, { relevancyRating: 0, facultyRating: 0.5, contentRating: 5 }],
+    [400, { relevancyRating: 3.7 }],
+    [400, { facultyRating: 5.5 }],
+    [400, { contentRating: -0.5 }],
+    [200, { overallRating: 3.7 }],
+    [400, { overallRating: 3.75 }],
+  ])('answers %i to an edit with %j', async (status, numbers) => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      numbers
+    );
+
+    expect(res.status).toBe(status);
+  });
+
+  it('allows next year, which starts in Melbourne before it does on the server', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const nextYear = new Date().getFullYear() + 1;
+    const update = (year: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, { year });
+
+    expect((await update(nextYear)).status).toBe(200);
+    expect((await update(nextYear + 1)).status).toBe(400);
   });
 });
 
@@ -241,9 +388,17 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     expect(untitled.status).toBe(400);
     expect(untitled.body.message).toContain('title');
 
+    const long = await create({ ...review, description: 'a'.repeat(5001) });
+    expect(long.status).toBe(400);
+    expect(long.body.message).toContain('description');
+
     const overrated = await create({ ...review, overallRating: 99 });
     expect(overrated.status).toBe(400);
     expect(overrated.body.message).toContain('overallRating');
+
+    const misdated = await create({ ...review, year: 2025.5 });
+    expect(misdated.status).toBe(400);
+    expect(misdated.body.message).toContain('year');
   });
 });
 
