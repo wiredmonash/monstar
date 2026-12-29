@@ -1,9 +1,5 @@
 import { Catalogue, countsTowards, ELECTIVE, Group, Unit } from './catalogue';
 
-/**
- * Units that list `code` among their prerequisites, split by whether the other
- * units in the plan already meet the rest of their prerequisites.
- */
 export const unlocks = (
   code: string,
   planned: ReadonlySet<string>,

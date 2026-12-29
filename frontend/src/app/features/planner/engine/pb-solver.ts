@@ -1,14 +1,3 @@
-/**
- * An exact solver for yes/no variables under linear constraints, such as
- * "3a + 2b + 2(not c) >= 4". It searches with conflict-driven clause learning,
- * the method of modern SAT solvers: it always ends with a solution or a proof
- * that there is none, unless the deadline comes first.
- *
- * Eén & Sörensson, "Translating Pseudo-Boolean Constraints into SAT" and "An
- * Extensible SAT-solver" (MiniSat) describe the parts used here.
- */
-
-/** A variable `v` or its negation. Even is `v` itself, odd is "not v". */
 export type Literal = number;
 
 export const not = (literal: Literal): Literal => literal ^ 1;
@@ -17,27 +6,21 @@ export type Term = readonly [weight: number, literal: Literal];
 
 export type Outcome =
   | { status: 'sat'; isTrue: (literal: Literal) => boolean }
-  /** `core`: assumptions that cannot all hold together */
   | { status: 'unsat'; core: Literal[] }
   | { status: 'timeout' };
 
-/** At least one literal is true. The first two are watched. */
 interface Clause {
   literals: Literal[];
-  /** Decision levels it spans when learnt. Low ones are the useful ones. */
   spread: number;
   learnt: boolean;
   deleted: boolean;
 }
 
-/** Weights of true literals add up to at least `bound` */
 interface Linear {
-  /** Heaviest first */
   literals: Literal[];
   weights: number[];
   bound: number;
   total: number;
-  /** What the literals not yet false can still give, minus `bound` */
   slack: number;
 }
 
@@ -56,12 +39,10 @@ const luby = (i: number): number => {
 };
 
 export class PbSolver {
-  /** Per literal: 1 true, -1 false, 0 open */
   private values: number[] = [];
   private watches: Clause[][] = [];
   private uses: { linear: Linear; weight: number }[][] = [];
 
-  // Per variable
   private levels: number[] = [];
   private positions: number[] = [];
   private reasons: (Reason | undefined)[] = [];
@@ -69,12 +50,10 @@ export class PbSolver {
   private activity: number[] = [];
   private seen: boolean[] = [];
 
-  /** Assigned literals in order, and where each decision level starts */
   private trail: Literal[] = [];
   private marks: number[] = [];
   private head = 0;
 
-  /** Most active first. A plain loop gave worse plans within the time limit. */
   private heap: number[] = [];
   private heapIndex: number[] = [];
   private bump = 1;
@@ -82,7 +61,6 @@ export class PbSolver {
   private learnts: Clause[] = [];
   private contradiction = false;
 
-  /** `phase` is the value the search tries first */
   newVariable(phase = false): Literal {
     const variable = this.levels.length;
     this.values.push(0, 0);
@@ -106,12 +84,10 @@ export class PbSolver {
     );
   }
 
-  /** The weights of the true literals add up to at least `bound` */
   addAtLeast(terms: readonly Term[], bound: number) {
     this.backtrack(0);
     if (this.contradiction) return;
 
-    // Bring it to positive weights with one term per variable
     const weights = new Map<number, number>();
     for (const [weight, literal] of terms) {
       const variable = literal >> 1;
@@ -236,8 +212,6 @@ export class PbSolver {
     }
   }
 
-  /* ------------------------------ Propagation ------------------------------ */
-
   private assign(literal: Literal, reason: Reason | undefined) {
     const variable = literal >> 1;
     this.values[literal] = 1;
@@ -248,12 +222,10 @@ export class PbSolver {
     this.trail.push(literal);
   }
 
-  /** Follow every consequence. Returns a constraint that cannot hold, if any. */
   private propagate(): Reason | undefined {
     while (this.head < this.trail.length) {
       const falsified = not(this.trail[this.head++]);
 
-      // Every slack has to be updated before stopping, backtrack() undoes all
       const uses = this.uses[falsified];
       for (const { linear, weight } of uses) linear.slack -= weight;
       for (const { linear } of uses) {
@@ -313,7 +285,6 @@ export class PbSolver {
   private attachClause(clause: Clause) {
     const { literals } = clause;
     if (literals.length === 1) {
-      // Only ever added at level 0
       if (this.values[literals[0]] === 0) this.assign(literals[0], undefined);
       return;
     }
@@ -341,12 +312,6 @@ export class PbSolver {
     this.head = start;
   }
 
-  /* -------------------------------- Learning ------------------------------- */
-
-  /**
-   * False literals that explain why `reason` forced `implied`, or why it cannot
-   * hold when `implied` is left out.
-   */
   private explain(reason: Reason, implied?: Literal): Literal[] {
     if (!isLinear(reason))
       return reason.literals.filter((literal) => literal !== implied);
@@ -357,7 +322,6 @@ export class PbSolver {
     let left = total;
     if (implied !== undefined) left -= weights[literals.indexOf(implied)];
     const why: Literal[] = [];
-    // Heaviest first, so the fewest literals end up in the explanation
     for (let i = 0; i < literals.length && left >= bound; i++) {
       const literal = literals[i];
       if (
@@ -372,7 +336,6 @@ export class PbSolver {
     return why;
   }
 
-  /** Learn a clause from a conflict and jump back. False if nothing is left. */
   private learn(conflict: Reason): boolean {
     let why = this.explain(conflict);
     const top = why.reduce(
@@ -404,7 +367,6 @@ export class PbSolver {
       why = this.explain(this.reasons[literal >> 1]!, literal);
     }
 
-    // Drop literals the others already imply
     const kept = learnt.filter((literal) => {
       const reason = this.reasons[literal >> 1];
       return (
@@ -433,7 +395,6 @@ export class PbSolver {
     return true;
   }
 
-  /** The assumptions that together force `assumption` to be false */
   private explainAssumption(assumption: Literal): Literal[] {
     const core = [assumption];
     const seen = new Set([assumption >> 1]);
@@ -462,8 +423,6 @@ export class PbSolver {
       return keep;
     });
   }
-
-  /* ------------------------------- Branching ------------------------------- */
 
   private pickBranch(): Literal | undefined {
     while (this.heap.length) {
@@ -533,11 +492,6 @@ export class PbSolver {
   }
 }
 
-/**
- * Lower the total weight of the true literals as far as the deadline allows,
- * then keep it there for later calls. Returns the best solution, undefined if
- * none was found in time, and whether nothing lower exists.
- */
 export const minimise = (
   solver: PbSolver,
   cost: readonly Term[],
@@ -553,7 +507,6 @@ export const minimise = (
       0
     );
     if (total === 0) break;
-    // Switched off again once it proves too much to ask
     const lower = solver.newVariable();
     const weight = cost.reduce((sum, [w]) => sum + w, 0);
     solver.addAtMost([...cost, [weight, lower]], total - 1 + weight);

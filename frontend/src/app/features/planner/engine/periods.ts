@@ -1,24 +1,11 @@
-/**
- * When each handbook teaching period runs, so rules can tell "before" from "at
- * the same time". Dates are the 2027 ones from Monash's census dates page, first
- * day to the end of final assessment. Later years move by a few days, which the
- * rules allow for (see SAME_BREAK_DAYS in rules.ts).
- * https://www.monash.edu/students/admin/enrolments/dates/census/tabs-census-dates-and-teaching-periods/2027-census-dates-and-teaching-periods
- */
-
-/** The part of a year whose study load a period counts towards. */
 export type LoadTerm = 'summerB' | 'sem1' | 'winter' | 'sem2' | 'summerA';
 
 export interface Period {
-  /** The name the handbook uses */
   name: string;
-  /** Short and unique, used on screen and in shared links */
   id: string;
   label: string;
-  /** Days since 1 January of the year the period is listed under */
   start: number;
   end: number;
-  /** Where its credit points go, split evenly. Offset is in years. */
   load: { term: LoadTerm; offset: number }[];
 }
 
@@ -105,16 +92,11 @@ const BY_NAME = new Map(PERIODS.map((period) => [period.name, period]));
 
 export const periodById = (id: string) => BY_ID.get(id);
 
-/**
- * The period for a handbook name. An "alternate" period runs in the same part
- * of the year on its own dates, so it counts as the one it is named after.
- */
 export const periodByName = (name: string) =>
   BY_NAME.get(
     name.endsWith(ALTERNATE) ? name.slice(0, -ALTERNATE.length) : name
   );
 
-/** Compared with `===`, so get one from slotOf(), never build it by hand */
 export interface Slot {
   key: string;
   year: number;
@@ -159,7 +141,6 @@ export const TERM_ORDER: LoadTerm[] = [
 export const termIndex = (year: number, term: LoadTerm) =>
   year * TERM_ORDER.length + TERM_ORDER.indexOf(term);
 
-/** Whether a student who starts in the middle of `startYear` can take it */
 export const isAfterMidYear = ({ year, period }: Slot, startYear: number) =>
   period.load.every(
     ({ term, offset }) =>
