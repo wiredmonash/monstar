@@ -122,11 +122,11 @@ describe('ReviewCardComponent', () => {
   });
 
   describe('with a keyboard or a screen reader', () => {
+    const thumbs = (): NodeListOf<HTMLElement> =>
+      fixture.nativeElement.querySelectorAll('.thumbs');
     const buttons = () =>
-      Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('.thumbs'),
-        (thumb) =>
-          [thumb.localName, thumb.ariaLabel, thumb.ariaPressed].join(' ')
+      Array.from(thumbs(), (thumb) =>
+        [thumb.localName, thumb.ariaLabel, thumb.ariaPressed].join(' ')
       );
 
     it('likes with a button that says whether it is on', async () => {
@@ -135,7 +135,7 @@ describe('ReviewCardComponent', () => {
       expect(buttons()).toEqual(['button Like true', 'button Dislike false']);
 
       const toggle = spyOn(component, 'toggleReaction');
-      fixture.nativeElement.querySelector('.thumbs').click();
+      thumbs()[0].click();
       expect(toggle).toHaveBeenCalledOnceWith('like');
     });
 
@@ -153,14 +153,15 @@ describe('ReviewCardComponent', () => {
         fixture.nativeElement.querySelector('.user-section a');
       expect(link.getAttribute('href')).toBe('/user/abcd0001');
       expect(link.innerText).toContain('abcd0001');
-      expect(link.querySelector('img')!.alt).toBe('');
+      expect(link.querySelector('img')?.alt).toBe('');
       expect(link.tabIndex).toBe(0);
     });
 
     it('is not a stop for Tab on the moving wall beside the sign-in', async () => {
       component.variant = 'compact';
       await settle();
-      const link = fixture.nativeElement.querySelector('.user-section a');
+      const link: HTMLElement =
+        fixture.nativeElement.querySelector('.user-section a');
       expect(link.tabIndex).toBe(-1);
     });
   });

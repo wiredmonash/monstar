@@ -58,8 +58,7 @@ describe('UserProfileComponent review actions', () => {
 
   it('keeps the focus on the page when a deleted review goes away', () => {
     const reviews = TestBed.inject(ReviewService);
-    spyOn(reviews, 'deleteById').and.returnValue(of({}) as any);
-    document.body.append(fixture.nativeElement);
+    spyOn(reviews, 'deleteById').and.returnValue(of({}));
 
     fixture.componentInstance.onDeleteReview('r1');
     expect(document.activeElement?.className).toBe('right');
