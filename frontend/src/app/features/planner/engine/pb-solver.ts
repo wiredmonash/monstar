@@ -347,7 +347,9 @@ export class PbSolver {
       const literal = this.trail[index--];
       asserting = not(literal);
       if (--open === 0) break;
-      why = this.explain(this.reasons[literal >> 1]!, literal);
+      const reason = this.reasons[literal >> 1];
+      if (!reason) throw new Error('Only a decision has no reason');
+      why = this.explain(reason, literal);
     }
 
     const kept = learnt.filter((literal) => {
@@ -432,9 +434,9 @@ export class PbSolver {
 
   private heapPop(): number {
     const top = this.heap[0];
-    const last = this.heap.pop()!;
+    const last = this.heap.pop();
     this.heapIndex[top] = -1;
-    if (this.heap.length) {
+    if (last !== undefined && this.heap.length) {
       this.heap[0] = last;
       this.heapIndex[last] = 0;
       this.heapDown(0);

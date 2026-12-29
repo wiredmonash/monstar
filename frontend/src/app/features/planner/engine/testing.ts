@@ -22,9 +22,14 @@ export const rawUnit = (
 export const catalogueOf = (...units: RawUnit[]) =>
   readCatalogue({ year: 2027, units });
 
+export const known = <T>(value: T | undefined): T => {
+  if (value === undefined) throw new Error('Not in the test data');
+  return value;
+};
+
 export const place = (bySlot: Record<string, string>): Placement[] =>
   Object.entries(bySlot).flatMap(([key, codes]) =>
-    codes.split(' ').map((code) => ({ code, slot: slotByKey(key)! }))
+    codes.split(' ').map((code) => ({ code, slot: known(slotByKey(key)) }))
   );
 
 export const planOf = (

@@ -4,7 +4,7 @@ import { periodByName } from './periods';
 
 export const ELECTIVE = 'ELECTIVE';
 
-const ELECTIVE_UNIT: Unit = {
+export const ELECTIVE_UNIT: Unit = {
   code: ELECTIVE,
   name: 'Elective',
   creditPoints: 6,
