@@ -5,12 +5,10 @@ interface RequisiteGroup {
   units: string[];
 }
 
-/** Empty fields are left out */
 export interface PlannerUnit {
   code: string;
   name: string;
   creditPoints: number;
-  /** Campuses by teaching period */
   offerings?: Record<string, string[]>;
   prerequisites?: RequisiteGroup[];
   corequisites?: RequisiteGroup[];
@@ -21,12 +19,10 @@ export interface PlannerUnit {
 }
 
 export interface PlannerCatalogue {
-  /** The handbook year the units were read from */
   year?: number;
   units: PlannerUnit[];
 }
 
-// Only what the planner's rules read. The rest is most of a unit's size.
 const FIELDS =
   'unitCode name creditPoints handbookYear discontinued requisites ' +
   'offerings.period offerings.location';
@@ -53,10 +49,6 @@ const toCampusesByPeriod = (
   return campuses;
 };
 
-/**
- * Every unit with the rules the course planner checks, small enough to send
- * whole, so plans are checked in the browser and never leave it.
- */
 export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
   const units = await Unit.find({}, FIELDS).sort({ unitCode: 1 }).lean().exec();
 
