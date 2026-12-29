@@ -12,9 +12,14 @@ const routes = readFileSync(
   new URL('src/app/app.routes.ts', import.meta.url),
   'utf8'
 );
-const pages = [...routes.matchAll(/import\(\s*'(@features\/[^']+)'\s*\)/g)].map(
-  ([, path]) => path
-);
+const pages = [
+  ...new Set(
+    Array.from(
+      routes.matchAll(/import\(\s*'(@features\/[^']+)'\s*\)/g),
+      ([, path]) => path
+    )
+  ),
+];
 
 export default [
   { linterOptions: { noInlineConfig: true } },
