@@ -16,7 +16,7 @@ import {
   toggleLock,
 } from './edit';
 import { slotByKey } from './periods';
-import { SavedPlan } from './share';
+import { SavedPlan } from './share.types';
 import { catalogueOf, place, rawUnit } from './testing';
 
 const plan: SavedPlan = {

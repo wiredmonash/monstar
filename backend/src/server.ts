@@ -17,7 +17,7 @@ import { reviewsV2Router } from '@domains/academics/reviews';
 import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
-import { planningRouter } from '@domains/planning';
+import { plannerCatalogueRouter, planningRouter } from '@domains/planning';
 import { adminV1Router } from '@domains/platform/admin';
 import { jobsV2Router } from '@domains/recruitment/jobs';
 
@@ -85,6 +85,7 @@ app.use('/api/v2/users', usersRouter);
 app.use('/api/v2/users', gradesRouter);
 app.use('/api/v2/users', planningRouter);
 app.use('/api/v2/notifications', notificationsRouter);
+app.use('/api/v2/planning', plannerCatalogueRouter);
 app.use('/api/v2/jobs', jobsV2Router);
 if (isDevelopment && !isProductionMachine) {
   app.use('/api/admin', adminV1Router);

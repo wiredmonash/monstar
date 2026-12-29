@@ -1,7 +1,9 @@
-import { Fix, Goal } from './engine/auto-plan';
-import { Catalogue, ELECTIVE, Group, Unit } from './engine/catalogue';
-import { periodById, Slot } from './engine/periods';
-import { Issue } from './engine/rules';
+import { Fix, Goal } from './engine/auto-plan.types';
+import { ELECTIVE } from './engine/catalogue';
+import { Catalogue, Group, Unit } from './engine/catalogue.types';
+import { periodById } from './engine/periods';
+import { Slot } from './engine/periods.types';
+import { Issue } from './engine/rules.types';
 import { Reason } from './engine/suggest';
 
 /** Short sentences for rules, small enough to fit on a unit card */

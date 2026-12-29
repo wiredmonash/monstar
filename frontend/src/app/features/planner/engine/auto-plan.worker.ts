@@ -1,6 +1,9 @@
 /// <reference lib="webworker" />
-import { autoPlan, findFixes, Goal } from './auto-plan';
-import { Catalogue, CatalogueResponse, readCatalogue } from './catalogue';
+import { autoPlan, findFixes } from './auto-plan';
+import { Goal } from './auto-plan.types';
+import { readCatalogue } from './catalogue';
+import { ICatalogueResponse } from './catalogue.schema';
+import { Catalogue } from './catalogue.types';
 import { slotByKey } from './periods';
 import { AutoPlanReply, AutoPlanRequest } from './auto-plan.messages';
 
@@ -10,7 +13,7 @@ let catalogue: Catalogue | undefined;
 
 addEventListener(
   'message',
-  ({ data }: MessageEvent<CatalogueResponse | AutoPlanRequest>) => {
+  ({ data }: MessageEvent<ICatalogueResponse | AutoPlanRequest>) => {
     if ('units' in data) {
       catalogue = readCatalogue(data);
       return;

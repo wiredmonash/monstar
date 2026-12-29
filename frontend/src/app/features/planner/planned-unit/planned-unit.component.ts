@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { ELECTIVE } from '../engine/catalogue';
 import { Item } from '../engine/edit';
-import { Level } from '../engine/rules';
+import { Level } from '../engine/rules.types';
 import { nameOf } from '../planner-text.helper';
 
 /** A unit as the board shows it */

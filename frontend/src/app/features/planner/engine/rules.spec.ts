@@ -1,11 +1,11 @@
 import { ELECTIVE } from './catalogue';
 import { periodById, slotOf } from './periods';
-import { checkPlan, Plan, relationOf } from './rules';
+import { checkPlan, relationOf } from './rules';
+import { Plan } from './rules.types';
 import { catalogueOf, planOf, rawUnit } from './testing';
 
 const slot = (id: string, year = 2027) => slotOf(year, periodById(id)!);
 
-/** "kind level" of every issue a unit has in the plan */
 const issuesOf = (
   code: string,
   plan: Plan,
@@ -110,7 +110,6 @@ describe('checkPlan', () => {
     expect(issuesOf('AAA2002', plan, catalogue)).toEqual(['corequisite check']);
     expect(issuesOf('AAA2003', plan, catalogue)).toEqual(['permission check']);
     expect(issuesOf('AAA9999', plan, catalogue)).toEqual(['unknown check']);
-    // Someone who passed the old units does meet the rule
     expect(
       issuesOf('AAA2001', { ...plan, done: ['AAA1001', 'AAA1002'] }, catalogue)
     ).toEqual([]);
@@ -140,7 +139,6 @@ describe('checkPlan', () => {
       'prohibition error',
     ]);
     expect(checkPlan(first, catalogue).errors).toBe(1);
-    // AAA1001 does not list AAA1002, so taking it second is unclear
     const second = planOf({ '2027S1': 'AAA1002', '2027S2': 'AAA1001' });
     expect(issuesOf('AAA1001', second, catalogue)).toEqual([
       'prohibition check',
@@ -184,11 +182,9 @@ describe('checkPlan', () => {
     expect(check({ '2027S1': 'AAA1001', '2027S2': 'AAA3001' })).toEqual([
       'credit error',
     ]);
-    // The data does not say if credit has to be passed or only enrolled in
     expect(check({ '2027S1': `AAA1001 ${ELECTIVE} AAA3001` })).toEqual([
       'credit check',
     ]);
-    // Nor how much a unit it does not know is worth
     expect(check({ '2027S1': 'AAA3001' }, ['ZZZ1001'])).toEqual([
       'credit check',
     ]);
@@ -210,7 +206,6 @@ describe('checkPlan', () => {
     const plan = { '2027FY': 'AAA4001', '2027S1': 'AAA1001 AAA1002' };
     expect(loads(plan, 24)).toEqual(['sem1 30 error', 'sem2 12 ok']);
     expect(loads(plan, 30)).toEqual(['sem1 30 check', 'sem2 12 ok']);
-    // One unit over the limit has no smaller version to take
     expect(loads({ '2027S1': 'AAA1001' }, 6)).toEqual(['sem1 12 check']);
   });
 });

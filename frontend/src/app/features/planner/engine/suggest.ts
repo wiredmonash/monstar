@@ -1,22 +1,17 @@
-import {
-  Catalogue,
-  countsTowards,
-  ELECTIVE,
-  Group,
-  Unit,
-  unitsFor,
-} from './catalogue';
+import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
 import { itemsOf, MAIN_PERIODS, slotsOf, swapUnit } from './edit';
-import { byTime, Slot } from './periods';
+import { byTime } from './periods';
+import { Slot } from './periods.types';
 import {
   checkPlan,
   findUnit,
-  Issue,
   loadShares,
   offeringIssue,
   STANDARD_LOAD,
 } from './rules';
-import { SavedPlan } from './share';
+import { Issue } from './rules.types';
+import { SavedPlan } from './share.types';
 
 /** What the page suggests about a plan: units to add, to swap, and why */
 

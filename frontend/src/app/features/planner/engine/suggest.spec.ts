@@ -2,7 +2,7 @@ import { ELECTIVE } from './catalogue';
 import { emptyPlan, findItem, swapUnit } from './edit';
 import { slotByKey } from './periods';
 import { checkPlan } from './rules';
-import { SavedPlan } from './share';
+import { SavedPlan } from './share.types';
 import {
   breaks,
   codesIn,

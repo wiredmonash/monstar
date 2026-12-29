@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Unit } from '../engine/catalogue';
+import { Unit } from '../engine/catalogue.types';
 import { countsTowards, ELECTIVE } from '../engine/catalogue';
 import { Item, Place } from '../engine/edit';
 import { periodById } from '../engine/periods';

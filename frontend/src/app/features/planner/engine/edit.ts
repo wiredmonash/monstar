@@ -1,15 +1,17 @@
-import { AutoPlan, Goal } from './auto-plan';
-import { Catalogue, ELECTIVE } from './catalogue';
+import { AutoPlan, Goal } from './auto-plan.types';
+import { ELECTIVE } from './catalogue';
+import { Catalogue } from './catalogue.types';
 import {
   byTime,
   isAfterMidYear,
   periodById,
-  Slot,
   slotByKey,
   slotOf,
 } from './periods';
-import { Placement } from './rules';
-import { DEFAULT_TOTAL, PlanPlacement, SavedPlan } from './share';
+import { Slot } from './periods.types';
+import { Placement } from './rules.types';
+import { DEFAULT_TOTAL } from './share';
+import { PlanPlacement, SavedPlan } from './share.types';
 
 /** Changes to a plan. Each returns a new one, so undo can keep the old. */
 

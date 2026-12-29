@@ -1,42 +1,16 @@
 import { ELECTIVE } from './catalogue';
-import { Slot, slotByKey } from './periods';
-import { Placement } from './rules';
+import { slotByKey } from './periods';
+import { Slot } from './periods.types';
+import { PlanPlacement, SavedPlan } from './share.types';
 
-export interface PlanPlacement extends Placement {
-  locked?: boolean;
-  /** The auto-planner put it in, as other units need it */
-  added?: boolean;
-}
-
-/** The credit points of a three-year degree */
 export const DEFAULT_TOTAL = 144;
-
-/** A plan as it is saved and shared */
-export interface SavedPlan {
-  startYear: number;
-  years: number;
-  midYear: boolean;
-  campuses: string[];
-  limit: number;
-  /** Credit points of the whole degree */
-  total: number;
-  /** Units already passed */
-  done: string[];
-  /** Units not placed yet */
-  waiting: string[];
-  placements: PlanPlacement[];
-  /** Periods shown besides semesters 1 and 2, as slot keys */
-  extraSlots: string[];
-}
 
 const VERSION = '1';
 const LOCK = '!';
 const ADDED = '~';
 const ELECTIVE_MARK = '*';
-/** More than any degree has. A long list would make every check slow. */
 const MAX_UNITS = 300;
 
-/** "FIT1045.FIT1047!.MAT1830" becomes "FIT1045.1047!.MAT1830" */
 const writeCodes = (codes: Omit<PlanPlacement, 'slot'>[]) => {
   let area = '';
   return codes
@@ -57,7 +31,6 @@ const readCodes = (text: string) => {
   for (const part of text.split('.')) {
     const match = /^(?:([A-Z]{3})?(\d{4})|\*)(!?)(~?)$/.exec(part);
     if (!match) {
-      // It may have named the area of the codes after it
       area = '';
       continue;
     }
@@ -75,10 +48,6 @@ const readCodes = (text: string) => {
   return codes;
 };
 
-/**
- * Write a plan as text for the part of a link after "#", which browsers never
- * send to a server. Readable, about 5 characters a unit.
- */
 export const encodePlan = (plan: SavedPlan): string => {
   const fields: [string, string][] = [
     ['v', VERSION],
@@ -104,7 +73,6 @@ export const encodePlan = (plan: SavedPlan): string => {
     .join('&');
 };
 
-/** Read a shared plan. Anything malformed is skipped, `undefined` if it is all. */
 export const decodePlan = (text: string): SavedPlan | undefined => {
   const fields = new Map(
     text.split('&').map((field) => {
@@ -121,7 +89,6 @@ export const decodePlan = (text: string): SavedPlan | undefined => {
     slot.year >= startYear && slot.year < startYear + years;
   const seen = new Set<string>();
   let count = 0;
-  // A unit can only be in one place
   const once = ({ code }: { code: string }) => {
     if (seen.has(code) || count === MAX_UNITS) return false;
     if (code !== ELECTIVE) seen.add(code);
