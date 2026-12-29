@@ -80,12 +80,11 @@ export class AuthComponent implements OnInit, OnDestroy {
   onGoogleCredential(idToken: string) {
     this.userService.googleAuthenticate(idToken).subscribe({
       next: () => {
-        const { returnTo, ...state } = (this.location.getState() ?? {}) as {
-          returnTo?: string;
-        };
-        if (returnTo)
-          this.router.navigateByUrl(returnTo, { replaceUrl: true, state });
-        else this.router.navigate(['/list']);
+        const { returnTo, ...state }: { returnTo?: unknown } =
+          this.location.getState() ?? {};
+        if (typeof returnTo === 'string' && returnTo)
+          void this.router.navigateByUrl(returnTo, { replaceUrl: true, state });
+        else void this.router.navigate(['/list']);
       },
       error: () =>
         this.messageService.add({
