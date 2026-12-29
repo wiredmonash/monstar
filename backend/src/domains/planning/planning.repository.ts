@@ -1,16 +1,13 @@
+import mongoose from 'mongoose';
+
 import type { Id } from '@shared/types';
 
 import Planning from './planning.model';
 
-interface SavedPlanning {
-  version: number;
-  data: object | null;
-}
-
 const DUPLICATE_KEY = 11000;
 
 class PlanningRepository {
-  static async find(userId: Id): Promise<SavedPlanning> {
+  static async find(userId: Id) {
     const save = await Planning.findById(userId).lean();
     return save
       ? { version: save.version, data: save.data }
@@ -39,7 +36,11 @@ class PlanningRepository {
       await next.save();
       return true;
     } catch (error) {
-      if ((error as { code?: number }).code === DUPLICATE_KEY) return false;
+      if (
+        error instanceof mongoose.mongo.MongoServerError &&
+        error.code === DUPLICATE_KEY
+      )
+        return false;
       throw error;
     }
   }
