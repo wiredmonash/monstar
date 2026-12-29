@@ -39,10 +39,6 @@ class NotificationController {
       .json({ message: 'Notification successfully deleted' });
   });
 
-  /**
-   * Delete the listed notifications of the authenticated user. Takes ids, so
-   * that one which arrived after the list was loaded is not lost unseen.
-   */
   static clear = asyncHandler(async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: 'You are not authenticated' });

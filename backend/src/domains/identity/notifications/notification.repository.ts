@@ -65,9 +65,6 @@ class NotificationRepository {
     return await Notification.findByIdAndDelete(notificationId);
   }
 
-  /**
-   * Delete those of the given notifications that belong to the user
-   */
   static async deleteManyByUser(notificationIds: Id[], userId: Id) {
     return await Notification.deleteMany({
       _id: { $in: notificationIds },

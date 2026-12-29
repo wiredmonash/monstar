@@ -173,9 +173,6 @@ class UserRepository {
     );
   }
 
-  /**
-   * Remove several notifications from user's notifications array
-   */
   static async removeNotifications(userId: Id, notificationIds: Id[]) {
     return await User.updateOne(
       { _id: userId },
