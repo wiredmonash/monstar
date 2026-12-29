@@ -1,8 +1,10 @@
 {
   "name": "monstar-keys",
+  "account_id": "eef55bcc182f87385ce497991733b411",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "routes": [{ "pattern": "keys.monstar.wired.org.au", "custom_domain": true }],
+  "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false },
   "vars": {
