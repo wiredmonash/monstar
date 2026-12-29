@@ -54,6 +54,13 @@
           [attr.aria-hidden]="faculty.code === faculty.label || null"
           >{{ faculty.code }}</span
         >
+        @if (discovery.reviewedPerFaculty(); as reviewed) {
+          @let units = reviewed[faculty.value] ?? 0;
+          <span class="reviewed" title="Units with reviews">{{ units }}</span>
+          <span class="p-hidden-accessible"
+            >{{ units === 1 ? 'unit' : 'units' }} with reviews</span
+          >
+        }
       </button>
     }
   </div>

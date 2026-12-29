@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PaginatorState } from 'primeng/paginator';
 import {
+  catchError,
   debounceTime,
   distinctUntilChanged,
+  EMPTY,
   filter,
   map,
   Subject,
@@ -42,6 +44,9 @@ export class UnitDiscoveryService {
   filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
   loading: boolean = true;
+  reviewedPerFaculty = toSignal(
+    this.unitService.getReviewedPerFaculty().pipe(catchError(() => EMPTY))
+  );
 
   /** Emits each time units arrive, once the fields above hold them. */
   loaded$ = new Subject<void>();
