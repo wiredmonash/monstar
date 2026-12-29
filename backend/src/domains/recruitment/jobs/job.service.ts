@@ -116,8 +116,8 @@ class JobService {
   };
 
   static invalidateCache = async () => {
-    await CacheProvider.invalidate(`${this.CACHE_PREFIX}:*`);
     NotionProvider.clearMetaCache();
+    await CacheProvider.invalidate(`${this.CACHE_PREFIX}:*`);
   };
 }
 
