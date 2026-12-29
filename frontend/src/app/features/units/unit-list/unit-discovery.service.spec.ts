@@ -328,6 +328,7 @@ describe('UnitDiscoveryService', () => {
     expect(shown()).toEqual([]);
     expect(discovery.totalRecords).toBe(0);
     expect(discovery.loading).toBeFalse();
+    expect(discovery.loadFailed).toBeFalse();
   }));
 
   it('drops a search still waiting when the page closes', fakeAsync(() => {
