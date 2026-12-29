@@ -1,13 +1,19 @@
-<p-button
-  [loading]="isLoading"
-  [disabled]="hasError"
-  (click)="trigger()"
-  styleClass="google-custom-btn"
->
-  <img src="logos/google.svg" alt="" class="google-logo" />
-  <span>{{
-    hasError ? 'Google sign-in unavailable' : 'Sign in with Google'
-  }}</span>
-</p-button>
+@if (!showGoogleButton()) {
+  <p-button
+    [loading]="isLoading"
+    [disabled]="hasError"
+    (click)="trigger()"
+    styleClass="google-custom-btn"
+  >
+    <img src="logos/google.svg" alt="" class="google-logo" />
+    <span>{{
+      hasError ? 'Google sign-in unavailable' : 'Sign in with Google'
+    }}</span>
+  </p-button>
+}
 
-<div #hiddenGoogleBtn class="hidden-google-btn"></div>
+<div
+  #hiddenGoogleBtn
+  class="google-btn"
+  [class.hidden-google-btn]="!showGoogleButton()"
+></div>
