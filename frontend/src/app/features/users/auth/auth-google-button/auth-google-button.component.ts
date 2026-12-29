@@ -8,6 +8,7 @@ import {
   Input,
   OnInit,
   Output,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -40,6 +41,7 @@ export class AuthGoogleButtonComponent implements OnInit {
 
   isLoading = true;
   hasError = false;
+  protected readonly showGoogleButton = signal(false);
   private initialised = false;
 
   ngOnInit(): void {
@@ -61,11 +63,6 @@ export class AuthGoogleButtonComponent implements OnInit {
         ux_mode: 'popup',
       });
 
-      google.accounts.id.renderButton(this.hiddenGoogleBtn.nativeElement, {
-        type: 'icon',
-        size: 'large',
-      });
-
       this.initialised = true;
       this.isLoading = false;
     } catch (err) {
@@ -80,15 +77,16 @@ export class AuthGoogleButtonComponent implements OnInit {
   }
 
   trigger() {
-    const googleButton =
-      this.hiddenGoogleBtn.nativeElement.querySelector('div[role="button"]') ||
-      this.hiddenGoogleBtn.nativeElement.querySelector('iframe');
-
-    if (googleButton) {
-      googleButton.click();
-    } else {
-      console.error('Faild to programmatically click on hidden google button');
-    }
+    let clicked = false;
+    google.accounts.id.renderButton(this.hiddenGoogleBtn.nativeElement, {
+      type: 'standard',
+      theme: 'filled_black',
+      click_listener: () => (clicked = true),
+    });
+    this.hiddenGoogleBtn.nativeElement
+      .querySelector('div[role="button"]')
+      ?.click();
+    this.showGoogleButton.set(!clicked);
   }
 
   private handleCredentialResponse(
