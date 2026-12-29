@@ -14,7 +14,6 @@ import {
   AutoComplete,
   AutoCompleteCompleteEvent,
   AutoCompleteModule,
-  AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
 import { Catalogue, Unit } from '../engine/catalogue.types';
 import { searchUnits, unitsIn } from '../engine/suggest';
@@ -49,7 +48,7 @@ export class UnitAdderComponent implements AfterViewInit {
     this.suggestions.set(searchUnits(query, this.catalogue(), MAX_SUGGESTIONS));
   }
 
-  choose({ value }: AutoCompleteSelectEvent) {
+  choose({ value }: { value: Unit }) {
     this.pick.emit([value.code]);
     setTimeout(() => this.box()?.clear());
   }
