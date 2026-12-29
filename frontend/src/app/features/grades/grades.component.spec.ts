@@ -1181,20 +1181,15 @@ describe('GradesComponent', () => {
     it('says when the session has ended, with a way back', () => {
       endSession();
       expect(text('.notices span')).toBe('You are signed out.');
-      expect(text('.notices a')).toBe('Sign in to see your marks');
+      expect(text('.notices a')).toBe(
+        'Sign in again to see and save your marks'
+      );
       expect(find('.units').inert).toBeTrue();
       const link = fixture.debugElement.query(By.css('.notices a'));
       expect(link.nativeElement.pathname).toBe('/auth');
       expect(link.injector.get(RouterLink).state).toEqual({
         returnTo: '/grades',
       });
-    });
-
-    it('says when the session ended before the last edit was saved', () => {
-      show([unit('FIT2004')]);
-      endSession();
-      expect(text('.notices span')).toContain('that are not saved yet');
-      expect(text('.notices a')).toBe('Sign in to save them');
     });
 
     it('shows that they are loading, not that there are none', async () => {

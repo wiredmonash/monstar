@@ -423,14 +423,13 @@ describe('AutoSave', () => {
       expect(server.of('bob').data).toBeNull();
     });
 
-    it('keeps unsent edits for her alone, and says they are there', async () => {
+    it('keeps unsent edits for her alone', async () => {
       await signIn();
       server.online = false;
       save.set({ FIT1: 70 });
       expect(await save.flush()).toBeFalse();
       save.switchTo(null);
       expect(save.data()).toBeNull();
-      expect(save.signInToSave()).toBeTrue();
 
       server.online = true;
       await signIn('bob');
@@ -448,7 +447,6 @@ describe('AutoSave', () => {
       const sent = save.flush();
       save.switchTo(null);
       expect(await sent).toBeFalse();
-      expect(save.signInToSave()).toBeTrue();
     });
 
     it('forgets unsent edits when told to', async () => {
@@ -458,7 +456,6 @@ describe('AutoSave', () => {
       save.switchTo(null);
       save.forget('ann');
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
-      expect(save.signInToSave()).toBeFalse();
     });
 
     it('ignores an answer for the account before', async () => {

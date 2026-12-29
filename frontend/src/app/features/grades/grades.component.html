@@ -40,17 +40,12 @@
         </button>
       </p>
     }
-    @if (save.signInToSave()) {
-      <p>
-        <span
-          >An account has marks in this browser that are not saved yet.</span
-        >
-        <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
-      </p>
-    } @else if (save.status() === 'signedOut') {
+    @if (save.status() === 'signedOut') {
       <p>
         <span>You are signed out.</span>
-        <a routerLink="/auth" [state]="returnHere">Sign in to see your marks</a>
+        <a routerLink="/auth" [state]="returnHere"
+          >Sign in again to see and save your marks</a
+        >
       </p>
     }
   </div>

@@ -51,14 +51,6 @@ export function remove(key: string) {
   }
 }
 
-function keysOf(start: string): string[] {
-  try {
-    return Object.keys(localStorage).filter((key) => key.startsWith(start));
-  } catch {
-    return [];
-  }
-}
-
 export class AutoSave<T> {
   private readonly state = signal<T | null>(null);
   readonly data = this.state.asReadonly();
@@ -72,9 +64,6 @@ export class AutoSave<T> {
 
   private readonly clashing = signal<string[]>([]);
   readonly clashes = this.clashing.asReadonly();
-
-  private readonly leftUnsent = signal(false);
-  readonly signInToSave = this.leftUnsent.asReadonly();
 
   private userId: string | null | undefined;
   private turn = 0;
@@ -117,10 +106,8 @@ export class AutoSave<T> {
     if (this.userId === userId) return;
     this.reset();
     this.userId = userId;
-    this.leftUnsent.set(false);
     if (!userId) {
       this.current.set('signedOut');
-      this.lookForUnsent();
       return;
     }
     this.current.set('checking');
@@ -142,11 +129,10 @@ export class AutoSave<T> {
     if (this.userId === userId) {
       this.reset();
       this.current.set('checking');
-    } else if (this.userId === null) this.lookForUnsent();
+    }
   }
 
   followTab({ key, oldValue, newValue }: StorageEvent) {
-    if (this.userId === null) this.lookForUnsent();
     if (!this.userId || !this.known) return;
     if (key !== unsentKey(this.kind.name, this.userId)) return;
 
@@ -190,11 +176,6 @@ export class AutoSave<T> {
 
   sendNow() {
     if (this.dirty && this.current() === 'saving') void this.send();
-  }
-
-  private lookForUnsent() {
-    const start = unsentKey(this.kind.name, '');
-    this.leftUnsent.set(keysOf(start).length > 0);
   }
 
   private reset() {
