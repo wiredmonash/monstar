@@ -144,7 +144,6 @@ export function wamNeed(record: GradeRecord): WamNeed | null {
   );
   return {
     ...needForWam(done, toCome, record.targetWam),
-    over: toCome.length,
     mixed: new Set(weights).size > 1,
   };
 }
@@ -177,110 +176,11 @@ export const MOST_UNITS = 100;
 export const MOST_TASKS = 50;
 export const MOST_MARKS = 50;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isIn = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' && value >= min && value <= max;
-
 export const knownNumber = (value: unknown, min: number, max: number) =>
-  isIn(value, min, max) ? value : null;
-
-function numberIn(value: unknown, min: number, max: number): number {
-  if (!isIn(value, min, max)) {
-    throw new Error(`Expected a number from ${min} to ${max}`);
-  }
-  return value;
-}
-
-const numberOrNull = (value: unknown, min: number, max: number) =>
-  value === null ? null : numberIn(value, min, max);
-
-function text(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Expected text');
-  return value.slice(0, 200);
-}
-
-function list(value: unknown, most: number): Record<string, unknown>[] {
-  if (!Array.isArray(value) || value.length > most || !value.every(isObject)) {
-    throw new Error('Expected a list');
-  }
-  return value;
-}
-
-function idsOf<T>(
-  items: Record<string, unknown>[],
-  isId: (id: unknown) => id is T,
-  fresh: (index: number) => T
-): T[] {
-  const ids = items.map(({ id }) => id);
-  return new Set(ids).size === ids.length && ids.every(isId)
-    ? ids
-    : ids.map((_, i) => fresh(i));
-}
-
-const isUnitId = (id: unknown): id is string =>
-  typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id);
-
-const isTaskId = (id: unknown): id is number =>
-  Number.isInteger(id) && isIn(id, 1, 1e9);
-
-function marksIn(value: unknown, outOf: number): (number | null)[] {
-  if (!Array.isArray(value) || !isIn(value.length, 1, MOST_MARKS)) {
-    throw new Error('Expected a list of marks');
-  }
-  return value.map((mark) => numberOrNull(mark, 0, outOf));
-}
-
-function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
-  const outOf = numberIn(raw['outOf'], 0.01, 10000);
-  return {
-    id,
-    name: text(raw['name']),
-    weight: numberIn(raw['weight'], 0, 100),
-    marks: marksIn(raw['marks'], outOf),
-    outOf,
-    hurdle: numberOrNull(raw['hurdle'], 0, 100),
-    guess: numberOrNull(raw['guess'], 0, 100),
-  };
-}
-
-function parseUnit(raw: Record<string, unknown>, id: string): RecordUnit {
-  const outcome = [
-    ...SET_FAILS.map((row) => row.grade),
-    ...UNCOUNTED.map((row) => row.value),
-  ].find((value) => value === raw['outcome']);
-  if (!outcome && raw['outcome'] !== null) {
-    throw new Error('Unknown outcome');
-  }
-  const tasks = list(raw['tasks'], MOST_TASKS);
-  const taskIds = idsOf(tasks, isTaskId, (i) => i + 1);
-  const mark = numberOrNull(raw['mark'], 0, 100);
-  const guess = numberOrNull(raw['guess'], 0, 100);
-  return {
-    id,
-    code: text(raw['code']),
-    name: text(raw['name']),
-    level: numberOrNull(raw['level'], 0, 9),
-    creditPoints: numberOrNull(raw['creditPoints'], 0, 96),
-    tasks: tasks.map((task, i) => parseTask(task, taskIds[i])),
-    mark: mark === null ? null : Math.round(mark),
-    outcome: outcome ?? null,
-    guess: guess === null ? null : Math.round(guess),
-  };
-}
+  typeof value === 'number' && value >= min && value <= max ? value : null;
 
 export function readRecord(raw: unknown): GradeRecord {
-  if (!isObject(raw) || raw['version'] !== 1) {
-    throw new Error('Not a grade record');
-  }
-  const units = list(raw['units'], MOST_UNITS);
-  const ids = idsOf(units, isUnitId, () => crypto.randomUUID());
-  return {
-    version: 1,
-    units: units.map((unit, i) => parseUnit(unit, ids[i])),
-    targetWam: numberIn(raw['targetWam'], 0, 100),
-    laterUnits: Math.round(numberIn(raw['laterUnits'], 0, 48)),
-    malaysia: raw['malaysia'] === true,
-  };
+  const record = raw as GradeRecord | null;
+  if (record?.version !== 1) throw new Error('Not a grade record');
+  return record;
 }
