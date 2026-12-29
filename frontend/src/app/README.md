@@ -15,17 +15,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
 - [styles/](styles/): SCSS variables and mixins, imported by name (`@import 'variables'`).
 - [app.routes.ts](app.routes.ts): which page each URL opens.
 
-## Where a file goes
-
-- One component uses it: next to that component.
-- Several parts of one feature use it: at the top of that feature's folder.
-- It knows nothing about any feature: [shared/](shared/).
-
-## Imports
-
-- Use `@features`, `@layout` or `@shared` (from [tsconfig.json](../../tsconfig.json)) to reach another folder, and a relative path inside your own feature.
-- `shared/` cannot import from `features/` or `layout/`, and `features/` cannot import from `layout/`. ESLint enforces both.
-- A feature can use another feature's components, services and models, but never its pages. Each page is its own download, so importing one pulls its code into another page's. Nothing enforces this, so check it in review.
+The [coding standards](../../../.docs/coding-standards.md) say where a new file goes, what to call it and what it can import.
 
 ## Conventions
 

@@ -17,7 +17,7 @@ import {
 } from './home.seo';
 
 // Models
-import { IUnit } from '@features/units/unit.schema';
+import { ListedUnit } from '@features/units/unit.schema';
 
 // Components
 import { FaqComponent } from './faq/faq.component';
@@ -56,7 +56,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   loading: boolean = true;
 
   // Stores the popular units to be displayed on the home page
-  popularUnits: IUnit[] = [];
+  popularUnits: ListedUnit[] = [];
 
   // Carousel responsive options (for resizing the popular units carousel)
   responsiveOptions = [
@@ -72,20 +72,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   ];
 
-  /**
-   * ! Constructor
-   */
   constructor(
     private router: Router,
     private getUnitService: GetUnitService,
     private seo: SeoService
   ) {}
-
-  /**
-   *  ! |======================================================================|
-   *  ! | LIFECYCLE HOOKS
-   *  ! |======================================================================|
-   */
 
   ngOnInit() {
     // Set meta tags for SEO
@@ -101,12 +92,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.seo.clear();
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | API CALLS
-   *  ! |======================================================================|
-   */
-
   getPopularUnits() {
     this.loading = true;
     this.getUnitService.getPopularUnits().subscribe({
@@ -121,21 +106,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | NAVIGATION HELPERS
-   *  ! |======================================================================|
-   */
-
   navigateTo(nav: string) {
     this.router.navigate([nav]);
   }
-
-  /**
-   *  ! |======================================================================|
-   *  ! | META TAGS
-   *  ! |======================================================================|
-   */
 
   private updateMetaTags(): void {
     this.seo.set(META_BASIC_TITLE, {
