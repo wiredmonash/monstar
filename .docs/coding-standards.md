@@ -76,7 +76,7 @@ In the frontend, use `@features`, `@layout` or `@shared` to reach another folder
 - `features/` importing from `layout/`.
 - A feature importing another feature's page. Each page is its own download, and the import would pull one into the other.
 
-In the backend, use `@domains`, `@infrastructure` or `@shared`, and a relative path inside your own folder. Import another domain's code from its `index.ts`, as in `@domains/academics/units`. A model is the exception, and [the backend guide](../backend/src/README.md#import-rules) says why. ESLint reports any other import that goes past an `index.ts`. Write `import type` for types.
+In the backend, use `@domains`, `@infrastructure` or `@shared`, and a relative path inside your own folder. Import another domain's code from its `index.ts`, as in `@domains/academics/units`. A model is the exception, and [the backend guide](../backend/src/README.md#import-rules) says why. Inside `domains/`, ESLint reports any other import that goes past an `index.ts`. Write `import type` for types.
 
 ## Types
 
