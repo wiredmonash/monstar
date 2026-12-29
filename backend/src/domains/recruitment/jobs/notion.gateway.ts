@@ -1,47 +1,16 @@
 import type { Job } from './job.types';
+import type {
+  NotionBlock,
+  NotionMeta,
+  NotionPage,
+  NotionRecord,
+  NotionRows,
+  NotionSchema,
+  NotionText,
+} from './notion.types';
 
 const NOTION_API_BASE = 'https://www.notion.so/api/v3';
 const NOTION_PAGE_ID = process.env.NOTION_PAGE_ID || null;
-
-type NotionSchema = Record<string, { type: string; name: string }>;
-
-type NotionText = [
-  text: string,
-  decorations?: [kind: string, detail?: { start_date?: string }][],
-][];
-
-interface NotionBlock {
-  id: string;
-  type: string;
-  collection_id: string;
-  view_ids: string[];
-  space_id: string;
-  properties?: Record<string, NotionText>;
-}
-
-interface NotionRecord<T> {
-  value?: T & { value?: T };
-}
-
-interface NotionPage {
-  recordMap: {
-    block: Record<string, NotionRecord<NotionBlock>>;
-    collection: Record<string, NotionRecord<{ schema: NotionSchema }>>;
-  };
-}
-
-interface NotionRows extends NotionPage {
-  result: {
-    reducerResults: { collection_group_results: { blockIds: string[] } };
-  };
-}
-
-interface NotionMeta {
-  collectionId: string;
-  collectionViewId: string;
-  spaceId: string;
-  schema: NotionSchema;
-}
 
 function toUUID(rawId: string) {
   if (rawId.includes('-')) return rawId;

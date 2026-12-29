@@ -1,8 +1,4 @@
-import type { QuerySelector } from 'mongoose';
-
-import type { IUnitLean, UnitFilters } from './unit.types';
-
-type Filter<T> = { [K in keyof T]?: T[K] | QuerySelector<T[K] | null> };
+import type { OfferingQuery, UnitFilters, UnitQuery } from './unit.types';
 
 /**
  * Helper functions for unit filtering and query building
@@ -21,7 +17,7 @@ function buildFilterQuery({
   showUnreviewed = 'false',
   hideNoOfferings = 'false',
 }: UnitFilters = {}) {
-  const query: Filter<IUnitLean> & { $or?: Filter<IUnitLean>[] } = {};
+  const query: UnitQuery = {};
 
   // Search filter (unit code or name), escaped so input matches as plain text
   if (search) {
@@ -43,7 +39,7 @@ function buildFilterQuery({
   if (level) query.level = anyOf(level, Number);
 
   // Semester and campus must hold for the same offering
-  const offering: Filter<IUnitLean['offerings'][number]> = {};
+  const offering: OfferingQuery = {};
   if (semesters) offering.period = anyOf(semesters, String);
   if (campuses) offering.location = anyOf(campuses, String);
   if (semesters || campuses) query.offerings = { $elemMatch: offering };
