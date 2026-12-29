@@ -8,7 +8,6 @@ import {
   computed,
   effect,
   ElementRef,
-  HostListener,
   inject,
   Injector,
   OnDestroy,
@@ -87,6 +86,10 @@ const EXAMPLE = ['FIT2014', 'FIT2109', 'FIT3077', 'FIT3203', 'FIT3231'];
   templateUrl: './planner.component.html',
   styleUrl: './planner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'shortcuts($event)',
+    '(window:hashchange)': 'openLink()',
+  },
 })
 export class PlannerComponent implements OnInit, OnDestroy {
   store = inject(PlannerService);
@@ -837,7 +840,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.focusCard(code, slot.key);
   }
 
-  @HostListener('document:keydown', ['$event'])
   shortcuts(event: KeyboardEvent) {
     const { target } = event;
     const typing = target instanceof Element && target.closest('input, select');
@@ -930,7 +932,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('window:hashchange')
   openLink() {
     const { hash } = window.location;
     if (hash.length < 2) return;
