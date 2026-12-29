@@ -4,12 +4,16 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
 import { Observable, of, throwError } from 'rxjs';
+import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
-  function create(answer: Observable<object>) {
+  function create(
+    answer: Observable<object>,
+    currentUserValue: Partial<IUser> | null = null
+  ) {
     TestBed.configureTestingModule({
       imports: [AuthComponent, NoopAnimationsModule],
       providers: [
@@ -17,7 +21,7 @@ describe('AuthComponent', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { googleAuthenticate: () => answer },
+          useValue: { currentUserValue, googleAuthenticate: () => answer },
         },
       ],
     });
@@ -42,6 +46,14 @@ describe('AuthComponent', () => {
       await fixture.whenStable();
       expect(router.url).toBe(page);
     }
+  });
+
+  it('tells a student who is signed in why they are asked again', () => {
+    const { nativeElement } = create(of({}), { _id: 'ann' });
+    expect(nativeElement.textContent).toContain(
+      'To unlock your marks in this browser'
+    );
+    expect(nativeElement.textContent).not.toContain('Wanna sign in?');
   });
 
   it('shows a message when signing in fails', () => {

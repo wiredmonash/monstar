@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { StudentKeyService } from '../../student-key.service';
 import { AuthGoogleButtonComponent } from './auth-google-button.component';
 
 describe('AuthGoogleButtonComponent', () => {
@@ -42,5 +43,21 @@ describe('AuthGoogleButtonComponent', () => {
     script.dispatchEvent(new Event('error'));
 
     expect(render().button.textContent).toContain('Google sign-in unavailable');
+  });
+
+  it('asks Google to sign the nonce of this browser', async () => {
+    const id = jasmine.createSpyObj('id', ['initialize', 'renderButton']);
+    const nonce = TestBed.inject(StudentKeyService).nonce();
+    Object.assign(window, { google: { accounts: { id } } });
+    const { fixture, button } = render();
+    await nonce;
+    await fixture.whenStable();
+    fixture.detectChanges();
+    Reflect.deleteProperty(window, 'google');
+
+    expect(id.initialize).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ nonce: await nonce })
+    );
+    expect(button.querySelector('.p-button-loading-icon')).toBeNull();
   });
 });

@@ -11,6 +11,8 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
+import { StudentKeyService } from '../../student-key.service';
 import { GoogleAuthButtonService } from './google-auth-button.service';
 import { ButtonModule } from 'primeng/button';
 
@@ -36,6 +38,7 @@ export class AuthGoogleButtonComponent implements OnInit {
     '671526426147-a16p1qi3iq3mtf672f7ka5hlpq8mvl3d.apps.googleusercontent.com';
 
   private googleAuthButtonService = inject(GoogleAuthButtonService);
+  private studentKey = inject(StudentKeyService);
   private destroyRef = inject(DestroyRef);
 
   isLoading = true;
@@ -43,22 +46,26 @@ export class AuthGoogleButtonComponent implements OnInit {
   private initialised = false;
 
   ngOnInit(): void {
-    this.googleAuthButtonService.isLoaded$
+    combineLatest([
+      this.googleAuthButtonService.isLoaded$,
+      this.studentKey.nonce(),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (loaded) => {
-          if (loaded && !this.initialised) this.initialise();
+        next: ([loaded, nonce]) => {
+          if (loaded && !this.initialised) this.initialise(nonce);
         },
         error: (err) => this.fail(err),
       });
   }
 
-  initialise() {
+  initialise(nonce: string) {
     try {
       google.accounts.id.initialize({
         client_id: this.clientId,
         callback: this.handleCredentialResponse.bind(this),
         ux_mode: 'popup',
+        nonce,
       });
 
       google.accounts.id.renderButton(this.hiddenGoogleBtn.nativeElement, {

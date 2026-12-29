@@ -4,6 +4,8 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { StudentKeyService } from './student-key.service';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { ACCOUNT_KEY, UserService } from './user.service';
@@ -106,6 +108,28 @@ describe('UserService session state', () => {
     expect(status).toBe(401);
     expect(emitted).toEqual([]);
     expect(service.currentUserValue).toBeNull();
+  });
+
+  it('gets the key to the marks before it says who signed in', async () => {
+    const studentKey = TestBed.inject(StudentKeyService);
+    const signedIn = spyOn(studentKey, 'signedIn').and.callFake(async () =>
+      expect(service.currentUserValue).toBeNull()
+    );
+
+    const done = firstValueFrom(service.googleAuthenticate('token'));
+    const signIn = httpMock.expectOne(`${v2}/users/google/authenticate`);
+    expect(signIn.request.body).toEqual({
+      idToken: 'token',
+      secret: studentKey.secret,
+    });
+    signIn.flush({ message: 'Login successful', data: user });
+    await done;
+
+    expect(signedIn).toHaveBeenCalledOnceWith({
+      userId: 'u1',
+      idToken: 'token',
+    });
+    expect(service.currentUserValue).toEqual(user);
   });
 
   it('clears current user on logout', () => {

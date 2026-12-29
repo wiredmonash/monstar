@@ -49,8 +49,13 @@
   <div class="panel right">
     <div class="auth-card">
       <div class="mr-auto">
-        <h3>Hi, Wanna sign in?</h3>
-        <p>Please use your monash student email</p>
+        @if (signedIn) {
+          <h3>Sign in once more</h3>
+          <p>To unlock your marks in this browser</p>
+        } @else {
+          <h3>Hi, Wanna sign in?</h3>
+          <p>Please use your monash student email</p>
+        }
       </div>
 
       <app-auth-google-button

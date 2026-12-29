@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { StudentKeyService } from './student-key.service';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import {
@@ -10,6 +11,7 @@ import {
   map,
   Observable,
   skip,
+  switchMap,
   tap,
 } from 'rxjs';
 
@@ -26,6 +28,7 @@ export const ACCOUNT_KEY = 'signedInAccount';
 export class UserService {
   private url = environment.apiV2Url + '/users';
   private http = inject(HttpClient);
+  private studentKey = inject(StudentKeyService);
 
   private _currentUser = new BehaviorSubject<IUser | null>(null);
   public currentUser$: Observable<IUser | null> =
@@ -191,11 +194,15 @@ export class UserService {
     return this.http
       .post<UserResponse>(
         `${this.url}/google/authenticate`,
-        { idToken },
+        { idToken, secret: this.studentKey.secret },
         { withCredentials: true }
       )
       .pipe(
         map((response) => response.data),
+        switchMap(async (user) => {
+          await this.studentKey.signedIn({ userId: user._id, idToken });
+          return user;
+        }),
         tap((user) => {
           this.clearSession();
           this._currentUser.next(user);

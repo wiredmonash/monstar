@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { authGuard } from './auth.guard';
+import { StudentKeyService } from './student-key.service';
 import { UserService } from './user.service';
 
 @Component({ standalone: true, template: '' })
@@ -12,15 +13,17 @@ class PageComponent {}
 describe('authGuard', () => {
   let users: {
     sessionAnswered$: BehaviorSubject<boolean>;
-    currentUserValue: object | null;
+    getId: () => string | undefined;
   };
+  let studentKey: { has: jasmine.Spy };
   let router: Router;
 
   beforeEach(() => {
     users = {
       sessionAnswered$: new BehaviorSubject(false),
-      currentUserValue: null,
+      getId: () => undefined,
     };
+    studentKey = { has: jasmine.createSpy().and.resolveTo(true) };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -32,6 +35,7 @@ describe('authGuard', () => {
           { path: 'auth', component: PageComponent },
         ]),
         { provide: UserService, useValue: users },
+        { provide: StudentKeyService, useValue: studentKey },
       ],
     });
     router = TestBed.inject(Router);
@@ -50,9 +54,21 @@ describe('authGuard', () => {
     const arrived = router.navigateByUrl('/grades');
     await new Promise((done) => setTimeout(done));
     expect(router.url).toBe('/');
-    users.currentUserValue = { _id: 'a' };
+    users.getId = () => 'ann';
     users.sessionAnswered$.next(true);
     await arrived;
     expect(router.url).toBe('/grades');
+    expect(studentKey.has).toHaveBeenCalledOnceWith('ann');
+  });
+
+  it('asks a student to sign in again when this browser has no key', async () => {
+    users.getId = () => 'ann';
+    users.sessionAnswered$.next(true);
+    studentKey.has.and.resolveTo(false);
+    await router.navigateByUrl('/grades');
+    expect(router.url).toBe('/auth');
+    expect(TestBed.inject(Location).getState()).toEqual(
+      jasmine.objectContaining({ returnTo: '/grades' })
+    );
   });
 });
