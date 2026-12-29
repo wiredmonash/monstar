@@ -43,7 +43,6 @@ if [ -f "$pv/slot" ] && [ -f "$pv/pids" ]; then
     echo "error: one preview server crashed; see logs in $pv, then run preview-down.sh $wt" >&2
     exit 1
   fi
-  rm -rf "$pv"
 fi
 
 slot=""
