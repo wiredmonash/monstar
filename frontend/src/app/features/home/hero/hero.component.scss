@@ -14,7 +14,8 @@
     rgba(226, 136, 226, 1),
     rgba(0, 0, 0, 0)
   );
-  height: 50vh;
+  // At least the height of the content on phones, with a two-line subheader
+  min-height: max(50vh, 20rem);
   width: 100%;
   margin: 0;
   padding: 0;

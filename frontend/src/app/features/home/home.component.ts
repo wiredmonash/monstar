@@ -1,5 +1,4 @@
 import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 // Constants
@@ -18,12 +17,13 @@ import {
 } from './home.seo';
 
 // Models
-import { IUnit } from '@features/units/unit.schema';
+import { ListedUnit } from '@features/units/unit.schema';
 
 // Components
 import { FaqComponent } from './faq/faq.component';
 import { HeroComponent } from './hero/hero.component';
 import { SponsorsComponent } from './sponsors/sponsors.component';
+import { VisibleSlidesDirective } from './visible-slides.directive';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 
 // Modules
@@ -41,6 +41,7 @@ import { SeoService } from '@shared/seo.service';
   standalone: true,
   imports: [
     CarouselModule,
+    VisibleSlidesDirective,
     UnitCardComponent,
     DividerModule,
     ButtonModule,
@@ -57,7 +58,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   loading: boolean = true;
 
   // Stores the popular units to be displayed on the home page
-  popularUnits: IUnit[] = [];
+  popularUnits: ListedUnit[] = [];
 
   // Carousel responsive options (for resizing the popular units carousel)
   responsiveOptions = [
@@ -73,21 +74,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   ];
 
-  /**
-   * ! Constructor
-   */
   constructor(
     private router: Router,
     private getUnitService: GetUnitService,
-    private seo: SeoService,
-    private titleService: Title
+    private seo: SeoService
   ) {}
-
-  /**
-   *  ! |======================================================================|
-   *  ! | LIFECYCLE HOOKS
-   *  ! |======================================================================|
-   */
 
   ngOnInit() {
     // Set meta tags for SEO
@@ -101,18 +92,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     // Remove meta tags when navigating away from home
     this.seo.clear();
-
-    // Reset title to default
-    this.titleService.setTitle(
-      'MonSTAR | Browse and Review Monash University Units'
-    );
   }
-
-  /**
-   *  ! |======================================================================|
-   *  ! | API CALLS
-   *  ! |======================================================================|
-   */
 
   getPopularUnits() {
     this.loading = true;
@@ -128,21 +108,9 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | NAVIGATION HELPERS
-   *  ! |======================================================================|
-   */
-
   navigateTo(nav: string) {
     this.router.navigate([nav]);
   }
-
-  /**
-   *  ! |======================================================================|
-   *  ! | META TAGS
-   *  ! |======================================================================|
-   */
 
   private updateMetaTags(): void {
     this.seo.set(META_BASIC_TITLE, {
