@@ -200,7 +200,6 @@ export class UserService {
       .pipe(
         tap({
           next: () => this._currentUser.next(null),
-          // An error can also mean that the session had already ended
           finalize: () => {
             if (userId && !this.getId()) dropDraftsOf(userId);
           },

@@ -1,4 +1,3 @@
-/** The dropdowns work with text, so the year is text. */
 export interface Answers {
   title: string;
   description: string;
@@ -9,11 +8,8 @@ export interface Answers {
   relevancyRating: number;
 }
 
-// Blocked, full or hand-edited storage must not break the form
-
 const ofUser = (userId: string) => `reviewDraft:${userId}:`;
 
-/** One draft for each account and unit, or review when editing. */
 export const draftKey = (userId: string, id: string) => ofUser(userId) + id;
 
 export const readDraft = (key: string, original: Answers) => {
@@ -32,7 +28,6 @@ export const readDraft = (key: string, original: Answers) => {
   }
 };
 
-/** Keeps only what differs, so that it cannot undo a newer edit elsewhere. */
 export const storeDraft = (
   key: string,
   answers: Answers,
@@ -45,7 +40,7 @@ export const storeDraft = (
   try {
     localStorage.setItem(key, JSON.stringify(Object.fromEntries(changed)));
   } catch {
-    // No draft then
+    return;
   }
 };
 
@@ -53,7 +48,7 @@ export const dropDraft = (key: string) => {
   try {
     localStorage.removeItem(key);
   } catch {
-    // Nothing was stored either
+    return;
   }
 };
 
@@ -63,6 +58,6 @@ export const dropDraftsOf = (userId: string) => {
       .filter((key) => key.startsWith(ofUser(userId)))
       .forEach(dropDraft);
   } catch {
-    // Nothing was stored either
+    return;
   }
 };

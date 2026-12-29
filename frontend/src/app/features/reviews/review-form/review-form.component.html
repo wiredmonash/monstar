@@ -62,7 +62,6 @@
             "
           />
         </div>
-        <!-- A hidden copy of the text gives the box its height -->
         <div class="grow" [attr.data-text]="answers.description">
           <textarea
             #description
@@ -153,7 +152,6 @@
       </div>
     </div>
 
-    <!-- Not disabled while saving, which would drop the focus -->
     <button type="submit" class="submit" [attr.aria-disabled]="saving">
       <i
         class="pi"
@@ -180,7 +178,6 @@
   }
 </ng-template>
 
-<!-- Always on the page, so that screen readers notice a new text in it -->
 <ng-template #error let-id="id" let-text="text">
   <p class="error" aria-live="polite" [id]="id">
     @if (text) {

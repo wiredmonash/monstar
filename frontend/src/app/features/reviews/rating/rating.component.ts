@@ -1,9 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-/**
- * A range input behind the stars takes the keys and speaks to screen readers.
- * Label it through `inputId`.
- */
 @Component({
   selector: 'app-rating',
   standalone: true,

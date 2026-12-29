@@ -113,7 +113,6 @@ export class ReviewFormComponent implements OnInit {
   private userService = inject(UserService);
   private messageService = inject(MessageService);
 
-  // A page of the app opened the form, so the browser can go back to it
   private canGoBack = !!this.navigationState.back;
 
   constructor() {
@@ -122,7 +121,6 @@ export class ReviewFormComponent implements OnInit {
       this.seo.clear();
     });
     afterNextRender(() => this.focusHeading());
-    // Angular keeps this form when the history jumps to another unit's form
     this.route.paramMap
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => this.document.location.reload());
@@ -139,8 +137,6 @@ export class ReviewFormComponent implements OnInit {
   private get draftKey() {
     return draftKey(this.userId, this.reviewId ?? this.unitCode);
   }
-
-  /* --------------------------------- Loading -------------------------------- */
 
   ngOnInit() {
     this.seo.set(
@@ -167,7 +163,6 @@ export class ReviewFormComponent implements OnInit {
     this.userId = userId;
     return forkJoin({
       reviews: this.reviewService.getReviewsByUser(userId),
-      // Fails for a unit that does not exist. An edit finds that out below
       unit: this.reviewId
         ? of(null)
         : this.getUnitService.getByUnitcode(this.unitCode, false, false),
@@ -203,10 +198,6 @@ export class ReviewFormComponent implements OnInit {
     this.answers = { ...this.original, ...draft };
   }
 
-  /**
-   * No user can also mean that the session check has not finished, so this asks
-   * the server. A user in the answer reaches currentUser$, which ends this.
-   */
   private signIn() {
     return this.userService.validateSession().pipe(
       catchError(() => of(null)),
@@ -225,8 +216,6 @@ export class ReviewFormComponent implements OnInit {
     this.router.navigate(['/not-found'], { skipLocationChange: true });
   }
 
-  /* ---------------------------------- Draft --------------------------------- */
-
   keepDraft() {
     if (this.answers) storeDraft(this.draftKey, this.answers, this.original);
   }
@@ -236,10 +225,8 @@ export class ReviewFormComponent implements OnInit {
     this.answers = { ...this.original };
     this.draftRestored = false;
     this.submitted = false;
-    this.focusHeading(); // The button goes away
+    this.focusHeading();
   }
-
-  /* ------------------------------- Validation ------------------------------- */
 
   findErrors(): Partial<Record<keyof Answers, string>> {
     if (!this.answers) return {};
@@ -257,7 +244,6 @@ export class ReviewFormComponent implements OnInit {
     };
   }
 
-  /** An old review may keep what it already has, as long as nothing is added. */
   private textError(field: 'title' | 'description') {
     const text = this.answers![field];
     const before = this.original[field];
@@ -270,8 +256,6 @@ export class ReviewFormComponent implements OnInit {
     return undefined;
   }
 
-  /* ---------------------------------- Saving --------------------------------- */
-
   submit() {
     if (this.saving || !this.answers) return;
     this.submitted = true;
@@ -283,7 +267,7 @@ export class ReviewFormComponent implements OnInit {
     }
 
     this.saving = true;
-    this.messageService.clear(); // An earlier failure
+    this.messageService.clear();
     const review = this.toReview(this.answers);
     const { draftKey, reviewId } = this;
     const request = reviewId
@@ -292,7 +276,6 @@ export class ReviewFormComponent implements OnInit {
           .createReview(this.unitCode, review)
           .pipe(map(({ _id }) => _id));
 
-    // Goes on when the student leaves the page meanwhile
     request.subscribe({
       next: (id) => {
         dropDraft(draftKey);
@@ -356,8 +339,6 @@ export class ReviewFormComponent implements OnInit {
         replaceUrl: true,
       });
   }
-
-  /* ---------------------------------- Focus --------------------------------- */
 
   private focusHeading() {
     this.heading().nativeElement.focus({ preventScroll: true });

@@ -16,7 +16,6 @@ export class ReviewService {
   private url = `${environment.apiV2Url}/reviews`;
   private http = inject(HttpClient);
 
-  /** Set by the review form, for the card to show itself on the page after. */
   savedId?: string;
 
   getMostLiked(n: number = 10): Observable<Array<IReviewFullyPopulated>> {
