@@ -2,15 +2,10 @@
   @switch (save().status()) {
     @case ('signedOut') {
       <div class="note">
-        @if (save().signInToSave()) {
-          <p>An account has plans in this browser that are not saved yet.</p>
-          <a routerLink="/auth" [state]="returnHere">Sign in to save them</a>
-        } @else {
-          <p>You are signed out.</p>
-          <a routerLink="/auth" [state]="returnHere"
-            >Sign in to see your plans</a
-          >
-        }
+        <p>You are signed out.</p>
+        <a routerLink="/auth" [state]="returnHere"
+          >Sign in again to see and save your plans</a
+        >
       </div>
     }
     @case ('unreached') {
