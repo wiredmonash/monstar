@@ -1,7 +1,7 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { Unit } from '@domains/academics/units';
+import { Unit, UnitService } from '@domains/academics/units';
 import { accessTokenCookie } from '@shared/testing/helpers';
 
 import { expectPublicUserFields } from '@shared/testing/helpers';
@@ -49,11 +49,29 @@ describe('GET /api/v2/units/popular', () => {
     expect(res.status).toBe(200);
     // 10 of the 11 fixture units. Only the first three have distinct counts
     expect(res.body).toHaveLength(10);
-    expect(res.body.slice(0, 3).map((u: any) => u.unitCode)).toEqual([
-      'acb1120',
-      'acb2420',
-      'fit2095',
-    ]);
+    expect(
+      res.body.slice(0, 3).map((u: { unitCode: string }) => u.unitCode)
+    ).toEqual(['acb1120', 'acb2420', 'fit2095']);
+  });
+});
+
+describe('an unexpected error', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('answers 500 with a generic message and logs the detail', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(UnitService, 'fetchMostReviewed').mockRejectedValue(
+      new Error('connect ECONNREFUSED db.internal:27017')
+    );
+
+    const res = await request(global.app).get('/api/v2/units/popular');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({
+      success: false,
+      message: 'Internal Server Error',
+    });
+    expect(log.mock.calls.flat().join('\n')).toContain('ECONNREFUSED');
   });
 });
 
@@ -93,12 +111,14 @@ describe('units for the unit cards', () => {
       expect(res.status).toBe(200);
       const units = res.body.units ?? res.body;
       const unit = units.find(
-        (u: any) => u.reviews.length && u.offerings?.length
+        (u: { reviews: string[]; offerings?: object[] }) =>
+          u.reviews.length && u.offerings?.length
       );
       expect(unit).toMatchObject({
         unitCode: expect.any(String),
         name: expect.any(String),
         avgOverallRating: expect.any(Number),
+        creditPoints: 6,
         ...badges,
       });
       expect(unit.reviews[0]).toEqual(expect.any(String));
@@ -114,7 +134,6 @@ describe('units for the unit cards', () => {
         'school',
         'academicOrg',
         'scaBand',
-        'creditPoints',
       ])
         expect(unit).not.toHaveProperty(field);
     }
@@ -183,7 +202,9 @@ describe('GET /api/v2/units/filter', () => {
     );
 
     expect(res.status).toBe(200);
-    const levels = new Set(res.body.units.map((u: any) => u.level));
+    const levels = new Set(
+      res.body.units.map((u: { level: number }) => u.level)
+    );
     expect([...levels].sort()).toEqual([2, 3]);
   });
 
@@ -231,6 +252,32 @@ describe('GET /api/v2/units/filter', () => {
     expect((await search('FIT')).body.total).toBe(3);
     // Regex syntax is plain text, so no unit matches it
     expect((await search('(')).status).toBe(404);
+    expect((await search('FIT\0')).status).toBe(404);
+  });
+});
+
+describe('GET /api/v2/units/reviewed-per-faculty', () => {
+  it('counts what the "Has reviews" filter finds in each faculty', async () => {
+    await Unit.updateOne({ unitCode: 'fit1049' }, { reviews: [] });
+
+    const { status, body } = await request(global.app).get(
+      '/api/v2/units/reviewed-per-faculty'
+    );
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      'Business and Economics': 7,
+      'Information Technology': 2,
+    });
+    for (const faculty of [
+      'Business and Economics',
+      'Information Technology',
+    ]) {
+      const filtered = await request(global.app)
+        .get('/api/v2/units/filter')
+        .query({ faculty, showReviewed: 'true' });
+      expect(filtered.body.total).toBe(body[faculty]);
+    }
   });
 });
 
@@ -289,11 +336,9 @@ describe('GET /api/v2/units/:unitCode/required-by', () => {
     );
 
     expect(res.status).toBe(200);
-    expect(res.body.map((u: any) => u.unitCode).sort()).toEqual([
-      'acb2120',
-      'acb2220',
-      'acb2420',
-    ]);
+    expect(
+      res.body.map((u: { unitCode: string }) => u.unitCode).sort()
+    ).toEqual(['acb2120', 'acb2220', 'acb2420']);
     for (const unit of res.body)
       expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
   });
