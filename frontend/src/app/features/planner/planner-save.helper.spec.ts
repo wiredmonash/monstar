@@ -118,7 +118,7 @@ describe('Saving plans', () => {
           name: 'My plan 2',
           text: C,
         },
-      ] as never);
+      ]);
     });
 
     it('deletes a plan that only one of them deleted', () => {

@@ -12,7 +12,7 @@ import { environment } from 'environments/environment';
 import { ELECTIVE } from './engine/catalogue';
 import { addUnit, emptyPlan } from './engine/edit';
 import { encodePlan } from './engine/share';
-import { SavedPlan } from './engine/share.types';
+import { PlanPlacement, SavedPlan } from './engine/share.types';
 import { catalogueOf, place, rawUnit } from './engine/testing';
 import { PlannerComponent } from './planner.component';
 
@@ -57,17 +57,22 @@ describe('PlannerComponent', () => {
 
   afterEach(() => localStorage.clear());
 
-  const page = () => fixture.nativeElement as HTMLElement;
+  const page = (): HTMLElement => fixture.nativeElement;
+  const find = <T extends HTMLElement>(selector: string) => {
+    const found = page().querySelector<T>(selector);
+    if (!found) throw new Error(`No ${selector}`);
+    return found;
+  };
   const textOf = (selector: string, from: Element = page()) =>
-    Array.from(from.querySelectorAll(selector), (element) =>
-      element.textContent!.replace(/\s+/g, ' ').trim()
+    Array.from(from.querySelectorAll(selector), ({ textContent }) =>
+      (textContent ?? '').replace(/\s+/g, ' ').trim()
     );
   const show = (plan: SavedPlan) => {
     fixture.componentInstance.store.update(() => plan);
     fixture.detectChanges();
   };
   const click = (selector: string) => {
-    page().querySelector<HTMLElement>(selector)!.click();
+    find(selector).click();
     fixture.detectChanges();
   };
 
@@ -157,7 +162,7 @@ describe('PlannerComponent', () => {
   it('counts credit points against a total the student can change', () => {
     show({ ...emptyPlan(2027), done: ['AAA1001', 'AAA9999'] });
     expect(textOf('.credits')[0]).toMatch(/^12 of .* credit points$/);
-    const total = page().querySelector<HTMLSelectElement>('.credits select')!;
+    const total = find<HTMLSelectElement>('.credits select');
     expect(total.value).toBe('144');
     total.value = '192';
     total.dispatchEvent(new Event('change'));
@@ -178,8 +183,11 @@ describe('PlannerComponent', () => {
   });
 
   it('labels the units that were added, and swaps them', () => {
-    const placements = place({ '2027S1': 'AAA1001', '2027S2': 'AAA2001' });
-    placements[0] = { ...placements[0], added: true } as never;
+    const placements: PlanPlacement[] = place({
+      '2027S1': 'AAA1001',
+      '2027S2': 'AAA2001',
+    });
+    placements[0].added = true;
     show({ ...emptyPlan(2027), placements });
     expect(textOf('[data-code="AAA1001"]')[0]).toContain('Needed for AAA2001');
     expect(textOf('.choice h2')).toEqual([
@@ -220,7 +228,7 @@ describe('PlannerComponent', () => {
       4
     );
     click('[data-place="2027S1"] .gap');
-    const picker = page().querySelector('app-slot-picker')!;
+    const picker = find('app-slot-picker');
     expect(textOf('.code', picker)[0]).toContain('AAA1001');
     expect(textOf('.rating', picker)).toEqual(['Rated 4.4 out of 5,']);
     expect(textOf('.reviews', picker)).toEqual(['38 reviews']);

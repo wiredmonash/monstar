@@ -1,4 +1,4 @@
-import { AutoPlan, Goal } from './auto-plan.types';
+import { AutoPlan, Goal, PlacementMessage } from './auto-plan.types';
 import { ELECTIVE } from './catalogue';
 import { Catalogue } from './catalogue.types';
 import { Item, Place, Span } from './edit.types';
@@ -6,6 +6,7 @@ import {
   byTime,
   isAfterMidYear,
   periodById,
+  PERIODS,
   slotByKey,
   slotOf,
 } from './periods';
@@ -126,6 +127,9 @@ export const fitsSpan = (slot: Slot, { startYear, years, midYear }: Span) =>
   slot.year < startYear + years &&
   (!midYear || isAfterMidYear(slot, startYear));
 
+const extraSlotsOf = ({ extraSlots }: SavedPlan) =>
+  extraSlots.flatMap((key) => slotByKey(key) ?? []);
+
 export const setSpan = (plan: SavedPlan, change: Partial<Span>): SavedPlan => {
   const next = { ...plan, ...change };
   const shift = (slot: Slot) =>
@@ -143,24 +147,23 @@ export const setSpan = (plan: SavedPlan, change: Partial<Span>): SavedPlan => {
         .filter(({ slot }) => !fitsSpan(slot, next))
         .map(({ code }) => code),
     ],
-    extraSlots: plan.extraSlots
-      .map((key) => shift(slotByKey(key)!))
+    extraSlots: extraSlotsOf(plan)
+      .map(shift)
       .filter((slot) => fitsSpan(slot, next))
       .map(({ key }) => key),
   };
 };
 
 export const slotsOf = (plan: SavedPlan): Slot[] => {
+  const main = PERIODS.filter(({ id }) => MAIN_PERIODS.includes(id));
   const slots = new Set<Slot>();
   for (let i = 0; i < plan.years; i++)
-    for (const id of MAIN_PERIODS) {
-      const slot = slotOf(plan.startYear + i, periodById(id)!);
+    for (const period of main) {
+      const slot = slotOf(plan.startYear + i, period);
       if (fitsSpan(slot, plan)) slots.add(slot);
     }
-  for (const key of plan.extraSlots) {
-    const slot = slotByKey(key)!;
+  for (const slot of extraSlotsOf(plan))
     if (fitsSpan(slot, plan)) slots.add(slot);
-  }
   for (const { slot } of plan.placements) slots.add(slot);
   return [...slots].sort(byTime);
 };
@@ -201,13 +204,21 @@ export const goalOf = (plan: SavedPlan, catalogue: Catalogue): Goal => {
     open: [
       ...new Set([
         ...MAIN_PERIODS,
-        ...plan.extraSlots
-          .map((key) => slotByKey(key)!)
+        ...extraSlotsOf(plan)
           .filter((slot) => fitsSpan(slot, plan))
           .map(({ period }) => period.id),
       ]),
     ],
   };
+};
+
+export const placementOf = ({
+  code,
+  slot: key,
+}: PlacementMessage): Placement => {
+  const slot = slotByKey(key);
+  if (!slot) throw new Error(`No semester ${key}`);
+  return { code, slot };
 };
 
 export const applyAutoPlan = (

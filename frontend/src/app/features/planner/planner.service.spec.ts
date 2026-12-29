@@ -39,7 +39,7 @@ describe('PlannerService', () => {
     ready.set(true);
     store.add('FIT1045');
     expect(store.plan().waiting).toEqual(['FIT1045']);
-    expect(data()!.plans[0].text).toContain('w=FIT1045');
+    expect(data()?.plans[0].text).toContain('w=FIT1045');
   });
 
   it('undoes its own edits, but not over those of another tab or device', () => {
@@ -89,7 +89,7 @@ describe('PlannerService', () => {
     for (let i = 1; i <= 3; i++) {
       store.add('FIT1045');
       store.addPlan('New plan');
-      data()!.plans.forEach(({ id }) => ids.add(id));
+      data()?.plans.forEach(({ id }) => ids.add(id));
       expect(ids.size).toBe(2 * i);
       store.deletePlan();
       store.deletePlan();

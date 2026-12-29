@@ -54,24 +54,24 @@ export class UnitPanelComponent {
     this.store.catalogue()?.units.get(this.code())
   );
   placed = computed(() => {
-    const { place } = this.item() ?? {};
-    return !!place && place !== 'done' && place !== 'waiting';
+    const item = this.item();
+    return item?.place === 'done' || item?.place === 'waiting'
+      ? undefined
+      : item;
   });
-  locked = computed(
-    () =>
-      this.placed() &&
-      !!this.store.plan().placements[this.item()!.index]?.locked
-  );
+  locked = computed(() => {
+    const item = this.placed();
+    return !!item && !!this.store.plan().placements[item.index]?.locked;
+  });
 
   issues = computed(() => {
     const catalogue = this.store.catalogue();
-    if (!catalogue || !this.placed()) return [];
-    return (this.store.report()?.issues[this.item()!.index] ?? []).map(
-      (issue) => ({
-        level: issue.level,
-        text: issueText(issue, catalogue, this.store.plan().campuses),
-      })
-    );
+    const item = this.placed();
+    if (!catalogue || !item) return [];
+    return (this.store.report()?.issues[item.index] ?? []).map((issue) => ({
+      level: issue.level,
+      text: issueText(issue, catalogue, this.store.plan().campuses),
+    }));
   });
 
   groups = computed(() => {
@@ -79,9 +79,8 @@ export class UnitPanelComponent {
     const unit = this.unit();
     if (!catalogue || !unit) return [];
     const { campuses, done, placements } = this.store.plan();
-    const slot = this.placed()
-      ? placements[this.item()!.index]?.slot
-      : undefined;
+    const item = this.placed();
+    const slot = item && placements[item.index]?.slot;
 
     return [
       ...unit.prerequisites.map((group) => ({ group, before: true })),
@@ -115,9 +114,9 @@ export class UnitPanelComponent {
 
   choice = computed(() => {
     const catalogue = this.store.catalogue();
-    const item = this.item();
+    const item = this.placed();
     const plan = this.store.plan();
-    const placement = this.placed() && item && plan.placements[item.index];
+    const placement = item && plan.placements[item.index];
     if (!catalogue || !placement) return undefined;
     const reason = reasonFor(plan, item.index, catalogue);
     const found = swapsFor(plan, item.index, catalogue);
@@ -144,13 +143,16 @@ export class UnitPanelComponent {
 
   prohibitions = computed(() =>
     [...(this.unit()?.prohibitions ?? [])]
-      .filter((code) => this.store.catalogue()!.units.has(code))
+      .filter((code) => this.isUnit(code))
       .slice(0, SHOWN)
   );
 
   offerings = computed(() =>
     [...(this.unit()?.offerings ?? [])]
-      .map(([id, campuses]) => ({ period: periodById(id)!, campuses }))
+      .flatMap(([id, campuses]) => {
+        const period = periodById(id);
+        return period ? [{ period, campuses }] : [];
+      })
       .sort((a, b) => a.period.start - b.period.start)
       .map(({ period, campuses }) => ({
         label: period.label,
@@ -202,7 +204,7 @@ export class UnitPanelComponent {
   }
 
   isUnit(code: string) {
-    return this.store.catalogue()!.units.has(code);
+    return !!this.store.catalogue()?.units.has(code);
   }
 
   put(place: Place) {
@@ -213,7 +215,8 @@ export class UnitPanelComponent {
   }
 
   remove() {
-    this.store.remove(this.item()!);
+    const item = this.item();
+    if (item) this.store.remove(item);
     this.close.emit();
   }
 }

@@ -12,6 +12,7 @@ import { requestCatalogue } from './catalogue-request.helper';
 import { AutoPlanReply, AutoPlanRequest, Fix } from './engine/auto-plan.types';
 import { ELECTIVE, readCatalogue } from './engine/catalogue';
 import { ICatalogueResponse } from './engine/catalogue.schema';
+import { Catalogue } from './engine/catalogue.types';
 import {
   addUnit,
   applyAutoPlan,
@@ -22,6 +23,7 @@ import {
   itemsOf,
   moveItem,
   openPeriods,
+  placementOf,
   removeItem,
   setSpan,
   slotsOf,
@@ -36,7 +38,7 @@ import { decodePlan, encodePlan } from './engine/share';
 import { SavedPlan } from './engine/share.types';
 import { breaks, fitOf, progressOf, slotForSwap } from './engine/suggest';
 import { freeName, MOST_PLANS, PLANS } from './planner-save.helper';
-import { AutoState, NamedPlan, Suits } from './planner.types';
+import { AutoState, NamedPlan, SavedPlans, Suits } from './planner.types';
 
 const UNDO_STEPS = 50;
 
@@ -47,9 +49,7 @@ export class PlannerService implements OnDestroy {
   private past: { id: string; plan: SavedPlan }[] = [];
   private undoable = signal(0);
 
-  readonly catalogue = signal<ReturnType<typeof readCatalogue> | undefined>(
-    undefined
-  );
+  readonly catalogue = signal<Catalogue | undefined>(undefined);
   readonly failed = signal(false);
 
   readonly save = inject(AutoSaveService).open(PLANS);
@@ -85,8 +85,12 @@ export class PlannerService implements OnDestroy {
     const catalogue = this.catalogue();
     return catalogue && progressOf(this.plan(), catalogue);
   });
+  readonly goal = computed(() => {
+    const catalogue = this.catalogue();
+    return catalogue && goalOf(this.plan(), catalogue);
+  });
 
-  private lastSet: unknown = null;
+  private lastSet: SavedPlans | null = null;
 
   constructor() {
     effect(
@@ -285,10 +289,6 @@ export class PlannerService implements OnDestroy {
     return breaks(fit) ? 'error' : fit.issues.length ? 'check' : 'ok';
   }
 
-  goal() {
-    return goalOf(this.plan(), this.catalogue()!);
-  }
-
   stopAuto() {
     if (this.auto().status === 'working') {
       this.worker?.terminate();
@@ -298,7 +298,8 @@ export class PlannerService implements OnDestroy {
   }
 
   autoPlan() {
-    if (!this.response || !this.save.ready()) return;
+    const goal = this.goal();
+    if (!this.response || !goal || !this.save.ready()) return;
     this.stopAuto();
     if (!this.worker) {
       this.worker = new Worker(
@@ -315,7 +316,6 @@ export class PlannerService implements OnDestroy {
       this.stopAuto();
       this.auto.set({ status: 'timeout' });
     };
-    const goal = this.goal();
     const request: AutoPlanRequest = {
       goal: {
         ...goal,
@@ -327,12 +327,13 @@ export class PlannerService implements OnDestroy {
 
   private receive(reply: AutoPlanReply) {
     const state = this.auto();
+    const catalogue = this.catalogue();
     if (reply.status === 'fixes') {
       if (state.status === 'impossible')
         this.auto.set({ ...state, fixes: reply.fixes });
       return;
     }
-    if (state.status !== 'working') return;
+    if (state.status !== 'working' || !catalogue) return;
     if (reply.status !== 'found') {
       this.auto.set(reply);
       return;
@@ -342,14 +343,8 @@ export class PlannerService implements OnDestroy {
     this.update((plan) =>
       applyAutoPlan(
         plan,
-        {
-          ...reply,
-          placements: reply.placements.map(({ code, slot }) => ({
-            code,
-            slot: slotByKey(slot)!,
-          })),
-        },
-        this.catalogue()!
+        { ...reply, placements: reply.placements.map(placementOf) },
+        catalogue
       )
     );
     const added = this.plan().placements.filter((item) => item.added);

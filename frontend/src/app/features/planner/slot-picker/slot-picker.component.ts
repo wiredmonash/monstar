@@ -100,12 +100,10 @@ export class SlotPickerComponent {
   });
 
   private noteOf({ unit, issues }: Fit) {
+    const catalogue = this.store.catalogue();
     const { campuses, waiting } = this.store.plan();
-    if (issues.length)
-      return {
-        warn: true,
-        note: issueText(issues[0], this.store.catalogue()!, campuses),
-      };
+    if (catalogue && issues.length)
+      return { warn: true, note: issueText(issues[0], catalogue, campuses) };
     if (waiting.includes(unit.code))
       return { warn: false, note: 'Not planned yet' };
     const { period } = this.slot();

@@ -17,7 +17,7 @@ import {
 } from './edit';
 import { slotByKey } from './periods';
 import { SavedPlan } from './share.types';
-import { catalogueOf, place, rawUnit } from './testing';
+import { catalogueOf, known, place, rawUnit } from './testing';
 
 const plan: SavedPlan = {
   ...emptyPlan(2027),
@@ -29,7 +29,7 @@ const plan: SavedPlan = {
   }),
 };
 
-const semester1 = slotByKey('2027S1')!;
+const semester1 = known(slotByKey('2027S1'));
 
 const codesAt = (saved: SavedPlan, where: string) =>
   itemsOf(saved)
@@ -40,7 +40,7 @@ describe('plan edits', () => {
   it('move a unit without losing or doubling one', () => {
     let moved = plan;
     for (const to of ['2027S2', 'done', 'waiting', '2029S1'])
-      moved = moveItem(moved, findItem(moved, 'AAA1003')!, to);
+      moved = moveItem(moved, known(findItem(moved, 'AAA1003')), to);
     expect(codesAt(moved, '2029S1')).toEqual(['AAA1003']);
     expect(itemsOf(moved).length).toBe(itemsOf(plan).length);
     expect(addUnit(moved, 'AAA1003')).toBe(moved);
@@ -101,7 +101,7 @@ describe('plan edits', () => {
     const catalogue = catalogueOf(
       ...['AAA1001', 'AAA1002', 'AAA1003'].map((code) => rawUnit(code))
     );
-    const locked = toggleLock(plan, findItem(plan, 'AAA1003')!);
+    const locked = toggleLock(plan, known(findItem(plan, 'AAA1003')));
     const goal = goalOf(locked, catalogue);
     expect(goal.wanted).toEqual(['AAA1001', ELECTIVE, ELECTIVE, ELECTIVE]);
     expect(goal.locked.map(({ code }) => code)).toEqual(['AAA1003']);
@@ -150,14 +150,18 @@ describe('plan edits', () => {
     expect(added(applied)).toEqual(['AAA1001', ELECTIVE]);
     expect(goalOf(applied, catalogue).wanted).toEqual([ELECTIVE, 'AAA2001']);
 
-    const item = findItem(applied, 'AAA1001')!;
+    const item = known(findItem(applied, 'AAA1001'));
     expect(added(toggleLock(applied, item))).toContain('AAA1001');
     expect(added(moveItem(applied, item, '2027S2'))).toContain('AAA1001');
     expect(added(swapUnit(applied, item, 'AAA1002', semester1))).toEqual([
       ELECTIVE,
     ]);
     const waiting = moveItem(applied, item, 'waiting');
-    const back = moveItem(waiting, findItem(waiting, 'AAA1001')!, '2027S1');
+    const back = moveItem(
+      waiting,
+      known(findItem(waiting, 'AAA1001')),
+      '2027S1'
+    );
     expect(added(back)).toEqual([ELECTIVE]);
   });
 });

@@ -3,6 +3,7 @@ import { ELECTIVE } from './engine/catalogue';
 import { Catalogue, Group, Unit } from './engine/catalogue.types';
 import { periodById } from './engine/periods';
 import { Slot } from './engine/periods.types';
+import { findUnit } from './engine/rules';
 import { Issue } from './engine/rules.types';
 import { Reason } from './engine/suggest.types';
 
@@ -57,7 +58,7 @@ export const optionsOf = (
   campuses: readonly string[]
 ) => {
   const onCampus = (code: string) =>
-    isOfferedAt(catalogue.units.get(code)!, campuses);
+    isOfferedAt(findUnit(code, catalogue), campuses);
   const codes = [...group.codes].filter(
     (code) => catalogue.units.get(code)?.gone === false
   );
@@ -86,7 +87,7 @@ const describeGroup = (
 };
 
 export const periodNames = (ids: string[]) => {
-  const names = ids.map((id) => periodById(id)!.label);
+  const names = ids.flatMap((id) => periodById(id)?.label ?? []);
   return names.length > SHOWN
     ? `${names.slice(0, SHOWN).join(', ')} and ${names.length - SHOWN} more`
     : list(names, 'or');
@@ -158,7 +159,7 @@ export const ruleText = (
   catalogue: Catalogue
 ): string => {
   const [kind, code, extra] = rule.split(':');
-  const unit = catalogue.units.get(code);
+  const unit = findUnit(code, catalogue);
   switch (kind) {
     case 'limit':
       return `At most ${goal.limit} credit points a semester`;
@@ -167,18 +168,18 @@ export const ruleText = (
     case 'not':
       return `${code} and ${extra} cannot be taken together`;
     case 'credit':
-      return `${code} needs ${unit!.cpRequired} credit points before it`;
+      return `${code} needs ${unit.cpRequired} credit points before it`;
     case 'offered':
-      return unit!.offerings.size
-        ? `${code} only runs in ${periodNames([...unit!.offerings.keys()])}`
+      return unit.offerings.size
+        ? `${code} only runs in ${periodNames([...unit.offerings.keys()])}`
         : `${code} has no ${catalogue.year} offering`;
     case 'campus':
-      return isOfferedAt(unit!, goal.campuses)
+      return isOfferedAt(unit, goal.campuses)
         ? `${code} is not always offered at ${placeNames(goal.campuses)}`
         : `${code} is not offered at ${placeNames(goal.campuses)}`;
     default: {
       const prerequisite = kind === 'prerequisite';
-      const groups = prerequisite ? unit!.prerequisites : unit!.corequisites;
+      const groups = prerequisite ? unit.prerequisites : unit.corequisites;
       const group = describeGroup(
         groups[Number(extra)],
         catalogue,

@@ -22,7 +22,7 @@ import { SeoService } from '@shared/seo.service';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Fix } from './engine/auto-plan.types';
 import { countsTowards, ELECTIVE, unitsFor } from './engine/catalogue';
-import { Unit } from './engine/catalogue.types';
+import { Group, Unit } from './engine/catalogue.types';
 import { findItem, fitsSpan, MAIN_PERIODS } from './engine/edit';
 import { Item, Place } from './engine/edit.types';
 import { MAX_YEARS, PERIODS, slotByKey, slotOf } from './engine/periods';
@@ -288,7 +288,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const catalogue = this.store.catalogue();
     const plan = this.store.plan();
     if (!catalogue) return [];
-    const seen = new Set<unknown>();
+    const seen = new Set<Group>();
     const choices = plan.placements.flatMap(({ code, slot, added }, index) => {
       if (!added || code === ELECTIVE) return [];
       const found = swapsFor(plan, index, catalogue);
@@ -324,11 +324,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const progress = this.store.progress();
     if (!progress || this.empty()) return undefined;
     const { passed, planned, waiting, gaps, missing, finish } = progress;
-    const [first, ...rest] = [
+    const counts: [number, string][] = [
       [passed, 'passed'],
       [planned, 'planned'],
       [waiting, 'not planned yet'],
-    ].filter(([count]) => count) as [number, string][];
+    ];
+    const [first, ...rest] = counts.filter(([count]) => count);
     const now =
       [
         `${plural(first[0], 'unit')} ${first[1]}`,
@@ -375,6 +376,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
     return `Semester ${midYear ? 2 : 1}, ${startYear} · ${plural(years, 'year')} · ${places}`;
   });
 
+  campusChoices = computed(() => [...(this.store.catalogue()?.campuses ?? [])]);
+
   totalChoices = computed(() => {
     const steps = Array.from({ length: 14 }, (_, i) => 24 * (i + 1));
     return [...new Set([...steps, this.store.plan().total])].sort(
@@ -397,7 +400,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const code = this.selectedCode();
     const unit = code && units?.get(code);
     const related = new Map<string, 'before' | 'after'>();
-    if (!unit || code === ELECTIVE) return related;
+    if (!units || !unit || code === ELECTIVE) return related;
     const uses = (from: Unit, other: string) =>
       from.prerequisites.some(
         ({ codes, prefixes }) =>
@@ -406,7 +409,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
       );
     for (const { code: other } of this.store.items()) {
       if (other === code || other === ELECTIVE) continue;
-      const otherUnit = units!.get(other);
+      const otherUnit = units.get(other);
       if (uses(unit, other)) related.set(other, 'before');
       else if (otherUnit && uses(otherUnit, code)) related.set(other, 'after');
     }
@@ -416,8 +419,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
   conflict = computed(() => {
     const auto = this.store.auto();
     const catalogue = this.store.catalogue();
-    if (auto.status !== 'impossible' || !catalogue) return undefined;
     const goal = this.store.goal();
+    if (auto.status !== 'impossible' || !catalogue || !goal) return undefined;
     return {
       rules: auto.conflict.map((rule) => ruleText(rule, goal, catalogue)),
       fixes: auto.fixes,
@@ -426,9 +429,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   working = computed(() => this.store.auto().status === 'working');
   empty = computed(() => !this.store.items().length);
-  canPlan = computed(
-    () => !!this.store.catalogue() && this.store.goal().wanted.length > 0
-  );
+  canPlan = computed(() => !!this.store.goal()?.wanted.length);
 
   private problem = 0;
 
@@ -527,8 +528,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   addUnits(codes: string[], place: Shelf) {
-    const units = this.store.catalogue()!.units;
-    const taught = (code: string) => units.get(code)?.gone === false;
+    const taught = (code: string) => this.store.canTake(code);
     const added = this.store.addAll(
       codes.map((code) => ({ code, place: taught(code) ? place : 'done' }))
     );
@@ -548,7 +548,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   tryExample() {
-    const { units } = this.store.catalogue()!;
+    const units = this.store.catalogue()?.units;
+    if (!units) return;
     this.store.update((plan) => ({
       ...plan,
       campuses: ['Clayton'],
@@ -838,7 +839,8 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   shortcuts(event: KeyboardEvent) {
-    const typing = (event.target as HTMLElement).closest?.('input, select');
+    const { target } = event;
+    const typing = target instanceof Element && target.closest('input, select');
     if (
       event.key === 'Escape' &&
       !event.defaultPrevented &&
@@ -922,8 +924,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
       this.announce('Link copied');
       setTimeout(() => this.copied.set(false), 2000);
     } catch (error) {
-      if ((error as DOMException).name !== 'AbortError')
-        window.prompt('Copy this link', url);
+      const cancelled =
+        error instanceof DOMException && error.name === 'AbortError';
+      if (!cancelled) window.prompt('Copy this link', url);
     }
   }
 

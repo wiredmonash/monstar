@@ -63,7 +63,7 @@ export type Fix =
   | { kind: 'unlock' }
   | { kind: 'drop'; code: string };
 
-interface PlacementMessage {
+export interface PlacementMessage {
   code: string;
   slot: string;
 }
