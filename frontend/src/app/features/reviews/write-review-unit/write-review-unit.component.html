@@ -98,8 +98,19 @@
                   pInputText
                   id="reviewTitle"
                   [(ngModel)]="review.title"
+                  [maxlength]="maxLengths.title"
+                  aria-describedby="reviewTextCount"
                   autocomplete="off"
                 />
+                <ng-container
+                  *ngTemplateOutlet="
+                    textCount;
+                    context: {
+                      length: review.title.length,
+                      max: maxLengths.title,
+                    }
+                  "
+                ></ng-container>
               </div>
             }
             <!-- * Description -->
@@ -114,6 +125,8 @@
                   pInputTextarea
                   id="reviewDescription"
                   [(ngModel)]="review.description"
+                  [maxlength]="maxLengths.description"
+                  aria-describedby="reviewTextCount"
                   [style]="{
                     width: '22rem',
                     height: '10rem',
@@ -123,6 +136,15 @@
                   autocomplete="off"
                   [autoResize]="false"
                 ></textarea>
+                <ng-container
+                  *ngTemplateOutlet="
+                    textCount;
+                    context: {
+                      length: review.description.length,
+                      max: maxLengths.description,
+                    }
+                  "
+                ></ng-container>
               </div>
             }
             <!-- * Semester -->
@@ -232,3 +254,16 @@
     }
   </p-dialog>
 </div>
+
+<!-- === Character count (shown near the limit) === -->
+<ng-template #textCount let-length="length" let-max="max">
+  <small id="reviewTextCount" class="text-count" [class.full]="length >= max">
+    @if (length >= max * 0.9) {
+      {{ length }} / {{ max }}
+    }
+  </small>
+  <!-- The count changes on every key, so only the limit is announced -->
+  <span class="p-hidden-accessible" role="status">{{
+    length >= max ? 'Limit reached' : ''
+  }}</span>
+</ng-template>
