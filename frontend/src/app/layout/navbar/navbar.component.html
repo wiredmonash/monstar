@@ -3,6 +3,7 @@
 @let state = state$ | async;
 
 <nav class="navbar navbar-expand-lg" [style.backgroundColor]="navbarColor">
+  <span class="shimmer" aria-hidden="true"></span>
   <div class="container-fluid d-flex justify-content-center position-relative">
     <!-- Sidebar button (mobile only; the rail has its own toggle on desktop) -->
     <div
@@ -43,7 +44,7 @@
             <div
               class="profile-pic pt-1"
               style="transform: scale(0.9)"
-              pTooltip="Profile (CTRL + P)"
+              pTooltip="Profile"
               tooltipStyleClass="mt-1"
             >
               <p-avatar
@@ -56,7 +57,7 @@
             <!-- Icon shown if not logged in -->
             <i
               class="pi pi-user-plus mr-1 mb-2"
-              pTooltip="Sign In (CTRL + P)"
+              pTooltip="Sign In"
               tooltipStyleClass="mt-2"
               [style]="{ transform: 'scale(1.2)' }"
               [style.color]="profileColor"
