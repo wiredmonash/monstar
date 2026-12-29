@@ -81,7 +81,6 @@ func rulesToRequisites(rules Rule) map[string][]RawRequisite {
 	return unitRequisites
 }
 
-// trimSpaces also drops what is blank, as in a message that names no unit
 func trimSpaces(units []string) []string {
 	trimmedUnits := make([]string, 0, len(units))
 	for _, unit := range units {
