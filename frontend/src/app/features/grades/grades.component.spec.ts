@@ -9,30 +9,53 @@ import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterLink } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
-import { IUnit } from '@features/units/unit.schema';
+import { FilterData } from '@features/units/unit.model';
 import { UserService } from '@features/users/user.service';
-import { of, throwError } from 'rxjs';
-import { EMPTY_RECORD, readRecord } from './engine/grade-record';
+import { Observable, of, throwError } from 'rxjs';
+import { EMPTY_RECORD } from './engine/grade-record';
+import {
+  GradeRecord,
+  RecordTask,
+  RecordUnit,
+} from './engine/grade-record.types';
 import { GradesComponent } from './grades.component';
 import { GradesService } from './grades.service';
+
+interface UnitSearch {
+  getUnitsFiltered(
+    filter: FilterData
+  ): Observable<{ total: number; units: object[] }>;
+}
+type TaskChange = Partial<RecordTask> & { mark?: number | null };
 
 describe('GradesComponent', () => {
   let fixture: ComponentFixture<GradesComponent>;
   let page: HTMLElement;
-  let units: jasmine.SpyObj<GetUnitService>;
+  let units: jasmine.SpyObj<UnitSearch>;
   const root = document.documentElement;
-  const frame = window.frameElement as HTMLElement;
+  const resize = (style: string) =>
+    window.frameElement?.setAttribute('style', style);
 
-  const find = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
-    page.querySelector<T>(selector)!;
-  const text = (selector: string) =>
-    find(selector).textContent!.replace(/\s+/g, ' ').trim();
+  const find = (selector: string) => {
+    const found = page.querySelector<HTMLElement>(selector);
+    if (!found) throw new Error(`No ${selector}`);
+    return found;
+  };
+  const input = (selector: string) => {
+    const found = find(selector);
+    if (found instanceof HTMLInputElement) return found;
+    throw new Error(`${selector} is no input`);
+  };
+  const wordsOf = ({ textContent }: Element) =>
+    (textContent ?? '').replace(/\s+/g, ' ').trim();
+  const text = (selector: string) => wordsOf(find(selector));
 
   function enter(selector: string, value: string, ...events: string[]) {
-    const input = find(selector);
-    input.value = value;
+    const box = find(selector);
+    if (box instanceof HTMLInputElement || box instanceof HTMLSelectElement)
+      box.value = value;
     for (const event of events.length ? events : ['input', 'change', 'blur'])
-      input.dispatchEvent(new Event(event));
+      box.dispatchEvent(new Event(event));
     fixture.detectChanges();
   }
 
@@ -54,20 +77,20 @@ describe('GradesComponent', () => {
     find(selector).dispatchEvent(new PointerEvent(type, { bubbles: true }));
     fixture.detectChanges();
   };
-  const tile = (name: string) =>
-    Array.from(page.querySelectorAll<HTMLElement>('.assessment')).find(
-      ({ textContent }) => textContent!.trim().startsWith(name)
-    )!;
+  const named = (selector: string, name: string) => {
+    const found = Array.from(page.querySelectorAll<HTMLElement>(selector)).find(
+      (other) => wordsOf(other).startsWith(name)
+    );
+    if (!found) throw new Error(`No ${selector} "${name}"`);
+    return found;
+  };
+  const tile = (name: string) => named('.assessment', name);
   const openTile = (name: string) => {
     tile(name).click();
     fixture.detectChanges();
   };
   const button = (label: string) => {
-    const found = Array.from(page.querySelectorAll('button')).find((other) =>
-      other.textContent!.replace(/\s+/g, ' ').trim().startsWith(label)
-    );
-    if (!found) throw new Error(`No button "${label}"`);
-    found.click();
+    named('button', label).click();
     fixture.detectChanges();
   };
   const settle = async (ms = 0) => {
@@ -77,7 +100,7 @@ describe('GradesComponent', () => {
   const http = () => TestBed.inject(HttpTestingController);
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
 
-  async function signIn(data: object) {
+  async function signIn(data: GradeRecord) {
     TestBed.inject(UserService).me().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/me'))
@@ -90,7 +113,10 @@ describe('GradesComponent', () => {
     TestBed.inject(UserService).clearSession();
     fixture.detectChanges();
   };
-  const unit = (code: string, change = {}) => ({
+  const unit = (
+    code: string,
+    change: Partial<RecordUnit> = {}
+  ): RecordUnit => ({
     id: crypto.randomUUID(),
     code,
     name: 'A unit',
@@ -102,10 +128,7 @@ describe('GradesComponent', () => {
     guess: null,
     ...change,
   });
-  const task = ({
-    mark = null,
-    ...change
-  }: Record<string, unknown> & { mark?: number | null } = {}) => ({
+  const task = ({ mark = null, ...change }: TaskChange = {}): RecordTask => ({
     id: 1,
     name: '',
     weight: 0,
@@ -115,9 +138,9 @@ describe('GradesComponent', () => {
     guess: null,
     ...change,
   });
-  const show = (units: object[]) => {
+  const show = (units: RecordUnit[]) => {
     TestBed.inject(GradesService).replace(
-      readRecord({ ...EMPTY_RECORD, units }),
+      { ...EMPTY_RECORD, units },
       'Units shown'
     );
     fixture.detectChanges();
@@ -137,7 +160,7 @@ describe('GradesComponent', () => {
             level: Number(search[3]),
             creditPoints: 6,
           },
-        ] as IUnit[],
+        ],
       })
     );
     TestBed.configureTestingModule({
@@ -154,7 +177,7 @@ describe('GradesComponent', () => {
     page = fixture.nativeElement;
     fixture.detectChanges();
     expect(find('.units').inert).toBeTrue();
-    expect(find('.empty')).toBeNull();
+    expect(page.querySelector('.empty')).toBeNull();
     TestBed.inject(UserService).validateSession().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
@@ -169,7 +192,7 @@ describe('GradesComponent', () => {
     localStorage.clear();
     sessionStorage.clear();
     root.style.overflowAnchor = '';
-    frame.style.cssText = '';
+    resize('');
   });
 
   it('counts a level 1 unit half', async () => {
@@ -185,7 +208,7 @@ describe('GradesComponent', () => {
     show([unit('FIT2004')]);
     TestBed.inject(GradesService).update({ targetWam: 75 });
     fixture.detectChanges();
-    const box = find('.goal input');
+    const box = input('.goal input');
     for (const typed of ['7', '75']) {
       box.value = typed;
       box.dispatchEvent(new Event('input'));
@@ -205,7 +228,7 @@ describe('GradesComponent', () => {
     click('.summary');
     openTile('Quiz');
     const typeAndTap = (selector: string, value: string, event: string) => {
-      const box = find(selector);
+      const box = input(selector);
       box.value = value;
       TestBed.inject(NgZone).run(() => {
         box.dispatchEvent(new Event(event));
@@ -272,7 +295,7 @@ describe('GradesComponent', () => {
       'Finished? Type your final mark. Still taking it? Add your assessments.'
     );
     expect(text('.try span')).toBe('What if I get…');
-    expect(find('.final input').placeholder).toBe('Final mark');
+    expect(input('.final input').placeholder).toBe('Final mark');
     click('.add');
     expect(text('.editor')).toBe(
       'NameWorth %How manyYour markOut of Hurdle Remove What if I get'
@@ -305,7 +328,7 @@ describe('GradesComponent', () => {
       }),
     ]);
     expect(text('.name')).toBe('You can still finish on 48 to 88');
-    const circle = find('.circle');
+    const circle = input('.circle');
     expect([circle.min, circle.max]).toEqual(['48', '88']);
     expect(circle.getAttribute('aria-valuetext')).toBe('Not set');
     enter('.circle', '88', 'input');
@@ -368,21 +391,21 @@ describe('GradesComponent', () => {
     click('.summary');
     openTile('Exam');
     for (const slider of ['.circle', '.what-if-slider']) {
-      const { value } = find(slider);
+      const { value } = input(slider);
       point(slider, 'pointerdown');
       enter(slider, '60', 'input');
-      expect(find('.then')).not.toBeNull();
+      expect(page.querySelector('.then')).not.toBeNull();
       point(slider, 'pointercancel');
       enter(slider, value, 'input');
       await settle();
-      expect(find('.then')).toBeNull();
-      expect(find(slider).value).toBe(value);
+      expect(page.querySelector('.then')).toBeNull();
+      expect(input(slider).value).toBe(value);
 
       point(slider, 'pointerdown');
       enter(slider, '60', 'input');
       point(slider, 'pointerup');
       await settle();
-      expect(find('.then')).not.toBeNull();
+      expect(page.querySelector('.then')).not.toBeNull();
       show([saved]);
     }
   });
@@ -409,14 +432,14 @@ describe('GradesComponent', () => {
     const needed = text('.needs');
     enter('.circle', '76', 'input');
     expect(text('.needs')).toBe(needed);
-    expect(find('.final input').value).toBe('76');
+    expect(input('.final input').value).toBe('76');
     click('[aria-label="Take back the what-if, FIT2004"]');
-    expect(find('.final input').placeholder).toBe('Final mark');
+    expect(input('.final input').placeholder).toBe('Final mark');
     expect(document.activeElement).toBe(find('.summary'));
-    expect(find('.editor .back')).toBeNull();
+    expect(page.querySelector('.editor .back')).toBeNull();
     expect(text('.then b')).toBe('80.000');
     click('[aria-label="Take back the what-if, FIT3155"]');
-    expect(find('.then')).toBeNull();
+    expect(page.querySelector('.then')).toBeNull();
   });
 
   it('opens a unit from its what-if on a phone, away from the final mark', () => {
@@ -428,7 +451,7 @@ describe('GradesComponent', () => {
     expect(tiled()).toBeFalse();
     click('[aria-label="Take back 76, FIT2004"]');
     expect(find('.what-if-slider').classList).toContain('unset');
-    expect(find('.tile')).toBeNull();
+    expect(page.querySelector('.tile')).toBeNull();
   });
 
   it('moves a what-if by typing over it, apart from the final mark', async () => {
@@ -442,16 +465,16 @@ describe('GradesComponent', () => {
     ]);
     fixture.autoDetectChanges();
     const box = '.final input';
-    expect(find(box).placeholder).toBe('Final mark');
+    expect(input(box).placeholder).toBe('Final mark');
     enter('.circle', '76', 'input');
-    expect(find(box).value).toBe('76');
+    expect(input(box).value).toBe('76');
     enter(box, '88', 'input');
-    expect(find('.circle').value).toBe('88');
+    expect(input('.circle').value).toBe('88');
     expect(text('.then b')).toBe('88.000');
     expect(text('.wam dd')).toBe('–');
     enter(box, '89', 'input');
     expect(text('.final [role="alert"]')).toBe('At most 88');
-    expect(find(box).value).toBe('88');
+    expect(input(box).value).toBe('88');
 
     click('.summary');
     button('Results out?');
@@ -459,18 +482,18 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find(final));
     enter(final, '95');
     expect(text('.wam dd')).toBe('95.000');
-    expect(find(box).value).toBe('95');
+    expect(input(box).value).toBe('95');
 
     find(box).focus();
     fixture.detectChanges();
     enter(box, '', 'input');
-    expect(find(box).value).toBe('');
+    expect(input(box).value).toBe('');
     enter(box, '91', 'input');
     expect(text('.wam dd')).toBe('91.000');
     enter(box, '', 'input');
     find(box).blur();
     fixture.detectChanges();
-    expect(find(box).value).toBe('88');
+    expect(input(box).value).toBe('88');
     expect(text('.wam dd')).toBe('–');
   });
 
@@ -482,10 +505,10 @@ describe('GradesComponent', () => {
     enter(outOf, '20');
     enter(mark, '15');
     enter(mark, '155', 'input');
-    expect(find(mark).value).toBe('15');
+    expect(input(mark).value).toBe('15');
     expect(text('.score [role="alert"]')).toBe('At most 20');
     enter(outOf, '12');
-    expect(find(outOf).value).toBe('20');
+    expect(input(outOf).value).toBe('20');
     expect(text('.out-of [role="alert"]')).toBe('At least 15');
     expect(text('.wam dd')).toBe('75.000');
   });
@@ -541,7 +564,7 @@ describe('GradesComponent', () => {
     expect(editing()).toEqual(['Exam']);
     expect(tile('Exam').getAttribute('aria-expanded')).toBe('true');
 
-    const outOf = find('[aria-label="Out of, Exam"]');
+    const outOf = input('[aria-label="Out of, Exam"]');
     outOf.focus();
     document.execCommand('insertText', false, '0');
     click('.done');
@@ -567,15 +590,15 @@ describe('GradesComponent', () => {
     click('.summary');
     await settle();
     click('.summary');
-    expect(find('article .panel')).not.toBeNull();
+    expect(page.querySelector('article .panel')).not.toBeNull();
     expect(editing()).toEqual([]);
   });
 
   it('gives a tile the grade of its mark, and red for a missed hurdle', () => {
     const saved = unit('FIT2004');
-    const looks = (change: object) => {
+    const looks = (change: TaskChange) => {
       show([{ ...saved, tasks: [task({ weight: 40, ...change })] }]);
-      if (!find('article .panel')) click('.summary');
+      if (!page.querySelector('article .panel')) click('.summary');
       const { classList } = find('.assessment');
       return [
         ['p', 'c', 'd', 'hd', 'nh', 'todo', 'tried']
@@ -613,11 +636,11 @@ describe('GradesComponent', () => {
 
   it('keeps one line about the hurdles, however many there are', async () => {
     const saved = unit('FIT2004');
-    const hurdle = (id: number, change = {}) =>
+    const hurdle = (id: number, change: TaskChange = {}) =>
       task({ id, name: `Task ${id}`, weight: 20, hurdle: 50, ...change });
-    const line = async (...tasks: object[]) => {
+    const line = async (...tasks: RecordTask[]) => {
       show([{ ...saved, tasks }]);
-      if (!find('article .panel')) click('.summary');
+      if (!page.querySelector('article .panel')) click('.summary');
       await settle();
       return text('.needs small');
     };
@@ -679,7 +702,7 @@ describe('GradesComponent', () => {
       enter(quiz(3), '');
       enter(howMany, '1');
       expect(saved()).toEqual([8]);
-      expect(find('[aria-label="Your mark, Quizzes"]').value).toBe('8');
+      expect(input('[aria-label="Your mark, Quizzes"]').value).toBe('8');
     });
 
     it('goes to the next quiz with Enter, and from the last to Done', () => {
@@ -705,7 +728,7 @@ describe('GradesComponent', () => {
       expect(text('.assessment')).toBe(
         'Quizzes 100%, 2 of 4 done 70%rest 90%?'
       );
-      expect(find('.final input').value).toBe('80');
+      expect(input('.final input').value).toBe('80');
     });
 
     it('gives each quiz the colour of its own mark', () => {
@@ -733,7 +756,7 @@ describe('GradesComponent', () => {
   });
 
   it('holds the open assessment still while the line above it wraps', () => {
-    frame.style.width = '390px';
+    resize('width: 390px');
     root.style.overflowAnchor = 'none';
     const exam = 'Written examination at the end of the semester, on campus';
     show([
@@ -772,8 +795,7 @@ describe('GradesComponent', () => {
   });
 
   it('lets the card at the top grow with its answer, and holds the open assessment still', async () => {
-    frame.style.width = '390px';
-    frame.style.height = '1200px';
+    resize('width: 390px; height: 1200px');
     root.style.overflowAnchor = 'none';
     const growing = () => find('.score').getAnimations().length;
     show([
@@ -814,7 +836,7 @@ describe('GradesComponent', () => {
     fixture.autoDetectChanges();
     click('.summary');
     openTile('Quiz 1!');
-    frame.style.height = '800px';
+    resize('height: 800px');
     tile('Quiz 24!').scrollIntoView({ behavior: 'instant' });
     const { top } = tile('Quiz 24!').getBoundingClientRect();
     openTile('Quiz 24!');
@@ -830,7 +852,7 @@ describe('GradesComponent', () => {
     show([unit('FIT2004', { tasks })]);
     fixture.autoDetectChanges();
     click('.summary');
-    frame.style.height = '800px';
+    resize('height: 800px');
     tile('Quiz 12!').scrollIntoView({ block: 'end', behavior: 'instant' });
     openTile('Quiz 12!');
     await settle(50);
@@ -869,16 +891,16 @@ describe('GradesComponent', () => {
     click('.add');
     expect(text('.add')).toBe('Add assessment');
     const second = '[aria-label="Worth, per cent, Assessment 2"]';
-    expect(find(second).value).toBe('34.5');
+    expect(input(second).value).toBe('34.5');
     enter(second, '35', 'input');
     expect(text('.worth [role="alert"]')).toBe('Only 34.5% left');
-    expect(find(second).value).toBe('34.5');
+    expect(input(second).value).toBe('34.5');
     enter(second, '34.5');
 
     click('.add');
     await settle();
     const third = '[aria-label="Worth, per cent, Assessment 3"]';
-    expect(find(third).value).toBe('0');
+    expect(input(third).value).toBe('0');
     enter(third, '1', 'input');
     expect(text('.worth [role="alert"]')).toBe('Lower another one first');
     const { tasks } = TestBed.inject(GradesService).record().units[0];
@@ -920,8 +942,8 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.add'));
     expect(text('.undo span')).toBe('Quiz removed');
     click('.undo button');
-    expect(find('.undo')).toBeNull();
-    expect(find('[aria-label="Your mark, Quiz"]').value).toBe('80');
+    expect(page.querySelector('.undo')).toBeNull();
+    expect(input('[aria-label="Your mark, Quiz"]').value).toBe('80');
     openTile('Assessment 2');
     click('[aria-label="Remove Assessment 2"]');
     expect(text('.undo span')).toBe('Assessment removed');
@@ -932,7 +954,7 @@ describe('GradesComponent', () => {
     click('.add');
     click('.add');
     enter('.final input', '80');
-    expect(find('.assessment')).toBeNull();
+    expect(page.querySelector('.assessment')).toBeNull();
     expect(text('.hint')).toBe(
       'Your 2 assessments are still saved. Clear the final mark to see them.'
     );
@@ -956,7 +978,7 @@ describe('GradesComponent', () => {
     await add('FIT3155');
     expect(page.querySelectorAll('.another').length).toBe(1);
     click('.summary');
-    expect(find('.another')).toBeNull();
+    expect(page.querySelector('.another')).toBeNull();
   });
 
   it('asks before it adds a unit twice', async () => {
@@ -987,8 +1009,8 @@ describe('GradesComponent', () => {
     await settle(200);
     expect(scroll).not.toHaveBeenCalled();
     await settle(150);
-    expect((scroll.calls.mostRecent().object as Element).id).toBe(
-      `grade-unit-${repeated.id}`
+    expect(scroll.calls.mostRecent().object).toBe(
+      find(`#grade-unit-${repeated.id}`)
     );
   });
 
@@ -1004,7 +1026,7 @@ describe('GradesComponent', () => {
     find(`#grade-unit-${below.id} .summary`).click();
     await settle();
     await settle(50);
-    expect(find(`#grade-unit-${above.id} .panel`)).toBeNull();
+    expect(page.querySelector(`#grade-unit-${above.id} .panel`)).toBeNull();
     expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
@@ -1050,7 +1072,7 @@ describe('GradesComponent', () => {
     enter('.final input', '80', 'input');
     const row = find(`#grade-unit-${below.id}`);
     row.scrollIntoView({ block: 'center', behavior: 'instant' });
-    row.querySelector('input')!.focus({ preventScroll: true });
+    row.querySelector('input')?.focus({ preventScroll: true });
     const { top } = row.getBoundingClientRect();
     expect(find('.code').textContent).toBe('FIT2004');
     await settle(350);
@@ -1085,27 +1107,27 @@ describe('GradesComponent', () => {
     expect(text('.level')).toContain('counts half');
     expect(text('.fix')).toBe('Add its credit points for this unit to count.');
     enter('.credit input', '6');
-    expect(find('.credit input').value).toBe('6');
+    expect(input('.credit input').value).toBe('6');
   });
 
   it('takes the level and the credit points from the unit', async () => {
     await add('FIT1045');
-    expect(find('.level')).toBeNull();
+    expect(page.querySelector('.level')).toBeNull();
     click('.more');
     expect(text('.level')).toBe('Level 1, counts half');
     expect(text('.credit')).toBe('6 credit points');
-    expect(find('.level input, .credit input')).toBeNull();
+    expect(page.querySelector('.level input, .credit input')).toBeNull();
   });
 
   it('asks for credit points the search did not give, and counts nothing until then', async () => {
-    for (const creditPoints of [undefined, null, NaN, '6'] as unknown[]) {
+    for (const creditPoints of [undefined, null, NaN, '6']) {
       show([unit('FIT2099', { mark: 50 })]);
       units.getUnitsFiltered.and.returnValue(
         of({
           total: 1,
           units: [
             { unitCode: 'fit2004', name: 'A unit', level: 2, creditPoints },
-          ] as unknown as IUnit[],
+          ],
         })
       );
       await add('FIT2004');
@@ -1115,10 +1137,10 @@ describe('GradesComponent', () => {
       expect(text('.fix')).toBe(
         'Add its credit points for this unit to count.'
       );
-      expect(find('.credit input').value).toBe('');
+      expect(input('.credit input').value).toBe('');
       enter('.credit input', '6');
       expect(text('.wam dd')).toBe('70.000');
-      expect(find('.fix')).toBeNull();
+      expect(page.querySelector('.fix')).toBeNull();
       expect(text('.credit')).toBe('6 credit points');
     }
   });
@@ -1127,9 +1149,7 @@ describe('GradesComponent', () => {
     units.getUnitsFiltered.and.returnValue(
       of({
         total: 1,
-        units: [
-          { unitCode: 'fit1008', name: 'A unit', level: 'one' },
-        ] as unknown as IUnit[],
+        units: [{ unitCode: 'fit1008', name: 'A unit', level: 'one' }],
       })
     );
     await add('FIT1008');
@@ -1178,10 +1198,10 @@ describe('GradesComponent', () => {
       });
     const before = places();
     click('.hurdle');
-    expect(find('.minimum')).not.toBeNull();
+    expect(page.querySelector('.minimum')).not.toBeNull();
     expect(places()).toEqual(before);
     enter('.minimum input', '150', 'input');
-    expect(find('.minimum small')).not.toBeNull();
+    expect(page.querySelector('.minimum small')).not.toBeNull();
     expect(places().slice(0, 2)).toEqual(before.slice(0, 2));
   });
 
@@ -1206,7 +1226,7 @@ describe('GradesComponent', () => {
     click('.assessment');
     enter('.what-if-slider', '80', 'input');
     expect(find('.what-if-slider').classList).not.toContain('unset');
-    expect(find('.then')).toBeNull();
+    expect(page.querySelector('.then')).toBeNull();
   });
 
   it('asks before it clears, and undoes', async () => {
@@ -1257,7 +1277,7 @@ describe('GradesComponent', () => {
 
   it('counts the units being taken now among those left', () => {
     show([unit('FIT2004', { mark: 70 }), unit('FIT3155')]);
-    expect(find('.left input').value).toBe('1');
+    expect(input('.left input').value).toBe('1');
     enter('.left input', '4');
     expect(TestBed.inject(GradesService).record().laterUnits).toBe(3);
     enter('.left input', '0');
@@ -1285,11 +1305,11 @@ describe('GradesComponent', () => {
         .expectOne((request) => request.url.endsWith('/users/me'))
         .flush({ _id: 'b' });
       fixture.detectChanges();
-      expect(find('.units p-skeleton')).not.toBeNull();
+      expect(page.querySelector('.units p-skeleton')).not.toBeNull();
       expect(text('.score')).not.toContain('0 finished');
       http().expectOne(forSaves).flush({ version: 0, data: null });
       await settle(20);
-      expect(find('p-skeleton')).toBeNull();
+      expect(page.querySelector('p-skeleton')).toBeNull();
       expect(text('.score')).toContain('0 finished units');
     });
 
@@ -1331,7 +1351,7 @@ describe('GradesComponent', () => {
 
   it('shows no what-if WAM once marks replace the unit slider', () => {
     show([unit('FIT2004', { guess: 80 })]);
-    expect(find('.then')).not.toBeNull();
+    expect(page.querySelector('.then')).not.toBeNull();
     show([
       unit('FIT2004', {
         guess: 80,
@@ -1341,16 +1361,16 @@ describe('GradesComponent', () => {
         ],
       }),
     ]);
-    expect(find('.then')).toBeNull();
+    expect(page.querySelector('.then')).toBeNull();
   });
 
   it('stops adding where it would stop reading', () => {
     show(Array.from({ length: 100 }, () => unit('FIT2004')));
-    expect(find('app-unit-search')).toBeNull();
+    expect(page.querySelector('app-unit-search')).toBeNull();
     show([
       unit('FIT2004', { tasks: Array.from({ length: 49 }, () => task()) }),
     ]);
-    expect(find('app-unit-search')).not.toBeNull();
+    expect(page.querySelector('app-unit-search')).not.toBeNull();
     click('.summary');
     click('.add');
     click('.add');
@@ -1363,23 +1383,27 @@ describe('GradesComponent', () => {
         ...EMPTY_RECORD,
         units: [unit('FIT2004', { mark: 90 })],
       });
-      let report!: IntersectionObserverCallback;
-      const observe = jasmine.createSpy();
-      spyOn(window, 'IntersectionObserver').and.callFake(function (
-        callback: IntersectionObserverCallback
-      ) {
-        report = callback;
-        return { observe, disconnect: () => {} };
-      } as never);
+      const observer = jasmine.createSpyObj<IntersectionObserver>([
+        'observe',
+        'disconnect',
+      ]);
+      const watch = spyOn(window, 'IntersectionObserver').and.returnValue(
+        observer
+      );
       const second = TestBed.createComponent(GradesComponent);
       second.detectChanges();
       await second.whenStable();
-      expect(observe).toHaveBeenCalledOnceWith(
+      expect(observer.observe).toHaveBeenCalledOnceWith(
         second.nativeElement.querySelector('.wam dd')
       );
+      const [report] = watch.calls.mostRecent().args;
       report(
-        inView.map((isIntersecting) => ({ isIntersecting })) as never,
-        null!
+        inView.map((isIntersecting) =>
+          jasmine.createSpyObj<IntersectionObserverEntry>([], {
+            isIntersecting,
+          })
+        ),
+        observer
       );
       second.detectChanges();
       return !!second.nativeElement.querySelector('.dock');

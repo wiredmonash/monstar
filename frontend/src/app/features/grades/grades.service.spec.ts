@@ -25,8 +25,11 @@ describe('GradesService', () => {
     store = TestBed.inject(GradesService);
   });
 
-  const unitOf = (id: string) =>
-    store.record().units.find((unit) => unit.id === id)!;
+  const unitOf = (id: string) => {
+    const found = store.record().units.find((unit) => unit.id === id);
+    if (!found) throw new Error(`No unit ${id}`);
+    return found;
+  };
 
   it('is empty until something is saved', () => {
     expect(store.record()).toEqual(EMPTY_RECORD);
@@ -36,7 +39,7 @@ describe('GradesService', () => {
     const first = store.addUnit(FIT2004);
     const second = store.addUnit(FIT2004);
     expect(second).not.toBe(first);
-    expect(data()!.units.map((unit) => unit.id)).toEqual([second, first]);
+    expect(data()?.units.map((unit) => unit.id)).toEqual([second, first]);
   });
 
   it('undoes a removal and a clear, but not past the next edit', () => {

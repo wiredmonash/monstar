@@ -50,7 +50,7 @@ const record = (change: Partial<GradeRecord>): GradeRecord => ({
 
 const needs = (tasks: RecordTask[]) =>
   Object.fromEntries(
-    unitNeeds(tasks)!.rows.map(({ grade, need }) => [
+    (unitNeeds(tasks)?.rows ?? []).map(({ grade, need }) => [
       grade,
       need.status === 'needed' ? need.average.ceil(1) : need.status,
     ])

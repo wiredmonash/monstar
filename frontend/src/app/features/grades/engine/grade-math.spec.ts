@@ -138,7 +138,8 @@ describe('unit result from tasks', () => {
   it('gives the HD that floating point would miss', () => {
     const tasks = [task(10, 15, 20), task(10, 17, 25), task(80, 81.5)];
     const float = tasks.reduce(
-      (sum, { marks, outOf, weight }) => sum + (marks[0]! / outOf) * weight,
+      (sum, { marks, outOf, weight }) =>
+        sum + ((marks[0] ?? 0) / outOf) * weight,
       0
     );
     expect(float).toBeLessThan(79.5);
