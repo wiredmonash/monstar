@@ -52,6 +52,15 @@ class UnitService {
     );
   };
 
+  static fetchReviewedPerFaculty = async () => {
+    const schools = await UnitRepository.countBySchool(
+      buildFilterQuery({ showReviewed: 'true' })
+    );
+    return Object.fromEntries(
+      schools.map(({ _id, units }) => [_id.replace('Faculty of ', ''), units])
+    );
+  };
+
   /**
    * Get a unit by unitcode
    */

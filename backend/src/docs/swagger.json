@@ -89,6 +89,20 @@
         }
       }
     },
+    "/api/v2/units/reviewed-per-faculty": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Count the units with reviews in each faculty",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/filter": {
       "get": {
         "tags": [

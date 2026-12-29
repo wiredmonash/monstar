@@ -74,6 +74,15 @@ Work at ponytail ultra: before you write code, question whether it has to exist.
 
 When a check fails, fix the code. Don't switch the rule off or cast the error away.
 
+## Keep Pull Requests Short
+
+Fill in the [pull request template](.github/pull_request_template.md). Read it first, because `gh pr create --body` skips it.
+
+- A pull request says what it does in one to three points, a sentence each. No headings or tables.
+- If someone has to do something before or after the merge, make that one of the points.
+- Screenshots go in a comment, because designs change.
+- Test results and other details go in your reply to the user.
+
 ## Agents Run Dev Servers on the Host, Not Docker
 
 The compose environment (compose.yaml) exists for human development. Agents run the app the host way:
