@@ -16,9 +16,8 @@ import { filter } from 'rxjs';
 import { inject as injectAnalytics } from '@vercel/analytics';
 import type { BeforeSendEvent } from '@vercel/analytics';
 
-// Profile URLs carry usernames, which default to a student's authcate, and the
-// address of an edit names the review and so its author. Replace both before the
-// page view leaves the browser.
+// Profile URLs carry usernames, which default to a student's authcate, so
+// replace them before the page view leaves the browser.
 export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   ...event,
   url: event.url

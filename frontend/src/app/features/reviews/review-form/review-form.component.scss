@@ -2,7 +2,7 @@
 
 $muted: #a0a0a0;
 $line: #3d3d3d;
-$field-line: #777; // Enough contrast to see an empty field
+$field-line: #777;
 $error: #ff9b9b;
 
 form {
@@ -27,7 +27,7 @@ h1 {
   margin: 0;
   font-size: 1.75rem;
   font-weight: 700;
-  outline: none; // Only code focuses it, on arrival
+  outline: none;
 }
 
 button {
@@ -119,7 +119,7 @@ textarea,
   background: $bg-dark-color;
   box-shadow: 0 0 0 1px $field-line;
   color: #eee;
-  font: 1rem/1.6 $poppins; // Smaller text makes iPhones zoom in
+  font: 1rem/1.6 $poppins;
 }
 
 input,
@@ -156,7 +156,7 @@ textarea {
     overflow-wrap: anywhere;
     resize: none;
     scrollbar-color: #555 transparent;
-    scrollbar-width: thin; // The site hides scrollbars, but this text goes on
+    scrollbar-width: thin;
     white-space: pre-wrap;
   }
 }

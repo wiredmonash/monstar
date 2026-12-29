@@ -169,7 +169,6 @@ export class ReviewCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    // The student comes from the form, which just saved this review
     if (!this.review || this.reviewService.savedId !== this.review._id) return;
     this.reviewService.savedId = undefined;
     const card = this.card?.nativeElement;

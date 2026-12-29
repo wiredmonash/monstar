@@ -136,7 +136,7 @@
         <div
           [pTooltip]="
             state.user == null
-              ? 'You must be logged in to write a review.'
+              ? 'Sign in to write a review.'
               : state.hasReviewed
                 ? 'You have already reviewed this unit.'
                 : 'Write a review for this unit.'
@@ -153,7 +153,7 @@
               'background-color': 'var(--primary-color)',
               border: 'none',
             }"
-            [disabled]="state.user == null ? true : state.hasReviewed"
+            [disabled]="state.hasReviewed"
           ></p-button>
         </div>
 

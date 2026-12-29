@@ -211,13 +211,6 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/unit/xxx9999/review');
     });
 
-    it('shows the 404 page for a list of the API that looks like a unit', async () => {
-      getUnit.and.returnValue(of([]));
-      await open('/unit/popular/review');
-
-      expect(page().textContent).toContain('404 Not Found');
-    });
-
     it('says so when it cannot load', async () => {
       reviews.getMyReviews.and.returnValue(fail(500));
       await open('/unit/fit1045/review');
@@ -266,6 +259,17 @@ describe('ReviewFormComponent', () => {
 
         expect(page().textContent).toContain('404 Not Found');
       });
+
+    it('starts over when the address changes to the form of another unit', async () => {
+      await open('/unit/fit2004/review');
+      const reload = jasmine.createSpy();
+      Object.assign(harness.routeDebugElement!.componentInstance, {
+        document: { location: { reload } },
+      });
+
+      await open('/unit/fit1045/review');
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
 
     it('stays out of search results, and only while it is open', async () => {
       const robots = () =>
@@ -364,8 +368,6 @@ describe('ReviewFormComponent', () => {
       expect(toasts).toEqual(['Review submitted!']);
       expect(addReview).toHaveBeenCalledOnceWith('new');
       expect(reviews.savedId).toBe('new');
-      await open('/list');
-      expect(reviews.savedId).toBeUndefined();
       expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
     });
 

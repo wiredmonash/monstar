@@ -79,6 +79,29 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('deletes the review drafts on logout, unless the user stays signed in', () => {
+    const key = `reviewDraft:${user._id}:fit1045`;
+    const draft = () => localStorage.getItem(key);
+    const logout = (status: number, sessionEnded = false) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data: user });
+      localStorage.setItem(key, '{"title":"Half a review"}');
+
+      service.logout().subscribe({ error: () => undefined });
+      const request = httpMock.expectOne(`${v2}/users/logout`);
+      if (sessionEnded) service.clearSession();
+      expect(draft()).not.toBeNull();
+      request.flush(null, { status, statusText: 'Answer' });
+      return draft();
+    };
+
+    expect(logout(500)).not.toBeNull();
+    expect(logout(401, true)).toBeNull();
+    expect(logout(200)).toBeNull();
+  });
+
   it('deletes the account and clears the current user', () => {
     service.validateSession().subscribe();
     httpMock

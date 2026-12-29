@@ -69,7 +69,8 @@
 .panel {
   position: absolute;
   inset: auto;
-  max-width: min(24rem, 100vw - 16px);
+  z-index: 2;
+  max-width: min(24rem, 100vw - 40px);
   max-height: 22rem;
   margin: 0;
   padding: 0;
@@ -84,10 +85,6 @@
   font-family: $poppins;
   font-size: 0.85rem;
   animation: open 0.12s ease-out;
-
-  &:popover-open {
-    display: flex;
-  }
 }
 
 @keyframes open {
@@ -98,13 +95,13 @@
 }
 
 .list {
-  flex: 1;
+  max-height: inherit;
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: #555 transparent;
-  scrollbar-width: thin; // The site hides scrollbars, but this list goes on
-  outline: none; // The option in focus has the ring
+  scrollbar-width: thin;
+  outline: none;
 }
 
 .heading {
@@ -138,7 +135,6 @@
     outline-offset: -2px;
   }
 
-  // Filled like a picked year level, ticked like a picked faculty
   &[aria-selected='true'] {
     background: #fff;
     color: #1b1b1b;
@@ -157,7 +153,6 @@
   height: 20px;
   border-radius: 50%;
 
-  // An empty ring to fill: more than one can be picked
   [aria-multiselectable='true'] & {
     box-shadow: inset 0 0 0 1.5px #777;
   }

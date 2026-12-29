@@ -44,10 +44,7 @@ describe('UnitReviewHeaderComponent', () => {
       imports: [UnitReviewHeaderComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        {
-          provide: UserService,
-          useValue: { currentUser$: of({ _id: 'u1' }) },
-        },
+        { provide: UserService, useValue: { currentUser$: of(null) } },
         { provide: GetUnitService, useValue: { hasMapData: () => of(true) } },
       ],
     });
@@ -66,7 +63,7 @@ describe('UnitReviewHeaderComponent', () => {
     await settle();
   });
 
-  it('opens the review form, which returns here', () => {
+  it('lets a visitor open the review form, which returns here', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate');
     Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('button'))
       .find((button) => button.textContent?.trim() === 'Review')!

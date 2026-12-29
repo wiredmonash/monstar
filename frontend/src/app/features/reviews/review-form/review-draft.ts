@@ -1,4 +1,3 @@
-/** What the form holds. The dropdowns work with text, so the year is text. */
 export interface Answers {
   title: string;
   description: string;
@@ -11,15 +10,10 @@ export interface Answers {
   relevancyRating: number;
 }
 
-// Drafts stay in this browser. Storage can be blocked, full or edited by hand,
-// and none of that may break the form
-
 const ofUser = (userId: string) => `reviewDraft:${userId}:`;
 
-/** One draft for each account and unit, or review when editing. */
 export const draftKey = (userId: string, id: string) => ofUser(userId) + id;
 
-/** The answers in the draft that differ from `original`, if there are any. */
 export const readDraft = (key: string, original: Answers) => {
   try {
     const draft = Object.entries(
@@ -36,7 +30,6 @@ export const readDraft = (key: string, original: Answers) => {
   }
 };
 
-/** Keeps only what differs, so that it cannot undo a newer edit elsewhere. */
 export const storeDraft = (
   key: string,
   answers: Answers,
@@ -49,7 +42,7 @@ export const storeDraft = (
   try {
     localStorage.setItem(key, JSON.stringify(Object.fromEntries(changed)));
   } catch {
-    // No draft then
+    return;
   }
 };
 
@@ -57,17 +50,16 @@ export const dropDraft = (key: string) => {
   try {
     localStorage.removeItem(key);
   } catch {
-    // Nothing was stored either
+    return;
   }
 };
 
-/** For an account that is gone. */
 export const dropDraftsOf = (userId: string) => {
   try {
     Object.keys(localStorage)
       .filter((key) => key.startsWith(ofUser(userId)))
       .forEach(dropDraft);
   } catch {
-    // Nothing was stored either
+    return;
   }
 };

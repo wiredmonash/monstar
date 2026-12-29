@@ -1,4 +1,9 @@
-import { Location, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
+import {
+  DOCUMENT,
+  Location,
+  NgTemplateOutlet,
+  UpperCasePipe,
+} from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
@@ -12,7 +17,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SEMESTER_GROUPS } from '@features/units/enums';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { UserService } from '@features/users/user.service';
@@ -25,13 +30,11 @@ import {
   catchError,
   distinctUntilChanged,
   EMPTY,
-  filter,
   forkJoin,
   map,
   of,
   skip,
   switchMap,
-  take,
 } from 'rxjs';
 import { RatingComponent } from '../rating/rating.component';
 import { IMyReview, IUpdateReview, REVIEW_MAX_LENGTHS } from '../review.schema';
@@ -57,7 +60,6 @@ const toAnswers = (review?: IMyReview): Answers => ({
   relevancyRating: review?.relevancyRating ?? 0,
 });
 
-/** The page to write a review of a unit, or to edit your own. */
 @Component({
   selector: 'app-review-form',
   standalone: true,
@@ -73,13 +75,11 @@ const toAnswers = (review?: IMyReview): Answers => ({
   styleUrl: './review-form.component.scss',
 })
 export class ReviewFormComponent implements OnInit {
-  private params = inject(ActivatedRoute).snapshot.paramMap;
-  unitCode = this.params.get('unitcode')!.toLowerCase();
-  reviewId = this.params.get('reviewId');
+  private route = inject(ActivatedRoute);
+  unitCode = this.route.snapshot.paramMap.get('unitcode')!.toLowerCase();
+  reviewId = this.route.snapshot.paramMap.get('reviewId');
 
-  // Undefined while loading
   answers?: Answers;
-  /** What the fields held before any typing. */
   private original = toAnswers();
   private saved?: IMyReview;
   private userId = '';
@@ -106,6 +106,7 @@ export class ReviewFormComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private destroyed = false;
 
+  private document = inject(DOCUMENT);
   private location = inject(Location);
   private router = inject(Router);
   private seo = inject(SeoService);
@@ -114,7 +115,6 @@ export class ReviewFormComponent implements OnInit {
   private userService = inject(UserService);
   private messageService = inject(MessageService);
 
-  // A page of the app opened the form, so the browser can go back to it
   private canGoBack = !!this.navigationState.back;
 
   constructor() {
@@ -123,6 +123,9 @@ export class ReviewFormComponent implements OnInit {
       this.seo.clear();
     });
     afterNextRender(() => this.focusHeading());
+    this.route.paramMap
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.document.location.reload());
   }
 
   private get navigationState() {
@@ -136,8 +139,6 @@ export class ReviewFormComponent implements OnInit {
   private get draftKey() {
     return draftKey(this.userId, this.reviewId ?? this.unitCode);
   }
-
-  /* --------------------------------- Loading -------------------------------- */
 
   ngOnInit() {
     this.seo.set(
@@ -164,17 +165,11 @@ export class ReviewFormComponent implements OnInit {
     this.userId = userId;
     return forkJoin({
       reviews: this.reviewService.getMyReviews(),
-      // Fails for a unit that does not exist. An edit finds that out below
       unit: this.reviewId
         ? of(null)
         : this.getUnitService.getByUnitcode(this.unitCode, false, false),
     }).pipe(
-      map(({ reviews, unit }) => {
-        // The API has lists at addresses like /units/popular
-        if (unit && unit.unitCode?.toLowerCase() !== this.unitCode)
-          throw new HttpErrorResponse({ status: 404 });
-        return reviews;
-      }),
+      map(({ reviews }) => reviews),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 404) this.showNotFound();
         else this.loadFailed = true;
@@ -205,10 +200,6 @@ export class ReviewFormComponent implements OnInit {
     this.answers = { ...this.original, ...draft };
   }
 
-  /**
-   * No user can also mean that the session check has not finished, so this asks
-   * the server. A user in the answer reaches currentUser$, which ends this.
-   */
   private signIn() {
     return this.userService.validateSession().pipe(
       catchError(() => of(null)),
@@ -223,12 +214,9 @@ export class ReviewFormComponent implements OnInit {
     );
   }
 
-  /** Shows the 404 page without changing the address. */
   private showNotFound() {
     this.router.navigate(['/not-found'], { skipLocationChange: true });
   }
-
-  /* ---------------------------------- Draft --------------------------------- */
 
   keepDraft() {
     if (this.answers) storeDraft(this.draftKey, this.answers, this.original);
@@ -239,10 +227,8 @@ export class ReviewFormComponent implements OnInit {
     this.answers = { ...this.original };
     this.draftRestored = false;
     this.submitted = false;
-    this.focusHeading(); // The button goes away
+    this.focusHeading();
   }
-
-  /* ------------------------------- Validation ------------------------------- */
 
   findErrors(): Partial<Record<keyof Answers, string>> {
     if (!this.answers) return {};
@@ -260,7 +246,6 @@ export class ReviewFormComponent implements OnInit {
     };
   }
 
-  /** An old review may keep what it already has, as long as nothing is added. */
   private textError(field: 'title' | 'description') {
     const text = this.answers![field];
     const before = this.original[field];
@@ -273,8 +258,6 @@ export class ReviewFormComponent implements OnInit {
     return undefined;
   }
 
-  /* ---------------------------------- Saving --------------------------------- */
-
   submit() {
     if (this.saving || !this.answers) return;
     this.submitted = true;
@@ -286,7 +269,7 @@ export class ReviewFormComponent implements OnInit {
     }
 
     this.saving = true;
-    this.messageService.clear(); // An earlier failure
+    this.messageService.clear();
     const review = this.toReview(this.answers);
     const { draftKey, reviewId } = this;
     const request = reviewId
@@ -295,7 +278,6 @@ export class ReviewFormComponent implements OnInit {
           .createReview(this.unitCode, review)
           .pipe(map(({ _id }) => _id));
 
-    // Goes on when the student leaves the page meanwhile
     request.subscribe({
       next: (id) => {
         dropDraft(draftKey);
@@ -314,7 +296,7 @@ export class ReviewFormComponent implements OnInit {
               }
         );
         if (this.destroyed) return;
-        this.showOnNextPage(id);
+        this.reviewService.savedId = id;
         this.leave();
       },
       error: ({ status }: HttpErrorResponse) => {
@@ -329,18 +311,6 @@ export class ReviewFormComponent implements OnInit {
         });
       },
     });
-  }
-
-  /** The card of the review shows itself, unless the student goes elsewhere. */
-  private showOnNextPage(id: string) {
-    this.reviewService.savedId = id;
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        skip(1),
-        take(1)
-      )
-      .subscribe(() => (this.reviewService.savedId = undefined));
   }
 
   private toReview(answers: Answers): IUpdateReview {
@@ -368,7 +338,6 @@ export class ReviewFormComponent implements OnInit {
     };
   }
 
-  /** Back to the unit page or the profile, wherever the form was opened. */
   leave() {
     if (this.canGoBack) this.location.back();
     else
@@ -376,8 +345,6 @@ export class ReviewFormComponent implements OnInit {
         replaceUrl: true,
       });
   }
-
-  /* ---------------------------------- Focus --------------------------------- */
 
   private focusHeading() {
     this.heading().nativeElement.focus({ preventScroll: true });

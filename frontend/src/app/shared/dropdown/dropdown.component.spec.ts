@@ -22,6 +22,7 @@ const KEY_CODES: Record<string, number> = {
     <app-dropdown
       class="fruit"
       label="Fruit"
+      placeholder="Any fruit"
       [options]="fruits"
       [(ngModel)]="fruit"
       (ngModelChange)="changes.push($event)"
@@ -66,7 +67,6 @@ describe('DropdownComponent', () => {
     element.click();
     await page.whenStable();
   };
-  /** Presses keys where the focus is, as a keyboard does. */
   const press = async (...keys: string[]) => {
     for (const key of keys) {
       const event = new KeyboardEvent('keydown', {
@@ -180,6 +180,22 @@ describe('DropdownComponent', () => {
     expect(box().left).toBeGreaterThanOrEqual(7);
   });
 
+  it('ends where the pill ends without room to the right', async () => {
+    page.componentInstance.towns = [
+      { label: 'South', items: ['Clayton by the sea'] },
+    ];
+    page.nativeElement.querySelector('.towns').style.cssText =
+      'position: fixed; right: 30px; width: 60px';
+    await click(pill('towns'));
+    const panel = document.querySelector<HTMLElement>('.panel')!;
+    const end = pill('towns').getBoundingClientRect().right;
+    expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
+
+    panel.style.left = `${end}px`;
+    window.dispatchEvent(new Event('resize'));
+    expect(panel.getBoundingClientRect().right).toBeCloseTo(end, 0);
+  });
+
   it('follows the pill when a part of the page scrolls', async () => {
     const host: HTMLElement = page.nativeElement;
     host.style.cssText =
@@ -195,6 +211,14 @@ describe('DropdownComponent', () => {
     host.dispatchEvent(new Event('scroll'));
 
     expect(gap()).toBeCloseTo(8, 0);
+  });
+
+  it('stays where it is when its scrollbar is pressed', async () => {
+    await click(pill('towns'));
+    const event = new MouseEvent('mousedown', { cancelable: true });
+    list()!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('cannot be opened while its form control is disabled', async () => {
@@ -228,6 +252,20 @@ describe('DropdownComponent', () => {
     ]);
   });
 
+  it('ticks an option with an empty value, or shows the placeholder', async () => {
+    page.componentInstance.fruit = '';
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    expect(pill('fruit').innerText.trim()).toBe('Any fruit');
+
+    page.componentInstance.fruits = ['Apple', { label: 'None', value: '' }];
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    await click(pill('fruit'));
+    expect(pill('fruit').innerText.trim()).toBe('None');
+    expect(selected()).toEqual(['None']);
+  });
+
   it('closes on Escape, which the page does not see', async () => {
     const heard = jasmine.createSpy();
     window.addEventListener('keydown', heard);
@@ -256,6 +294,15 @@ describe('DropdownComponent', () => {
 
     await click(pill('towns'));
     await click(pill('towns'));
+    expect(list()).toBeNull();
+  });
+
+  it('closes from the pill in Safari, where a click focuses a parent', async () => {
+    page.nativeElement.tabIndex = -1;
+    await click(pill('towns'));
+    page.nativeElement.focus();
+    await click(pill('towns'));
+
     expect(list()).toBeNull();
   });
 

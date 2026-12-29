@@ -1,9 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-/**
- * Five stars to rate with, in half stars. A range input behind them takes the
- * keys and speaks to screen readers. Label it through `inputId`.
- */
 @Component({
   selector: 'app-rating',
   standalone: true,
@@ -15,7 +11,6 @@ export class RatingComponent {
   @Input() rating = 0;
   @Output() ratingChange = new EventEmitter<number>();
 
-  /** The rating under the mouse. */
   hovered = 0;
 
   starType(star: number) {
@@ -24,7 +19,6 @@ export class RatingComponent {
     return rating >= star - 0.5 ? 'bi-star-half' : 'bi-star';
   }
 
-  /** The second click on the same rating takes it away. */
   onClick(event: MouseEvent) {
     const rating = this.ratingAt(event);
     this.hovered = 0;

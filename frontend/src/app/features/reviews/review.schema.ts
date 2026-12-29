@@ -55,5 +55,4 @@ export interface IUpdateReview extends ICreateReview {
   _id: string;
 }
 
-/** Longest title and description that the review form lets through. */
 export const REVIEW_MAX_LENGTHS = { title: 100, description: 5000 };
