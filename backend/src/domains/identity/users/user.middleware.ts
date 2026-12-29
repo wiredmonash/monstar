@@ -13,7 +13,6 @@ const userMiddleware = (req: Request, res: Response, next: NextFunction) => {
     token,
     process.env.JWT_SECRET as string,
     (err: VerifyErrors | null, user?: JwtPayload | string) => {
-      // 401, not 403: it tells the frontend to refresh the session and retry
       if (err) return next(new Error401NotAuthorized('Token is not valid'));
 
       req.user = user as TokenPayload;
