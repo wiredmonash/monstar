@@ -53,17 +53,6 @@
         <a routerLink="/auth" [state]="returnHere">Sign in to see your marks</a>
       </p>
     }
-    @if (importFailed()) {
-      <p class="problem">
-        <span
-          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> That is
-          not a MonSTAR grades file. Nothing changed.</span
-        >
-        <button type="button" class="quiet" (click)="importFailed.set(false)">
-          OK
-        </button>
-      </p>
-    }
   </div>
 
   <section class="score" aria-label="Your score" [inert]="!save.ready()">
@@ -282,8 +271,7 @@
         @case ('refused') {
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span
-            >This is too much to save to your account. Remove some units, or
-            download a backup.</span
+            >This is too much to save to your account. Remove some units.</span
           >
         }
       }
@@ -299,17 +287,6 @@
         </button>
         <button type="button" (click)="clearing.set(false)">Keep them</button>
       } @else {
-        <button
-          type="button"
-          class="export"
-          [disabled]="r.units.length === 0"
-          (click)="exportFile()"
-        >
-          <i class="pi pi-download" aria-hidden="true"></i> Download a backup
-        </button>
-        <button type="button" [disabled]="!save.ready()" (click)="file.click()">
-          <i class="pi pi-upload" aria-hidden="true"></i> Load a backup
-        </button>
         <button
           type="button"
           class="clear"
@@ -329,13 +306,6 @@
         />
         Malaysia (CGPA)
       </label>
-      <input
-        #file
-        type="file"
-        accept="application/json,.json"
-        hidden
-        (change)="importFile($event)"
-      />
     </div>
   </div>
 

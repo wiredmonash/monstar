@@ -12,7 +12,7 @@ import { GetUnitService } from '@features/units/get-unit.service';
 import { IUnit } from '@features/units/unit.schema';
 import { UserService } from '@features/users/user.service';
 import { of, throwError } from 'rxjs';
-import { EMPTY_RECORD, parseRecord } from './engine/grade-record';
+import { EMPTY_RECORD, readRecord } from './engine/grade-record';
 import { GradesComponent } from './grades.component';
 import { GradesService } from './grades.service';
 
@@ -113,8 +113,8 @@ describe('GradesComponent', () => {
   });
   const show = (units: object[]) => {
     TestBed.inject(GradesService).replace(
-      parseRecord(JSON.stringify({ ...EMPTY_RECORD, units })),
-      'Backup loaded'
+      readRecord({ ...EMPTY_RECORD, units }),
+      'Units shown'
     );
     fixture.detectChanges();
   };
@@ -1056,7 +1056,7 @@ describe('GradesComponent', () => {
     expect(text('.level')).toBe('Level 1, counts half');
   });
 
-  it('asks for a level that a backup lacks', () => {
+  it('asks for a level that is missing', () => {
     show([unit('FIT2004', { level: null, mark: 90 })]);
     expect(text('.fix')).toBe('Add its level for this unit to count.');
     expect(text('.wam dd')).toBe('–');
@@ -1129,10 +1129,9 @@ describe('GradesComponent', () => {
     expect(find('.then')).toBeNull();
   });
 
-  it('asks before it clears, undoes, and loads a backup', async () => {
+  it('asks before it clears, and undoes', async () => {
     await add('FIT2004');
     enter('[aria-label="Final mark, FIT2004"]', '70');
-    const saved = JSON.stringify(TestBed.inject(GradesService).record());
     button('Clear');
     expect(text('.files')).toContain('Remove all 1 unit?');
     button('Keep them');
@@ -1142,22 +1141,6 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('–');
     click('.undo button');
     expect(text('.wam dd')).toBe('70.000');
-
-    const importFile = async (content: string) => {
-      const files = new DataTransfer();
-      files.items.add(new File([content], 'grades.json'));
-      const input = find('input[type="file"]');
-      input.files = files.files;
-      input.dispatchEvent(new Event('change'));
-      while (input.files?.length) await settle(5);
-      fixture.detectChanges();
-    };
-    await importFile('{}');
-    expect(text('.notices')).toContain('not a MonSTAR grades file');
-    expect(text('.wam dd')).toBe('70.000');
-    await importFile(saved.replace('"mark":70', '"mark":88'));
-    expect(text('.wam dd')).toBe('88.000');
-    expect(find('.problem')).toBeNull();
   });
 
   it('answers what the target WAM takes', () => {

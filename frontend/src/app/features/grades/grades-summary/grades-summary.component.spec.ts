@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD, parseRecord } from '../engine/grade-record';
+import { EMPTY_RECORD, readRecord } from '../engine/grade-record';
 import { GradeRecord } from '../engine/grade-record.types';
 import { GradesSummaryComponent } from './grades-summary.component';
 
@@ -21,7 +21,7 @@ describe('GradesSummaryComponent', () => {
     guess: null,
   };
   const save = (units: object[]) =>
-    data.set(parseRecord(JSON.stringify({ ...EMPTY_RECORD, units })));
+    data.set(readRecord({ ...EMPTY_RECORD, units }));
 
   function render() {
     const fixture = TestBed.createComponent(GradesSummaryComponent);

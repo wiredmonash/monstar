@@ -26,7 +26,6 @@ import { CountedUnit } from './engine/grade-math.types';
 import {
   finalResult,
   MOST_UNITS,
-  parseRecord,
   splitUnits,
   tasksWhatIf,
   unitsNow,
@@ -90,7 +89,6 @@ export class GradesComponent implements OnDestroy {
   protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
   protected readonly openUnit = signal<string | null>(null);
-  protected readonly importFailed = signal(false);
   protected readonly clearing = signal(false);
   protected readonly repeated = signal<FoundUnit | null>(null);
   protected readonly added = signal<string | null>(null);
@@ -284,32 +282,5 @@ export class GradesComponent implements OnDestroy {
   protected clear() {
     this.store.clear();
     this.clearing.set(false);
-  }
-
-  protected exportFile() {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(this.record(), null, 2)], {
-        type: 'application/json',
-      })
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'monstar-grades.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  protected async importFile(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      this.store.replace(parseRecord(await file.text()), 'Backup loaded');
-      this.importFailed.set(false);
-      this.openUnit.set(null);
-    } catch {
-      this.importFailed.set(true);
-    }
-    input.value = '';
   }
 }

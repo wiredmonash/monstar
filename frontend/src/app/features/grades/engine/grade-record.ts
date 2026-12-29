@@ -270,8 +270,6 @@ function parseUnit(raw: Record<string, unknown>, id: string): RecordUnit {
   };
 }
 
-export const parseRecord = (json: string) => readRecord(JSON.parse(json));
-
 export function readRecord(raw: unknown): GradeRecord {
   if (!isObject(raw) || raw['version'] !== 1) {
     throw new Error('Not a grade record');
