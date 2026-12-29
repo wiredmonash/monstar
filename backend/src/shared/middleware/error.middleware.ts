@@ -1,8 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
+const errorMiddleware: ErrorRequestHandler = (err, req, res, _next) => {
   // Mongoose rejects a value the schema doesn't allow with one of these
   const isInvalidInput =
     err instanceof mongoose.Error.ValidationError ||
