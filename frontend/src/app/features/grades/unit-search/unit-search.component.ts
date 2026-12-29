@@ -67,8 +67,8 @@ export class UnitSearchComponent {
     this.input().nativeElement.focus();
   }
 
-  protected type(event: Event) {
-    const text = (event.target as HTMLInputElement).value.trim();
+  protected type(value: string) {
+    const text = value.trim();
     this.query.set(asCode(text) ?? text);
     this.active.set(0);
   }
@@ -122,12 +122,11 @@ export class UnitSearchComponent {
           })),
         })
       ),
-      catchError((error: HttpErrorResponse) =>
-        of<Search>({
-          status: error.status === 404 ? 'done' : 'failed',
-          units: [],
-        })
-      ),
+      catchError((error: unknown) => {
+        const noMatch =
+          error instanceof HttpErrorResponse && error.status === 404;
+        return of<Search>({ status: noMatch ? 'done' : 'failed', units: [] });
+      }),
       startWith<Search>({ status: 'loading', units: [] })
     );
   }

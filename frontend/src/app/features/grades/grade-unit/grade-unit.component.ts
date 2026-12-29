@@ -24,6 +24,7 @@ import {
   markRange,
   missedHurdle,
   resultFromTasks,
+  SET_FAILS,
   unitProgress,
   wamWeight,
 } from '../engine/grade-math';
@@ -59,6 +60,11 @@ const UNIT_TRACK = whatIfTrack(
     .map((band) => band.from)
     .reverse()
 );
+
+const OUTCOMES = [
+  ...SET_FAILS.map(({ grade }) => grade),
+  ...UNCOUNTED.map(({ value }) => value),
+];
 
 const FOLD = '250ms cubic-bezier(0.2, 0, 0, 1)';
 const FOLDED = style({
@@ -114,6 +120,10 @@ export class GradeUnitComponent {
   protected readonly shown = computed(() => {
     const result = this.result();
     return result === 'uncounted' ? null : (result ?? this.whatIf());
+  });
+  protected readonly valueText = computed(() => {
+    const shown = this.shown();
+    return shown ? `${shown.mark}, ${shown.grade}` : 'Not set';
   });
 
   protected readonly boxTries = signal<boolean | null>(null);
@@ -309,14 +319,13 @@ export class GradeUnitComponent {
     hold();
   }
 
-  protected aim(event: Event) {
-    const { valueAsNumber } = event.target as HTMLInputElement;
-    this.changed.emit(aimAt(this.unit(), valueAsNumber));
+  protected aim(mark: number) {
+    this.changed.emit(aimAt(this.unit(), mark));
   }
 
   protected typeInRow(mark: number | null) {
-    if (this.tries()) this.changed.emit(aimAt(this.unit(), mark!));
-    else this.set({ mark });
+    if (!this.tries()) this.set({ mark });
+    else if (mark !== null) this.aim(mark);
   }
 
   protected forget() {
@@ -339,9 +348,9 @@ export class GradeUnitComponent {
     });
   }
 
-  protected setOutcome(event: Event) {
-    const { value } = event.target as HTMLSelectElement;
-    this.set({ outcome: (value || null) as RecordUnit['outcome'] });
+  protected setOutcome(value: string) {
+    const outcome = OUTCOMES.find((known) => known === value) ?? null;
+    this.set({ outcome });
   }
 
   protected setTask(task: RecordTask, change: Partial<RecordTask>) {
@@ -361,12 +370,12 @@ export class GradeUnitComponent {
     this.setTask(task, { marks });
   }
 
-  protected focusNext(event: Event) {
+  protected focusNext(event: Event, index: number) {
     event.preventDefault();
-    const card = this.editor()!.nativeElement;
-    const boxes = Array.from(card.querySelectorAll<HTMLElement>('.box input'));
-    const next = boxes[boxes.indexOf(event.target as HTMLElement) + 1];
-    (next ?? card.querySelector<HTMLElement>('.done')).focus();
+    const card = this.editor()?.nativeElement;
+    const boxes = card?.querySelectorAll<HTMLElement>('.box input');
+    const next = boxes?.[index + 1];
+    (next ?? card?.querySelector<HTMLElement>('.done'))?.focus();
   }
 
   protected addTask() {
@@ -400,7 +409,8 @@ export class GradeUnitComponent {
     field: string,
     change = () => {}
   ) {
-    (document.activeElement as HTMLElement).blur();
+    const { activeElement } = document;
+    if (activeElement instanceof HTMLElement) activeElement.blur();
     this.app.tick();
     const card = () => this.editor()?.nativeElement;
     const slip = card()?.querySelector<HTMLElement>('[aria-invalid]');

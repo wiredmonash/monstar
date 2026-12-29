@@ -100,7 +100,7 @@
             required
             label="Target WAM"
             [value]="r.targetWam"
-            (changed)="store.update({ targetWam: $event! })"
+            (changed)="store.update({ targetWam: $event ?? r.targetWam })"
           />
           {{ unitsLeft() > 0 ? 'with' : 'how many units do you have left?' }}
           <app-number-box
@@ -112,7 +112,7 @@
             [min]="unitsNow()"
             [max]="unitsNow() + 48"
             [value]="unitsLeft() || null"
-            (changed)="setLeft($event!)"
+            (changed)="setLeft($event ?? unitsLeft())"
           />
           <span class="answer" aria-live="polite">
             @if (need(); as n) {
@@ -310,11 +310,12 @@
       }
       <label class="malaysia">
         <input
+          #malaysia
           type="checkbox"
           role="switch"
           [checked]="r.malaysia"
           [disabled]="!save.ready()"
-          (change)="store.update({ malaysia: $any($event.target).checked })"
+          (change)="store.update({ malaysia: malaysia.checked })"
         />
         Malaysia (CGPA)
       </label>

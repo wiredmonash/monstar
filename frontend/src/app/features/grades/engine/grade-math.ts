@@ -122,7 +122,7 @@ export function needForMark(tasks: Task[], target: number): Need | null {
     ? Fraction.ZERO
     : Fraction.sum(
         openHurdles.map((task) =>
-          Fraction.of(task.hurdle!)
+          Fraction.of(task.hurdle ?? 0)
             .minus(percentIf(task, 0))
             .times(Fraction.of(task.weight))
         )

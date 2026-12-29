@@ -11,15 +11,14 @@ export function holdStill(
   folding = false,
   card: () => Element | undefined = () => undefined
 ) {
-  const place = () => element!.getBoundingClientRect().top;
-  const top = element ? place() : 0;
+  const top = element?.getBoundingClientRect().top ?? 0;
   return function hold(frame?: number) {
     if (!element?.isConnected) return;
-    let moved = place() - top;
+    let moved = element.getBoundingClientRect().top - top;
     const box = card()?.getBoundingClientRect();
-    if (box) {
-      const { offsetTop, height } = window.visualViewport!;
-      const below = box.bottom + EDGE - offsetTop - height;
+    const view = window.visualViewport;
+    if (box && view) {
+      const below = box.bottom + EDGE - view.offsetTop - view.height;
       moved = Math.max(moved, Math.min(below, box.top - EDGE));
     }
     if (moved) window.scrollBy({ top: moved, behavior: 'instant' });

@@ -98,7 +98,8 @@ export class NumberBoxComponent implements OnDestroy {
     const tooHigh = number > this.max() && number !== this.kept;
     if (!tooHigh) this.text = text;
     if (this.text !== value) {
-      const cursor = selectionStart! - (value.length - this.text.length);
+      const cursor =
+        (selectionStart ?? value.length) - (value.length - this.text.length);
       box.value = this.text;
       box.setSelectionRange(cursor, cursor);
     }

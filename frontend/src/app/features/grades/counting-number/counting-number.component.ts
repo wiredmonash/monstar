@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 const DIGIT_WIDTH = 0.64;
-const pen = document.createElement('canvas').getContext('2d')!;
+const pen = document.createElement('canvas').getContext('2d');
 
 @Component({
   selector: 'app-counting-number',
@@ -47,13 +47,13 @@ export class CountingNumberComponent implements OnDestroy {
     const time = 1000 * parseFloat(style.getPropertyValue('--t'));
     const start = parseFloat(from);
     const way = parseFloat(to) - start;
-    if (!time || !way) return;
+    if (!time || !way || !pen) return;
 
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const spacing = parseFloat(style.letterSpacing) || 0;
     const widthOf = (char: string) => pen.measureText(char).width + spacing;
     const columns = (text: string) => {
-      const [number] = text.match(/^[\d.]+/)!;
+      const [number] = text.split(/[^\d.]/);
       const point = number.split('.')[0].length;
       return new Map(
         Array.from(number, (char, i) => [

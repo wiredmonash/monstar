@@ -78,7 +78,7 @@ function markOf(unit: RecordUnit): number {
   styleUrl: './grades.component.scss',
   host: {
     '[class.sliding]': 'sliding()',
-    '(pointerdown)': "sliding.set($any($event.target).type === 'range')",
+    '(pointerdown)': 'press($event)',
     '(pointerup)': 'sliding.set(false)',
     '(pointercancel)': 'sliding.set(false)',
   },
@@ -176,7 +176,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
         size: dotSize(wamWeight(unit.level, unit.creditPoints).round(2)),
       }));
     const rows = dotRows(dots);
-    return dots.map((dot) => ({ ...dot, row: rows.get(dot)! }));
+    return dots.map((dot) => ({ ...dot, row: rows.get(dot) ?? 0 }));
   });
   protected readonly dotLevels = computed(
     () => Math.max(...this.dots().map(({ row }) => row)) + 1
@@ -210,7 +210,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
     );
     afterNextRender(() => {
       this.observer = new IntersectionObserver((changes) =>
-        this.scoreHidden.set(!changes.at(-1)!.isIntersecting)
+        this.scoreHidden.set(changes.at(-1)?.isIntersecting === false)
       );
       this.observer.observe(this.score().nativeElement);
     });
@@ -230,6 +230,12 @@ export class GradesComponent implements DoCheck, OnDestroy {
     if (record.units.length !== drawn?.units.length) return;
     const { height } = this.card().nativeElement.getBoundingClientRect();
     afterNextRender(() => this.growFrom(height), { injector: this.injector });
+  }
+
+  protected press({ target }: Event) {
+    this.sliding.set(
+      target instanceof HTMLInputElement && target.type === 'range'
+    );
   }
 
   private growFrom(before: number) {

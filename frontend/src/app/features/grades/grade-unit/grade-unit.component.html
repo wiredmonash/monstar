@@ -68,6 +68,7 @@
         </div>
         @if (b && b.high > b.from) {
           <input
+            #circle
             type="range"
             class="circle"
             [min]="b.from"
@@ -75,10 +76,8 @@
             step="1"
             [value]="mark"
             [attr.aria-label]="'What if I get, ' + u.code"
-            [attr.aria-valuetext]="
-              shown() ? shown()!.mark + ', ' + shown()!.grade : 'Not set'
-            "
-            (input)="aim($event)"
+            [attr.aria-valuetext]="valueText()"
+            (input)="aim(circle.valueAsNumber)"
           />
         }
         <span class="stem" aria-hidden="true"></span>
@@ -183,10 +182,8 @@
             [style]="unitTrack"
             [value]="u.guess ?? 50"
             [attr.aria-label]="'What if I get, final mark, ' + u.code"
-            [attr.aria-valuetext]="
-              shown() ? shown()!.mark + ', ' + shown()!.grade : 'Not set'
-            "
-            (input)="aim($event)"
+            [attr.aria-valuetext]="valueText()"
+            (input)="aim(range.valueAsNumber)"
           />
           @if (u.guess !== null) {
             <button
@@ -310,11 +307,12 @@
                 <label class="field first">
                   <small>Name</small>
                   <input
+                    #box
                     type="text"
                     class="task-name"
                     maxlength="200"
                     [value]="task.name"
-                    (input)="setTask(task, { name: $any($event.target).value })"
+                    (input)="setTask(task, { name: box.value })"
                   />
                 </label>
                 <label class="field worth">
@@ -327,7 +325,7 @@
                     [max]="most"
                     [maxNote]="weightNote(most)"
                     [value]="task.weight"
-                    (changed)="setTask(task, { weight: $event! })"
+                    (changed)="setTask(task, { weight: $event ?? task.weight })"
                   />
                 </label>
                 <label class="field">
@@ -339,7 +337,7 @@
                     [min]="lastMark(task) || 1"
                     [max]="mostMarks"
                     [value]="task.marks.length"
-                    (changed)="setCount(task, $event!)"
+                    (changed)="setCount(task, $event ?? task.marks.length)"
                   />
                 </label>
                 @if (several) {
@@ -369,7 +367,7 @@
                     [min]="highest(task) || 0.01"
                     [max]="10000"
                     [value]="task.outOf"
-                    (changed)="setTask(task, { outOf: $event! })"
+                    (changed)="setTask(task, { outOf: $event ?? task.outOf })"
                   />
                 </label>
                 <button
@@ -397,7 +395,7 @@
                           [max]="task.outOf"
                           [value]="mark"
                           (changed)="setMark(task, $index, $event)"
-                          (keydown.enter)="focusNext($event)"
+                          (keydown.enter)="focusNext($event, $index)"
                         />
                       </label>
                     }
@@ -485,8 +483,8 @@
                   </div>
                 } @else {
                   <p class="tip">
-                    @if (task.weight > 0) {
-                      That is {{ average!.round(1) }}%,
+                    @if (task.weight > 0 && average) {
+                      That is {{ average.round(1) }}%,
                       {{
                         missedHurdle(task)
                           ? 'below the hurdle'
@@ -551,8 +549,9 @@
           <label
             >No mark?
             <select
+              #outcome
               [attr.aria-label]="'Result without a mark, ' + u.code"
-              (change)="setOutcome($event)"
+              (change)="setOutcome(outcome.value)"
             >
               <option value="" [selected]="u.outcome === null">
                 I get a mark
