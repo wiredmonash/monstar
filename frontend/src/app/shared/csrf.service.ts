@@ -2,12 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
   BehaviorSubject,
-  catchError,
+  finalize,
   map,
   Observable,
   of,
+  shareReplay,
   tap,
-  throwError,
 } from 'rxjs';
 import { environment } from 'environments/environment';
 
@@ -17,7 +17,7 @@ import { environment } from 'environments/environment';
 export class CsrfService {
   private url = environment.apiUrl;
   private csrfToken = new BehaviorSubject<string | null>(null);
-  private tokenFetchInProgress = false;
+  private tokenFetch$: Observable<string> | null = null;
 
   constructor(private http: HttpClient) {}
 
@@ -25,34 +25,17 @@ export class CsrfService {
    * Fetches a new CSRF token from the backend
    */
   fetchToken(): Observable<string> {
-    if (this.tokenFetchInProgress) {
-      return this.csrfToken.asObservable().pipe(
-        tap((token) => {
-          if (!token) {
-            throw new Error('CSRF token fetch failed');
-          }
-        }),
-        map((token) => token!)
-      ) as Observable<string>;
-    }
-
-    this.tokenFetchInProgress = true;
-
-    return this.http
+    this.tokenFetch$ ??= this.http
       .get<{ csrfToken: string }>(`${this.url}/csrf-token`, {
         withCredentials: true,
       })
       .pipe(
-        tap((response) => {
-          this.csrfToken.next(response.csrfToken);
-          this.tokenFetchInProgress = false;
-        }),
-        catchError((error) => {
-          this.tokenFetchInProgress = false;
-          return throwError(() => error);
-        }),
-        map((response) => response.csrfToken)
+        map((response) => response.csrfToken),
+        tap((token) => this.csrfToken.next(token)),
+        finalize(() => (this.tokenFetch$ = null)),
+        shareReplay(1)
       );
+    return this.tokenFetch$;
   }
 
   /**
