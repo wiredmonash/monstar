@@ -1181,21 +1181,19 @@ describe('GradesComponent', () => {
       expect(window.scrollY).toBe(scrollY);
     });
 
-    it('holds a unit still once the page gets long enough for it', async () => {
+    it('goes on holding a unit when the page is too short for a moment', async () => {
+      const nextFrame = () => new Promise(requestAnimationFrame);
       show([unit('FIT2004')]);
       click('.summary');
       const box = find('.final input');
       box.focus({ preventScroll: true });
       const top = topOf(box);
-      const roomToScroll = async (room: number) => {
-        resize(`width: 390px; height: ${root.scrollHeight - room}px`);
-        await settle(50);
-      };
-      await roomToScroll(0);
       enter('.final input', '80', 'input');
       find('.score').getAnimations()[0].pause();
-      await roomToScroll(50);
-      await roomToScroll(300);
+      page.style.cssText = 'height: 0; overflow: clip';
+      await nextFrame();
+      page.style.cssText = '';
+      await nextFrame();
       expect(topOf(box)).toBeCloseTo(top, 0);
     });
   });
