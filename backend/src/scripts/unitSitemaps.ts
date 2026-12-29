@@ -3,26 +3,17 @@ import { Unit } from '@domains/academics/units';
 
 const BASE_URL = 'https://monstar.wired.org.au';
 
-// Unit pages are split across sitemaps by the first letter of the unit code
 const SITEMAPS = [
   { file: 'sitemap-units-a-f.xml', pattern: /^[a-f]/i },
   { file: 'sitemap-units-g-m.xml', pattern: /^[g-m]/i },
   { file: 'sitemap-units-n-z.xml', pattern: /^[n-z]/i },
 ];
 
-/**
- * The unit sitemaps, keyed by file name. A unit's `lastmod` is the date of its
- * newest review or of its last handbook change, whichever is later, and is left
- * out when neither is known: search engines ignore dates that they catch lying.
- *
- * Throws if a sitemap would have no units, because then the database is wrong.
- */
 export async function buildUnitSitemaps(): Promise<Record<string, string>> {
   const units = await Unit.find({}, 'unitCode handbookChangedAt')
     .sort('unitCode')
     .lean();
 
-  // Not updatedAt, which also moves when someone likes a review
   const newestReviews = await Review.aggregate<{
     _id: unknown;
     date: Date | null;

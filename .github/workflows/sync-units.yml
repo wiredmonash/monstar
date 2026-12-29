@@ -87,6 +87,5 @@ jobs:
           git commit -m "chore(sitemap): refresh the unit sitemaps after a data sync" -- frontend/public
           git push --force origin "$BRANCH"
 
-          # One sitemap pull request at a time: a later run updates the open one
           gh pr create --base main --head "$BRANCH" --title "$title" --body "$body" ||
             gh pr edit "$BRANCH" --title "$title" --body "$body"

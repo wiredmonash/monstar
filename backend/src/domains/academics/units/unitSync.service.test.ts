@@ -135,7 +135,6 @@ describe(UnitSyncService.name, () => {
     });
 
     it('should date only the units whose handbook entry changed', async () => {
-      // arrange
       const changedAt = async (unitCode: string) =>
         (await Unit.findOne({ unitCode }).lean())!.handbookChangedAt;
       const { FIT1049: gone, ...scrape } = await scrapeOfDatabase();
@@ -143,8 +142,6 @@ describe(UnitSyncService.name, () => {
       const longAgo = new Date('2020-01-01');
       await Unit.updateMany({}, { handbookChangedAt: longAgo });
 
-      // act
-      // The next year's handbook changes one unit, drops one and adds one
       const nextYear = Object.fromEntries(
         Object.keys(scrape).map((code) => [
           code,
@@ -157,7 +154,6 @@ describe(UnitSyncService.name, () => {
       nextYear['FIT2115'] = scrapedUnit();
       await UnitSyncService.sync(nextYear, { write: true });
 
-      // assert
       expect(await changedAt('acb1020')).toEqual(longAgo);
       expect((await Unit.findOne({ unitCode: 'acb1020' }))!.handbookYear).toBe(
         2028
@@ -168,7 +164,6 @@ describe(UnitSyncService.name, () => {
         );
       }
 
-      // A unit that is still gone does not change again, one that returns does
       await Unit.updateMany({}, { handbookChangedAt: longAgo });
       await UnitSyncService.sync(nextYear, { write: true });
       expect(await changedAt('fit1049')).toEqual(longAgo);

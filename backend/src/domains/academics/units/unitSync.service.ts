@@ -65,12 +65,7 @@ class UnitSyncService {
     },
   });
 
-  /**
-   * Whether a scrape says something new about a unit in the database. A new
-   * handbook year alone is not news: it changes on every unit at once.
-   */
   static hasChanged = (scraped: object, stored: object) => {
-    // Mongoose adds an _id to every offering and requisite it stores
     const ignored = ['_id', 'unitCode', 'discontinued', 'handbookYear'];
     const plain = (fields: object) =>
       JSON.parse(

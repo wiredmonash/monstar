@@ -56,7 +56,6 @@ const UnitSchema = new Schema({
   handbookYear: { type: Number },
   // No longer in the current handbook
   discontinued: { type: Boolean, default: false },
-  // When a sync last found a real difference. Not set before the first one.
   handbookChangedAt: { type: Date },
 
   tags: {
