@@ -3,7 +3,6 @@ import { isDeepStrictEqual } from 'util';
 import type { AnyBulkWriteOperation } from 'mongoose';
 
 import Unit from './unit.model';
-import type { IUnit } from './unit.types';
 
 /**
  * A unit as the handbook scraper writes it (backend/scrapers/unit). Files
@@ -39,8 +38,6 @@ const MIN_SCRAPE_RATIO = 0.8;
 // GitHub caps a pull request body at 65,536 characters
 const MAX_LISTED = 200;
 
-type HandbookFields = ReturnType<typeof UnitSyncService.toHandbookFields>;
-
 class UnitSyncService {
   /**
    * The fields the handbook owns, in Unit model shape. Reviews, ratings, tags
@@ -72,27 +69,9 @@ class UnitSyncService {
    * Whether a scrape says something new about a unit in the database. A new
    * handbook year alone is not news: it changes on every unit at once.
    */
-  static hasChanged = (scraped: HandbookFields, unit: Partial<IUnit>) => {
-    const stored = {
-      name: unit.name?.trim(),
-      level: unit.level,
-      creditPoints: unit.creditPoints,
-      school: unit.school,
-      academicOrg: unit.academicOrg,
-      scaBand: unit.scaBand,
-      offerings: unit.offerings ?? null,
-      // Units loaded before the sync existed can lack some of these
-      requisites: {
-        permission: false,
-        prohibitions: [],
-        corequisites: [],
-        prerequisites: [],
-        cpRequired: 0,
-        ...unit.requisites,
-      },
-    };
+  static hasChanged = (scraped: object, stored: object) => {
     // Mongoose adds an _id to every offering and requisite it stores
-    const ignored = ['_id', 'handbookYear'];
+    const ignored = ['_id', 'unitCode', 'discontinued', 'handbookYear'];
     const plain = (fields: object) =>
       JSON.parse(
         JSON.stringify(fields, (key, value) =>

@@ -179,22 +179,6 @@ describe(UnitSyncService.name, () => {
       expect(await changedAt('fit1049')).not.toEqual(longAgo);
     });
 
-    it('should not call a unit changed because it was loaded without requisites', async () => {
-      // arrange
-      const scrape = await scrapeOfDatabase();
-      scrape['ACB1120'] = scrapedUnit({ requisites: null });
-      await UnitSyncService.sync(scrape, { write: true });
-      await Unit.collection.updateMany(
-        { unitCode: 'acb1120' },
-        { $unset: { requisites: 1, handbookChangedAt: 1 } }
-      );
-      // act
-      await UnitSyncService.sync(scrape, { write: true });
-      // assert
-      const after = (await Unit.findOne({ unitCode: 'acb1120' }).lean())!;
-      expect(after.handbookChangedAt).toBeUndefined();
-    });
-
     it('should refuse a scrape far smaller than the catalogue', async () => {
       // act + assert
       await expect(
