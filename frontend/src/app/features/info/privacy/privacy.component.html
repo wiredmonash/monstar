@@ -42,8 +42,8 @@
         </li>
         <li class="list-item">
           <b>The marks you save</b>, so you have them on every device you sign
-          in on. Only you can see them: no page or API shows them to anyone
-          else, not even to admins.
+          in on. Your browser encrypts them before it sends them, and no page or
+          API shows them to anyone else, not even to admins (section 4).
         </li>
         <li class="list-item">
           <b>A hash of your session token</b>, which keeps you signed in. No one
@@ -93,7 +93,8 @@
         While you are signed in, local storage also holds your account's ID, so
         that your other tabs notice when you sign out, and changes to your marks
         that your account has not saved yet. Those changes stay there until they
-        are saved or you sign out.
+        are saved or you sign out. Your browser also keeps the key that opens
+        your marks until you sign out.
       </p>
     </div>
 
@@ -102,7 +103,7 @@
       <ul class="list-items">
         <li class="list-item">
           <b>MongoDB Atlas</b> (AWS Sydney) is our main database and holds
-          everything above.
+          everything above. It gets your marks only in encrypted form.
         </li>
         <li class="list-item">
           <b>Vercel</b> (Sydney) serves the site, runs our API and counts page
@@ -116,6 +117,11 @@
         <li class="list-item">
           <b>Google Sign-In</b> confirms who is signing in. It sends us your
           email address, account ID, name and photo when you sign in.
+        </li>
+        <li class="list-item">
+          <b>Cloudflare</b> runs our key service, which gives your browser the
+          key to your marks. When you sign in, it gets the same details from
+          Google as we do. It checks them and stores nothing.
         </li>
         <li class="list-item">
           <b>Google Gemini</b> writes the AI overview on each unit page. It gets
@@ -168,7 +174,8 @@
         <li class="list-item">
           <b>People who manage MonSTAR's service accounts</b> on Atlas, Vercel,
           Cloudinary, Upstash and Google Cloud can reach the data those services
-          hold.
+          hold. Your marks are encrypted there, and only MonSTAR's maintainer
+          can get into the key service.
         </li>
       </ul>
     </div>
@@ -197,6 +204,15 @@
           <b>Permissions.</b> Only a review's author or an admin can edit or
           delete it, and only you or an admin can change your username or delete
           your account.
+        </li>
+        <li class="list-item">
+          <b>Marks.</b> Your browser encrypts your marks with AES-256. The key
+          comes from our key service, which makes it when you sign in with
+          Google and gives it only to your browser. Someone who breaks into our
+          database can't read your marks, and neither can the rest of our team.
+          MonSTAR's maintainer is the one person who can get into both the
+          database and the key service. They could open your marks, but only on
+          purpose.
         </li>
         <li class="list-item">
           <b>Secrets.</b> API keys and the token-signing secret live in Vercel's
@@ -274,11 +290,12 @@
       </h2>
       <ul class="list-items">
         <li class="list-item">
-          <b>See it.</b> When signed in, you can see your profile, reviews and
-          notifications on the site. For a full copy, email
+          <b>See it.</b> When signed in, you can see your profile, reviews,
+          notifications and marks on the site. For a full copy, email
           <a href="mailto:monstarapp@gmail.com">monstarapp&commat;gmail.com</a>
           from your Monash address. We reply within 30 days with your account
-          record, reviews, notifications and marks.
+          record, reviews and notifications. We only have your marks in
+          encrypted form, so the copy leaves them out.
         </li>
         <li class="list-item">
           <b>Correct it.</b> Change your username and picture on your profile

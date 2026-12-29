@@ -128,6 +128,9 @@ regions, come from the running services instead.
     photo.  Users can change both.
   \item Public pages and API responses show no account data beyond the
     username and profile picture.  Email addresses stay private.
+  \item The user's browser encrypts the marks they save, so people with
+    access to the database cannot read them there
+    (Section~\ref{sec:encryption}).
   \item MongoDB Atlas holds the data and Vercel runs the site, both in
     Sydney.  Cloudinary stores uploaded profile pictures in the United
     States (Section~\ref{sec:where}).
@@ -182,7 +185,7 @@ discards the name.
     Notifications & Created when someone likes the user's review
       & Tell the user who liked it
       & The user \\
-    Marks & What the user enters in the grade calculator
+    Marks, encrypted & What the user enters in the grade calculator
       & Give the user the same data on every device
       & The user; the API refuses everyone else, admins included \\
     Session token hash & Created at sign-in
@@ -196,7 +199,8 @@ discards the name.
 
 The record also holds housekeeping fields: a flag for Google sign-in and
 links to the user's reviews and notifications.  People with access to the
-database itself can read every field (Section~\ref{sec:infra}).
+database itself can read every field except the marks
+(Section~\ref{sec:infra}).
 
 Because the default username is the student's authcate, anyone who can search
 the Monash directory can find out who wrote a review until the student
@@ -238,7 +242,8 @@ preferences on its servers.
 While a user is signed in, local storage also holds the account's ID, so that
 other tabs notice a sign-out, and changes to marks that the account
 has not saved yet.  Those changes stay there until they are saved or
-the user signs out.
+the user signs out.  The browser also keeps the key to the user's marks, in
+IndexedDB, until the user signs out.
 
 \section{Where the data lives}
 \label{sec:where}
@@ -275,6 +280,11 @@ handles.
     Google Sign-In & Confirms who is signing in
       & Email address, account ID, name and photo, sent at sign-in
       & Google (global) \\
+    Cloudflare & Runs the key service, which gives the user's browser the key
+      to their marks
+      & The Google sign-in token (email address, account ID, name and photo);
+        it checks the token and stores nothing
+      & Cloudflare (global) \\
     Google Gemini API & Writes the AI overview on each unit page
       & Each unit's review titles, text, semesters, years, grades and
         ratings; no usernames, emails or account IDs
@@ -304,6 +314,7 @@ About page.
 
 % =========================================================================== %
 \subsection{Encryption}
+\label{sec:encryption}
 % =========================================================================== %
 
 The site redirects plain HTTP to HTTPS and sends a Strict-Transport-Security
@@ -311,6 +322,23 @@ header, so browsers use HTTPS on every later visit.  Atlas requires TLS on
 every database connection and encrypts its storage and snapshots at rest with
 AES-256.\footnote{\raggedright MongoDB, \emph{Configure Security Features for Clusters},
 \url{https://www.mongodb.com/docs/atlas/setup-cluster-security/}.}
+
+Marks get a layer of their own.  The user's browser encrypts them with
+AES-256-GCM before it sends them, and the database stores only the result.
+The key comes from the key service, a small program on Cloudflare that runs
+apart from MonSTAR's backend.  At each sign-in:
+\begin{enumerate}
+  \item the browser makes a one-time RSA key pair, and Google signs a hash of
+    its public key into the sign-in token;
+  \item the browser sends the token and the public key to the key service,
+    which checks Google's signature and the hash;
+  \item the key service makes the user's key from its master key and the
+    user's Google account ID (HMAC-SHA256), and returns it encrypted with the
+    public key (RSA-OAEP).
+\end{enumerate}
+The backend sees the same token but cannot use it to get the key, because the
+key service encrypts its answer for the browser named in the token.  The code
+is in \texttt{key-service/} in our repository.
 
 \section{Who can see the data}
 \label{sec:access}
@@ -354,6 +382,11 @@ connection string, which developers keep on their own machines for tasks such
 as regenerating AI overviews.  That string's database user can read and write
 every database on the cluster.
 
+Marks are the exception: the database holds them encrypted, and none of those
+accounts can make the key.  The key service runs in a Cloudflare account that
+only Jenul Ferdinand can log in to.  Jenul can also reach the database, so one
+person could open marks, on purpose (Section~\ref{sec:gaps}).
+
 Preview deployments, which Vercel builds for each branch except Dependabot's,
 use the same database and secrets.  Vercel's login protection limits who can open them, and
 builds from forks need our approval.  Anyone who can push a branch to the
@@ -378,6 +411,8 @@ repository can still run code against production data.
       does not require multi-factor authentication. \\
     Cloudinary & Only Jenul Ferdinand. \\
     Google Cloud (sign-in client and Gemini key) & Only Jenul Ferdinand. \\
+    Cloudflare (key service) & Only Jenul Ferdinand, in a personal
+      account. \\
     \bottomrule
   \end{tabularx}
   \caption{Who can log in to the services that hold user data.}
@@ -395,6 +430,9 @@ repository can still run code against production data.
   \item Google handles authentication.  The backend checks each Google
     token's signature and confirms Google issued it for MonSTAR before
     trusting it.
+  \item Google also signs the hash of a secret into the token.  Only the
+    user's browser has that secret and the backend asks for it, so nobody can
+    sign in with a copy of the token.
   \item The backend then checks the email address against the Monash student
     and staff formats and rejects any other address.
   \item MonSTAR has no password sign-in, and no account in the database
@@ -506,11 +544,12 @@ Table~\ref{tab:rights} shows how users see, correct and delete their data.
     \toprule
     \textbf{Request} & \textbf{How users do it} \\
     \midrule
-    See their data & Signed-in users see their profile, reviews and
-      notifications on the site.  For a full copy, they email
+    See their data & Signed-in users see their profile, reviews,
+      notifications and marks on the site.  For a full copy, they email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com} from their
       Monash address, and we reply within 30 days with their account record,
-      reviews, notifications and marks. \\
+      reviews and notifications.  We only have their marks in encrypted form,
+      so the copy leaves them out. \\
     Correct it & Change their username and picture on the profile page, and
       edit their reviews at any time. \\
     Delete it & Delete single reviews, or the whole account
@@ -544,6 +583,13 @@ We found these while preparing this statement.
     someone reviews and merges them.  Issue \#331 covers a least-privilege
     database user.  Previews also need their own database and secrets, and the
     GitHub, Vercel and Atlas access lists need a review.
+  \item \textbf{One person could open marks.}  Jenul Ferdinand runs the key
+    service and can reach the database (Section~\ref{sec:infra}).  Someone
+    outside the team could run the key service instead.
+  \item \textbf{The site's own code sees marks.}  The browser encrypts marks
+    with code that MonSTAR serves.  A change to that code could send them
+    elsewhere first.  The code is public, and reviewers have to catch such a
+    change.
   \item \textbf{No database backups.}  The free Atlas tier takes none, so an
     accidental deletion or a bad write cannot be undone.  A scheduled export
     or a paid tier would fix this.
