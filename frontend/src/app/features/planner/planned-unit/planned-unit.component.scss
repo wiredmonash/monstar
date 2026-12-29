@@ -1,5 +1,7 @@
 @import 'variables';
-@import '../planner';
+@import '../planner.mixins';
+
+@include planner-basics;
 
 :host {
   display: flex;
