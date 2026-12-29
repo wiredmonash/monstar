@@ -7,6 +7,7 @@ import {
   RecordUnit,
 } from './engine/grade-record.types';
 import { GRADES } from './grades-save.helper';
+import { FoundUnit } from './unit-search/unit-search.types';
 
 @Injectable({ providedIn: 'root' })
 export class GradesService {
@@ -28,7 +29,7 @@ export class GradesService {
     this.save.set({ ...this.record(), ...change });
   }
 
-  addUnit(unit: Pick<RecordUnit, 'code' | 'name' | 'level' | 'creditPoints'>) {
+  addUnit(unit: FoundUnit) {
     const { units, laterUnits } = this.record();
     const id = crypto.randomUUID();
     const added: RecordUnit = {

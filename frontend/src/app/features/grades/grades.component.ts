@@ -41,15 +41,12 @@ import {
   META_GRADES_TITLE,
 } from './grades.seo';
 import { GradesService } from './grades.service';
+import { Group } from './grades.types';
 import { holdStill, isFolding } from './hold-still.helper';
 import { NumberBoxComponent } from './number-box/number-box.component';
 import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
-import {
-  FoundUnit,
-  UnitSearchComponent,
-} from './unit-search/unit-search.component';
-
-type Group = 'now' | 'done' | 'half' | 'none';
+import { UnitSearchComponent } from './unit-search/unit-search.component';
+import { FoundUnit } from './unit-search/unit-search.types';
 
 const REGROUP_AFTER = 300;
 

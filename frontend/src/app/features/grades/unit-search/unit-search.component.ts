@@ -12,17 +12,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
 import { knownNumber } from '../engine/grade-record';
-import { RecordUnit } from '../engine/grade-record.types';
-
-export type FoundUnit = Pick<
-  RecordUnit,
-  'code' | 'name' | 'level' | 'creditPoints'
->;
-
-interface Search {
-  status: 'idle' | 'loading' | 'done' | 'failed';
-  units: FoundUnit[];
-}
+import { FoundUnit, Search } from './unit-search.types';
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
 const asCode = (text: string) => {
