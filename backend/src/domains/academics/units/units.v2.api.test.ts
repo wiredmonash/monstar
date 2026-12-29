@@ -49,11 +49,9 @@ describe('GET /api/v2/units/popular', () => {
     expect(res.status).toBe(200);
     // 10 of the 11 fixture units. Only the first three have distinct counts
     expect(res.body).toHaveLength(10);
-    expect(res.body.slice(0, 3).map((u: any) => u.unitCode)).toEqual([
-      'acb1120',
-      'acb2420',
-      'fit2095',
-    ]);
+    expect(
+      res.body.slice(0, 3).map((u: { unitCode: string }) => u.unitCode)
+    ).toEqual(['acb1120', 'acb2420', 'fit2095']);
   });
 });
 
@@ -93,12 +91,14 @@ describe('units for the unit cards', () => {
       expect(res.status).toBe(200);
       const units = res.body.units ?? res.body;
       const unit = units.find(
-        (u: any) => u.reviews.length && u.offerings?.length
+        (u: { reviews: string[]; offerings?: object[] }) =>
+          u.reviews.length && u.offerings?.length
       );
       expect(unit).toMatchObject({
         unitCode: expect.any(String),
         name: expect.any(String),
         avgOverallRating: expect.any(Number),
+        creditPoints: 6,
         ...badges,
       });
       expect(unit.reviews[0]).toEqual(expect.any(String));
@@ -114,7 +114,6 @@ describe('units for the unit cards', () => {
         'school',
         'academicOrg',
         'scaBand',
-        'creditPoints',
       ])
         expect(unit).not.toHaveProperty(field);
     }
@@ -183,7 +182,9 @@ describe('GET /api/v2/units/filter', () => {
     );
 
     expect(res.status).toBe(200);
-    const levels = new Set(res.body.units.map((u: any) => u.level));
+    const levels = new Set(
+      res.body.units.map((u: { level: number }) => u.level)
+    );
     expect([...levels].sort()).toEqual([2, 3]);
   });
 
@@ -290,11 +291,9 @@ describe('GET /api/v2/units/:unitCode/required-by', () => {
     );
 
     expect(res.status).toBe(200);
-    expect(res.body.map((u: any) => u.unitCode).sort()).toEqual([
-      'acb2120',
-      'acb2220',
-      'acb2420',
-    ]);
+    expect(
+      res.body.map((u: { unitCode: string }) => u.unitCode).sort()
+    ).toEqual(['acb2120', 'acb2220', 'acb2420']);
     for (const unit of res.body)
       expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
   });

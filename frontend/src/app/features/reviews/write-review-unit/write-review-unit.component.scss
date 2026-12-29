@@ -118,6 +118,17 @@
       max-width: 22rem;
     }
 
+    // Sits in the margin below the field, so the dialog keeps its height
+    .text-count {
+      height: 0;
+      color: var(--text-color-secondary);
+      font-variant-numeric: tabular-nums;
+
+      &.full {
+        color: var(--red-300);
+      }
+    }
+
     // Adjust dropdown width for mobile
     ::ng-deep .p-dropdown {
       width: 100% !important;

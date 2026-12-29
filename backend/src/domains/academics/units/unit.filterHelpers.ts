@@ -1,3 +1,5 @@
+import type { OfferingQuery, UnitFilters, UnitQuery } from './unit.types';
+
 /**
  * Helper functions for unit filtering and query building
  */
@@ -14,8 +16,8 @@ function buildFilterQuery({
   showReviewed = 'false',
   showUnreviewed = 'false',
   hideNoOfferings = 'false',
-}: Record<string, any> = {}) {
-  const query: Record<string, any> = {};
+}: UnitFilters = {}) {
+  const query: UnitQuery = {};
 
   // Search filter (unit code or name), escaped so input matches as plain text
   if (search) {
@@ -29,21 +31,19 @@ function buildFilterQuery({
   }
 
   // A repeated query key arrives as an array and matches any of its values
-  const anyOf = (value: any, map = (v: any) => v) =>
-    Array.isArray(value) && value.length > 0
-      ? { $in: value.map(map) }
-      : map(value);
+  const anyOf = <T>(value: string | string[], map: (text: string) => T) =>
+    Array.isArray(value) ? { $in: value.map(map) } : map(value);
 
   // Faculty filter
-  if (faculty) query.school = anyOf(faculty, (f) => 'Faculty of ' + f);
+  if (faculty) query.school = anyOf(faculty, (f) => `Faculty of ${f}`);
 
   // Year level filter
   if (level) query.level = anyOf(level, Number);
 
   // Semester and campus must hold for the same offering
-  const offering: Record<string, any> = {};
-  if (semesters) offering.period = anyOf(semesters);
-  if (campuses) offering.location = anyOf(campuses);
+  const offering: OfferingQuery = {};
+  if (semesters) offering.period = anyOf(semesters, String);
+  if (campuses) offering.location = anyOf(campuses, String);
   if (semesters || campuses) query.offerings = { $elemMatch: offering };
 
   // Reviewed/Unreviewed filters
