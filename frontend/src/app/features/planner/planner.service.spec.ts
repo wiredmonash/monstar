@@ -8,8 +8,9 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { MOST_PLANS, SavedPlans } from './planner-save.helper';
+import { MOST_PLANS } from './planner-save.helper';
 import { PlannerService } from './planner.service';
+import { SavedPlans } from './planner.types';
 
 describe('PlannerService', () => {
   const data = signal<SavedPlans | null>(null);
@@ -38,7 +39,7 @@ describe('PlannerService', () => {
     ready.set(true);
     store.add('FIT1045');
     expect(store.plan().waiting).toEqual(['FIT1045']);
-    expect(data()!.plans[0].text).toContain('w=FIT1045');
+    expect(data()?.plans[0].text).toContain('w=FIT1045');
   });
 
   it('undoes its own edits, but not over those of another tab or device', () => {
@@ -86,10 +87,9 @@ describe('PlannerService', () => {
   it('never gives a new plan the id of a deleted one', () => {
     const ids = new Set<string | null>();
     for (let i = 1; i <= 3; i++) {
-      // The page always shows a plan, which is saved with its first edit
       store.add('FIT1045');
       store.addPlan('New plan');
-      data()!.plans.forEach(({ id }) => ids.add(id));
+      data()?.plans.forEach(({ id }) => ids.add(id));
       expect(ids.size).toBe(2 * i);
       store.deletePlan();
       store.deletePlan();

@@ -3,10 +3,9 @@ import { ELECTIVE } from './engine/catalogue';
 import { Catalogue, Group, Unit } from './engine/catalogue.types';
 import { periodById } from './engine/periods';
 import { Slot } from './engine/periods.types';
+import { findUnit } from './engine/rules';
 import { Issue } from './engine/rules.types';
-import { Reason } from './engine/suggest';
-
-/** Short sentences for rules, small enough to fit on a unit card */
+import { Reason } from './engine/suggest.types';
 
 export const nameOf = (code: string) => (code === ELECTIVE ? 'Elective' : code);
 
@@ -19,7 +18,6 @@ export const countWord = (count: number) => WORDS[count] ?? String(count);
 export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** "FIT2014 needs one of five maths units" */
 export const choiceText = (code: string, need: number, options: string[]) => {
   const areas = new Set(options.map((option) => option.slice(0, 3)));
   const [area] = areas;
@@ -31,11 +29,9 @@ export const choiceText = (code: string, need: number, options: string[]) => {
   return `${code} needs ${countWord(need)} of ${countWord(options.length)} ${kind}units`;
 };
 
-/** The same when some of the others would leave another unit without */
 export const swapText = (code: string, count: number) =>
   `You could take ${countWord(count)} other ${count === 1 ? 'unit' : 'units'} instead of ${code}`;
 
-/** What stands on the card of a unit that the auto-planner added */
 export const reasonText = (reason?: Reason) => {
   if (!reason) return 'No longer needed';
   return 'credit' in reason
@@ -56,14 +52,13 @@ const isOfferedAt = (unit: Unit, campuses: readonly string[]) =>
       !campuses.length || places.some((place) => campuses.includes(place))
   );
 
-/** The units of a group a student can still take, those on campus first */
 export const optionsOf = (
   group: Group,
   catalogue: Catalogue,
   campuses: readonly string[]
 ) => {
   const onCampus = (code: string) =>
-    isOfferedAt(catalogue.units.get(code)!, campuses);
+    isOfferedAt(findUnit(code, catalogue), campuses);
   const codes = [...group.codes].filter(
     (code) => catalogue.units.get(code)?.gone === false
   );
@@ -74,7 +69,6 @@ export const optionsOf = (
   ];
 };
 
-/** The units of a group that have left the handbook */
 export const oldOptionsOf = (group: Group, catalogue: Catalogue) =>
   [...group.codes].filter((code) => catalogue.units.get(code)?.gone !== false);
 
@@ -93,7 +87,7 @@ const describeGroup = (
 };
 
 export const periodNames = (ids: string[]) => {
-  const names = ids.map((id) => periodById(id)!.label);
+  const names = ids.flatMap((id) => periodById(id)?.label ?? []);
   return names.length > SHOWN
     ? `${names.slice(0, SHOWN).join(', ')} and ${names.length - SHOWN} more`
     : list(names, 'or');
@@ -162,14 +156,13 @@ export const issueText = (
   }
 };
 
-/** A rule named by the auto-planner, as a sentence that stands on its own */
 export const ruleText = (
   rule: string,
   goal: Goal,
   catalogue: Catalogue
 ): string => {
   const [kind, code, extra] = rule.split(':');
-  const unit = catalogue.units.get(code);
+  const unit = findUnit(code, catalogue);
   switch (kind) {
     case 'limit':
       return `At most ${goal.limit} credit points a semester`;
@@ -178,18 +171,18 @@ export const ruleText = (
     case 'not':
       return `${code} and ${extra} cannot be taken together`;
     case 'credit':
-      return `${code} needs ${unit!.cpRequired} credit points before it`;
+      return `${code} needs ${unit.cpRequired} credit points before it`;
     case 'offered':
-      return unit!.offerings.size
-        ? `${code} only runs in ${periodNames([...unit!.offerings.keys()])}`
+      return unit.offerings.size
+        ? `${code} only runs in ${periodNames([...unit.offerings.keys()])}`
         : `${code} has no ${catalogue.year} offering`;
     case 'campus':
-      return isOfferedAt(unit!, goal.campuses)
+      return isOfferedAt(unit, goal.campuses)
         ? `${code} is not always offered at ${placeNames(goal.campuses)}`
         : `${code} is not offered at ${placeNames(goal.campuses)}`;
     default: {
       const prerequisite = kind === 'prerequisite';
-      const groups = prerequisite ? unit!.prerequisites : unit!.corequisites;
+      const groups = prerequisite ? unit.prerequisites : unit.corequisites;
       const group = describeGroup(
         groups[Number(extra)],
         catalogue,

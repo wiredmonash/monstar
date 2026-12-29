@@ -78,7 +78,6 @@ export const routes: Routes = [
     path: 'planner',
     canMatch: [
       () => {
-        // The page shows its own message when this fails
         requestCatalogue().catch(() => undefined);
         return true;
       },

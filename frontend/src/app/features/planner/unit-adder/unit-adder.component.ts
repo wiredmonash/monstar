@@ -14,14 +14,12 @@ import {
   AutoComplete,
   AutoCompleteCompleteEvent,
   AutoCompleteModule,
-  AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
 import { Catalogue, Unit } from '../engine/catalogue.types';
 import { searchUnits, unitsIn } from '../engine/suggest';
 
 const MAX_SUGGESTIONS = 30;
 
-/** Finds units by code or name, or takes a pasted list. Stays open for more. */
 @Component({
   selector: 'app-unit-adder',
   standalone: true,
@@ -32,7 +30,6 @@ const MAX_SUGGESTIONS = 30;
 })
 export class UnitAdderComponent implements AfterViewInit {
   catalogue = input.required<Catalogue>();
-  /** For screen readers, says where the units go */
   label = input.required<string>();
   pick = output<string[]>();
   close = output<void>();
@@ -51,13 +48,11 @@ export class UnitAdderComponent implements AfterViewInit {
     this.suggestions.set(searchUnits(query, this.catalogue(), MAX_SUGGESTIONS));
   }
 
-  choose({ value }: AutoCompleteSelectEvent) {
+  choose({ value }: { value: Unit }) {
     this.pick.emit([value.code]);
-    // The box shows the picked unit unless it is cleared after this event
     setTimeout(() => this.box()?.clear());
   }
 
-  /** A list of units, as copied from a course map or an email */
   paste(event: ClipboardEvent) {
     const codes = unitsIn(
       event.clipboardData?.getData('text') ?? '',
@@ -68,7 +63,6 @@ export class UnitAdderComponent implements AfterViewInit {
     this.pick.emit(codes);
   }
 
-  /** Escape closes the suggestions first, then the box */
   escape() {
     if (!this.box()?.overlayVisible) this.close.emit();
   }

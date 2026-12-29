@@ -91,8 +91,11 @@ describe('saved plans', () => {
 
   it('drops fields it does not know', async () => {
     const userId = await addUser();
-    const data = { ...plans, admin: true };
-    data.plans = [{ ...plans.plans[0], extra: {} } as never];
+    const data = {
+      ...plans,
+      admin: true,
+      plans: [{ ...plans.plans[0], extra: {} }],
+    };
     await put(userId, { version: 0, data });
     expect((await get(userId)).body.data).toEqual(plans);
   });

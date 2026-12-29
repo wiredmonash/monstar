@@ -1,5 +1,7 @@
 @import 'variables';
-@import '../planner';
+@import '../planner.mixins';
+
+@include planner-basics;
 
 :host {
   display: block;
@@ -206,7 +208,6 @@ a.chip:hover {
 }
 
 .place {
-  // How well it fits, explained below the list
   i {
     color: $ok;
   }

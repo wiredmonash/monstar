@@ -12,7 +12,7 @@ import { environment } from 'environments/environment';
 import { ELECTIVE } from './engine/catalogue';
 import { addUnit, emptyPlan } from './engine/edit';
 import { encodePlan } from './engine/share';
-import { SavedPlan } from './engine/share.types';
+import { PlanPlacement, SavedPlan } from './engine/share.types';
 import { catalogueOf, place, rawUnit } from './engine/testing';
 import { PlannerComponent } from './planner.component';
 
@@ -61,21 +61,25 @@ describe('PlannerComponent', () => {
 
   afterEach(() => localStorage.clear());
 
-  const page = () => fixture.nativeElement as HTMLElement;
+  const page = (): HTMLElement => fixture.nativeElement;
+  const find = <T extends HTMLElement>(selector: string) => {
+    const found = page().querySelector<T>(selector);
+    if (!found) throw new Error(`No ${selector}`);
+    return found;
+  };
   const textOf = (selector: string, from: Element = page()) =>
-    Array.from(from.querySelectorAll(selector), (element) =>
-      element.textContent!.replace(/\s+/g, ' ').trim()
+    Array.from(from.querySelectorAll(selector), ({ textContent }) =>
+      (textContent ?? '').replace(/\s+/g, ' ').trim()
     );
   const show = (plan: SavedPlan) => {
     fixture.componentInstance.store.update(() => plan);
     fixture.detectChanges();
   };
   const click = (selector: string) => {
-    page().querySelector<HTMLElement>(selector)!.click();
+    find(selector).click();
     fixture.detectChanges();
   };
 
-  /** What the page says about AAA1001 in 2027S1 with one more unit */
   const verdict = (code?: string, where?: string) => {
     let plan = addUnit(emptyPlan(2027), 'AAA1001', '2027S1');
     if (code) plan = addUnit(plan, code, where);
@@ -137,7 +141,6 @@ describe('PlannerComponent', () => {
       ...addUnit(emptyPlan(2027), 'AAA1001'),
       campuses: ['City (Melbourne)', "King's College London"],
     };
-    // The sign-in goes back to the address as the router writes it
     const router = TestBed.inject(Router);
     const url = router.serializeUrl(
       router.parseUrl(`/planner#${encodePlan(plan)}`)
@@ -163,7 +166,7 @@ describe('PlannerComponent', () => {
   it('counts credit points against a total the student can change', () => {
     show({ ...emptyPlan(2027), done: ['AAA1001', 'AAA9999'] });
     expect(textOf('.credits')[0]).toMatch(/^12 of .* credit points$/);
-    const total = page().querySelector<HTMLSelectElement>('.credits select')!;
+    const total = find<HTMLSelectElement>('.credits select');
     expect(total.value).toBe('144');
     total.value = '192';
     total.dispatchEvent(new Event('change'));
@@ -175,7 +178,6 @@ describe('PlannerComponent', () => {
     const { store } = fixture.componentInstance;
     fixture.componentInstance.addUnits(['AAA1001', 'AAA9999'], 'done');
     expect(store.plan().done).toEqual(['AAA1001', 'AAA9999']);
-    // An old unit cannot be taken any more, only passed
     fixture.componentInstance.addUnits(['AAA1002', 'AAA8888'], 'waiting');
     const old = { code: 'AAA9999', place: 'done', index: 1 };
     expect(store.move(old, '2027S1')).toBeFalse();
@@ -185,8 +187,11 @@ describe('PlannerComponent', () => {
   });
 
   it('labels the units that were added, and swaps them', () => {
-    const placements = place({ '2027S1': 'AAA1001', '2027S2': 'AAA2001' });
-    placements[0] = { ...placements[0], added: true } as never;
+    const placements: PlanPlacement[] = place({
+      '2027S1': 'AAA1001',
+      '2027S2': 'AAA2001',
+    });
+    placements[0].added = true;
     show({ ...emptyPlan(2027), placements });
     expect(textOf('[data-code="AAA1001"]')[0]).toContain('Needed for AAA2001');
     expect(textOf('.choice h2')).toEqual([
@@ -227,7 +232,7 @@ describe('PlannerComponent', () => {
       4
     );
     click('[data-place="2027S1"] .gap');
-    const picker = page().querySelector('app-slot-picker')!;
+    const picker = find('app-slot-picker');
     expect(textOf('.code', picker)[0]).toContain('AAA1001');
     expect(textOf('.rating', picker)).toEqual(['Rated 4.4 out of 5,']);
     expect(textOf('.reviews', picker)).toEqual(['38 reviews']);
@@ -236,7 +241,6 @@ describe('PlannerComponent', () => {
     click('app-slot-picker .pick');
     const { store } = fixture.componentInstance;
     expect(store.plan().placements[0].code).toBe('AAA1001');
-    // It stays open for the next place
     fixture.componentInstance.pick(ELECTIVE);
     fixture.detectChanges();
     expect(page().querySelectorAll('[data-place="2027S1"] .gap').length).toBe(

@@ -107,15 +107,15 @@
   @if (
     store.save.status() !== 'unreached' && store.save.status() !== 'signedOut'
   ) {
-    <!-- How the plan is doing, then which plan it is, when and where -->
     <div class="summary" [attr.inert]="store.save.ready() ? null : ''">
       @if (store.progress(); as progress) {
         @if (!empty()) {
           <span class="credits">
             <b>{{ progress.credits }}</b> of
             <select
+              #degree
               aria-label="Credit points of your whole degree"
-              (change)="setTotal($any($event.target).value)"
+              (change)="setTotal(degree.value)"
             >
               @for (total of totalChoices(); track total) {
                 <option
@@ -192,7 +192,7 @@
         @if (store.plans().length > 1) {
           <label
             >Open
-            <select (change)="store.open($any($event.target).value)">
+            <select #opened (change)="store.open(opened.value)">
               @for (plan of store.plans(); track plan.id) {
                 <option
                   [value]="plan.id"
@@ -239,7 +239,7 @@
       <section id="settings" class="menu" aria-label="Settings">
         <label
           >First semester
-          <select (change)="setStart($any($event.target).value)">
+          <select #start (change)="setStart(start.value)">
             @for (year of startChoices(); track year) {
               @for (half of [1, 2]; track half) {
                 <option
@@ -257,7 +257,7 @@
         </label>
         <label
           >Length
-          <select (change)="setYears($any($event.target).value)">
+          <select #length (change)="setYears(length.value)">
             @for (count of yearChoices; track count) {
               <option [value]="count" [selected]="store.plan().years === count">
                 {{ plural(count, 'year') }}
@@ -267,7 +267,7 @@
         </label>
         <label
           >Most a semester
-          <select (change)="setLimit($any($event.target).value)">
+          <select #most (change)="setLimit(most.value)">
             @for (limit of limitChoices; track limit) {
               <option [value]="limit" [selected]="store.plan().limit === limit">
                 {{ limit }} credit points
@@ -279,7 +279,7 @@
           <span aria-hidden="true">Campuses</span>
           <p-multiSelect
             class="campus"
-            [options]="$any(store.catalogue()?.campuses ?? [])"
+            [options]="campusChoices()"
             [ngModel]="store.plan().campuses"
             (ngModelChange)="setCampuses($event)"
             placeholder="Any campus"
@@ -305,7 +305,6 @@
       </div>
     }
 
-    <!-- What the auto-planner found -->
     <div aria-live="polite">
       @if (conflict(); as conflict) {
         <div class="notice conflict">
@@ -411,7 +410,7 @@
                 as catalogue
               ) {
                 <app-unit-adder
-                  [catalogue]="$any(catalogue)"
+                  [catalogue]="catalogue"
                   [label]="shelf.adderLabel"
                   (pick)="addUnits($event, shelf.place)"
                   (close)="closeAdder(shelf.place)"

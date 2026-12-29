@@ -13,7 +13,7 @@ import { catchError, from, of, startWith, switchMap } from 'rxjs';
 import { requestWrittenRules } from '../catalogue-request.helper';
 import { Unit } from '../engine/catalogue.types';
 import { countsTowards, ELECTIVE } from '../engine/catalogue';
-import { Item, Place } from '../engine/edit';
+import { Item, Place } from '../engine/edit.types';
 import { periodById } from '../engine/periods';
 import { relationOf } from '../engine/rules';
 import { reasonFor, swapsFor } from '../engine/suggest';
@@ -31,7 +31,6 @@ import { UnitRowComponent } from '../unit-row/unit-row.component';
 const SHOWN = 12;
 const SWAPS = 5;
 
-/** Everything about one unit: its rules, where it fits and what it opens up */
 @Component({
   selector: 'app-unit-panel',
   standalone: true,
@@ -44,16 +43,11 @@ export class UnitPanelComponent {
   store = inject(PlannerService);
 
   code = input.required<string>();
-  /** Where the unit is, if the plan has it */
   item = input<Item>();
   close = output<void>();
-  /** Show another unit */
   show = output<string>();
-  /** The unit changed place */
   moved = output<Place>();
-  /** Take another unit instead of this one */
   swap = output<string>();
-  /** Pick a unit for the place of this elective */
   choose = output<void>();
 
   nameOf = nameOf;
@@ -63,35 +57,33 @@ export class UnitPanelComponent {
     this.store.catalogue()?.units.get(this.code())
   );
   placed = computed(() => {
-    const { place } = this.item() ?? {};
-    return !!place && place !== 'done' && place !== 'waiting';
+    const item = this.item();
+    return item?.place === 'done' || item?.place === 'waiting'
+      ? undefined
+      : item;
   });
-  locked = computed(
-    () =>
-      this.placed() &&
-      !!this.store.plan().placements[this.item()!.index]?.locked
-  );
+  locked = computed(() => {
+    const item = this.placed();
+    return !!item && !!this.store.plan().placements[item.index]?.locked;
+  });
 
   issues = computed(() => {
     const catalogue = this.store.catalogue();
-    if (!catalogue || !this.placed()) return [];
-    return (this.store.report()?.issues[this.item()!.index] ?? []).map(
-      (issue) => ({
-        level: issue.level,
-        text: issueText(issue, catalogue, this.store.plan().campuses),
-      })
-    );
+    const item = this.placed();
+    if (!catalogue || !item) return [];
+    return (this.store.report()?.issues[item.index] ?? []).map((issue) => ({
+      level: issue.level,
+      text: issueText(issue, catalogue, this.store.plan().campuses),
+    }));
   });
 
-  /** Each group of units it needs, with the ones the plan has marked */
   groups = computed(() => {
     const catalogue = this.store.catalogue();
     const unit = this.unit();
     if (!catalogue || !unit) return [];
     const { campuses, done, placements } = this.store.plan();
-    const slot = this.placed()
-      ? placements[this.item()!.index]?.slot
-      : undefined;
+    const item = this.placed();
+    const slot = item && placements[item.index]?.slot;
 
     return [
       ...unit.prerequisites.map((group) => ({ group, before: true })),
@@ -139,12 +131,11 @@ export class UnitPanelComponent {
     { initialValue: this.none }
   );
 
-  /** Why it is here, and the units that would do as well */
   choice = computed(() => {
     const catalogue = this.store.catalogue();
-    const item = this.item();
+    const item = this.placed();
     const plan = this.store.plan();
-    const placement = this.placed() && item && plan.placements[item.index];
+    const placement = item && plan.placements[item.index];
     if (!catalogue || !placement) return undefined;
     const reason = reasonFor(plan, item.index, catalogue);
     const found = swapsFor(plan, item.index, catalogue);
@@ -171,13 +162,16 @@ export class UnitPanelComponent {
 
   prohibitions = computed(() =>
     [...(this.unit()?.prohibitions ?? [])]
-      .filter((code) => this.store.catalogue()!.units.has(code))
+      .filter((code) => this.isUnit(code))
       .slice(0, SHOWN)
   );
 
   offerings = computed(() =>
     [...(this.unit()?.offerings ?? [])]
-      .map(([id, campuses]) => ({ period: periodById(id)!, campuses }))
+      .flatMap(([id, campuses]) => {
+        const period = periodById(id);
+        return period ? [{ period, campuses }] : [];
+      })
       .sort((a, b) => a.period.start - b.period.start)
       .map(({ period, campuses }) => ({
         label: period.label,
@@ -185,7 +179,6 @@ export class UnitPanelComponent {
       }))
   );
 
-  /** Every column with how well the unit would sit in it */
   places = computed(() => {
     const code = this.code();
     const item = this.item();
@@ -225,14 +218,12 @@ export class UnitPanelComponent {
       `https://handbook.monash.edu/${this.store.catalogue()?.year}/units/${this.code()}`
   );
 
-  /** Passing it meets the rule, though it cannot be taken any more */
   passed(code: string) {
     this.store.add(code, 'done');
   }
 
-  /** "ATS1xxx" stands for many units, so there is nothing to show for it */
   isUnit(code: string) {
-    return this.store.catalogue()!.units.has(code);
+    return !!this.store.catalogue()?.units.has(code);
   }
 
   put(place: Place) {
@@ -243,7 +234,8 @@ export class UnitPanelComponent {
   }
 
   remove() {
-    this.store.remove(this.item()!);
+    const item = this.item();
+    if (item) this.store.remove(item);
     this.close.emit();
   }
 }

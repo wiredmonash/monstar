@@ -1,5 +1,7 @@
 @import 'variables';
-@import 'planner';
+@import './planner.mixins';
+
+@include planner-basics;
 
 $side: 21rem;
 $label: 7.5rem;
@@ -23,8 +25,6 @@ h3 {
   margin: 0 auto;
   padding: 2rem 1.5rem 3rem;
 }
-
-/* ----------------------------------- Top ---------------------------------- */
 
 .top {
   display: flex;
@@ -83,7 +83,6 @@ h3 {
     opacity: 0.4;
   }
 
-  // The next thing to do
   &.first {
     border-color: $primary-color;
     background: $primary-color;
@@ -133,7 +132,6 @@ h3 {
     }
   }
 
-  // Green only when nothing is broken, left to check or still to plan
   .ok {
     color: $ok;
   }
@@ -150,8 +148,6 @@ h3 {
     color: #b8b8b8;
   }
 }
-
-/* ------------------------------ Plan, settings ----------------------------- */
 
 .fold {
   display: inline-flex;
@@ -199,7 +195,6 @@ h3 {
     display: grid;
     gap: 0.35rem;
     min-width: 0;
-    // PrimeFlex has a .field too
     margin: 0;
     color: #b8b8b8;
     font-size: 0.8rem;
@@ -243,8 +238,6 @@ h3 {
   }
 }
 
-/* --------------------------------- Notices -------------------------------- */
-
 .notice {
   margin: 1rem 0;
   padding: 1rem 1.25rem;
@@ -279,8 +272,6 @@ h3 {
   }
 }
 
-/* --------------------------------- Shelves -------------------------------- */
-
 .shelves {
   display: flex;
   flex-wrap: wrap;
@@ -288,7 +279,6 @@ h3 {
   gap: 0.9rem 1rem;
   margin-top: 0.9rem;
 
-  // "Add units to plan" goes next to "Add", or below the first passed unit
   &:not(.filled):has(.slim) .shelf {
     flex: 0 1 auto;
   }
@@ -374,8 +364,6 @@ h3 {
   }
 }
 
-/* ---------------------------------- Board --------------------------------- */
-
 .body {
   margin-top: 1.5rem;
 }
@@ -408,7 +396,6 @@ h3 {
     letter-spacing: 0;
   }
 
-  // The year stands above the first semester's name
   &:nth-of-type(1) header {
     padding-top: 1.75rem;
   }
@@ -452,7 +439,6 @@ h3 {
   user-select: none;
   touch-action: manipulation;
 
-  // Same colours as the unit map: green builds up to it, orange follows
   &.selected {
     box-shadow:
       0 0 0 2px $bg-dark-color,
@@ -576,7 +562,6 @@ h3 {
   background: $level-4;
 }
 
-// While a unit is on the move, each semester shows how well it would fit
 .moving .places {
   &.ok {
     box-shadow: 0 0 0 3px $ok;
@@ -600,7 +585,6 @@ h3 {
   opacity: 1 !important;
 }
 
-// CDK expects the app to have this style, for its announcements and focus traps
 ::ng-deep .cdk-visually-hidden {
   @extend .sr-only;
 }
@@ -628,8 +612,6 @@ footer {
     color: #fff;
   }
 }
-
-/* --------------------------------- Details -------------------------------- */
 
 .panel {
   position: relative;
@@ -695,7 +677,6 @@ footer {
     min-width: 0;
   }
 
-  // Points at the semester it is about
   .pointed::before {
     position: absolute;
     top: 3.4rem;
@@ -745,7 +726,6 @@ footer {
     }
   }
 
-  // The name and "Add" share a line until there are units
   .shelf:not(:has(.unit, app-unit-adder)) {
     grid-template-columns: minmax(0, 1fr) auto;
   }

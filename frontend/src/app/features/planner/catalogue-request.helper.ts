@@ -9,11 +9,7 @@ const get = async (path: string) => {
 
 let request: Promise<ICatalogueResponse> | undefined;
 
-/**
- * Every unit's planning rules. The route asks for them while the page's code is
- * still on its way, so the page finds them loaded or half way there.
- */
-export const requestCatalogue = () =>
+export const requestCatalogue = (): Promise<ICatalogueResponse> =>
   (request ??= get('units').catch((error) => {
     request = undefined;
     throw error;

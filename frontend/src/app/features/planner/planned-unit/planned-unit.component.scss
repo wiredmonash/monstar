@@ -1,5 +1,7 @@
 @import 'variables';
-@import '../planner';
+@import '../planner.mixins';
+
+@include planner-basics;
 
 :host {
   display: flex;
@@ -70,7 +72,6 @@
   overflow-wrap: anywhere;
 }
 
-// Dark enough to read on every level colour
 .error {
   color: #a30d2d;
 }

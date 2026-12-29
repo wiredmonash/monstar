@@ -1,13 +1,10 @@
 /// <reference lib="webworker" />
 import { autoPlan, findFixes } from './auto-plan';
-import { Goal } from './auto-plan.types';
+import { AutoPlanReply, AutoPlanRequest, Goal } from './auto-plan.types';
 import { readCatalogue } from './catalogue';
 import { ICatalogueResponse } from './catalogue.schema';
 import { Catalogue } from './catalogue.types';
-import { slotByKey } from './periods';
-import { AutoPlanReply, AutoPlanRequest } from './auto-plan.messages';
-
-// The search can take seconds, so it runs here and the page stays responsive
+import { placementOf } from './edit';
 
 let catalogue: Catalogue | undefined;
 
@@ -23,10 +20,7 @@ addEventListener(
     const reply = (message: AutoPlanReply) => postMessage(message);
     const goal: Goal = {
       ...data.goal,
-      locked: data.goal.locked.map(({ code, slot }) => ({
-        code,
-        slot: slotByKey(slot)!,
-      })),
+      locked: data.goal.locked.map(placementOf),
     };
     const result = autoPlan(goal, catalogue);
     if (result.status === 'found')

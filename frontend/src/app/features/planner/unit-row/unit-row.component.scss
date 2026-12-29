@@ -1,5 +1,7 @@
 @import 'variables';
-@import '../planner';
+@import '../planner.mixins';
+
+@include planner-basics;
 
 :host {
   display: flex;
@@ -21,7 +23,6 @@
 }
 
 .code {
-  // Tall enough to tap without spreading the lines
   margin: -0.4rem 0;
   padding: 0.4rem 0;
   border: 0;
