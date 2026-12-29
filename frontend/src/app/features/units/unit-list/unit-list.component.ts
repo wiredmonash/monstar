@@ -211,12 +211,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
    */
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
-    // Search bar html element
     const searchInput = document.getElementById(
       'searchInput'
     ) as HTMLInputElement;
 
-    // Focuses on search bar
     if (event.ctrlKey && event.key === 'k') {
       event.preventDefault();
       if (searchInput) {
@@ -224,7 +222,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.sortByDropdown.hide();
       }
     }
-    // Focuses on sort by dropdown
     if (event.ctrlKey && event.key === 'f') {
       event.preventDefault();
       if (this.sortByDropdown) {
@@ -238,7 +235,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
         }
       }
     }
-    // Unfocuses on all
     if (event.key === 'Escape') {
       event.preventDefault();
       const activeElement = document.activeElement as HTMLElement;
