@@ -66,19 +66,16 @@ export class ChangelogComponent implements OnInit {
     return '';
   }
 
-  isCategorized(content: any): boolean {
+  isCategorized(content: ChangelogEntry['content']): boolean {
     return !Array.isArray(content);
   }
 
-  getCategories(content: any): string[] {
+  getCategories(content: ChangelogEntry['content']): string[] {
     return Object.keys(content);
   }
 
-  getItems(content: any, category?: string): string[] {
-    if (category) {
-      return content[category];
-    }
-    return content;
+  getItems(content: ChangelogEntry['content'], category = ''): string[] {
+    return Array.isArray(content) ? content : content[category];
   }
 
   trackByYear(index: number, year: ChangelogYear): number {

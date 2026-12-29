@@ -112,7 +112,8 @@ describe('UnitListComponent', () => {
     navbar.className = 'navbar';
     const animate = spyOn(navbar, 'animate');
     spyOnProperty(window, 'scrollY').and.returnValues(500, 0);
-    const scrollTo = spyOn<any>(window, 'scrollTo');
+    const page: { scrollTo(options: ScrollToOptions): void } = window;
+    const scrollTo = spyOn(page, 'scrollTo');
 
     component.onPageChange({ first: 24, rows: 24 });
     expect(scrollTo).not.toHaveBeenCalled();
