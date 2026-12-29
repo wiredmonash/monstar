@@ -2,8 +2,10 @@ import { AsyncPipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { IUpdateReview } from '@features/reviews/review.schema';
@@ -18,6 +20,7 @@ import {
   map,
   Observable,
   of,
+  finalize,
   shareReplay,
   switchMap,
   tap,
@@ -30,6 +33,7 @@ import { State } from './user-profile.state';
   standalone: true,
   imports: [
     AsyncPipe,
+    GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
     SkeletonModule,
@@ -47,6 +51,9 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
+  private saves = inject(AutoSaveService);
+  private losesUnsaved = false;
+  private leaving = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
@@ -168,24 +175,48 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  logout() {
-    this.userService.logout().subscribe({
-      next: () => {
-        this.router.navigate(['/']);
-      },
-      error: () => {
-        // The session had already ended, so the interceptor cleared it
-        if (!this.userService.currentUserValue) {
-          this.router.navigate(['/']);
-          return;
-        }
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Not logged out',
-          detail: 'Something went wrong. Please try again',
-        });
-      },
-    });
+  async logout() {
+    if (this.leaving) return;
+    this.leaving = true;
+    const userId = this.userService.getId();
+    const saved = await this.saves.flush();
+    if (!this.userService.getId() && !this.losesUnsaved) {
+      await this.router.navigate(['/']);
+      return;
+    }
+    if (!saved && !this.losesUnsaved) {
+      this.losesUnsaved = true;
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Not logged out',
+        detail:
+          'Your last changes to your marks or plans are not saved. Log out again to lose them.',
+        sticky: true,
+      });
+      setTimeout(() => (this.leaving = false), 1000);
+      return;
+    }
+    const forget = () => {
+      if (userId) this.saves.forget(userId);
+      void this.router.navigate(['/']);
+    };
+    this.userService
+      .logout()
+      .pipe(finalize(() => (this.leaving = false)))
+      .subscribe({
+        next: forget,
+        error: () => {
+          if (!this.userService.currentUserValue) {
+            forget();
+            return;
+          }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Not logged out',
+            detail: 'Something went wrong. Please try again',
+          });
+        },
+      });
   }
 
   deleteAccount() {
@@ -194,6 +225,7 @@ export class UserProfileComponent {
 
     this.userService.deleteAccount(userId).subscribe({
       next: () => {
+        this.saves.forget(userId);
         this.router.navigate(['/']);
       },
       error: () => {

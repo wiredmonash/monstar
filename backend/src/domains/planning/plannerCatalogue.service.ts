@@ -1,10 +1,19 @@
 import { Unit } from '@domains/academics/units';
 
-import type { PlannerCatalogue } from './plannerCatalogue.types';
+import type { PlannerCatalogue, PlannerFields } from './plannerCatalogue.types';
 
-const FIELDS =
-  'unitCode name creditPoints handbookYear discontinued requisites ' +
-  'offerings.period offerings.location';
+const FIELDS = {
+  unitCode: 1,
+  name: 1,
+  creditPoints: 1,
+  handbookYear: 1,
+  discontinued: 1,
+  requisites: 1,
+  'offerings.period': 1,
+  'offerings.location': 1,
+  avgOverallRating: 1,
+  reviewCount: { $size: { $ifNull: ['$reviews', []] } },
+} as const;
 
 const toGroups = (
   groups?: { NumReq?: number | null; units?: string[] | null }[] | null
@@ -29,7 +38,10 @@ const toCampusesByPeriod = (
 };
 
 export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
-  const units = await Unit.find({}, FIELDS).sort({ unitCode: 1 }).lean().exec();
+  const units = await Unit.aggregate<PlannerFields>([
+    { $sort: { unitCode: 1 } },
+    { $project: FIELDS },
+  ]);
 
   return {
     year: units.reduce<number | undefined>(
@@ -50,6 +62,11 @@ export const fetchPlannerCatalogue = async (): Promise<PlannerCatalogue> => {
       cpRequired: unit.requisites?.cpRequired || undefined,
       permission: unit.requisites?.permission || undefined,
       discontinued: unit.discontinued || undefined,
+      ...(unit.reviewCount &&
+        unit.avgOverallRating && {
+          rating: Math.round(unit.avgOverallRating * 10) / 10,
+          reviews: unit.reviewCount,
+        }),
     })),
   };
 };

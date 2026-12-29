@@ -25,6 +25,9 @@
 
   <!-- Contributions panel RHS -->
   <div class="right">
+    @if (state?.isCurrentUser) {
+      <app-grades-summary />
+    }
     <h2>
       {{
         state?.isCurrentUser ? 'Your amazing contributions' : 'Contributions'

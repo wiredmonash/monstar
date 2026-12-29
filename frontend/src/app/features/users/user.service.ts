@@ -2,12 +2,23 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, map, Observable, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+  Observable,
+  skip,
+  tap,
+} from 'rxjs';
 
 interface UserResponse {
   message: string;
   data: IUser;
 }
+
+export const ACCOUNT_KEY = 'signedInAccount';
 
 @Injectable({
   providedIn: 'root',
@@ -29,6 +40,32 @@ export class UserService {
     return this._authState.getValue();
   }
 
+  private _sessionAnswered = new BehaviorSubject(false);
+  sessionAnswered$: Observable<boolean> = this._sessionAnswered.asObservable();
+
+  private sessionLost = false;
+
+  constructor() {
+    this._currentUser
+      .pipe(
+        map((user) => user?._id ?? ''),
+        distinctUntilChanged(),
+        skip(1),
+        filter(() => !this.sessionLost)
+      )
+      .subscribe((id) => {
+        try {
+          localStorage.setItem(ACCOUNT_KEY, id);
+        } catch {
+          try {
+            localStorage.removeItem(ACCOUNT_KEY);
+          } catch {
+            return;
+          }
+        }
+      });
+  }
+
   /* -------------------------- Auth state management ------------------------- */
 
   setState(state: AuthState): void {
@@ -43,7 +80,9 @@ export class UserService {
    * just drop the in-memory user so every caller observes a logged-out state.
    */
   clearSession(): void {
+    this.sessionLost = true;
     this._currentUser.next(null);
+    this.sessionLost = false;
     this._authState.next('logged out');
   }
 
@@ -162,6 +201,7 @@ export class UserService {
       .pipe(
         map((response) => response.data),
         tap((user) => {
+          this.clearSession();
           this._currentUser.next(user);
         })
       );
@@ -182,7 +222,8 @@ export class UserService {
         map((response) => response.data),
         tap((user) => {
           this._currentUser.next(user);
-        })
+        }),
+        finalize(() => this._sessionAnswered.next(true))
       );
   }
 

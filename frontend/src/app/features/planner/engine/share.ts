@@ -1,44 +1,49 @@
 import { ELECTIVE } from './catalogue';
 import { slotByKey } from './periods';
 import { Slot } from './periods.types';
-import { Placement } from './rules.types';
-import { SavedPlan } from './share.types';
+import { PlanPlacement, SavedPlan } from './share.types';
+
+export const DEFAULT_TOTAL = 144;
 
 const VERSION = '1';
 const LOCK = '!';
+const ADDED = '~';
 const ELECTIVE_MARK = '*';
 const MAX_UNITS = 300;
 
-const writeCodes = (codes: { code: string; locked?: boolean }[]) => {
+const writeCodes = (codes: Omit<PlanPlacement, 'slot'>[]) => {
   let area = '';
   return codes
-    .map(({ code, locked }) => {
+    .map(({ code, locked, added }) => {
       let text = ELECTIVE_MARK;
       if (code !== ELECTIVE) {
         text = code.startsWith(area) && area ? code.slice(3) : code;
         area = code.slice(0, 3);
       }
-      return text + (locked ? LOCK : '');
+      return text + (locked ? LOCK : '') + (added ? ADDED : '');
     })
     .join('.');
 };
 
 const readCodes = (text: string) => {
   let area = '';
-  const codes: { code: string; locked: boolean }[] = [];
+  const codes: Omit<PlanPlacement, 'slot'>[] = [];
   for (const part of text.split('.')) {
-    const match = /^(?:([A-Z]{3})?(\d{4})|\*)(!?)$/.exec(part);
+    const match = /^(?:([A-Z]{3})?(\d{4})|\*)(!?)(~?)$/.exec(part);
     if (!match) {
       area = '';
       continue;
     }
-    const locked = match[3] === LOCK;
+    const marks = {
+      ...(match[3] && { locked: true }),
+      ...(match[4] && { added: true }),
+    };
     if (match[2] === undefined) {
-      codes.push({ code: ELECTIVE, locked });
+      codes.push({ code: ELECTIVE, ...marks });
       continue;
     }
     area = match[1] ?? area;
-    if (area) codes.push({ code: area + match[2], locked });
+    if (area) codes.push({ code: area + match[2], ...marks });
   }
   return codes;
 };
@@ -48,12 +53,13 @@ export const encodePlan = (plan: SavedPlan): string => {
     ['v', VERSION],
     ['y', `${plan.startYear}-${plan.years}${plan.midYear ? 'm' : ''}`],
     ['l', String(plan.limit)],
+    ['t', plan.total === DEFAULT_TOTAL ? '' : String(plan.total)],
     ['c', plan.campuses.map(encodeURIComponent).join('.')],
     ['d', writeCodes(plan.done.map((code) => ({ code })))],
     ['w', writeCodes(plan.waiting.map((code) => ({ code })))],
     ['x', plan.extraSlots.join('.')],
   ];
-  const bySlot = new Map<Slot, Placement[]>();
+  const bySlot = new Map<Slot, PlanPlacement[]>();
   for (const placement of plan.placements)
     bySlot.set(placement.slot, [
       ...(bySlot.get(placement.slot) ?? []),
@@ -94,14 +100,15 @@ export const decodePlan = (text: string): SavedPlan | undefined => {
   for (const [key, value] of fields) {
     const slot = slotByKey(key);
     if (!slot || !inside(slot)) continue;
-    for (const { code, locked } of readCodes(value).filter(once))
-      placements.push(locked ? { code, slot, locked } : { code, slot });
+    for (const { code, ...marks } of readCodes(value).filter(once))
+      placements.push({ code, slot, ...marks });
   }
   const codes = (key: string) =>
     readCodes(fields.get(key) ?? '')
       .filter(once)
       .map(({ code }) => code);
   const limit = Number(fields.get('l'));
+  const total = Number(fields.get('t'));
   return {
     startYear,
     years,
@@ -111,6 +118,7 @@ export const decodePlan = (text: string): SavedPlan | undefined => {
       .filter(Boolean)
       .map(safeDecode),
     limit: [6, 12, 18, 24, 30].includes(limit) ? limit : 24,
+    total: total % 6 === 0 && total > 0 && total <= 600 ? total : DEFAULT_TOTAL,
     done: codes('d'),
     waiting: codes('w'),
     placements,

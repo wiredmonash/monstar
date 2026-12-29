@@ -11,5 +11,7 @@ export interface ICatalogueResponse {
     cpRequired?: number;
     permission?: true;
     discontinued?: true;
+    rating?: number;
+    reviews?: number;
   }[];
 }

@@ -17,6 +17,8 @@ export interface Unit {
   cpRequired: number;
   permission: boolean;
   gone: boolean;
+  rating?: number;
+  reviews?: number;
 }
 
 export interface Catalogue {

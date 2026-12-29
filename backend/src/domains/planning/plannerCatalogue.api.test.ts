@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import request from 'supertest';
 
 import { Unit } from '@domains/academics/units';
@@ -24,6 +25,8 @@ describe('GET /api/v2/planning/units', () => {
       name: 'Ruled',
       description: 'Not sent',
       handbookYear: 2027,
+      avgOverallRating: 4.25,
+      reviews: [new Types.ObjectId(), new Types.ObjectId()],
       offerings: [
         offering('First semester', 'Clayton'),
         offering('First semester', 'Clayton'),
@@ -65,6 +68,8 @@ describe('GET /api/v2/planning/units', () => {
       prohibitions: ['ZZZ1002'],
       cpRequired: 48,
       permission: true,
+      rating: 4.3,
+      reviews: 2,
     });
     expect(sent('ZZZ1002')).toEqual({
       code: 'ZZZ1002',

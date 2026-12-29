@@ -21,15 +21,19 @@ const randomPlan = (seed: number): SavedPlan => {
     midYear: random.chance(0.5),
     campuses: random.some(["King's College London", 'Suzhou (SEU)'], 0.5),
     limit: random.pick([12, 18, 24, 30]),
+    total: random.pick([144, 144, 96, 192]),
     done: take(5),
     waiting: take(5),
     placements: keys.flatMap((slotKey) =>
       [...take(6), ...(random.chance(0.3) ? [ELECTIVE, ELECTIVE] : [])].map(
         (code) => {
           const slot = known(slotByKey(slotKey));
-          return random.chance(0.2)
-            ? { code, slot, locked: true }
-            : { code, slot };
+          return {
+            code,
+            slot,
+            ...(random.chance(0.2) && { locked: true }),
+            ...(random.chance(0.2) && { added: true }),
+          };
         }
       )
     ),
@@ -52,6 +56,7 @@ describe('shared plans', () => {
       midYear: false,
       campuses: ['Clayton'],
       limit: 24,
+      total: 144,
       done: [],
       waiting: [],
       placements: Array.from({ length: 24 }, (_, i) => ({
@@ -61,7 +66,7 @@ describe('shared plans', () => {
       extraSlots: [],
     };
     expect(encodePlan(plan).length).toBeLessThan(220);
-    expect(encodePlan(plan)).toMatch(/^[\w=&.!*%'()-]+$/);
+    expect(encodePlan(plan)).toMatch(/^[\w=&.!~*%'()-]+$/);
   });
 
   it('survive damage', () => {
@@ -70,10 +75,11 @@ describe('shared plans', () => {
     expect(decodePlan('v=1&y=2027-9')).toBeUndefined();
     const plan = known(
       decodePlan(
-        'v=1&y=2027-1&l=999&c=%E0%A4%A&2027S1=FIT1045.<b>.1046.FIT1045.1047&2031S1=FIT1001&2027QQ=FIT1002&x=hi'
+        'v=1&y=2027-1&l=999&t=-6&c=%E0%A4%A&2027S1=FIT1045.<b>.1046.FIT1045.1047&2031S1=FIT1001&2027QQ=FIT1002&x=hi'
       )
     );
     expect(plan.limit).toBe(24);
+    expect(plan.total).toBe(144);
     expect(plan.placements.map(({ code }) => code)).toEqual([
       'FIT1045',
       'FIT1047',

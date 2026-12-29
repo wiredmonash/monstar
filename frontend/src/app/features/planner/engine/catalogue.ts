@@ -78,6 +78,8 @@ export const readCatalogue = (
       cpRequired: raw.cpRequired ?? 0,
       permission: !!raw.permission,
       gone: !!raw.discontinued,
+      rating: raw.rating,
+      reviews: raw.reviews,
     });
   }
 

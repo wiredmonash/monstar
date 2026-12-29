@@ -1,4 +1,4 @@
-import { AsyncPipe, DOCUMENT } from '@angular/common';
+import { AsyncPipe, DOCUMENT, Location } from '@angular/common';
 import {
   Component,
   HostListener,
@@ -45,6 +45,7 @@ export class AuthComponent implements OnInit, OnDestroy {
   private renderer = inject(Renderer2);
   private document = inject(DOCUMENT);
   private router = inject(Router);
+  private location = inject(Location);
 
   showLeftPanel = window.innerWidth >= 1130;
 
@@ -78,7 +79,13 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   onGoogleCredential(idToken: string) {
     this.userService.googleAuthenticate(idToken).subscribe({
-      next: () => this.router.navigate(['/list']),
+      next: () => {
+        const { returnTo, ...state }: { returnTo?: unknown } =
+          this.location.getState() ?? {};
+        if (typeof returnTo === 'string' && returnTo)
+          void this.router.navigateByUrl(returnTo, { replaceUrl: true, state });
+        else void this.router.navigate(['/list']);
+      },
       error: () =>
         this.messageService.add({
           severity: 'error',
