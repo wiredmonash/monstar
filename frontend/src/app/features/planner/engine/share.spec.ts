@@ -2,7 +2,7 @@ import { ELECTIVE } from './catalogue';
 import { slotByKey } from './periods';
 import { decodePlan, encodePlan } from './share';
 import { SavedPlan } from './share.types';
-import { randomFrom } from './testing';
+import { known, randomFrom } from './testing';
 
 const randomPlan = (seed: number): SavedPlan => {
   const random = randomFrom(seed);
@@ -26,7 +26,7 @@ const randomPlan = (seed: number): SavedPlan => {
     placements: keys.flatMap((slotKey) =>
       [...take(6), ...(random.chance(0.3) ? [ELECTIVE, ELECTIVE] : [])].map(
         (code) => {
-          const slot = slotByKey(slotKey)!;
+          const slot = known(slotByKey(slotKey));
           return random.chance(0.2)
             ? { code, slot, locked: true }
             : { code, slot };
@@ -56,7 +56,7 @@ describe('shared plans', () => {
       waiting: [],
       placements: Array.from({ length: 24 }, (_, i) => ({
         code: `FIT${1000 + i}`,
-        slot: slotByKey(`${2027 + (i >> 3)}${i % 2 ? 'S1' : 'S2'}`)!,
+        slot: known(slotByKey(`${2027 + (i >> 3)}${i % 2 ? 'S1' : 'S2'}`)),
       })),
       extraSlots: [],
     };
@@ -68,9 +68,11 @@ describe('shared plans', () => {
     expect(decodePlan('')).toBeUndefined();
     expect(decodePlan('v=2&y=2027-3')).toBeUndefined();
     expect(decodePlan('v=1&y=2027-9')).toBeUndefined();
-    const plan = decodePlan(
-      'v=1&y=2027-1&l=999&c=%E0%A4%A&2027S1=FIT1045.<b>.1046.FIT1045.1047&2031S1=FIT1001&2027QQ=FIT1002&x=hi'
-    )!;
+    const plan = known(
+      decodePlan(
+        'v=1&y=2027-1&l=999&c=%E0%A4%A&2027S1=FIT1045.<b>.1046.FIT1045.1047&2031S1=FIT1001&2027QQ=FIT1002&x=hi'
+      )
+    );
     expect(plan.limit).toBe(24);
     expect(plan.placements.map(({ code }) => code)).toEqual([
       'FIT1045',
@@ -81,7 +83,7 @@ describe('shared plans', () => {
 
   it('stop at more units than a degree has', () => {
     const many = Array(4000).fill('*').join('.');
-    const plan = decodePlan(`v=1&y=2027-1&2027S1=${many}&w=FIT1045`)!;
+    const plan = known(decodePlan(`v=1&y=2027-1&2027S1=${many}&w=FIT1045`));
     expect(plan.placements.length).toBe(300);
     expect(plan.waiting).toEqual([]);
   });
