@@ -26,7 +26,6 @@ class GradesRepository {
       _id: userId,
       version: version + 1,
       data,
-      savedAt: new Date(),
     });
     await next.validate();
     if (version > 0) {

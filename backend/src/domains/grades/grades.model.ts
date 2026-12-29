@@ -92,7 +92,6 @@ const gradesSchema = new Schema(
     _id: { type: Schema.Types.ObjectId, required: true },
     version: { type: Number, required: true },
     data: { type: recordSchema, required: true },
-    savedAt: { type: Date, required: true },
   },
   { versionKey: false }
 );
