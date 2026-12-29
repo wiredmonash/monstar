@@ -153,6 +153,12 @@ $padding: 40px;
   align-items: center;
   gap: 0.75rem 1.4rem;
   margin-top: 1.4rem;
+
+  app-dropdown + app-dropdown {
+    flex: 1;
+    min-width: 9rem;
+    max-width: max-content;
+  }
 }
 
 .field {
@@ -242,7 +248,7 @@ $padding: 40px;
 
   .sortby-badge {
     right: 2.5rem;
-    pointer-events: none; // A click on it opens the list below
+    pointer-events: none;
   }
 }
 
@@ -376,6 +382,16 @@ $padding: 40px;
         height: 2.1rem;
         margin-left: 0.25rem;
       }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .results .dropdown-container {
+    flex: 1;
+
+    app-dropdown {
+      width: 100%;
     }
   }
 }
