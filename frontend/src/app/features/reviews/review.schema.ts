@@ -42,11 +42,9 @@ export interface ICreateReview extends Omit<
   '_id' | 'likes' | 'dislikes' | 'createdAt' | 'updatedAt'
 > {
   author: string;
-  /** Null takes it away. Left out, it stays as it is. */
   grade?: Grade | null;
 }
 
-/** Your own review. The API sends nobody the grade on somebody else's. */
 export interface IMyReview extends IReviewFullyPopulated {
   grade?: Grade | null;
 }

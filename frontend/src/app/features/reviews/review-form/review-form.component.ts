@@ -327,7 +327,6 @@ export class ReviewFormComponent implements OnInit {
       author: this.userId,
       semester: answers.semester as IUpdateReview['semester'],
       year: Number(answers.year),
-      // Sent only when it changed, so that no edit can lose it by accident
       grade:
         answers.grade === this.original.grade
           ? undefined

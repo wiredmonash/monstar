@@ -11,8 +11,6 @@ const reviewSchema = new Schema(
     title: { type: String, required: true },
     semester: { type: String, required: true },
     year: { type: Number, required: true },
-    // Private to the author, so a query has to name it. An aggregate has to
-    // leave it out itself.
     grade: {
       type: String,
       enum: [...GRADES, null],

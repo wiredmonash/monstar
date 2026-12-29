@@ -3,7 +3,6 @@ import { Grade, GradeCounts } from '@features/units/enums';
 
 const GRADES: Grade[] = ['HD', 'D', 'C', 'P', 'N'];
 
-/** How many reviews of a unit have each grade. */
 @Component({
   selector: 'app-grade-bars',
   standalone: true,

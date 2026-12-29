@@ -45,9 +45,6 @@ class ReviewRepository {
     );
   }
 
-  /**
-   * Find a user's reviews with the grades, which are for that user only
-   */
   static async findOwn(userId: Id) {
     return await Review.find({ author: userId })
       .select('+grade')

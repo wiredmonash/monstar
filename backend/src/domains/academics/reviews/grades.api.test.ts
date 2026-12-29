@@ -6,7 +6,6 @@ import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 
 type Grade = 'HD' | 'D' | 'C' | 'P' | 'N' | null;
 
-/** Gives one unit exactly these reviews, each by its own author. */
 const seedGrades = async (...grades: Grade[]) => {
   const unit = (await Unit.findOne({ unitCode: 'acb2420' }))!;
   const authors = grades.map((_, i) => ({

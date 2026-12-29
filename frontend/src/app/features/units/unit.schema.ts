@@ -64,7 +64,6 @@ export interface IUnit extends BaseUnit {
 }
 
 export interface IUnitDeeplyPopulated extends BaseUnit {
-  /** Left out by the API while fewer than five reviews have a grade. */
   gradeCounts?: GradeCounts;
   reviews: IReviewAuthorPopulated[];
 }

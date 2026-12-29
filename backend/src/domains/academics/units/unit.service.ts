@@ -48,8 +48,7 @@ class UnitService {
   };
 
   /**
-   * Get a unit by unitcode. With its reviews come the counts of their grades,
-   * but not the grade of any one review.
+   * Get a unit by unitcode
    */
   static fetchByCode = async (
     unitCode: string,

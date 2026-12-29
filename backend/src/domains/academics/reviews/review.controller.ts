@@ -37,9 +37,6 @@ class ReviewController {
     return res.status(200).json(reviews);
   });
 
-  /**
-   * Get the logged-in user's reviews, with the grades that nobody else gets
-   */
   static getOwn = asyncHandler(async (req, res) => {
     const reviews = await ReviewService.fetchOwn(req.user!.id);
     res.set('Cache-Control', 'private, no-store');

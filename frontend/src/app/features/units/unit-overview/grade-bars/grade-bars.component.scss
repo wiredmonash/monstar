@@ -49,13 +49,13 @@ li {
   width: min(100%, 2.5rem);
   border-radius: 4px 4px 0 0;
   background: $primary-color;
-  forced-color-adjust: none; // High contrast mode would hide the bars
+  forced-color-adjust: none;
 }
 
 .grade {
   width: 100%;
   padding-top: 0.25rem;
-  border-top: 1px solid #777; // One line under all bars, with the gaps
+  border-top: 1px solid #777;
   font-weight: 600;
   text-align: center;
 }

@@ -26,7 +26,6 @@ export class ReviewService {
     });
   }
 
-  /** Your own reviews, the only ones that come with a grade. */
   getMyReviews(): Observable<Array<IMyReview>> {
     return this.http.get<Array<IMyReview>>(`${this.url}/me`, {
       withCredentials: true,

@@ -1,5 +1,4 @@
 export type Grade = 'HD' | 'D' | 'C' | 'P' | 'N';
-/** How many reviews of a unit have each grade. */
 export type GradeCounts = Record<Grade, number>;
 
 // Every teaching period in the handbook data, each listed once. Periods that

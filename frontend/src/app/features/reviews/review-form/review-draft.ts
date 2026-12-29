@@ -3,7 +3,6 @@ export interface Answers {
   description: string;
   semester: string;
   year: string;
-  /** Empty when there is none. */
   grade: string;
   contentRating: number;
   facultyRating: number;
