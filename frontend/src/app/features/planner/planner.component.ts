@@ -701,7 +701,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   private announce(text: string) {
-    this.announcer.announce(text, 'assertive');
+    void this.announcer.announce(text, 'assertive');
   }
 
   select(code: string, item: Item) {
