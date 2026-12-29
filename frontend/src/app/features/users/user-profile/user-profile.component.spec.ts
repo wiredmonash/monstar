@@ -12,6 +12,7 @@ import { GRADES } from '@features/grades/grades-save.helper';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
 import { authInterceptor } from '../auth.interceptor';
+import { StudentKeyService } from '../student-key.service';
 import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { UserProfileComponent } from './user-profile.component';
@@ -32,6 +33,14 @@ describe('UserProfileComponent logout', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        {
+          provide: StudentKeyService,
+          useValue: {
+            encrypt: async (_: string, data: unknown) => data,
+            decrypt: async (_: string, data: unknown) => data,
+            forget: async () => undefined,
+          },
+        },
       ],
     }).overrideComponent(UserProfileComponent, {
       set: { template: '', imports: [] },
@@ -84,6 +93,7 @@ describe('UserProfileComponent logout', () => {
     marks.set({ ...EMPTY_RECORD, targetWam: 80 });
 
     component.logout();
+    tick();
     httpMock.expectOne(save).flush(null, unauthorized);
     httpMock
       .expectOne(`${users}/refresh`)

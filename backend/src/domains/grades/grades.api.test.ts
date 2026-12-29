@@ -1,5 +1,3 @@
-import { randomUUID } from 'crypto';
-
 import mongoose from 'mongoose';
 import request from 'supertest';
 
@@ -11,33 +9,7 @@ import {
   signedIn,
 } from '@shared/testing/helpers';
 
-const task = {
-  id: 1,
-  name: 'Quizzes',
-  weight: 60,
-  marks: [7.5, null, 0],
-  outOf: 10,
-  hurdle: 45,
-  guess: 71,
-};
-const unit = {
-  id: randomUUID(),
-  code: 'FIT2004',
-  name: 'Algorithms and data structures',
-  level: 2,
-  creditPoints: 6,
-  tasks: [task],
-  mark: null,
-  outcome: null,
-  guess: null,
-};
-const grades = {
-  version: 1,
-  units: [unit],
-  targetWam: 75,
-  laterUnits: 4,
-  malaysia: false,
-};
+const grades = 'aXY.bXkgbWFya3M';
 const records = () => mongoose.connection.collection('grades');
 const users = () => mongoose.connection.collection('users');
 
@@ -71,7 +43,7 @@ describe('saved grades', () => {
   it('refuses an old version and answers with the newer save (409)', async () => {
     const userId = await addUser();
     await put(userId, { version: 0, data: grades });
-    const newer = { ...grades, targetWam: 80 };
+    const newer = 'aXY.bmV3ZXIgbWFya3M';
     expect((await put(userId, { version: 1, data: newer })).status).toBe(200);
 
     for (const version of [0, 1, 3]) {
@@ -85,9 +57,7 @@ describe('saved grades', () => {
   it('lets one of two devices win when both save at once', async () => {
     const userId = await addUser();
     const answers = await Promise.all(
-      [60, 70, 80].map((targetWam) =>
-        put(userId, { version: 0, data: { ...grades, targetWam } })
-      )
+      ['a.a', 'b.b', 'c.c'].map((data) => put(userId, { version: 0, data }))
     );
     expect(answers.map((res) => res.status).sort()).toEqual([200, 409, 409]);
     expect((await get(userId)).body.version).toBe(1);
@@ -141,16 +111,11 @@ describe('saved grades are private', () => {
     ] as const) {
       const read = await get(owner, as, isAdmin);
       expect(read.status).toBe(403);
-      expect(read.text).not.toContain('FIT2004');
+      expect(read.text).not.toContain(grades);
 
-      const write = await put(
-        owner,
-        { version: 1, data: { ...grades, units: [] } },
-        as,
-        isAdmin
-      );
+      const write = await put(owner, { version: 1, data: 'a.a' }, as, isAdmin);
       expect(write.status).toBe(403);
-      expect(write.text).not.toContain('FIT2004');
+      expect(write.text).not.toContain(grades);
     }
     expect((await get(owner)).body).toEqual({ version: 1, data: grades });
   });
@@ -193,58 +158,21 @@ describe('saved grades are private', () => {
         .set('Cookie', accessTokenCookie(userId, admin));
       expect(res.status).toBe(200);
       expect(res.text).toContain(userId);
-      expect(res.text).not.toMatch(/FIT2004/);
+      expect(res.text).not.toContain(grades);
     }
   });
 });
 
 describe('saved grades are checked', () => {
-  const units = (count: number) =>
-    Array.from({ length: count }, () => ({ ...unit, id: randomUUID() }));
-  const tasks = (count: number, name = '') =>
-    Array.from({ length: count }, (_, id) => ({ ...task, id, name }));
-  const withTask = (change: object) => ({
-    ...grades,
-    units: [{ ...unit, tasks: [{ ...task, ...change }] }],
-  });
-
-  it('drops fields it does not know', async () => {
-    const userId = await addUser();
-    const data = {
-      ...grades,
-      admin: true,
-      units: [{ ...unit, $where: 'x', tasks: [{ ...task, extra: {} }] }],
-    };
-    expect((await put(userId, { version: 0, data })).status).toBe(200);
-    expect((await get(userId)).body.data).toEqual(grades);
-  });
+  const plain = { units: [{ code: 'FIT2004', mark: 80 }] };
 
   it.each([
-    ['no data', null],
-    ['no units', { ...grades, units: undefined }],
-    ['a unit that is nothing', { ...grades, units: [null] }],
-    ['a name that is a number', { ...grades, units: [{ ...unit, name: 5 }] }],
-    ['a name that is null', { ...grades, units: [{ ...unit, name: null }] }],
-    ['a setting that is text', { ...grades, malaysia: 'yes' }],
-    ['a unit id that is a number', { ...grades, units: [{ ...unit, id: 1 }] }],
-    ['an assessment out of 0', withTask({ outOf: 0 })],
-    ['an assessment without marks', withTask({ marks: undefined })],
-    ['marks that are null', withTask({ marks: null })],
-    ['an empty list of marks', withTask({ marks: [] })],
-    ['51 marks', withTask({ marks: Array(51).fill(1) })],
-    ['a list with text in it', withTask({ marks: [1, '2'] })],
-    ['a list with a list in it', withTask({ marks: [1, [2]] })],
-    ['a mark below 0 in a list', withTask({ marks: [1, -1] })],
-    ['a mark over 10 000 in a list', withTask({ marks: [1, 10_001] })],
-    ['a list', []],
-    ['an unknown version', { ...grades, version: 2 }],
-    ['101 units', { ...grades, units: units(101) }],
-    ['the same unit id twice', { ...grades, units: [unit, unit] }],
-    ['51 assessments', { ...grades, units: [{ ...unit, tasks: tasks(51) }] }],
-    ['a long name', { ...grades, units: [{ ...unit, name: 'a'.repeat(201) }] }],
-    ['a mark over 100', { ...grades, units: [{ ...unit, mark: 101 }] }],
-    ['a mark that is text', { ...grades, units: [{ ...unit, mark: '80' }] }],
-    ['an unknown outcome', { ...grades, units: [{ ...unit, outcome: 'XX' }] }],
+    ['nothing', null],
+    ['empty text', ''],
+    ['marks that are not encrypted', plain],
+    ['marks that are not encrypted, as text', JSON.stringify(plain)],
+    ['a list', [grades]],
+    ['more than 100 000 characters', `a.${'b'.repeat(99_999)}`],
   ])('refuses %s (400)', async (_, data) => {
     const userId = await addUser();
     const res = await put(userId, { version: 0, data });
@@ -265,23 +193,12 @@ describe('saved grades are checked', () => {
     }
   );
 
-  it('takes a full degree, and refuses what is far larger (413)', async () => {
+  it('takes 100 000 characters, and refuses what is far larger (413)', async () => {
     const userId = await addUser();
-    const degree = units(48).map((u) => ({
-      ...u,
-      tasks: tasks(8, 'Assignment 1'),
-    }));
-    const saved = await put(userId, {
-      version: 0,
-      data: { ...grades, units: degree },
-    });
-    expect(saved.status).toBe(200);
+    const data = `a.${'b'.repeat(99_998)}`;
+    expect((await put(userId, { version: 0, data })).status).toBe(200);
 
-    const huge = units(100).map((u) => ({ ...u, tasks: tasks(50) }));
-    const res = await put(userId, {
-      version: 1,
-      data: { ...grades, units: huge },
-    });
+    const res = await put(userId, { version: 1, data: data + data });
     expect(res.status).toBe(413);
     expect((await get(userId)).body.version).toBe(1);
   });

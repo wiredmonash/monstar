@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { StudentKeyService } from '@features/users/student-key.service';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { unsentKey } from './auto-save';
@@ -23,10 +24,14 @@ const kind: SaveKind<Data> = {
   }),
 };
 
+const locked = (userId: string, data: unknown) =>
+  `${userId}'s ${JSON.stringify(data)}`;
+
 describe('AutoSaveService', () => {
   let http: HttpTestingController;
   let users: UserService;
   let saves: AutoSaveService;
+  let studentKey: jasmine.SpyObj<StudentKeyService>;
   const url = (userId: string) =>
     `${environment.apiV2Url}/users/${userId}/grades`;
 
@@ -37,14 +42,32 @@ describe('AutoSaveService', () => {
       .flush({ message: '', data: id && { _id: id } });
   };
   const load = (userId: string, version = 0, data: Data | null = null) => {
-    http.expectOne(url(userId)).flush({ version, data });
+    http
+      .expectOne(url(userId))
+      .flush({ version, data: data && locked(userId, data) });
     tick();
   };
 
   beforeEach(() => {
     localStorage.clear();
+    studentKey = jasmine.createSpyObj('StudentKeyService', {
+      signedIn: Promise.resolve(),
+      forget: Promise.resolve(),
+      encrypt: undefined,
+      decrypt: undefined,
+    });
+    studentKey.encrypt.and.callFake(async (userId, data) =>
+      locked(userId, data)
+    );
+    studentKey.decrypt.and.callFake(async (userId, text) =>
+      JSON.parse(text.replace(`${userId}'s `, ''))
+    );
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: StudentKeyService, useValue: studentKey },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     users = TestBed.inject(UserService);
@@ -67,18 +90,55 @@ describe('AutoSaveService', () => {
     expect(saves.open(kind)).toBe(saves.open(kind));
   });
 
-  it("reads and saves at the student's own address", fakeAsync(() => {
+  it("reads and saves encrypted marks at the student's own address", fakeAsync(() => {
     arriveAs('ann');
     const save = saves.open(kind);
     load('ann', 3, { FIT1: 70 });
+    expect(save.data()).toEqual({ FIT1: 70 });
     save.set({ FIT1: 75 });
     tick(1000);
     const request = http.expectOne(url('ann'));
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ version: 3, data: { FIT1: 75 } });
+    expect(request.request.body).toEqual({
+      version: 3,
+      data: locked('ann', { FIT1: 75 }),
+    });
     request.flush({ version: 4 });
     tick();
     expect(save.status()).toBe('account');
+  }));
+
+  it('takes no edits, and saves nothing, when it cannot open the marks', fakeAsync(() => {
+    studentKey.decrypt.and.rejectWith(new Error('No key'));
+    arriveAs('ann');
+    const save = saves.open(kind);
+    load('ann', 3, { FIT1: 70 });
+    expect(save.status()).toBe('unreached');
+    save.set({ FIT1: 75 });
+    expect(save.data()).toBeNull();
+    saves.forget('ann');
+  }));
+
+  it('merges what another device saved in the meantime', fakeAsync(() => {
+    arriveAs('ann');
+    const save = saves.open(kind);
+    load('ann', 1, { FIT1: 70 });
+    save.set({ FIT1: 70, FIT2: 80 });
+    tick(1000);
+    http
+      .expectOne(url('ann'))
+      .flush(
+        { version: 2, data: locked('ann', { FIT1: 70, FIT3: 90 }) },
+        { status: 409, statusText: 'Conflict' }
+      );
+    tick();
+    const request = http.expectOne(url('ann'));
+    expect(request.request.body).toEqual({
+      version: 2,
+      data: locked('ann', { FIT1: 70, FIT3: 90, FIT2: 80 }),
+    });
+    request.flush({ version: 3 });
+    tick();
   }));
 
   it('hides the marks when another tab signs out or switches account', fakeAsync(() => {
@@ -104,6 +164,7 @@ describe('AutoSaveService', () => {
     http
       .expectOne(`${environment.apiV2Url}/users/google/authenticate`)
       .flush({ message: '', data: { _id: 'ann' } });
+    tick();
     load('ann', 1, { FIT1: 70 });
     expect(save.data()).toEqual({ FIT1: 70 });
     expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ann');
@@ -118,6 +179,7 @@ describe('AutoSaveService', () => {
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
       void saves.flush().then((value) => (sent = value));
+      tick();
       answer();
       tick();
       return sent;
@@ -135,7 +197,7 @@ describe('AutoSaveService', () => {
         const request = http.expectOne(url('ann'));
         expect(request.request.body).toEqual({
           version: 2,
-          data: { FIT1: 70 },
+          data: locked('ann', { FIT1: 70 }),
         });
         request.flush({ version: 3 });
       });
@@ -148,7 +210,10 @@ describe('AutoSaveService', () => {
       const answer = (data: Data) => () =>
         http
           .expectOne(url('ann'))
-          .flush({ version: 3, data }, { status: 409, statusText: 'Conflict' });
+          .flush(
+            { version: 3, data: locked('ann', data) },
+            { status: 409, statusText: 'Conflict' }
+          );
       unsent();
       expect(flushed(answer({ FIT1: 1 }))).toBeFalse();
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).not.toBeNull();
@@ -165,6 +230,7 @@ describe('AutoSaveService', () => {
       expect(sent).toBeFalse();
       saves.forget('ann');
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
+      expect(studentKey.forget).toHaveBeenCalledOnceWith('ann');
     }));
   });
 });

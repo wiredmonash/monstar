@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { StudentKeyService } from '@features/users/student-key.service';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import {
@@ -21,20 +22,34 @@ const MOST_WAIT = 20_000;
 export class AutoSaveService {
   private readonly http = inject(HttpClient);
   private readonly users = inject(UserService);
+  private readonly studentKey = inject(StudentKeyService);
   private readonly opened = new Map<SaveName, AutoSave<unknown>>();
   private account: string | null | undefined;
 
   private readonly api: SaveApi = {
-    get: (userId, name) =>
-      firstValueFrom(
-        this.http.get<Known>(this.url(userId, name)).pipe(timeout(MOST_WAIT))
-      ),
-    put: (userId, name, save) =>
-      firstValueFrom(
-        this.http
-          .put<Known>(this.url(userId, name), save)
-          .pipe(timeout(MOST_WAIT))
-      ),
+    get: async (userId, name) => {
+      const answer = this.http.get<Known<string>>(this.url(userId, name));
+      return this.decrypt(
+        userId,
+        await firstValueFrom(answer.pipe(timeout(MOST_WAIT)))
+      );
+    },
+    put: async (userId, name, { version, data }) => {
+      const answer = this.http.put<Known>(this.url(userId, name), {
+        version,
+        data: await this.studentKey.encrypt(userId, data),
+      });
+      try {
+        return await firstValueFrom(answer.pipe(timeout(MOST_WAIT)));
+      } catch (error) {
+        if (!(error instanceof HttpErrorResponse) || error.status !== 409)
+          throw error;
+        throw new HttpErrorResponse({
+          status: 409,
+          error: await this.decrypt(userId, error.error),
+        });
+      }
+    },
   };
 
   constructor() {
@@ -80,10 +95,19 @@ export class AutoSaveService {
   }
 
   forget(userId: string) {
+    void this.studentKey.forget(userId);
     for (const name of NAMES) {
       remove(unsentKey(name, userId));
       this.opened.get(name)?.forget(userId);
     }
+  }
+
+  private async decrypt(
+    userId: string,
+    { version, data }: Known<string>
+  ): Promise<Known> {
+    if (data === null) return { version, data };
+    return { version, data: await this.studentKey.decrypt(userId, data) };
   }
 
   private async sendRaw(userId: string, name: SaveName): Promise<boolean> {

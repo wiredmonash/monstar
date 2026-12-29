@@ -10,6 +10,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, RouterLink } from '@angular/router';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { FilterData } from '@features/units/unit.model';
+import { StudentKeyService } from '@features/users/student-key.service';
 import { UserService } from '@features/users/user.service';
 import { Observable, of, throwError } from 'rxjs';
 import { EMPTY_RECORD } from './engine/grade-record';
@@ -171,6 +172,13 @@ describe('GradesComponent', () => {
         provideNoopAnimations(),
         provideRouter([]),
         { provide: GetUnitService, useValue: units },
+        {
+          provide: StudentKeyService,
+          useValue: {
+            encrypt: async (_: string, data: unknown) => data,
+            decrypt: async (_: string, data: unknown) => data,
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(GradesComponent);
@@ -1322,6 +1330,7 @@ describe('GradesComponent', () => {
       await signIn(marked(60));
       enter('.final input', '70');
       TestBed.inject(GradesService).save.retry();
+      await settle();
       http()
         .expectOne(forSaves)
         .flush(

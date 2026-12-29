@@ -5,8 +5,8 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
 - [features/](features/): one folder per topic, holding its pages, components, services, models and pipes.
   - [units/](features/units/): the unit list, unit page, unit map and unit card.
   - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
-  - [users/](features/users/): the sign-in and profile pages, the signed-in user and the auth interceptor.
-  - [auto-save/](features/auto-save/): keeps marks in the account. It has no page of its own.
+  - [users/](features/users/): the sign-in and profile pages, the signed-in user, the key to their marks and the auth interceptor.
+  - [auto-save/](features/auto-save/): encrypts marks and keeps them in the account. It has no page of its own.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
   - [jobs/](features/jobs/): the student roles board.
   - [grades/](features/grades/): the grade calculator. [auto-save/](features/auto-save/) keeps the marks; the maths is in [grade-math.ts](features/grades/engine/grade-math.ts).
