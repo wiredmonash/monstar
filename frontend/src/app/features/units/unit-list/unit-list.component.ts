@@ -202,24 +202,20 @@ export class UnitListComponent implements OnInit, OnDestroy {
    */
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
-    // Search bar html element
     const searchInput = document.getElementById(
       'searchInput'
     ) as HTMLInputElement;
 
-    // Focuses on search bar
     if (event.ctrlKey && event.key === 'k') {
       event.preventDefault();
       if (searchInput) {
         searchInput.focus();
       }
     }
-    // Focuses on sort by dropdown
     if (event.ctrlKey && event.key === 'f') {
       event.preventDefault();
       this.sortByDropdown.toggle();
     }
-    // Unfocuses on all
     if (event.key === 'Escape') {
       event.preventDefault();
       const activeElement = document.activeElement as HTMLElement;

@@ -1,5 +1,13 @@
 import mongoose, { Schema } from 'mongoose';
 
+const halfStars = {
+  type: Number,
+  required: true,
+  min: 0,
+  max: 5,
+  validate: (rating: number) => Number.isInteger(rating * 2),
+} as const;
+
 // Replace 3 or more newlines with exactly 2 newlines
 const collapseNewlines = (value: unknown) =>
   typeof value === 'string' ? value.replace(/\n{3,}/g, '\n\n') : value;
@@ -10,7 +18,13 @@ const reviewSchema = new Schema(
   {
     title: { type: String, required: true, maxlength: 120 },
     semester: { type: String, required: true, maxlength: 100 },
-    year: { type: Number, required: true },
+    year: {
+      type: Number,
+      required: true,
+      min: 2000,
+      validate: (year: number) =>
+        Number.isInteger(year) && year <= new Date().getFullYear() + 1,
+    },
     grade: {
       type: String,
       enum: [...GRADES, null],
@@ -18,10 +32,16 @@ const reviewSchema = new Schema(
       select: false,
     },
 
-    overallRating: { type: Number, required: true, min: 0, max: 5 },
-    relevancyRating: { type: Number, required: true, min: 0, max: 5 },
-    facultyRating: { type: Number, required: true, min: 0, max: 5 },
-    contentRating: { type: Number, required: true, min: 0, max: 5 },
+    overallRating: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 5,
+      validate: (rating: number) => Number(rating.toFixed(1)) === rating,
+    },
+    relevancyRating: halfStars,
+    facultyRating: halfStars,
+    contentRating: halfStars,
 
     // A setter, because it runs on both creates and updates
     description: {

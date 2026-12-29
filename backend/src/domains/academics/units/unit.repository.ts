@@ -8,6 +8,7 @@ import type { IUnit } from './unit.types';
 /**
  * Most of a unit's size, and nothing a unit card shows. Listed by what to leave
  * out, because naming the fields to keep made the list query 2 ms slower.
+ * A field added here must also leave `ListedUnit` in the frontend's unit.schema.ts.
  */
 const NOT_ON_CARDS = {
   description: 0,
