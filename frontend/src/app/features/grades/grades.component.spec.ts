@@ -1131,13 +1131,20 @@ describe('GradesComponent', () => {
 
   it('asks before it clears, and undoes', async () => {
     await add('FIT2004');
+    fixture.autoDetectChanges();
     enter('[aria-label="Final mark, FIT2004"]', '70');
     button('Clear');
     expect(text('.files')).toContain('Remove all 1 unit?');
+    await settle();
+    expect(document.activeElement).toBe(find('.keep'));
     button('Keep them');
+    await settle();
+    expect(document.activeElement).toBe(find('.clear'));
     expect(text('.wam dd')).toBe('70.000');
     button('Clear');
     button('Yes, clear');
+    await settle();
+    expect(document.activeElement).toBe(find('.undo button'));
     expect(text('.wam dd')).toBe('–');
     click('.undo button');
     expect(text('.wam dd')).toBe('70.000');

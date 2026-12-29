@@ -279,8 +279,22 @@ export class GradesComponent implements OnDestroy {
     );
   }
 
+  protected askToClear(asking: boolean) {
+    this.clearing.set(asking);
+    this.focusOn(asking ? '.keep' : '.clear');
+  }
+
   protected clear() {
     this.store.clear();
     this.clearing.set(false);
+    this.focusOn('.undo button');
+  }
+
+  private focusOn(selector: string) {
+    afterNextRender(
+      () =>
+        this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector }
+    );
   }
 }

@@ -273,20 +273,27 @@
     </p>
     <div class="files prevent-select">
       @if (clearing()) {
-        <span
+        <span id="clear-question"
           >Remove all {{ r.units.length }}
           {{ r.units.length === 1 ? 'unit' : 'units' }}?</span
         >
         <button type="button" class="danger" (click)="clear()">
           Yes, clear
         </button>
-        <button type="button" (click)="clearing.set(false)">Keep them</button>
+        <button
+          type="button"
+          class="keep"
+          aria-describedby="clear-question"
+          (click)="askToClear(false)"
+        >
+          Keep them
+        </button>
       } @else {
         <button
           type="button"
           class="clear"
           [disabled]="r.units.length === 0 || !save.ready()"
-          (click)="clearing.set(true)"
+          (click)="askToClear(true)"
         >
           <i class="pi pi-trash" aria-hidden="true"></i> Clear
         </button>
