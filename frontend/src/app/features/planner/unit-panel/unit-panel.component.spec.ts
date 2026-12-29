@@ -40,12 +40,12 @@ describe('UnitPanelComponent', () => {
     fixture = TestBed.createComponent(UnitPanelComponent);
   });
 
-  const show = async (code: string) => {
+  const show = async (code: string): Promise<HTMLElement> => {
     fixture.componentRef.setInput('code', code);
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture.nativeElement;
   };
   const rulesIn = (panel: HTMLElement) =>
     Array.from(panel.querySelectorAll('.written'), (rule) => rule.textContent);
@@ -59,7 +59,7 @@ describe('UnitPanelComponent', () => {
     expect(asked()).toEqual(['AAA2001']);
     expect(rulesIn(panel)).toEqual([rule, 'Ask first']);
     expect(panel.querySelector('img')).toBeNull();
-    expect(panel.querySelector('h3 a')!.getAttribute('href')).toBe(
+    expect(panel.querySelector('h3 a')?.getAttribute('href')).toBe(
       'https://handbook.monash.edu/2027/units/AAA2001'
     );
   });
