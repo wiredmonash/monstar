@@ -24,6 +24,14 @@ contexts:
         definition: A unit that is not allowed to be completed or taken when commencing another unit.
         examples:
           - You can not have done/take FIT1054 to take FIT1008.
+      - name: teaching period
+        definition: A part of the year in which a unit is taught, such as Semester 1 or winter.
+        aliases:
+          - period
+        examples:
+          - FIT1045 is taught in Semester 1 and Semester 2.
+      - name: elective
+        definition: A place in a course that a student can fill with any unit.
 
   - name: Grading & Administration
     domainVisionStatement: Rules regarding assessment, scoring, and critical dates.
@@ -96,3 +104,17 @@ contexts:
           - overview
         examples:
           - The AI overview condenses a unit's reviews so a student gets a quick take without reading all of them.
+      - name: plan
+        definition: The units a student has passed, still wants to take, or has put in a semester in the course planner.
+        examples:
+          - A student can keep one plan for an exchange and one without.
+      - name: slot
+        definition: One teaching period of one year in a plan.
+        examples:
+          - Semester 1, 2027.
+      - name: gap
+        definition: A free place for one unit in a slot.
+      - name: auto-planner
+        definition: The part of the course planner that finds an order of units that breaks no rule. It adds the units that others need first.
+        examples:
+          - The "Plan it for me" button starts the auto-planner.
