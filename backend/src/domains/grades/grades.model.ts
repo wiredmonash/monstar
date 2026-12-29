@@ -28,7 +28,7 @@ const listOf = (schema: Schema, most: number) => ({
   default: undefined,
   required: true,
   validate: {
-    validator: (list: ({ id: unknown } | null)[]) =>
+    validator: (list: ({ id?: string | number } | null)[]) =>
       list.length <= most &&
       new Set(list.map((item) => item?.id)).size === list.length &&
       !list.includes(null),

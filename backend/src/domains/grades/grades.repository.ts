@@ -1,16 +1,13 @@
+import mongoose from 'mongoose';
+
 import type { Id } from '@shared/types';
 
 import Grades from './grades.model';
 
-interface SavedGrades {
-  version: number;
-  data: object | null;
-}
-
 const DUPLICATE_KEY = 11000;
 
 class GradesRepository {
-  static async find(userId: Id): Promise<SavedGrades> {
+  static async find(userId: Id) {
     const save = await Grades.findById(userId).lean();
     return save
       ? { version: save.version, data: save.data }
@@ -39,7 +36,11 @@ class GradesRepository {
       await next.save();
       return true;
     } catch (error) {
-      if ((error as { code?: number }).code === DUPLICATE_KEY) return false;
+      if (
+        error instanceof mongoose.mongo.MongoServerError &&
+        error.code === DUPLICATE_KEY
+      )
+        return false;
       throw error;
     }
   }

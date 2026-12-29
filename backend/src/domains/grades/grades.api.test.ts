@@ -116,12 +116,12 @@ describe('saved grades', () => {
     const userId = await addUser();
     const remove = User.collection.findOneAndDelete.bind(User.collection);
     vi.spyOn(User.collection, 'findOneAndDelete').mockImplementationOnce(
-      (async (...args: Parameters<typeof remove>) => {
+      async (...args: Parameters<typeof remove>) => {
         expect((await put(userId, { version: 0, data: grades })).status).toBe(
           200
         );
         return remove(...args);
-      }) as never
+      }
     );
     expect((await deleteAccount(userId)).status).toBe(200);
     expect(await records().countDocuments()).toBe(0);
@@ -178,11 +178,9 @@ describe('saved grades are private', () => {
   });
 
   it('is in no other answer about users', async () => {
-    const userId = await addUser();
+    const username = 'student';
+    const userId = await addUser({ username });
     await put(userId, { version: 0, data: grades });
-    const { username } = (await users().findOne({
-      _id: new mongoose.Types.ObjectId(userId),
-    }))!;
 
     for (const [path, admin] of [
       ['validate', false],
