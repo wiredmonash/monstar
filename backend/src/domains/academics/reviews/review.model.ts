@@ -6,8 +6,8 @@ const collapseNewlines = (value: unknown) =>
 
 const reviewSchema = new Schema(
   {
-    title: { type: String, required: true },
-    semester: { type: String, required: true },
+    title: { type: String, required: true, maxlength: 120 },
+    semester: { type: String, required: true, maxlength: 100 },
     year: { type: Number, required: true },
     grade: {
       type: String,
@@ -21,7 +21,12 @@ const reviewSchema = new Schema(
     contentRating: { type: Number, required: true, min: 0, max: 5 },
 
     // A setter, because it runs on both creates and updates
-    description: { type: String, required: true, set: collapseNewlines },
+    description: {
+      type: String,
+      required: true,
+      maxlength: 5000,
+      set: collapseNewlines,
+    },
     likes: { type: Number, min: 0, default: 0 },
     dislikes: { type: Number, min: 0, default: 0 },
 
