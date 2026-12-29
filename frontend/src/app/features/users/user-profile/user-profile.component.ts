@@ -153,7 +153,6 @@ export class UserProfileComponent {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
-          // The focused button goes away with its review
           this.contributions()?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();

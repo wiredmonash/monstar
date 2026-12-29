@@ -217,7 +217,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
-          // The focused button goes away with its review
           this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
@@ -248,7 +247,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Review submitted!',
             detail: 'Review has been published publicly',
           });
-          // The Review button turns off now
           this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.addReview(newReview._id);
           this.refreshReviews$.next();

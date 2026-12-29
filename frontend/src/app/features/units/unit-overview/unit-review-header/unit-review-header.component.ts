@@ -221,7 +221,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     this.sortMenu.toggle(event);
   }
 
-  // The list sits at the end of the page, out of the way of the Tab key
   focusSortList() {
     this.sortMenu.container
       ?.querySelector<HTMLElement>('[role="listbox"]')
@@ -229,7 +228,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   focusSortButton() {
-    // Closing the list drops the focus, unless a click put it somewhere else
     const focused = document.activeElement;
     if (focused === document.body || focused?.closest('.p-overlaypanel'))
       this.sortButton?.nativeElement
@@ -270,8 +268,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   /**
-   * * The handbook page of this unit
-   *
    * Uses the handbook the unit's data came from, which for a discontinued
    * unit is the last one that still has its page.
    */
