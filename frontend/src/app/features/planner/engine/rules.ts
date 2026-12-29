@@ -146,7 +146,7 @@ export const checkPlan = (
 
     const found: Issue[] = [];
     const others = [
-      ...done.map((other) => ({ other, relation: 'before' as Relation })),
+      ...done.map((other) => ({ other, relation: 'before' as const })),
       ...placed
         .filter((_, i) => i !== index)
         .map(({ unit: other, slot: otherSlot }) => ({

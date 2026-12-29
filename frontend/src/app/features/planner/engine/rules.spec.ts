@@ -2,9 +2,9 @@ import { ELECTIVE } from './catalogue';
 import { periodById, slotOf } from './periods';
 import { checkPlan, relationOf } from './rules';
 import { Plan } from './rules.types';
-import { catalogueOf, planOf, rawUnit } from './testing';
+import { catalogueOf, known, planOf, rawUnit } from './testing';
 
-const slot = (id: string, year = 2027) => slotOf(year, periodById(id)!);
+const slot = (id: string, year = 2027) => slotOf(year, known(periodById(id)));
 
 const issuesOf = (
   code: string,

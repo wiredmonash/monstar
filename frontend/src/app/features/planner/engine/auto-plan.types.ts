@@ -50,8 +50,7 @@ export interface Model {
   all: Choice[];
   electives: Map<Slot, number[]>;
   electiveLiterals: number[];
-  terms: Map<number, Term[]>;
-  indexes: number[];
+  loads: [index: number, terms: Term[]][];
   wanted: Set<string>;
   complete: boolean;
 }

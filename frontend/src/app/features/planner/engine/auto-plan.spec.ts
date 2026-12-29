@@ -1,11 +1,11 @@
 import { applyFix, autoPlan, findFixes, slotsFor } from './auto-plan';
 import { AutoPlan, Budget, Fix, Goal } from './auto-plan.types';
-import { countsTowards, ELECTIVE } from './catalogue';
+import { countsTowards, ELECTIVE, ELECTIVE_UNIT } from './catalogue';
 import { Catalogue } from './catalogue.types';
 import { periodById, slotOf } from './periods';
 import { checkPlan } from './rules';
 import { Placement } from './rules.types';
-import { catalogueOf, place, randomFrom, rawUnit } from './testing';
+import { catalogueOf, known, place, randomFrom, rawUnit } from './testing';
 
 const NO_LIMIT: Budget = {
   search: Infinity,
@@ -113,7 +113,7 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
     ...goal.locked.map(({ code }) => code),
   ]);
   for (const code of reach) {
-    const unit = catalogue.units.get(code)!;
+    const unit = known(catalogue.units.get(code));
     if (goal.done.includes(code)) continue;
     for (const group of [...unit.prerequisites, ...unit.corequisites]) {
       const useful = [...catalogue.units.values()].filter(
@@ -122,7 +122,7 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
       const past = goal.done.filter(
         (other) =>
           countsTowards(other, group) &&
-          !useful.some((known) => known.code === other)
+          !useful.some((unit) => unit.code === other)
       );
       if (group.unclear || useful.length + past.length >= group.need)
         for (const other of useful) reach.add(other.code);
@@ -138,8 +138,9 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   let early = 0;
   for (const { code, slot } of plan) {
     if (code[3] !== '2') continue;
-    const { prerequisites, corequisites, cpRequired } =
-      catalogue.units.get(code)!;
+    const { prerequisites, corequisites, cpRequired } = known(
+      catalogue.units.get(code)
+    );
     const noRules =
       !prerequisites.length && !corequisites.length && !cpRequired;
     const lost = prerequisites.some((group) => {
@@ -155,7 +156,8 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
     });
     if (!lost && !noRules) continue;
     const before =
-      !goal.midYear && slot.start >= slotOf(2027, periodById('WS')!).start;
+      !goal.midYear &&
+      slot.start >= slotOf(2027, known(periodById('WS'))).start;
     early += Math.max(0, 2 - Math.floor(passed / 24) - Number(before));
   }
   return early;
@@ -183,12 +185,11 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
     ]);
   }
   const wantsElectives = goal.wanted.filter((code) => code === ELECTIVE).length;
-  const elective = catalogue.units.get(ELECTIVE)!;
   if (
     wantsElectives ||
     [...catalogue.units.values()].some(({ cpRequired }) => cpRequired)
   )
-    for (const slot of slotsFor(elective, goal))
+    for (const slot of slotsFor(ELECTIVE_UNIT, goal))
       plans = plans.flatMap((plan) =>
         [0, 1, 2, 3, 6].map((n) => [
           ...plan,
@@ -222,7 +223,8 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
       const extra = plan
         .filter(({ code }) => code === ELECTIVE || !must.has(code))
         .reduce(
-          (sum, { code }) => sum + catalogue.units.get(code)!.creditPoints,
+          (sum, { code }) =>
+            sum + known(catalogue.units.get(code)).creditPoints,
           0
         );
       const early = earlyIn(plan, goal, catalogue);
@@ -294,7 +296,8 @@ describe('autoPlan', () => {
         const added = result.placements
           .filter(({ code }) => code === ELECTIVE || !must.includes(code))
           .reduce(
-            (sum, { code }) => sum + catalogue.units.get(code)!.creditPoints,
+            (sum, { code }) =>
+              sum + known(catalogue.units.get(code)).creditPoints,
             0
           );
         if (added !== extra)

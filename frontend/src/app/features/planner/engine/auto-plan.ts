@@ -7,7 +7,7 @@ import {
   Model,
   Scope,
 } from './auto-plan.types';
-import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { countsTowards, ELECTIVE, ELECTIVE_UNIT, unitsFor } from './catalogue';
 import { Catalogue, Group, Unit } from './catalogue.types';
 import { minimise, not, PbSolver } from './pb-solver';
 import { Term } from './pb-solver.types';
@@ -46,9 +46,11 @@ export const slotsFor = (unit: Unit, goal: Goal): Slot[] => {
   const last = termIndex(goal.startYear + goal.years, 'summerB');
   const slots = (periods: Iterable<string>) => {
     const found: Slot[] = [];
-    for (const id of periods)
+    for (const id of periods) {
+      const period = periodById(id);
+      if (!period) continue;
       for (let i = 0; i < goal.years; i++) {
-        const slot = slotOf(goal.startYear + i, periodById(id)!);
+        const slot = slotOf(goal.startYear + i, period);
         const inside = slot.period.load.every(({ term, offset }) => {
           const index = termIndex(slot.year + offset, term);
           return index >= first && index < last;
@@ -56,6 +58,7 @@ export const slotsFor = (unit: Unit, goal: Goal): Slot[] => {
         if (inside && (!goal.midYear || isAfterMidYear(slot, goal.startYear)))
           found.push(slot);
       }
+    }
     return found.sort(byTime);
   };
 
@@ -156,7 +159,7 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
     for (const group of [...unit.prerequisites, ...unit.corequisites])
       groups.set(groupKey(group), { ...group, owner: '' });
   const uses = [...groups.values()];
-  const open = new Set(slotsFor(catalogue.units.get(ELECTIVE)!, goal));
+  const open = new Set(slotsFor(ELECTIVE_UNIT, goal));
 
   const alike = new Map<string, { needed: number; units: Unit[] }>();
   for (const unit of units) {
@@ -231,6 +234,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       const key = groupKey(group);
       if (!members.has(key)) members.set(key, [...unitsFor(group, catalogue)]);
     }
+  const membersOf = (group: Group) => members.get(groupKey(group)) ?? [];
 
   const cost = new Map<string, number>(goal.done.map((code) => [code, 0]));
   const costOf = ({ code }: Unit) => cost.get(code) ?? Infinity;
@@ -249,7 +253,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       let total = unit.creditPoints;
       for (const group of groupsOf(unit))
         for (let i = 0; i < group.need; i++) {
-          const other = members.get(groupKey(group))![i];
+          const other = membersOf(group)[i];
           total += other ? costOf(other) : Infinity;
         }
       if (total < costOf(unit)) {
@@ -263,9 +267,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   const near = new Set(units.filter(({ code }) => own.has(code)));
   for (const unit of near)
     for (const group of groupsOf(unit))
-      for (const other of members
-        .get(groupKey(group))!
-        .slice(0, group.need + ALTERNATIVES))
+      for (const other of membersOf(group).slice(0, group.need + ALTERNATIVES))
         if (!doneCodes.has(other.code)) near.add(other);
   return units.filter((unit) => !near.has(unit)).map(({ code }) => code);
 };
@@ -362,9 +364,8 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
   const many = new Map<Slot, number>();
   const lockedElectives = goal.locked.filter(({ code }) => code === ELECTIVE);
   const perSemester = Math.max(1, Math.floor(goal.limit / 6));
-  const elective = catalogue.units.get(ELECTIVE)!;
   for (const slot of [
-    ...slotsFor(elective, goal),
+    ...slotsFor(ELECTIVE_UNIT, goal),
     ...lockedElectives.map(({ slot }) => slot),
   ]) {
     if (electives.has(slot)) continue;
@@ -377,8 +378,9 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
     electives.set(slot, literals);
     for (const literal of literals.slice(0, locked))
       atLeast([[1, literal]], 1, `lock:${ELECTIVE}`);
-    many.set(slot, solver.newVariable());
-    atLeast([[1, not(many.get(slot)!)]], 1, 'limit');
+    const crowded = solver.newVariable();
+    many.set(slot, crowded);
+    atLeast([[1, not(crowded)]], 1, 'limit');
   }
   const electiveLiterals = [...electives.values()].flat();
   const wantedElectives =
@@ -394,7 +396,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
 
   for (const unit of units) {
     const { code } = unit;
-    const choices = choicesOf.get(code)!;
+    const choices = choicesOf.get(code) ?? [];
 
     const always =
       Number(unit.permission) +
@@ -496,11 +498,12 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
                 creditBefore(choice.unit, relationOf(choice.slot, slot))[level],
                 choice.literal,
               ]);
-            for (const [electiveSlot, literals] of electives) {
+            for (const [electiveSlot, crowded] of many) {
               const relation = relationOf(electiveSlot, slot);
-              const credit = creditBefore(elective, relation)[level];
-              for (const item of literals) list.push([credit, item]);
-              if (credit) list.push([bound, many.get(electiveSlot)!]);
+              const credit = creditBefore(ELECTIVE_UNIT, relation)[level];
+              for (const item of electives.get(electiveSlot) ?? [])
+                list.push([credit, item]);
+              if (credit) list.push([bound, crowded]);
             }
             return list.filter(([credit]) => credit);
           };
@@ -582,11 +585,11 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
   const all = [...choicesOf.values()].flat();
   for (const { unit, slot, literal } of all) spread(unit, slot, literal);
   for (const [slot, literals] of electives)
-    for (const literal of literals) spread(elective, slot, literal);
+    for (const literal of literals) spread(ELECTIVE_UNIT, slot, literal);
 
-  const indexes = [...terms.keys()].sort((a, b) => a - b);
-  for (const index of indexes) {
-    const list = terms.get(index)!;
+  const loads = [...terms].sort(([a], [b]) => a - b);
+  const indexes = loads.map(([index]) => index);
+  for (const [, list] of loads) {
     atMost(list, 2 * goal.limit, 'limit');
     const over =
       list.reduce((sum, [weight]) => sum + weight, 0) - 2 * STANDARD_LOAD;
@@ -639,8 +642,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
     all,
     electives,
     electiveLiterals,
-    terms,
-    indexes,
+    loads,
     wanted,
     complete: !spares.size,
   };
@@ -649,8 +651,8 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
 const EARLY_BUDGET = 500;
 
 const improve = (model: Model, limit: number, deadline: number) => {
-  const { solver, checks, early, all, electiveLiterals, terms } = model;
-  const { late, indexes, wanted } = model;
+  const { solver, checks, early, all, electiveLiterals } = model;
+  const { late, loads, wanted } = model;
 
   const areas = new Set([...wanted].map(areaOf));
   const extras: Term[] = [
@@ -679,10 +681,10 @@ const improve = (model: Model, limit: number, deadline: number) => {
   then(early, Math.max(deadline, performance.now() + EARLY_BUDGET));
 
   const finishSoon = (counts: (literal: number) => boolean) => {
-    const running = indexes.map(() => solver.newVariable());
-    indexes.forEach((index, i) => {
+    const running = loads.map(() => solver.newVariable());
+    loads.forEach(([, terms], i) => {
       if (i) solver.addClause([not(running[i]), running[i - 1]]);
-      for (const [, literal] of terms.get(index)!)
+      for (const [, literal] of terms)
         if (counts(literal)) solver.addClause([not(literal), running[i]]);
     });
     then(running.map((literal) => [1, literal]));
@@ -691,7 +693,7 @@ const improve = (model: Model, limit: number, deadline: number) => {
   finishSoon(() => true);
 
   const loadCost: Term[] = [];
-  for (const index of indexes) {
+  for (const [index, terms] of loads) {
     const term = TERM_ORDER[index % TERM_ORDER.length];
     const main = term === 'sem1' || term === 'sem2';
     const steps = Array.from({ length: Math.ceil(limit / 6) }, () =>
@@ -701,10 +703,7 @@ const improve = (model: Model, limit: number, deadline: number) => {
       loadCost.push([2 * step + (main ? 1 : 8), literal])
     );
     solver.addAtMost(
-      [
-        ...terms.get(index)!,
-        ...steps.map((literal): Term => [12, not(literal)]),
-      ],
+      [...terms, ...steps.map((literal): Term => [12, not(literal)])],
       12 * steps.length
     );
   }
@@ -739,8 +738,9 @@ const smallestConflict = (
     for (const wayOut of waysOut)
       hitting.addClause(
         wayOut.map((rule) => {
-          if (!picks.has(rule)) picks.set(rule, hitting.newVariable());
-          return picks.get(rule)!;
+          const pick = picks.get(rule) ?? hitting.newVariable();
+          picks.set(rule, pick);
+          return pick;
         })
       );
     const { best, proven } = minimise(
@@ -822,7 +822,7 @@ export const autoPlan = (
     const names = new Map([...rules].map(([rule, literal]) => [literal, rule]));
     return {
       status: 'impossible',
-      conflict: conflict.map((literal) => names.get(literal)!),
+      conflict: conflict.flatMap((literal) => names.get(literal) ?? []),
     };
   }
 
