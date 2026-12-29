@@ -71,6 +71,9 @@ describe('UnitDiscoveryService', () => {
       discovery.start();
     });
     tick();
+    http
+      .expectOne((req) => req.url.endsWith('/units/reviewed-per-faculty'))
+      .flush({});
   }
 
   /** Answers the one request waiting and returns the query it carried. */
@@ -125,6 +128,28 @@ describe('UnitDiscoveryService', () => {
     expect(query.get('hideNoOfferings')).toBe('true');
     expect(query.get('sort')).toBe('Lowest Overall');
   }));
+
+  for (const bad of ['', 'abc']) {
+    it(`ignores a saved sort of "${bad}"`, fakeAsync(() => {
+      localStorage.setItem('sortBy', bad);
+
+      open('/list');
+
+      expect(answer().get('sort')).toBe('Most Reviews');
+    }));
+
+    it(`ignores a sort of "${bad}" in the URL and repairs it on the next filter`, fakeAsync(() => {
+      localStorage.setItem('sortBy', 'Alphabetic');
+
+      open(`/list?sort=${bad}`);
+      expect(answer().get('sort')).toBe('Alphabetic');
+
+      discovery.togglePick('selectedFaculties', 'Law');
+      tick();
+      expect(answer().get('sort')).toBe('Alphabetic');
+      expect(location.path()).toBe('/list?sort=Alphabetic&faculty=Law');
+    }));
+  }
 
   it('searches once typing pauses, in a history entry of its own', fakeAsync(() => {
     open('/list?page=3');
@@ -303,6 +328,7 @@ describe('UnitDiscoveryService', () => {
     expect(shown()).toEqual([]);
     expect(discovery.totalRecords).toBe(0);
     expect(discovery.loading).toBeFalse();
+    expect(discovery.loadFailed).toBeFalse();
   }));
 
   it('drops a search still waiting when the page closes', fakeAsync(() => {

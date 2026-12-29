@@ -71,7 +71,7 @@ userSchema.pre('findOneAndDelete', async function (next) {
  *
  * @param {Object} user - The user document being deleted
  */
-async function handleUserDeletion(user: any) {
+async function handleUserDeletion(user: InstanceType<typeof User> | null) {
   if (!user) return;
 
   const session = await mongoose.startSession();

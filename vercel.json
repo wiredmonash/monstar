@@ -1,6 +1,11 @@
 {
   "version": 2,
   "ignoreCommand": "bash .scripts/should_deploy.sh",
+  "git": {
+    "deploymentEnabled": {
+      "dependabot/**": false
+    }
+  },
   "builds": [
     {
       "src": "backend/index.js",

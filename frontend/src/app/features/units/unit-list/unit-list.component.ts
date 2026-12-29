@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
-import { CAMPUSES, SEMESTERS } from '../enums';
+import { CAMPUSES, SEMESTER_GROUPS } from '../enums';
 import { ButtonModule } from 'primeng/button';
 import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
@@ -66,25 +66,31 @@ export class UnitListComponent implements OnInit, OnDestroy {
   // Sort options list for dropdown
   sortOptions = SORT_OPTIONS_LIST;
 
-  allSemesters: string[] = [...SEMESTERS];
+  semesterGroups = [...SEMESTER_GROUPS];
   allCampuses: string[] = [...CAMPUSES];
-  // Shorter names and a pastel each, so the ten tiles fit one row
+  // A shorter name, a code for small screens and a pastel each
   facultyTiles = [
-    ['Art, Design and Architecture', 'Art, Design & Architecture', '#ffd3c2'],
-    ['Arts', 'Arts', '#ffd6e7'],
-    ['Business and Economics', 'Business & Economics', '#fff0a3'],
-    ['Education', 'Education', '#c8eed9'],
-    ['Engineering', 'Engineering', '#ffc9a8'],
-    ['Information Technology', 'Information Technology', '#dad4ff'],
-    ['Law', 'Law', '#f0dcc0'],
+    [
+      'Art, Design and Architecture',
+      'Art, Design & Architecture',
+      'MADA',
+      '#ffd3c2',
+    ],
+    ['Arts', 'Arts', 'Arts', '#ffd6e7'],
+    ['Business and Economics', 'Business & Economics', 'BusEco', '#fff0a3'],
+    ['Education', 'Education', 'Edu', '#c8eed9'],
+    ['Engineering', 'Engineering', 'Eng', '#ffc9a8'],
+    ['Information Technology', 'Information Technology', 'FIT', '#dad4ff'],
+    ['Law', 'Law', 'Law', '#f0dcc0'],
     [
       'Medicine, Nursing and Health Sciences',
       'Medicine, Nursing & Health',
+      'MNHS',
       '#ffc4cc',
     ],
-    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', '#dfe8b8'],
-    ['Science', 'Science', '#c9e4ff'],
-  ].map(([value, label, tone]) => ({ value, label, tone }));
+    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', 'Pharm', '#dfe8b8'],
+    ['Science', 'Science', 'Sci', '#c9e4ff'],
+  ].map(([value, label, code, tone]) => ({ value, label, code, tone }));
   allLevels: string[] = ['1', '2', '3', '4', '5', '6'];
 
   get viewportType() {
@@ -211,12 +217,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
    */
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
-    // Search bar html element
     const searchInput = document.getElementById(
       'searchInput'
     ) as HTMLInputElement;
 
-    // Focuses on search bar
     if (event.ctrlKey && event.key === 'k') {
       event.preventDefault();
       if (searchInput) {
@@ -224,7 +228,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
         this.sortByDropdown.hide();
       }
     }
-    // Focuses on sort by dropdown
     if (event.ctrlKey && event.key === 'f') {
       event.preventDefault();
       if (this.sortByDropdown) {
@@ -238,7 +241,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
         }
       }
     }
-    // Unfocuses on all
     if (event.key === 'Escape') {
       event.preventDefault();
       const activeElement = document.activeElement as HTMLElement;
