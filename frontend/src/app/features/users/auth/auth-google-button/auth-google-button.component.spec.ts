@@ -16,6 +16,14 @@ describe('AuthGoogleButtonComponent', () => {
     };
   };
 
+  const renderReady = async () => {
+    const rendered = render();
+    await TestBed.inject(StudentKeyService).nonce();
+    await rendered.fixture.whenStable();
+    rendered.fixture.detectChanges();
+    return rendered;
+  };
+
   beforeEach(() => {
     // Catch the script instead of asking Google for it
     spyOn(document.head, 'appendChild').and.callFake(
@@ -24,6 +32,58 @@ describe('AuthGoogleButtonComponent', () => {
         return node;
       }
     );
+  });
+
+  describe('once Google is ready', () => {
+    let googleWindow: jasmine.Spy;
+
+    const googleDraws = (html: string) => {
+      const renderButton: typeof google.accounts.id.renderButton = (
+        parent,
+        { click_listener }
+      ) => {
+        parent.innerHTML = html;
+        parent.querySelector('div')?.addEventListener('click', () => {
+          googleWindow();
+          click_listener?.();
+        });
+      };
+      Object.assign(window, {
+        google: { accounts: { id: { initialize: () => {}, renderButton } } },
+      });
+    };
+
+    beforeEach(() => (googleWindow = jasmine.createSpy('googleWindow')));
+    afterEach(() => Reflect.deleteProperty(window, 'google'));
+
+    it('opens the sign-in window after Google has swapped its button for an iframe', async () => {
+      googleDraws('<div role="button"></div><iframe></iframe>');
+      const { fixture, button } = await renderReady();
+      fixture.nativeElement.querySelector('div[role="button"]')?.remove();
+
+      button.click();
+      fixture.detectChanges();
+
+      expect(googleWindow).toHaveBeenCalledTimes(1);
+      expect(button.isConnected).toBeTrue();
+      expect(
+        fixture.nativeElement.querySelector('.hidden-google-btn iframe')
+      ).not.toBeNull();
+    });
+
+    it("shows Google's own button when that does not take our click", async () => {
+      googleDraws('<iframe></iframe>');
+      const { fixture, button } = await renderReady();
+
+      button.click();
+      fixture.detectChanges();
+
+      expect(button.isConnected).toBeFalse();
+      expect(fixture.nativeElement.querySelector('iframe')).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('.hidden-google-btn')
+      ).toBeNull();
+    });
   });
 
   it('stops loading and says so when the script is blocked', () => {
@@ -46,17 +106,15 @@ describe('AuthGoogleButtonComponent', () => {
   });
 
   it('asks Google to sign the nonce of this browser', async () => {
-    const id = jasmine.createSpyObj('id', ['initialize', 'renderButton']);
-    const nonce = TestBed.inject(StudentKeyService).nonce();
+    const id = jasmine.createSpyObj('id', ['initialize']);
     Object.assign(window, { google: { accounts: { id } } });
-    const { fixture, button } = render();
-    await nonce;
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const { button } = await renderReady();
     Reflect.deleteProperty(window, 'google');
 
     expect(id.initialize).toHaveBeenCalledOnceWith(
-      jasmine.objectContaining({ nonce: await nonce })
+      jasmine.objectContaining({
+        nonce: await TestBed.inject(StudentKeyService).nonce(),
+      })
     );
     expect(button.querySelector('.p-button-loading-icon')).toBeNull();
   });

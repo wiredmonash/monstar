@@ -256,6 +256,31 @@ describe('GET /api/v2/units/filter', () => {
   });
 });
 
+describe('GET /api/v2/units/reviewed-per-faculty', () => {
+  it('counts what the "Has reviews" filter finds in each faculty', async () => {
+    await Unit.updateOne({ unitCode: 'fit1049' }, { reviews: [] });
+
+    const { status, body } = await request(global.app).get(
+      '/api/v2/units/reviewed-per-faculty'
+    );
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      'Business and Economics': 7,
+      'Information Technology': 2,
+    });
+    for (const faculty of [
+      'Business and Economics',
+      'Information Technology',
+    ]) {
+      const filtered = await request(global.app)
+        .get('/api/v2/units/filter')
+        .query({ faculty, showReviewed: 'true' });
+      expect(filtered.body.total).toBe(body[faculty]);
+    }
+  });
+});
+
 describe('GET /api/v2/units/:unitCode', () => {
   it('returns a single unit by code', async () => {
     const res = await request(global.app).get('/api/v2/units/acb2420');
