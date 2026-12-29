@@ -80,7 +80,8 @@
     <p-multiSelect
       class="pill"
       [class.set]="filterData.selectedSemesters.length"
-      [options]="allSemesters"
+      [options]="semesterGroups"
+      [group]="true"
       [(ngModel)]="filterData.selectedSemesters"
       (onChange)="discovery.filterUnits()"
       [showHeader]="false"
@@ -160,7 +161,6 @@
           id="sortByDropdown"
           [options]="sortOptions"
           [(ngModel)]="filterData.sort"
-          [editable]="true"
           placeholder="Sort By"
           ariaLabel="Sort units by"
           variant="filled"

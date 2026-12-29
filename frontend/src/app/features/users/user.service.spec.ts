@@ -34,12 +34,35 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toEqual(user);
   });
 
+  it('clears current user when the backend answers that nobody is signed in', () => {
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Authenticated', data: user });
+    expect(service.currentUserValue).toEqual(user);
+
+    service.validateSession().subscribe();
+    httpMock
+      .expectOne(`${v2}/users/validate`)
+      .flush({ message: 'Not authenticated', data: null });
+
+    expect(service.currentUserValue).toBeNull();
+  });
+
   it('leaves current user null when validation fails', () => {
-    service.validateSession().subscribe({ error: () => undefined });
+    const emitted: unknown[] = [];
+    let status = 0;
+    service.validateSession().subscribe({
+      next: (value) => emitted.push(value),
+      error: (error) => (status = error.status),
+    });
     httpMock
       .expectOne(`${v2}/users/validate`)
       .flush(null, { status: 401, statusText: 'Unauthorized' });
 
+    // Without these, a swallowed error would look like a pass
+    expect(status).toBe(401);
+    expect(emitted).toEqual([]);
     expect(service.currentUserValue).toBeNull();
   });
 
@@ -82,5 +105,40 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
     expect(service.currentAuthStateValue).toBe('logged out');
     httpMock.expectNone(`${v2}/users/logout`);
+  });
+
+  it('does not restore the previous user when a late reaction rolls back', () => {
+    const signIn = (data: IUser) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data });
+    };
+    const nextUser = { ...user, _id: 'u2' };
+
+    signIn(user);
+    const rollback = service.toggleReaction('r1', 'like');
+    service.clearSession();
+    signIn(nextUser);
+    rollback?.();
+
+    expect(service.currentUserValue).toEqual(nextUser);
+  });
+
+  it('takes back only the reactions that failed', () => {
+    service.validateSession().subscribe();
+    httpMock.expectOne(`${v2}/users/validate`).flush({
+      message: 'Authenticated',
+      data: { ...user, likedReviews: ['liked'], dislikedReviews: ['disliked'] },
+    });
+
+    const rollbacks = ['liked', 'disliked', 'new'].map((id) =>
+      service.toggleReaction(id, 'like')
+    );
+    service.toggleReaction('saved', 'like');
+    rollbacks.forEach((rollback) => rollback?.());
+
+    expect(service.currentUserValue?.likedReviews).toEqual(['saved', 'liked']);
+    expect(service.currentUserValue?.dislikedReviews).toEqual(['disliked']);
   });
 });

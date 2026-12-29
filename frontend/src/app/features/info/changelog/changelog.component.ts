@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { useCanonical } from '@shared/seo.service';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ChangelogData, ChangelogEntry, ChangelogYear } from './changelog';
 
@@ -15,7 +16,9 @@ export class ChangelogComponent implements OnInit {
   loading: boolean = false;
   error: string = '';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    useCanonical('/changelog');
+  }
 
   ngOnInit(): void {
     this.loadChangelog();
@@ -63,19 +66,16 @@ export class ChangelogComponent implements OnInit {
     return '';
   }
 
-  isCategorized(content: any): boolean {
+  isCategorized(content: ChangelogEntry['content']): boolean {
     return !Array.isArray(content);
   }
 
-  getCategories(content: any): string[] {
+  getCategories(content: ChangelogEntry['content']): string[] {
     return Object.keys(content);
   }
 
-  getItems(content: any, category?: string): string[] {
-    if (category) {
-      return content[category];
-    }
-    return content;
+  getItems(content: ChangelogEntry['content'], category = ''): string[] {
+    return Array.isArray(content) ? content : content[category];
   }
 
   trackByYear(index: number, year: ChangelogYear): number {
