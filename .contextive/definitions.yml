@@ -39,6 +39,14 @@ contexts:
         definition: Grade Point Average. A 4.0 scale calculation distinct from WAM, often used for medical entry or international exchange.
         aliases:
           - grade point average
+
+      - name: cgpa
+        definition: Cumulative Grade Point Average. Monash Malaysia's version of the GPA, on the same 4.0 scale but with other points for every grade below an HD.
+        aliases:
+          - cumulative grade point average
+
+      - name: what-if
+        definition: A mark a student tries out in the grade calculator to see what it would do to their WAM. It never counts as a result.
         
       - name: hurdle
         definition: An assessment task that MUST be passed (usually 45% or 50%) to pass the unit, regardless of the total final mark.
