@@ -1,5 +1,5 @@
 import {
-  v2 as cloudinary, // Cloudinary library
+  v2 as cloudinary,
   type UploadApiOptions,
   type UploadApiResponse,
 } from 'cloudinary';
@@ -12,21 +12,14 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-/**
- * Multer storage engine that streams each file straight to Cloudinary, which
- * enforces `allowed_formats` and its own size limit and assigns the public id.
- */
 const createStorage = (params: UploadApiOptions): StorageEngine => ({
   _handleFile(_req, file, callback) {
-    // The promise turns a synchronous throw (missing credentials) into an error
-    // response, and settles once when both the stream and Cloudinary fail.
     new Promise<UploadApiResponse>((resolve, reject) => {
       const upload = cloudinary.uploader.upload_stream(
         params,
         (error, result) => (result ? resolve(result) : reject(error))
       );
       upload.on('error', reject);
-      // Give up on the upload when the client disconnects midway
       file.stream.on('error', (error) => upload.destroy(error)).pipe(upload);
     }).then(
       (result) =>

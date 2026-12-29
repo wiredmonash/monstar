@@ -1,5 +1,3 @@
-// Real multer and storage engine, with only the Cloudinary client stubbed, so
-// the whole avatar upload path runs offline.
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PassThrough } from 'node:stream';
@@ -29,7 +27,6 @@ const URL = '/api/v2/users/upload-avatar';
 
 type Callback = (error?: unknown, result?: unknown) => void;
 
-// Answers like Cloudinary: only once the whole file has arrived.
 const respondWith = (error?: unknown, result?: unknown) => {
   const received: Buffer[] = [];
   uploader.upload_stream.mockImplementation(
@@ -52,7 +49,6 @@ const savedAvatar = async () =>
 const upload = (file: Buffer, filename = 'me.png') =>
   request(global.app).post(URL).set(headers).attach('avatar', file, filename);
 
-// The log names the cause, whatever message the client gets
 const expectLoggedError = (message: string) =>
   expect(console.error).toHaveBeenCalledWith(`[Error] ${message}`);
 
@@ -119,7 +115,6 @@ describe('POST /api/v2/users/upload-avatar', () => {
     expect(await savedAvatar()).toBe(NEW_AVATAR);
   });
 
-  // Cloudinary, not multer, checks the format
   it.each([
     ['the upload fails', 'Server error', 500],
     ['the type is not allowed', 'Image file format gif not allowed', 400],
@@ -138,7 +133,7 @@ describe('POST /api/v2/users/upload-avatar', () => {
     const message = 'File size too large. Maximum is 10485760.';
     uploader.upload_stream.mockImplementation(
       (_options: unknown, callback: Callback) => {
-        const stream = new PassThrough(); // stops reading after the first chunk
+        const stream = new PassThrough();
         stream.once('data', () => {
           stream.pause();
           callback({ message, http_code: 400, name: 'Error' });
@@ -200,7 +195,7 @@ describe('POST /api/v2/users/upload-avatar', () => {
           'Content-Type': 'multipart/form-data; boundary=x',
         },
       });
-      req.on('error', () => {}); // the disconnect surfaces here as well
+      req.on('error', () => {});
       req.write(
         '--x\r\nContent-Disposition: form-data; name="avatar"; filename="me.png"\r\n\r\npartial file'
       );
@@ -217,7 +212,6 @@ describe('POST /api/v2/users/upload-avatar', () => {
     expect(await savedAvatar()).toBe(OLD_AVATAR);
   });
 
-  // multer answers a disconnect itself, so check the engine's report directly
   it('reports a broken file stream without waiting for Cloudinary', async () => {
     const { storage } = await import('@infrastructure/storage/cloudinary');
     uploader.upload_stream.mockReturnValue(new PassThrough());
