@@ -4,7 +4,6 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { IUser } from '@features/users/user.schema';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { unsentKey } from './auto-save';
@@ -14,7 +13,10 @@ import { SaveKind } from './auto-save.types';
 type Data = Record<string, number>;
 const kind: SaveKind<Data> = {
   name: 'grades',
-  read: (raw) => raw as Data,
+  read: (raw) =>
+    Object.fromEntries(
+      Object.entries(raw ?? {}).map(([code, mark]) => [code, Number(mark)])
+    ),
   merge: (_base, mine, theirs) => ({
     data: { ...theirs, ...mine },
     clashes: [],
@@ -32,7 +34,7 @@ describe('AutoSaveService', () => {
     users.validateSession().subscribe();
     http
       .expectOne(`${environment.apiV2Url}/users/validate`)
-      .flush({ message: '', data: id && ({ _id: id } as IUser) });
+      .flush({ message: '', data: id && { _id: id } });
   };
   const load = (userId: string, version = 0, data: Data | null = null) => {
     http.expectOne(url(userId)).flush({ version, data });
@@ -101,7 +103,7 @@ describe('AutoSaveService', () => {
     users.googleAuthenticate('token').subscribe();
     http
       .expectOne(`${environment.apiV2Url}/users/google/authenticate`)
-      .flush({ message: '', data: { _id: 'ann' } as IUser });
+      .flush({ message: '', data: { _id: 'ann' } });
     load('ann', 1, { FIT1: 70 });
     expect(save.data()).toEqual({ FIT1: 70 });
     expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ann');
@@ -115,7 +117,7 @@ describe('AutoSaveService', () => {
       );
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
-      saves.flush().then((value) => (sent = value));
+      void saves.flush().then((value) => (sent = value));
       answer();
       tick();
       return sent;

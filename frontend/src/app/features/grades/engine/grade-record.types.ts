@@ -31,12 +31,12 @@ export interface GradeRecord {
 export type SizedUnit = RecordUnit & { level: number; creditPoints: number };
 
 export type WamNeed = Need & {
-  over: number;
   mixed: boolean;
 };
 
 export interface UnitNeeds {
   task: RecordTask | null;
   hurdles: RecordTask[];
+  guessed: RecordTask[];
   rows: { grade: string; need: Need }[];
 }

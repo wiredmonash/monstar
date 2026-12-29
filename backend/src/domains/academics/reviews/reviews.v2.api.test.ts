@@ -284,6 +284,39 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     expect(review).toMatchObject({ likes: 0, overallRating: 4 });
     expect(String(review!.author)).toBe(userId);
   });
+
+  it.each([
+    [200, { year: 2000 }],
+    [400, { year: 1999 }],
+    [400, { year: 2025.5 }],
+    [200, { relevancyRating: 0, facultyRating: 0.5, contentRating: 5 }],
+    [400, { relevancyRating: 3.7 }],
+    [400, { facultyRating: 5.5 }],
+    [400, { contentRating: -0.5 }],
+    [200, { overallRating: 3.7 }],
+    [400, { overallRating: 3.75 }],
+  ])('answers %i to an edit with %j', async (status, numbers) => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      numbers
+    );
+
+    expect(res.status).toBe(status);
+  });
+
+  it('allows next year, which starts in Melbourne before it does on the server', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const nextYear = new Date().getFullYear() + 1;
+    const update = (year: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, { year });
+
+    expect((await update(nextYear)).status).toBe(200);
+    expect((await update(nextYear + 1)).status).toBe(400);
+  });
 });
 
 describe('POST /api/v2/reviews/:unit/create', () => {
@@ -362,6 +395,10 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     const overrated = await create({ ...review, overallRating: 99 });
     expect(overrated.status).toBe(400);
     expect(overrated.body.message).toContain('overallRating');
+
+    const misdated = await create({ ...review, year: 2025.5 });
+    expect(misdated.status).toBe(400);
+    expect(misdated.body.message).toContain('year');
   });
 });
 

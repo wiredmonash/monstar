@@ -15,7 +15,7 @@
     [attr.aria-activedescendant]="
       expanded() && options().length > 0 ? 'unit-search-' + active() : null
     "
-    (input)="type($event)"
+    (input)="type(box.value)"
     (keydown)="onKey($event)"
     (focus)="focused.set(true)"
     (blur)="focused.set(false)"

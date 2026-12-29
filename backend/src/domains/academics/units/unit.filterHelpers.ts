@@ -21,7 +21,9 @@ function buildFilterQuery({
 
   // Search filter (unit code or name), escaped so input matches as plain text
   if (search) {
-    const pattern = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = String(search)
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replaceAll('\0', '\\x00');
     query.$or = [
       { unitCode: { $regex: pattern, $options: 'i' } },
       { name: { $regex: pattern, $options: 'i' } },

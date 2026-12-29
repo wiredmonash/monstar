@@ -9,7 +9,7 @@ import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-butt
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
-  function create(answer: Observable<unknown>) {
+  function create(answer: Observable<object>) {
     TestBed.configureTestingModule({
       imports: [AuthComponent, NoopAnimationsModule],
       providers: [
@@ -33,14 +33,14 @@ describe('AuthComponent', () => {
   it('goes back to the page that asked for it, or else to the list', async () => {
     const fixture = create(of({}));
     const router = TestBed.inject(Router);
-    for (const [returnTo, page] of [
-      ['/grades', '/grades'],
-      [undefined, '/list'],
+    for (const { returnTo, page } of [
+      { returnTo: '/grades', page: '/grades' },
+      { returnTo: undefined, page: '/list' },
     ]) {
       await router.navigateByUrl('/auth', { state: { returnTo } });
       fixture.componentInstance.onGoogleCredential('token');
       await fixture.whenStable();
-      expect(router.url).toBe(page!);
+      expect(router.url).toBe(page);
     }
   });
 

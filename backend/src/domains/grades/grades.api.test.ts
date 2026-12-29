@@ -13,10 +13,10 @@ import {
 
 const task = {
   id: 1,
-  name: 'Exam',
+  name: 'Quizzes',
   weight: 60,
-  mark: null,
-  outOf: 100,
+  marks: [7.5, null, 0],
+  outOf: 10,
   hurdle: 45,
   guess: 71,
 };
@@ -116,12 +116,12 @@ describe('saved grades', () => {
     const userId = await addUser();
     const remove = User.collection.findOneAndDelete.bind(User.collection);
     vi.spyOn(User.collection, 'findOneAndDelete').mockImplementationOnce(
-      (async (...args: Parameters<typeof remove>) => {
+      async (...args: Parameters<typeof remove>) => {
         expect((await put(userId, { version: 0, data: grades })).status).toBe(
           200
         );
         return remove(...args);
-      }) as never
+      }
     );
     expect((await deleteAccount(userId)).status).toBe(200);
     expect(await records().countDocuments()).toBe(0);
@@ -178,11 +178,9 @@ describe('saved grades are private', () => {
   });
 
   it('is in no other answer about users', async () => {
-    const userId = await addUser();
+    const username = 'student';
+    const userId = await addUser({ username });
     await put(userId, { version: 0, data: grades });
-    const { username } = (await users().findOne({
-      _id: new mongoose.Types.ObjectId(userId),
-    }))!;
 
     for (const [path, admin] of [
       ['validate', false],
@@ -205,6 +203,10 @@ describe('saved grades are checked', () => {
     Array.from({ length: count }, () => ({ ...unit, id: randomUUID() }));
   const tasks = (count: number, name = '') =>
     Array.from({ length: count }, (_, id) => ({ ...task, id, name }));
+  const withTask = (change: object) => ({
+    ...grades,
+    units: [{ ...unit, tasks: [{ ...task, ...change }] }],
+  });
 
   it('drops fields it does not know', async () => {
     const userId = await addUser();
@@ -225,10 +227,15 @@ describe('saved grades are checked', () => {
     ['a name that is null', { ...grades, units: [{ ...unit, name: null }] }],
     ['a setting that is text', { ...grades, malaysia: 'yes' }],
     ['a unit id that is a number', { ...grades, units: [{ ...unit, id: 1 }] }],
-    [
-      'an assessment out of 0',
-      { ...grades, units: [{ ...unit, tasks: [{ ...task, outOf: 0 }] }] },
-    ],
+    ['an assessment out of 0', withTask({ outOf: 0 })],
+    ['an assessment without marks', withTask({ marks: undefined })],
+    ['marks that are null', withTask({ marks: null })],
+    ['an empty list of marks', withTask({ marks: [] })],
+    ['51 marks', withTask({ marks: Array(51).fill(1) })],
+    ['a list with text in it', withTask({ marks: [1, '2'] })],
+    ['a list with a list in it', withTask({ marks: [1, [2]] })],
+    ['a mark below 0 in a list', withTask({ marks: [1, -1] })],
+    ['a mark over 10 000 in a list', withTask({ marks: [1, 10_001] })],
     ['a list', []],
     ['an unknown version', { ...grades, version: 2 }],
     ['101 units', { ...grades, units: units(101) }],

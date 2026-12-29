@@ -6,6 +6,18 @@
   --grade-hd: #f0a8f0;
 }
 
+@mixin glide($properties...) {
+  transition: var(--t) var(--ease);
+  transition-property: $properties;
+}
+
+@mixin fade-colours {
+  transition:
+    background-color var(--t),
+    border-color var(--t),
+    color 0s calc(var(--t) * 0.3);
+}
+
 @mixin grade-chip {
   .chip {
     display: inline-grid;
@@ -19,6 +31,7 @@
     color: var(--ink, white);
     font-size: 0.8rem;
     font-weight: 600;
+    @include fade-colours;
   }
 
   .n,
@@ -59,7 +72,73 @@
   }
 
   @media (max-width: 640px) {
-    grid-template-columns: 4.4rem minmax(0, 1fr) 6.4rem;
-    gap: 0 0.7rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.9rem;
+  }
+}
+
+@mixin scale-lines($line) {
+  position: relative;
+  background:
+    linear-gradient($line, $line) 16.667% 0 / 1px 100% no-repeat,
+    linear-gradient($line, $line) 33.333% 0 / 1px 100% no-repeat,
+    linear-gradient($line, $line) 50% 0 / 1px 100% no-repeat,
+    linear-gradient($line, $line) 66.667% 0 / 1px 100% no-repeat;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    pointer-events: none;
+  }
+
+  &::before {
+    left: var(--wam);
+    opacity: var(--has-wam, 0);
+    border-left: 2px solid white;
+    transform: translateX(-1px);
+  }
+
+  &::after {
+    left: var(--target);
+    border-left: 1px dashed rgba(255, 255, 255, 0.75);
+  }
+}
+
+@mixin grade-dot {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--at);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--row);
+  background: var(--badge);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@mixin small-chip {
+  min-width: min(1.6rem, 10vw);
+  height: 1.35rem;
+  padding: 0 0.2rem;
+  border-radius: 7px;
+  font-size: 0.7rem;
+}
+
+@mixin by-width {
+  @media (max-width: 640px) {
+    .wide {
+      display: none !important;
+    }
+  }
+
+  @media not all and (max-width: 640px) {
+    .phone {
+      display: none !important;
+    }
   }
 }

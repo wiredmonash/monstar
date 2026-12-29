@@ -54,7 +54,9 @@ export const GRADES: SaveKind<GradeRecord> = {
         laterUnits: setting('laterUnits'),
         malaysia: setting('malaysia'),
       },
-      clashes: clashes.map((id) => units.find((unit) => unit.id === id)!.code),
+      clashes: units
+        .filter(({ id }) => clashes.includes(id))
+        .map(({ code }) => code),
     };
   },
 };

@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DoCheck,
   ElementRef,
   inject,
   Injector,
@@ -14,18 +15,25 @@ import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { BANDS, gpa, SET_FAILS, wam } from './engine/grade-math';
+import { CountingNumberComponent } from './counting-number/counting-number.component';
+import {
+  BANDS,
+  gpa,
+  isOpen,
+  SET_FAILS,
+  wam,
+  wamWeight,
+} from './engine/grade-math';
 import {
   finalResult,
   MOST_UNITS,
-  parseRecord,
   splitUnits,
   tasksWhatIf,
   unitsNow,
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
-import { RecordUnit } from './engine/grade-record.types';
+import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
   META_GRADES_DESCRIPTION,
@@ -33,14 +41,12 @@ import {
   META_GRADES_TITLE,
 } from './grades.seo';
 import { GradesService } from './grades.service';
+import { Group } from './grades.types';
+import { holdStill, isFolding } from './hold-still.helper';
 import { NumberBoxComponent } from './number-box/number-box.component';
-import { placeOf, SCALE_FROM } from './scale.helper';
-import {
-  FoundUnit,
-  UnitSearchComponent,
-} from './unit-search/unit-search.component';
-
-type Group = 'now' | 'done' | 'half' | 'none';
+import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
+import { UnitSearchComponent } from './unit-search/unit-search.component';
+import { FoundUnit } from './unit-search/unit-search.types';
 
 const REGROUP_AFTER = 300;
 
@@ -60,6 +66,7 @@ function markOf(unit: RecordUnit): number {
   selector: 'app-grades',
   standalone: true,
   imports: [
+    CountingNumberComponent,
     DecimalPipe,
     GradeUnitComponent,
     NumberBoxComponent,
@@ -69,22 +76,33 @@ function markOf(unit: RecordUnit): number {
   ],
   templateUrl: './grades.component.html',
   styleUrl: './grades.component.scss',
+  host: {
+    '[class.sliding]': 'sliding()',
+    '(pointerdown)': 'press($event)',
+    '(pointerup)': 'sliding.set(false)',
+    '(pointercancel)': 'sliding.set(false)',
+  },
 })
-export class GradesComponent implements OnDestroy {
+export class GradesComponent implements DoCheck, OnDestroy {
   protected readonly store = inject(GradesService);
   protected readonly save = this.store.save;
   private readonly seo = inject(SeoService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly score = viewChild.required<ElementRef<HTMLElement>>('score');
+  private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
+  private drawn?: GradeRecord;
+  private growing?: Animation;
 
   protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
   protected readonly openUnit = signal<string | null>(null);
-  protected readonly importFailed = signal(false);
   protected readonly clearing = signal(false);
   protected readonly repeated = signal<FoundUnit | null>(null);
+  protected readonly added = signal<string | null>(null);
+  protected readonly search = viewChild(UnitSearchComponent);
   protected readonly scoreHidden = signal(false);
+  protected readonly sliding = signal(false);
   private observer?: IntersectionObserver;
 
   protected readonly split = computed(() => splitUnits(this.record().units));
@@ -99,7 +117,7 @@ export class GradesComponent implements OnDestroy {
       (unit) =>
         finalResult(unit) === null &&
         ((unit.guess !== null && !tasksWhatIf(unit)) ||
-          unit.tasks.some((task) => task.mark === null && task.guess !== null))
+          unit.tasks.some((task) => isOpen(task) && task.guess !== null))
     )
   );
   private readonly imagined = computed(() => {
@@ -147,14 +165,27 @@ export class GradesComponent implements OnDestroy {
         (unit.tasks.length > 0 || whatIfResult(unit))
     )
   );
+  protected readonly dots = computed(() => {
+    const { done, guessed } = this.split();
+    const dots = [...done, ...guessed]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((unit) => ({
+        ...unit.result,
+        id: unit.id,
+        guess: guessed.includes(unit),
+        size: dotSize(wamWeight(unit.level, unit.creditPoints).round(2)),
+      }));
+    const rows = dotRows(dots);
+    return dots.map((dot) => ({ ...dot, row: rows.get(dot) ?? 0 }));
+  });
+  protected readonly dotLevels = computed(
+    () => Math.max(...this.dots().map(({ row }) => row)) + 1
+  );
   protected readonly full = computed(
     () => this.record().units.length >= MOST_UNITS
   );
 
-  protected readonly bands = BANDS.map(({ grade, from }, i) => {
-    const to = i === 0 ? 100 : BANDS[i - 1].from;
-    return { grade, from, middle: (Math.max(from, SCALE_FROM) + to) / 2 };
-  });
+  protected readonly bands = SCALE_BANDS;
   protected readonly rules = [
     ...BANDS.map((band, i) => ({
       ...band,
@@ -179,7 +210,7 @@ export class GradesComponent implements OnDestroy {
     );
     afterNextRender(() => {
       this.observer = new IntersectionObserver((changes) =>
-        this.scoreHidden.set(!changes.at(-1)!.isIntersecting)
+        this.scoreHidden.set(changes.at(-1)?.isIntersecting === false)
       );
       this.observer.observe(this.score().nativeElement);
     });
@@ -192,6 +223,36 @@ export class GradesComponent implements OnDestroy {
     this.seo.clear();
   }
 
+  ngDoCheck() {
+    const { drawn } = this;
+    const record = (this.drawn = this.record());
+    if (record === drawn || this.sliding()) return;
+    if (record.units.length !== drawn?.units.length) return;
+    const { height } = this.card().nativeElement.getBoundingClientRect();
+    afterNextRender(() => this.growFrom(height), { injector: this.injector });
+  }
+
+  protected press({ target }: Event) {
+    this.sliding.set(
+      target instanceof HTMLInputElement && target.type === 'range'
+    );
+  }
+
+  private growFrom(before: number) {
+    const card = this.card().nativeElement;
+    this.growing?.cancel();
+    const { height, bottom } = card.getBoundingClientRect();
+    if (height === before || bottom < 0) return;
+    const style = getComputedStyle(card);
+    this.growing = card.animate(
+      { height: [`${before}px`, `${height}px`] },
+      {
+        duration: 1000 * parseFloat(style.getPropertyValue('--t')),
+        easing: style.getPropertyValue('--ease'),
+      }
+    );
+  }
+
   protected add(found: FoundUnit) {
     const { units } = this.record();
     this.repeated.set(
@@ -202,30 +263,15 @@ export class GradesComponent implements OnDestroy {
 
   protected addAnyway(found: FoundUnit) {
     this.repeated.set(null);
-    this.show(this.store.addUnit(found));
+    const id = this.store.addUnit(found);
+    this.added.set(id);
+    this.show(id);
   }
 
   protected showRepeated({ code }: FoundUnit) {
     this.repeated.set(null);
     const unit = this.record().units.find((other) => other.code === code);
     if (unit) this.show(unit.id, REGROUP_AFTER);
-  }
-
-  protected toggle(unit: RecordUnit, open: boolean) {
-    if (open && this.openUnit() !== null) this.holdStill(unit.id);
-    this.openUnit.set(open ? unit.id : null);
-  }
-
-  private holdStill(id: string) {
-    const row = this.host.nativeElement.querySelector(`#grade-unit-${id}`)!;
-    const { top } = row.getBoundingClientRect();
-    const end = performance.now() + REGROUP_AFTER;
-    const hold = () => {
-      const moved = row.getBoundingClientRect().top - top;
-      window.scrollBy({ top: moved, behavior: 'instant' });
-      if (performance.now() < end) requestAnimationFrame(hold);
-    };
-    afterNextRender(hold, { injector: this.injector });
   }
 
   protected hold(unit: RecordUnit) {
@@ -237,13 +283,16 @@ export class GradesComponent implements OnDestroy {
   protected regroupSoon() {
     clearTimeout(this.regrouping);
     this.regrouping = setTimeout(() => {
-      const focused = document.activeElement?.closest('app-grade-unit article');
+      if (isFolding()) return this.regroupSoon();
+      const active = document.activeElement ?? document.body;
+      const row =
+        active === document.body
+          ? this.rowOf(this.openUnit())
+          : active.closest('app-grade-unit article');
       const stays = ([id]: [string, RecordUnit]) =>
-        focused?.id === `grade-unit-${id}` ||
-        this.host.nativeElement.querySelector(
-          `#grade-unit-${id} [aria-invalid]`
-        );
+        row?.id === `grade-unit-${id}`;
       this.held.update((held) => new Map([...held].filter(stays)));
+      afterNextRender(holdStill(row), { injector: this.injector });
     }, REGROUP_AFTER);
   }
 
@@ -251,11 +300,15 @@ export class GradesComponent implements OnDestroy {
     this.store.update({ laterUnits: units - this.unitsNow() });
   }
 
+  private rowOf(id: string | null) {
+    return this.host.nativeElement.querySelector(`#grade-unit-${id}`);
+  }
+
   private show(id: string, after = 0) {
     this.openUnit.set(id);
     afterNextRender(
       () => {
-        const unit = this.host.nativeElement.querySelector(`#grade-unit-${id}`);
+        const unit = this.rowOf(id);
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
@@ -269,46 +322,22 @@ export class GradesComponent implements OnDestroy {
     );
   }
 
-  protected resetWhatIfs() {
-    this.store.replace({
-      ...this.record(),
-      units: this.record().units.map((unit) => ({
-        ...unit,
-        guess: null,
-        tasks: unit.tasks.map((task) => ({ ...task, guess: null })),
-      })),
-    });
+  protected askToClear(asking: boolean) {
+    this.clearing.set(asking);
+    this.focusOn(asking ? '.keep' : '.clear');
   }
 
   protected clear() {
     this.store.clear();
     this.clearing.set(false);
+    this.focusOn('.undo button');
   }
 
-  protected exportFile() {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(this.record(), null, 2)], {
-        type: 'application/json',
-      })
+  private focusOn(selector: string) {
+    afterNextRender(
+      () =>
+        this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector }
     );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'monstar-grades.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  protected async importFile(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      this.store.replace(parseRecord(await file.text()));
-      this.importFailed.set(false);
-      this.openUnit.set(null);
-    } catch {
-      this.importFailed.set(true);
-    }
-    input.value = '';
   }
 }

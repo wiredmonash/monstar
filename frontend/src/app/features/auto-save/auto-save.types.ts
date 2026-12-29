@@ -23,9 +23,9 @@ export type SaveStatus =
   | 'refused'
   | 'clash';
 
-export interface Known {
+export interface Known<T = unknown> {
   version: number;
-  data: unknown;
+  data: T | null;
 }
 
 export interface Unsent {

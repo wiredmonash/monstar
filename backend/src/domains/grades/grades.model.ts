@@ -28,7 +28,7 @@ const listOf = (schema: Schema, most: number) => ({
   default: undefined,
   required: true,
   validate: {
-    validator: (list: ({ id: unknown } | null)[]) =>
+    validator: (list: ({ id?: string | number } | null)[]) =>
       list.length <= most &&
       new Set(list.map((item) => item?.id)).size === list.length &&
       !list.includes(null),
@@ -41,7 +41,14 @@ const taskSchema = new Schema(
     id: taskId,
     name: text,
     weight: { ...percent, required: true },
-    mark: { ...number, default: null, min: 0, max: 10_000 },
+    marks: {
+      type: [{ ...number, min: 0, max: 10_000 }],
+      validate: {
+        validator: (marks: (number | null)[] | null) =>
+          !!marks?.length && marks.length <= 50,
+        message: '{PATH} must have 1 to 50 items',
+      },
+    },
     outOf: { ...number, required: true, min: 0.01, max: 10_000 },
     hurdle: { ...percent, default: null },
     guess: { ...percent, default: null },
@@ -85,7 +92,6 @@ const gradesSchema = new Schema(
     _id: { type: Schema.Types.ObjectId, required: true },
     version: { type: Number, required: true },
     data: { type: recordSchema, required: true },
-    savedAt: { type: Date, required: true },
   },
   { versionKey: false }
 );

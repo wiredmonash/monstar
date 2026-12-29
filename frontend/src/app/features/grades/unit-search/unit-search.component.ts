@@ -12,17 +12,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
 import { knownNumber } from '../engine/grade-record';
-import { RecordUnit } from '../engine/grade-record.types';
-
-export type FoundUnit = Pick<
-  RecordUnit,
-  'code' | 'name' | 'level' | 'creditPoints'
->;
-
-interface Search {
-  status: 'idle' | 'loading' | 'done' | 'failed';
-  units: FoundUnit[];
-}
+import { FoundUnit, Search } from './unit-search.types';
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
 const asCode = (text: string) => {
@@ -73,8 +63,12 @@ export class UnitSearchComponent {
     () => this.focused() && this.query().length >= 2
   );
 
-  protected type(event: Event) {
-    const text = (event.target as HTMLInputElement).value.trim();
+  focus() {
+    this.input().nativeElement.focus();
+  }
+
+  protected type(value: string) {
+    const text = value.trim();
     this.query.set(asCode(text) ?? text);
     this.active.set(0);
   }
@@ -128,12 +122,11 @@ export class UnitSearchComponent {
           })),
         })
       ),
-      catchError((error: HttpErrorResponse) =>
-        of<Search>({
-          status: error.status === 404 ? 'done' : 'failed',
-          units: [],
-        })
-      ),
+      catchError((error: unknown) => {
+        const noMatch =
+          error instanceof HttpErrorResponse && error.status === 404;
+        return of<Search>({ status: noMatch ? 'done' : 'failed', units: [] });
+      }),
       startWith<Search>({ status: 'loading', units: [] })
     );
   }

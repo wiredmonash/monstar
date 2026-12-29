@@ -60,6 +60,7 @@ export class UserProfileComponent {
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
     this.userService.currentUser$.pipe(
+      // A like changes the user too, but nothing this page loads
       distinctUntilChanged(
         (a, b) => a?._id === b?._id && a?.username === b?.username
       )
@@ -89,6 +90,7 @@ export class UserProfileComponent {
             map((reviews) => ({
               user,
               currUser,
+              // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
             })),
             catchError(() => of({ user, currUser, reviews: [] }))
@@ -104,6 +106,7 @@ export class UserProfileComponent {
       isCurrentUser:
         !!user && !!currUser && user.username === currUser.username,
       reviews: reviews.sort((a, b) => {
+        // Sorting reviews by their unitcode digit
         const levelA = parseInt(a.unit.unitCode[3]);
         const levelB = parseInt(b.unit.unitCode[3]);
         return (
@@ -178,7 +181,7 @@ export class UserProfileComponent {
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
-      this.router.navigate(['/']);
+      await this.router.navigate(['/']);
       return;
     }
     if (!saved && !this.losesUnsaved) {
@@ -195,7 +198,7 @@ export class UserProfileComponent {
     }
     const forget = () => {
       if (userId) this.saves.forget(userId);
-      this.router.navigate(['/']);
+      void this.router.navigate(['/']);
     };
     this.userService
       .logout()

@@ -1,6 +1,8 @@
 import { Fraction } from './fraction';
 import {
   BANDS,
+  canMissHurdle,
+  isOpen,
   markRange,
   needForMark,
   needForWam,
@@ -10,7 +12,7 @@ import {
   unitProgress,
   wamWeight,
 } from './grade-math';
-import { CountedUnit, Result, Task } from './grade-math.types';
+import { CountedUnit, Result } from './grade-math.types';
 import {
   GradeRecord,
   RecordTask,
@@ -48,13 +50,13 @@ export function finalResult(unit: RecordUnit): Result | 'uncounted' | null {
   return resultFromTasks(unit.tasks);
 }
 
-export const isPassFail = (task: Task) =>
-  task.weight === 0 && task.hurdle !== null;
+export const canTry = (task: RecordTask) => isOpen(task) && task.weight > 0;
 
 function assume(task: RecordTask): RecordTask {
-  if (task.mark !== null) return task;
-  if (isPassFail(task)) return { ...task, mark: task.outOf };
-  return task.guess === null ? task : { ...task, mark: task.guess, outOf: 100 };
+  const percent = task.weight === 0 ? 100 : task.guess;
+  if (percent === null) return task;
+  const rest = (percent * task.outOf) / 100;
+  return { ...task, marks: task.marks.map((mark) => mark ?? rest) };
 }
 
 export const tasksWhatIf = (unit: RecordUnit): Result | null =>
@@ -71,12 +73,9 @@ export function whatIfResult(unit: RecordUnit): Result | null {
   return tasksWhatIf(unit) ?? (guess === null ? null : resultFor(guess));
 }
 
-const openTasks = (tasks: RecordTask[]) =>
-  tasks.filter((task) => task.mark === null && !isPassFail(task));
-
 export function aimAt(unit: RecordUnit, mark: number): RecordUnit {
   const { earned, open, weights } = unitProgress(unit.tasks);
-  const tasks = openTasks(unit.tasks);
+  const tasks = unit.tasks.filter(canTry);
   if (tasks.length === 0 || open.isZero() || weights.round(6) !== 100) {
     return { ...unit, guess: mark };
   }
@@ -95,25 +94,21 @@ export function aimAt(unit: RecordUnit, mark: number): RecordUnit {
 }
 
 export function aimedMark(unit: RecordUnit): number | null {
-  const tasks = unit.tasks.map((task) =>
-    isPassFail(task)
-      ? { ...task, mark: task.outOf }
-      : { ...assume(task), hurdle: null }
-  );
+  const tasks = unit.tasks.map((task) => ({ ...assume(task), hurdle: null }));
   return resultFromTasks(tasks)?.mark ?? ownGuess(unit);
 }
 
 export const canAim = (unit: RecordUnit): boolean =>
   finalResult(unit) === null &&
-  (openTasks(unit.tasks).length > 0 || tasksWhatIf(unit) === null);
+  (unit.tasks.some(canTry) || tasksWhatIf(unit) === null);
 
 export const isSized = (unit: RecordUnit): unit is SizedUnit =>
   unit.level !== null && unit.creditPoints !== null;
 
 export function splitUnits(units: RecordUnit[]) {
-  const done: CountedUnit[] = [];
+  const done: (SizedUnit & CountedUnit)[] = [];
   const open: SizedUnit[] = [];
-  const guessed: CountedUnit[] = [];
+  const guessed: (SizedUnit & CountedUnit)[] = [];
   for (const unit of units) {
     const result = finalResult(unit);
     if (result === 'uncounted' || !isSized(unit)) continue;
@@ -149,152 +144,43 @@ export function wamNeed(record: GradeRecord): WamNeed | null {
   );
   return {
     ...needForWam(done, toCome, record.targetWam),
-    over: toCome.length,
     mixed: new Set(weights).size > 1,
   };
 }
 
 export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
-  if (tasks.length === 0) return null;
-  const unmarked = tasks.filter((task) => task.mark === null);
-  const open = unmarked.filter((task) => !isPassFail(task));
-  const listed = tasks.reduce((total, task) => total + task.weight, 0);
-
-  let subject = open.filter((task) => task.guess === null);
-  const unlisted = listed < 99.999999;
-  if (subject.length === 0 && open.length > 0 && !unlisted) {
-    subject = [open.reduce((a, b) => (b.weight > a.weight ? b : a))];
-  }
-  if (unmarked.length === 0 && !unlisted) return null;
-
+  const open = tasks.filter(canTry);
+  const free = open.filter((task) => task.guess === null);
+  const listed = unitProgress(tasks).weights.atLeast(Fraction.of(100));
+  const rest = free.length > 0 || !listed ? free : open;
+  const guessed = open.filter((task) => !rest.includes(task));
   const assumed = tasks.map((task) =>
-    subject.includes(task) ? task : assume(task)
+    rest.includes(task) ? task : assume(task)
   );
   const rows = [];
-  for (const { grade, from } of BANDS) {
+  for (const { grade, from } of [...BANDS].reverse()) {
     if (from === 0) continue;
     const need = needForMark(assumed, from);
     if (!need) return null;
     rows.push({ grade, need });
   }
-  const task = subject.length === 1 && !unlisted ? subject[0] : null;
-  const hurdles = unmarked.filter(
-    (other) => other !== task && other.guess === null && !!other.hurdle
+  const task = rest.length === 1 && listed ? rest[0] : null;
+  const hurdles = tasks.filter(
+    (other) =>
+      canMissHurdle(other) && other !== task && !guessed.includes(other)
   );
-  return { task, hurdles, rows };
+  return { task, hurdles, guessed, rows };
 }
 
 export const MOST_UNITS = 100;
 export const MOST_TASKS = 50;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isIn = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' && value >= min && value <= max;
+export const MOST_MARKS = 50;
 
 export const knownNumber = (value: unknown, min: number, max: number) =>
-  isIn(value, min, max) ? value : null;
-
-function numberIn(value: unknown, min: number, max: number): number {
-  if (!isIn(value, min, max)) {
-    throw new Error(`Expected a number from ${min} to ${max}`);
-  }
-  return value;
-}
-
-const numberOrNull = (value: unknown, min: number, max: number) =>
-  value === null ? null : numberIn(value, min, max);
-
-function text(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Expected text');
-  return value.slice(0, 200);
-}
-
-function list(value: unknown, most: number): Record<string, unknown>[] {
-  if (!Array.isArray(value) || value.length > most || !value.every(isObject)) {
-    throw new Error('Expected a list');
-  }
-  return value;
-}
-
-function idsOf<T>(
-  items: Record<string, unknown>[],
-  isId: (id: unknown) => id is T,
-  fresh: (index: number) => T
-): T[] {
-  const ids = items.map(({ id }) => id);
-  return new Set(ids).size === ids.length && ids.every(isId)
-    ? ids
-    : ids.map((_, i) => fresh(i));
-}
-
-const isUnitId = (id: unknown): id is string =>
-  typeof id === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(id);
-
-const isTaskId = (id: unknown): id is number =>
-  Number.isInteger(id) && isIn(id, 1, 1e9);
-
-function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
-  const outOf = numberIn(raw['outOf'], 0.01, 10000);
-  const task: RecordTask = {
-    id,
-    name: text(raw['name']),
-    weight: numberIn(raw['weight'], 0, 100),
-    mark: numberOrNull(raw['mark'], 0, outOf),
-    outOf,
-    hurdle: numberOrNull(raw['hurdle'], 0, 100),
-    guess: numberOrNull(raw['guess'], 0, 100),
-  };
-  if (!isPassFail(task)) return task;
-  const met = task.mark === null ? null : !unitProgress([task]).hurdleMissed;
-  return {
-    ...task,
-    outOf: 1,
-    hurdle: 100,
-    mark: met === null ? null : Number(met),
-    guess: null,
-  };
-}
-
-function parseUnit(raw: Record<string, unknown>, id: string): RecordUnit {
-  const outcome = [
-    ...SET_FAILS.map((row) => row.grade),
-    ...UNCOUNTED.map((row) => row.value),
-  ].find((value) => value === raw['outcome']);
-  if (!outcome && raw['outcome'] !== null) {
-    throw new Error('Unknown outcome');
-  }
-  const tasks = list(raw['tasks'], MOST_TASKS);
-  const taskIds = idsOf(tasks, isTaskId, (i) => i + 1);
-  const mark = numberOrNull(raw['mark'], 0, 100);
-  const guess = numberOrNull(raw['guess'], 0, 100);
-  return {
-    id,
-    code: text(raw['code']),
-    name: text(raw['name']),
-    level: numberOrNull(raw['level'], 0, 9),
-    creditPoints: numberOrNull(raw['creditPoints'], 0, 96),
-    tasks: tasks.map((task, i) => parseTask(task, taskIds[i])),
-    mark: mark === null ? null : Math.round(mark),
-    outcome: outcome ?? null,
-    guess: guess === null ? null : Math.round(guess),
-  };
-}
-
-export const parseRecord = (json: string) => readRecord(JSON.parse(json));
+  typeof value === 'number' && value >= min && value <= max ? value : null;
 
 export function readRecord(raw: unknown): GradeRecord {
-  if (!isObject(raw) || raw['version'] !== 1) {
-    throw new Error('Not a grade record');
-  }
-  const units = list(raw['units'], MOST_UNITS);
-  const ids = idsOf(units, isUnitId, () => crypto.randomUUID());
-  return {
-    version: 1,
-    units: units.map((unit, i) => parseUnit(unit, ids[i])),
-    targetWam: numberIn(raw['targetWam'], 0, 100),
-    laterUnits: Math.round(numberIn(raw['laterUnits'], 0, 48)),
-    malaysia: raw['malaysia'] === true,
-  };
+  const record = raw as GradeRecord | null;
+  if (record?.version !== 1) throw new Error('Not a grade record');
+  return record;
 }
