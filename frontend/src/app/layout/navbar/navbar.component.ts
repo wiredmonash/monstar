@@ -92,9 +92,6 @@ export class NavbarComponent implements OnInit {
     this.updateNavbarColor();
   }
 
-  /**
-   * Updates the navbar color based n the current route
-   */
   private updateNavbarColor(): void {
     this.navbarColor =
       this.router.url === '/' ? 'var(--primary-color)' : 'var(--fg-dark-color)';

@@ -33,6 +33,12 @@ export class GetUnitService {
     return this.http.get<ListedUnit[]>(`${this.urlV2}/units/popular`);
   }
 
+  getReviewedPerFaculty() {
+    return this.http.get<Partial<Record<string, number>>>(
+      `${this.urlV2}/units/reviewed-per-faculty`
+    );
+  }
+
   getUnitsRequiringUnit(unitCode: string): Observable<IUnit[]> {
     return this.http.get<IUnit[]>(
       `${this.urlV2}/units/${unitCode}/required-by`

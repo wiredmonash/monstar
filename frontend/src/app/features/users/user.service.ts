@@ -164,7 +164,7 @@ export class UserService {
 
   me(): Observable<IUser> {
     return this.http
-      .get<IUser>(`${this.url}/me`)
+      .get<IUser>(`${this.url}/me`, { withCredentials: true })
       .pipe(tap((user) => this._currentUser.next(user)));
   }
 
@@ -177,7 +177,11 @@ export class UserService {
       .put<{
         message: string;
         username: string;
-      }>(`${this.url}/update/${userId}`, { username })
+      }>(
+        `${this.url}/update/${userId}`,
+        { username },
+        { withCredentials: true }
+      )
       .pipe(
         map((res) => res.username),
         tap((newUsername) => {
