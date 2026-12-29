@@ -382,10 +382,11 @@ every database on the cluster.
 
 Marks are the exception: the database holds them encrypted, and none of those
 accounts can make the key.  The key service runs in the club's Cloudflare
-account, which only the maintainer manages.  GitHub deploys it by itself when
-its code changes on the \texttt{main} branch.  So the maintainer could open
-marks on purpose, and so could anyone who can push to that branch, by changing
-the key service first (Section~\ref{sec:gaps}).
+account, which the maintainer and the club's shared account manage.  GitHub
+deploys it by itself when its code changes on the \texttt{main} branch.  So the
+maintainer could open marks on purpose.  So could anyone who can use the club's
+shared account or push to that branch, by changing the key service first
+(Section~\ref{sec:gaps}).
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
 use the same database and secrets.  Vercel's login protection limits who can open them, and
@@ -411,10 +412,9 @@ repository can still run code against production data.
       does not require multi-factor authentication. \\
     Cloudinary & Only the maintainer. \\
     Google Cloud (sign-in client and Gemini key) & Only the maintainer. \\
-    Cloudflare (key service and DNS) & The maintainer is the only
-      administrator.  The club's shared account can only edit DNS.  GitHub
-      holds a token that can deploy the key service, and only the
-      \texttt{main} branch can use it. \\
+    Cloudflare (key service and DNS) & The maintainer and the club's shared
+      account are administrators.  GitHub holds a token that can deploy the
+      key service, and only the \texttt{main} branch can use it. \\
     \bottomrule
   \end{tabularx}
   \caption{Who can log in to the services that hold user data.}
@@ -587,10 +587,12 @@ We found these while preparing this statement.
     GitHub, Vercel and Atlas access lists need a review.
   \item \textbf{The team could still open marks.}  The maintainer runs the
     key service and can reach the database (Section~\ref{sec:infra}).  The
-    other accounts that can push to GitHub could change the key service so
-    that it gives out the master key.  That change would be public.  GitHub
-    could ask for an approval before each deployment, or someone outside the
-    team could run the key service instead.
+    other accounts that can push to GitHub, and anyone with the club's shared
+    account, could change the key service so that it gives out the master
+    key.  A change through GitHub would be public, but one made in Cloudflare
+    would not.  An approval before each deployment and a shared account that
+    can only edit DNS would leave one person.  Someone outside the team could
+    also run the key service instead.
   \item \textbf{The site's own code sees marks.}  The browser encrypts marks
     with code that MonSTAR serves.  A change to that code, or to our hosting
     or DNS, could send them elsewhere first.  The code is public, so reviewers
