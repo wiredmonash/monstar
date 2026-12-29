@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { useCanonical } from '@shared/seo.service';
 
 @Component({
   selector: 'app-terms-and-conds',
@@ -7,4 +8,8 @@ import { Component } from '@angular/core';
   templateUrl: './terms-and-conds.component.html',
   styleUrl: './terms-and-conds.component.scss',
 })
-export class TermsAndCondsComponent {}
+export class TermsAndCondsComponent {
+  constructor() {
+    useCanonical('/terms-and-conditions');
+  }
+}
