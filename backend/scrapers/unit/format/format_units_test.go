@@ -44,3 +44,28 @@ func TestHandbookRequisites(t *testing.T) {
 		t.Errorf("handbookRequisites() = %v, want %v", got, want)
 	}
 }
+
+func TestFormatAssessment(t *testing.T) {
+	var assessment map[string]interface{}
+	json.Unmarshal([]byte(`{
+		"assessment_name": "2 - Project", "name": "Assignment 2", "weight": "12.5",
+		"assessment_type": {"value": "project"}, "hurdle_type": {"value": "threshold"},
+		"hurdle_supplementary_assessment": "<p>A hurdle.</p>",
+		"offerings_formatted": "<ul><li>First semester, Clayton</li></ul>"
+	}`), &assessment)
+
+	want := map[string]interface{}{
+		"name": "2 - Project", "type": "project", "title": "Assignment 2", "weight": "12.5",
+		"offerings": "<ul><li>First semester, Clayton</li></ul>",
+		"hurdle":    "threshold", "hurdle_text": "<p>A hurdle.</p>",
+	}
+
+	if got := formatAssessment(assessment); !reflect.DeepEqual(got, want) {
+		t.Errorf("formatAssessment() = %v, want %v", got, want)
+	}
+
+	delete(assessment, "hurdle_type")
+	if got := formatAssessment(assessment)["hurdle"]; got != nil {
+		t.Errorf("an assessment without a hurdle type has hurdle %v", got)
+	}
+}
