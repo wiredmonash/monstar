@@ -12,7 +12,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SEMESTER_GROUPS } from '@features/units/enums';
-import { emptyReview, ICreateReview, IUpdateReview } from '../review.schema';
+import {
+  emptyReview,
+  ICreateReview,
+  IUpdateReview,
+  REVIEW_MAX_LENGTHS,
+} from '../review.schema';
 import { IUnit } from '@features/units/unit.schema';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -97,6 +102,8 @@ export class WriteReviewUnitComponent {
 
   // Stores the last key pressed, used for resetting the rating
   lastKeyPressed: string = '';
+
+  maxLengths = REVIEW_MAX_LENGTHS;
 
   // List of rating types
   ratingTypes = ['relevancyRating', 'facultyRating', 'contentRating'];

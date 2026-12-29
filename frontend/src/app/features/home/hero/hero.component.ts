@@ -69,7 +69,7 @@ export class HeroComponent implements OnInit, OnDestroy {
   subheaderState: 'in' | 'out' = 'in';
   subheaderChangeSeconds: number = 4;
   subheaderChangeSecondsBuffer: number = 0.5;
-  private intervalId: any; // The ID of the interval used for deletion
+  private intervalId?: ReturnType<typeof setInterval>;
 
   // Emotes
   emotes: string[] = [];
