@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -84,7 +85,8 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     { name: 'Most Dislikes', value: 'most-dislikes' },
   ];
   @ViewChild('sortMenu') sortMenu!: OverlayPanel;
-  private sortButton: HTMLElement | null = null;
+  @ViewChild('sortButton', { read: ElementRef })
+  sortButton?: ElementRef<HTMLElement>;
 
   get viewportType() {
     return this.viewportService.type();
@@ -216,9 +218,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   /* --------------------------------- Helpers -------------------------------- */
 
   toggleDropdown(event: Event) {
-    this.sortButton = (event.currentTarget as HTMLElement).querySelector(
-      'button'
-    );
     this.sortMenu.toggle(event);
   }
 
@@ -233,7 +232,9 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     // Closing the list drops the focus, unless a click put it somewhere else
     const focused = document.activeElement;
     if (focused === document.body || focused?.closest('.p-overlaypanel'))
-      this.sortButton?.focus({ preventScroll: true });
+      this.sortButton?.nativeElement
+        .querySelector('button')
+        ?.focus({ preventScroll: true });
   }
 
   onSort(sort: string | null) {
