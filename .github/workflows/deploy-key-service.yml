@@ -25,6 +25,6 @@ jobs:
         with:
           node-version: 24
       - run: node --test
-      - run: npx --yes wrangler@4.171.0 deploy
+      - run: npx --yes --min-release-age=7 wrangler@4.171.0 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
