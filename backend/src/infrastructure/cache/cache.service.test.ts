@@ -1,4 +1,4 @@
-import type { Redis } from '@upstash/redis';
+import { Redis } from '@upstash/redis';
 
 import CacheProvider from './cache';
 
@@ -72,14 +72,17 @@ describe(CacheProvider.getOrSet.name, () => {
 });
 
 describe(CacheProvider.invalidate.name, () => {
-  const client = { keys: vi.fn(), del: vi.fn() };
+  const client = new Redis({
+    url: 'https://redis.test',
+    token: 'test',
+    enableAutoPipelining: false,
+  });
   const realClient = CacheProvider.CLIENT;
 
   beforeEach(() => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    CacheProvider.CLIENT = client as unknown as Redis;
-    client.keys.mockReset().mockResolvedValue(['jobs:all', 'jobs:open']);
-    client.del.mockReset().mockResolvedValue(1);
+    CacheProvider.CLIENT = client;
+    vi.spyOn(client, 'keys').mockResolvedValue(['jobs:all', 'jobs:open']);
+    vi.spyOn(client, 'del').mockResolvedValue(2);
   });
 
   afterEach(() => {
@@ -101,7 +104,7 @@ describe(CacheProvider.invalidate.name, () => {
   ] as const)(
     'throws when Redis fails to run %s for %s',
     async (command, key) => {
-      client[command].mockRejectedValue(new Error('redis down'));
+      vi.spyOn(client, command).mockRejectedValue(new Error('redis down'));
 
       await expect(CacheProvider.invalidate(key)).rejects.toThrow('redis down');
     }
