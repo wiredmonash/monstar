@@ -14,7 +14,7 @@ wt="$(cd "$wt" && pwd)"
 
 pv="$wt/.preview"
 
-port_taken() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+port_taken() { (exec 3<>"/dev/tcp/localhost/$1") 2>/dev/null; }
 
 alive() { kill -0 "$1" 2>/dev/null; }
 
