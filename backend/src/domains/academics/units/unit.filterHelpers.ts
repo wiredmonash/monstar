@@ -1,3 +1,9 @@
+import type { QuerySelector } from 'mongoose';
+
+import type { IUnitLean, UnitFilters } from './unit.types';
+
+type Filter<T> = { [K in keyof T]?: T[K] | QuerySelector<T[K] | null> };
+
 /**
  * Helper functions for unit filtering and query building
  */
@@ -14,8 +20,8 @@ function buildFilterQuery({
   showReviewed = 'false',
   showUnreviewed = 'false',
   hideNoOfferings = 'false',
-}: Record<string, unknown> = {}) {
-  const query: Record<string, unknown> = {};
+}: UnitFilters = {}) {
+  const query: Filter<IUnitLean> & { $or?: Filter<IUnitLean>[] } = {};
 
   // Search filter (unit code or name), escaped so input matches as plain text
   if (search) {
@@ -27,10 +33,8 @@ function buildFilterQuery({
   }
 
   // A repeated query key arrives as an array and matches any of its values
-  const anyOf = (value: unknown, map = (v: unknown) => v) =>
-    Array.isArray(value) && value.length > 0
-      ? { $in: value.map(map) }
-      : map(value);
+  const anyOf = <T>(value: string | string[], map: (text: string) => T) =>
+    Array.isArray(value) ? { $in: value.map(map) } : map(value);
 
   // Faculty filter
   if (faculty) query.school = anyOf(faculty, (f) => `Faculty of ${f}`);
@@ -39,9 +43,9 @@ function buildFilterQuery({
   if (level) query.level = anyOf(level, Number);
 
   // Semester and campus must hold for the same offering
-  const offering: Record<string, unknown> = {};
-  if (semesters) offering.period = anyOf(semesters);
-  if (campuses) offering.location = anyOf(campuses);
+  const offering: Filter<IUnitLean['offerings'][number]> = {};
+  if (semesters) offering.period = anyOf(semesters, String);
+  if (campuses) offering.location = anyOf(campuses, String);
   if (semesters || campuses) query.offerings = { $elemMatch: offering };
 
   // Reviewed/Unreviewed filters

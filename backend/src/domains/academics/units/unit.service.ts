@@ -6,7 +6,7 @@ import { Error404NotFound, Error422Unprocessable } from '@shared/errors/errors';
 import { getSortCriteria } from './unit.sortOptions';
 import { buildFilterQuery } from './unit.filterHelpers';
 import UnitRepository from './unit.repository';
-import type { IUnit } from './unit.types';
+import type { IUnit, UnitFilters } from './unit.types';
 
 class UnitService {
   /**
@@ -20,7 +20,7 @@ class UnitService {
    * Get units filtered
    */
   static fetchPaginated = async (
-    filterOptions: Record<string, unknown> & {
+    filterOptions: UnitFilters & {
       offset?: number;
       limit?: number;
       sort?: string;
