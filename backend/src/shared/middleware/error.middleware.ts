@@ -1,8 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
+const errorMiddleware: ErrorRequestHandler = (err, req, res, _next) => {
   // Mongoose rejects a value the schema doesn't allow with one of these
   const isInvalidInput =
     err instanceof mongoose.Error.ValidationError ||
@@ -21,7 +20,8 @@ const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: message || 'Internal Server Error',
+    // Details of an unexpected error stay in the log above
+    message: statusCode < 500 && message ? message : 'Internal Server Error',
   });
 };
 
