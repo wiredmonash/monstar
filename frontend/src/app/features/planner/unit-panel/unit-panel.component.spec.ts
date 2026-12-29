@@ -9,7 +9,6 @@ import { UnitPanelComponent } from './unit-panel.component';
 describe('UnitPanelComponent', () => {
   let fixture: ComponentFixture<UnitPanelComponent>;
   let fetchSpy: jasmine.Spy;
-  /** Codes whose written rules were asked for */
   const asked = () =>
     fetchSpy.calls
       .allArgs()
@@ -44,7 +43,6 @@ describe('UnitPanelComponent', () => {
   const show = async (code: string) => {
     fixture.componentRef.setInput('code', code);
     fixture.detectChanges();
-    // Past the reply, which only takes microtasks
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;

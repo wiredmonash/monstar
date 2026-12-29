@@ -470,7 +470,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
               reaches(`${key}|maybe`, need, credits(slot, 'maybe')),
               not(ruleLiteral(rule)),
             ]);
-          // A loosened group is a check already, met or not
           if (needSure > 0 && !group.loosened) {
             check ??= newCheck();
             solver.addClause([

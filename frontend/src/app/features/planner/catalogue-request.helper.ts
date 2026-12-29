@@ -19,6 +19,5 @@ export const requestCatalogue = () =>
     throw error;
   }));
 
-/** The rules of a unit that are only text. The catalogue just says it has any. */
 export const requestWrittenRules = (code: string): Promise<string[]> =>
   get(`units/${code}/written-rules`);

@@ -516,7 +516,6 @@ describe('autoPlan', () => {
     });
     const result = autoPlan(goal, catalogue, NO_LIMIT);
     if (result.status !== 'found') return fail(result.status);
-    // Both are a check in winter too, but there they do not overload semester 2
     expect(check(result.placements, goal, catalogue).checks).toBe(2);
   });
 

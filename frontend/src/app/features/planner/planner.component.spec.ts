@@ -95,8 +95,6 @@ describe('PlannerComponent', () => {
     expect(broken.green).toBeFalse();
     expect(broken.text).toContain('1 problem');
 
-    // Needs permission, a prerequisite that has left the handbook, a rule that
-    // is only text, and a rule that is stricter than the data
     for (const code of ['AAA1002', 'AAA1003', 'AAA2002', 'AAA2003']) {
       const unsure = verdict(code, '2027S2');
       expect(unsure.green).toBeFalse();

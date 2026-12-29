@@ -127,7 +127,6 @@ describe('checkPlan', () => {
       issuesOf('AAA2001', planOf({ '2027S1': 'AAA2001' }), catalogue)
     ).toEqual(['written check']);
 
-    // One of its units is needed at least, and may not be enough
     const met = planOf({ '2027S1': 'AAA1001', '2027S2': 'AAA2002' });
     expect(issuesOf('AAA2002', met, catalogue)).toEqual(['prerequisite check']);
     expect(checkPlan(met, catalogue).checks).toBe(1);

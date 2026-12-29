@@ -125,7 +125,6 @@ export class UnitPanelComponent {
   });
 
   private none: string[] = [];
-  /** Empty until they are here. If they fail to load, the link is still there. */
   written = toSignal(
     toObservable(this.unit).pipe(
       switchMap((unit) =>
