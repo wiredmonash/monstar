@@ -142,7 +142,7 @@ header {
 .score {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(27rem, auto) minmax(0, 1fr);
   gap: 1rem 3rem;
   box-sizing: border-box;
   padding: 2rem 2.5rem;
@@ -225,6 +225,23 @@ dd {
 
   @media (max-width: 640px) {
     font-size: min(3rem, 22vw);
+  }
+}
+
+.wam .later {
+  display: grid;
+  align-content: center;
+  max-width: 18rem;
+  min-height: 5.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: normal;
+
+  @media (max-width: 640px) {
+    min-height: 3.3rem;
+    font-size: min(1.35rem, 6vw);
   }
 }
 

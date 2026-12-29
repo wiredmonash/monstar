@@ -98,6 +98,7 @@ describe('GradesComponent', () => {
     await new Promise((done) => setTimeout(done, ms));
     fixture.detectChanges();
   };
+  const noWamYet = 'Shows up once a unit has a final mark.';
   const http = () => TestBed.inject(HttpTestingController);
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
 
@@ -216,6 +217,15 @@ describe('GradesComponent', () => {
     expect(isShown('.score')).toBeTrue();
     expect(text('.units .summary')).toContain('FIT2004');
     expect(text('.foot')).toContain('Clear');
+  });
+
+  it('says when the WAM shows up instead of a dash', async () => {
+    await add('FIT2004');
+    expect(text('.wam dd')).toBe(noWamYet);
+    expect(page.querySelector('.gpa')).toBeNull();
+    enter('[aria-label="Final mark, FIT2004"]', '70');
+    expect(text('.wam dd')).toBe('70.000');
+    expect(text('.gpa dd')).toBe('3.000');
   });
 
   it('counts a level 1 unit half', async () => {
@@ -494,7 +504,7 @@ describe('GradesComponent', () => {
     enter(box, '88', 'input');
     expect(input('.circle').value).toBe('88');
     expect(text('.then b')).toBe('88.000');
-    expect(text('.wam dd')).toBe('–');
+    expect(text('.wam dd')).toBe(noWamYet);
     enter(box, '89', 'input');
     expect(text('.final [role="alert"]')).toBe('At most 88');
     expect(input(box).value).toBe('88');
@@ -517,7 +527,7 @@ describe('GradesComponent', () => {
     find(box).blur();
     fixture.detectChanges();
     expect(input(box).value).toBe('88');
-    expect(text('.wam dd')).toBe('–');
+    expect(text('.wam dd')).toBe(noWamYet);
   });
 
   it('keeps a mark at or below its maximum', async () => {
@@ -1182,7 +1192,7 @@ describe('GradesComponent', () => {
   it('asks for a level that is missing', () => {
     show([unit('FIT2004', { level: null, mark: 90 })]);
     expect(text('.fix')).toBe('Add its level for this unit to count.');
-    expect(text('.wam dd')).toBe('–');
+    expect(page.querySelector('.gpa')).toBeNull();
     click('.summary');
     enter('.level input', '2');
     expect(text('.wam dd')).toBe('90.000');
