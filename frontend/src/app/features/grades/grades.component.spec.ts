@@ -1181,7 +1181,7 @@ describe('GradesComponent', () => {
       expect(window.scrollY).toBe(scrollY);
     });
 
-    it('goes on holding a unit when the page is too short for a moment', async () => {
+    it('goes on holding a unit when the browser moves the page itself', async () => {
       const nextFrame = () => new Promise(requestAnimationFrame);
       show([unit('FIT2004')]);
       click('.summary');
@@ -1190,6 +1190,9 @@ describe('GradesComponent', () => {
       const top = topOf(box);
       enter('.final input', '80', 'input');
       find('.score').getAnimations()[0].pause();
+      window.scrollBy({ top: 4, behavior: 'instant' });
+      await nextFrame();
+      expect(topOf(box)).toBeCloseTo(top, 0);
       page.style.cssText = 'height: 0; overflow: clip';
       await nextFrame();
       page.style.cssText = '';

@@ -1,6 +1,8 @@
 const EDGE = 80;
+const STRAY = 10;
 
 let scrolledTo = 0;
+let strayed = 0;
 
 export const isFolding = () =>
   document.querySelector('article .ng-animating') !== null;
@@ -18,9 +20,9 @@ export function holdStill(
     if (!element?.isConnected) return;
     const { scrollHeight, clientHeight } = document.documentElement;
     const roomBelow = scrollHeight - clientHeight - window.scrollY;
-    const scrolledAway =
-      roomBelow > EDGE && Math.abs(window.scrollY - scrolledTo) > 1;
-    if (frame && !folding && scrolledAway) return;
+    strayed =
+      frame && roomBelow > EDGE ? strayed + window.scrollY - scrolledTo : 0;
+    if (!folding && Math.abs(strayed) > STRAY) return;
     let moved = element.getBoundingClientRect().top - top;
     const box = card()?.getBoundingClientRect();
     const view = window.visualViewport;
