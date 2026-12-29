@@ -15,7 +15,7 @@ const errorMiddleware: ErrorRequestHandler = (err, req, res, _next) => {
     err instanceof mongoose.Error.ValidationError
       ? Object.values(err.errors)
           .map((e) => e.message)
-          .join('. ')
+          .join(' ')
       : err.message;
 
   res.status(statusCode).json({
