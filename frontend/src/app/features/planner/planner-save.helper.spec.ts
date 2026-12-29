@@ -4,7 +4,6 @@ const text = (...codes: string[]) =>
   'v=1&y=2027-3&l=24' + (codes.length ? `&w=${codes.join('.')}` : '');
 const [A, B, C] = ['FIT1045', 'FIT1047', 'FIT1008'].map((code) => text(code));
 
-/** Plans written as [id, name, text] */
 const saved = (
   active: string | null,
   ...plans: [string, string, string][]
@@ -21,7 +20,6 @@ const merge = (
 ) => {
   const { data, clashes } = PLANS.merge(base, mine, theirs);
   expect(clashes).toEqual([]);
-  // The page has to read what a merge makes, and each plan by its own name
   expect(PLANS.read(data)).toEqual(data);
   expect(new Set(data.plans.map(({ name }) => name)).size).toBe(
     data.plans.length
@@ -67,7 +65,6 @@ describe('Saving plans', () => {
           ['c', 'New plan 2', C]
         )
       );
-      // Both made their first plan before either was saved
       expect(
         merge(
           null,
@@ -84,7 +81,6 @@ describe('Saving plans', () => {
       expect(merge(base, added('mine'), added('theirs'))).toEqual(
         added('theirs')
       );
-      // A copy is a plan of its own
       expect(
         merge(
           null,
@@ -114,7 +110,6 @@ describe('Saving plans', () => {
       expect(active).toBe('a');
       expect(plans).toEqual([
         { id: 'a', name: 'My plan', text: B },
-        // The server takes no other ids
         {
           id: jasmine.stringMatching(
             /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/
@@ -136,7 +131,6 @@ describe('Saving plans', () => {
       const base = saved('a', ['a', 'A', A], ['b', 'B', B]);
       const changed = saved('b', ['a', 'A', A], ['b', 'Renamed', B]);
       expect(merge(base, saved('a', ['a', 'A', A]), changed)).toEqual(changed);
-      // The new plan does not take the place of the deleted one
       expect(
         merge(base, saved('c', ['a', 'A', A], ['c', 'New plan', C]), changed)
       ).toEqual(

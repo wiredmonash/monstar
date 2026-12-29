@@ -28,7 +28,6 @@ import { UnitRowComponent } from '../unit-row/unit-row.component';
 const SHOWN = 12;
 const SWAPS = 5;
 
-/** Everything about one unit: its rules, where it fits and what it opens up */
 @Component({
   selector: 'app-unit-panel',
   standalone: true,
@@ -41,16 +40,11 @@ export class UnitPanelComponent {
   store = inject(PlannerService);
 
   code = input.required<string>();
-  /** Where the unit is, if the plan has it */
   item = input<Item>();
   close = output<void>();
-  /** Show another unit */
   show = output<string>();
-  /** The unit changed place */
   moved = output<Place>();
-  /** Take another unit instead of this one */
   swap = output<string>();
-  /** Pick a unit for the place of this elective */
   choose = output<void>();
 
   nameOf = nameOf;
@@ -80,7 +74,6 @@ export class UnitPanelComponent {
     );
   });
 
-  /** Each group of units it needs, with the ones the plan has marked */
   groups = computed(() => {
     const catalogue = this.store.catalogue();
     const unit = this.unit();
@@ -120,7 +113,6 @@ export class UnitPanelComponent {
     });
   });
 
-  /** Why it is here, and the units that would do as well */
   choice = computed(() => {
     const catalogue = this.store.catalogue();
     const item = this.item();
@@ -166,7 +158,6 @@ export class UnitPanelComponent {
       }))
   );
 
-  /** Every column with how well the unit would sit in it */
   places = computed(() => {
     const code = this.code();
     const item = this.item();
@@ -206,12 +197,10 @@ export class UnitPanelComponent {
       `https://handbook.monash.edu/${this.store.catalogue()?.year}/units/${this.code()}`
   );
 
-  /** Passing it meets the rule, though it cannot be taken any more */
   passed(code: string) {
     this.store.add(code, 'done');
   }
 
-  /** "ATS1xxx" stands for many units, so there is nothing to show for it */
   isUnit(code: string) {
     return this.store.catalogue()!.units.has(code);
   }

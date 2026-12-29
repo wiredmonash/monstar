@@ -54,10 +54,8 @@ describe('plan suggestions', () => {
     expect(search('FIT 2014')).toEqual(['FIT2014']);
     expect(search('fit2014')).toEqual(['FIT2014']);
     expect(search('programming')).toEqual(['FIT1045', 'FIT1999']);
-    // Only a rule of another unit still names these two
     expect(search('FIT100')).toEqual(['FIT1008']);
     expect(search('MAT1830')).toEqual(['MAT1830']);
-    // Nothing names this one, but it may have been passed long ago
     expect(search('ABC 1234')).toEqual(['ABC1234']);
     expect(search('ABC123')).toEqual([]);
   });
@@ -76,7 +74,6 @@ describe('plan suggestions', () => {
       'FIT1045',
       'FIT1008',
     ]);
-    // An old unit that nothing mentions, on its own or in a list
     expect(paste('FIT 1234')).toEqual(['FIT1234']);
     expect(paste('fit1045, fit 1234')).toEqual(['FIT1045', 'FIT1234']);
   });
@@ -91,7 +88,6 @@ describe('plan suggestions', () => {
     expect(reason(1)?.code).toBe('FIT2014');
     expect(reason(2)).toBeUndefined();
     expect(reason(3)).toEqual({ code: 'FIT3000', credit: 12 });
-    // MTH3000 has no other way in, FIT2014 has
     const both = plan({
       '2027S1': 'MTH2010 MTH2021',
       '2027S2': 'FIT2014 MTH3000',
@@ -108,7 +104,6 @@ describe('plan suggestions', () => {
     expect(reason.code).toBe('FIT2014');
     expect(swaps.map(({ unit, slot }) => [unit.code, slot?.key])).toEqual([
       ['MTH2021', '2027S1'],
-      // Runs in semester 2 only
       ['MTH2141', undefined],
     ]);
     const slot = slotForSwap(saved, 0, 'MTH2141', catalogue)!;
@@ -127,13 +122,11 @@ describe('plan suggestions', () => {
   });
 
   it('swap a unit only for one that all the others can live with', () => {
-    // MTH3000 needs MTH2010 itself, whatever FIT2014 would take
     const saved = plan({
       '2027S1': 'MTH2010 FIT1045',
       '2028S1': 'FIT2014 MTH3000',
     });
     expect(swapsFor(saved, 0, catalogue)?.swaps).toEqual([]);
-    // Already met by another one, so it does not hold the swap back
     const both = plan({ '2027S1': 'MTH2010 MTH2021', '2028S1': 'FIT2014' });
     expect(swapsFor(both, 0, catalogue)!.swaps.length).toBe(1);
   });
@@ -158,7 +151,6 @@ describe('plan suggestions', () => {
     expect(fitting('2027S1')).toEqual([
       'FIT1049',
       'FIT1047',
-      // Needs permission, so it comes after those with nothing to check
       'FIT1050',
       'MTH2021',
       'MTH2010',
@@ -170,7 +162,6 @@ describe('plan suggestions', () => {
     expect(fitting('2027S1', { ...saved, waiting: ['MTH2010'] })[0]).toBe(
       'MTH2010'
     );
-    // No room left
     expect(fitting('2027S1', { ...saved, limit: 6 })).toEqual([]);
   });
 
@@ -194,7 +185,6 @@ describe('plan suggestions', () => {
     it('puts the level of the year first, then well rated units', () => {
       const saved = plan({ '2027S1': 'FIT1045' });
       expect(shown('2027S1', saved)).toEqual([
-        // One perfect score does not beat thirty good ones
         'FIT1300',
         'FIT1200',
         'FIT1100',
@@ -204,7 +194,6 @@ describe('plan suggestions', () => {
       ]);
       expect(shown('2028S1', saved)[0]).toBe('FIT2100');
       expect(shown('2029S1', saved)[0]).toBe('FIT3179');
-      // Passed units are years of study too
       const passed = Array.from({ length: 8 }, (_, i) => `FIT10${i + 10}`);
       expect(shown('2027S1', { ...saved, done: passed })[0]).toBe('FIT2100');
     });
@@ -236,7 +225,6 @@ describe('plan suggestions', () => {
     expect({ passed, planned, credits, gaps, missing }).toEqual({
       passed: 2,
       planned: 5,
-      // The old unit counts as 6
       credits: 42,
       gaps: 3,
       missing: 0,

@@ -1,6 +1,5 @@
 import { AutoPlan, Fix, Goal } from './auto-plan.types';
 
-/** Messages lose object identity, which slots rely on, so they carry keys */
 interface PlacementMessage {
   code: string;
   slot: string;

@@ -22,10 +22,8 @@ import { PlannerService } from '../planner.service';
 import { UnitRowComponent } from '../unit-row/unit-row.component';
 
 const SHOWN = 4;
-/** Units shown with the reason they do not fit */
 const MISFITS = 3;
 
-/** The units that fit a free place in a semester */
 @Component({
   selector: 'app-slot-picker',
   standalone: true,
@@ -38,7 +36,6 @@ export class SlotPickerComponent {
   store = inject(PlannerService);
 
   slot = input.required<Slot>();
-  /** The elective whose place the unit takes */
   instead = input<Item>();
   pick = output<string>();
   show = output<string>();
@@ -71,7 +68,6 @@ export class SlotPickerComponent {
   );
   more = computed(() => this.matches().length - this.rows().length);
 
-  /** What the search finds that does not fit, and why */
   misfits = computed(() => {
     const catalogue = this.store.catalogue();
     const text = this.text().trim();

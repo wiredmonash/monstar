@@ -71,7 +71,6 @@ describe('PlannerComponent', () => {
     fixture.detectChanges();
   };
 
-  /** What the page says about AAA1001 in 2027S1 with one more unit */
   const verdict = (code?: string, where?: string) => {
     let plan = addUnit(emptyPlan(2027), 'AAA1001', '2027S1');
     if (code) plan = addUnit(plan, code, where);
@@ -91,7 +90,6 @@ describe('PlannerComponent', () => {
     expect(broken.green).toBeFalse();
     expect(broken.text).toContain('1 problem');
 
-    // Needs permission, and a prerequisite that has left the handbook
     for (const code of ['AAA1002', 'AAA1003']) {
       const unsure = verdict(code, '2027S2');
       expect(unsure.green).toBeFalse();
@@ -134,7 +132,6 @@ describe('PlannerComponent', () => {
       ...addUnit(emptyPlan(2027), 'AAA1001'),
       campuses: ['City (Melbourne)', "King's College London"],
     };
-    // The sign-in goes back to the address as the router writes it
     const router = TestBed.inject(Router);
     const url = router.serializeUrl(
       router.parseUrl(`/planner#${encodePlan(plan)}`)
@@ -172,7 +169,6 @@ describe('PlannerComponent', () => {
     const { store } = fixture.componentInstance;
     fixture.componentInstance.addUnits(['AAA1001', 'AAA9999'], 'done');
     expect(store.plan().done).toEqual(['AAA1001', 'AAA9999']);
-    // An old unit cannot be taken any more, only passed
     fixture.componentInstance.addUnits(['AAA1002', 'AAA8888'], 'waiting');
     const old = { code: 'AAA9999', place: 'done', index: 1 };
     expect(store.move(old, '2027S1')).toBeFalse();
@@ -233,7 +229,6 @@ describe('PlannerComponent', () => {
     click('app-slot-picker .pick');
     const { store } = fixture.componentInstance;
     expect(store.plan().placements[0].code).toBe('AAA1001');
-    // It stays open for the next place
     fixture.componentInstance.pick(ELECTIVE);
     fixture.detectChanges();
     expect(page().querySelectorAll('[data-place="2027S1"] .gap').length).toBe(

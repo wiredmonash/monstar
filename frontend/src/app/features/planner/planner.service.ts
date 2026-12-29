@@ -46,27 +46,19 @@ export interface NamedPlan {
   plan: SavedPlan;
 }
 
-/** How a unit would do in a semester. Undefined while the rules are not here. */
 export type Suits = 'ok' | Level | undefined;
 
 export type AutoState =
   | { status: 'idle' | 'working' | 'timeout' }
-  /** How many units and electives other units needed */
   | { status: 'found'; units: number; electives: number; proven: boolean }
   | {
       status: 'impossible';
       conflict: string[];
-      /** Undefined while they are still being tried */
       fixes?: Fix[];
     };
 
 const UNDO_STEPS = 50;
 
-/**
- * The student's plans, the unit catalogue they are checked against and the
- * auto-planner. Plans are saved to the student's account. Checking and planning
- * happen in the browser.
- */
 @Injectable()
 export class PlannerService implements OnDestroy {
   private response?: ICatalogueResponse;
@@ -80,7 +72,6 @@ export class PlannerService implements OnDestroy {
   readonly failed = signal(false);
 
   readonly save = inject(AutoSaveService).open(PLANS);
-  /** By their text. Reading that again could change the order in a semester. */
   private written = new Map<string, SavedPlan>();
   readonly plans = computed(() => {
     const plans = (this.save.data()?.plans ?? []).flatMap(
@@ -90,8 +81,6 @@ export class PlannerService implements OnDestroy {
       }
     );
     if (plans.length) return plans;
-    // Not saved before the first edit. The id is new each time, as the last one
-    // may be that of a plan that was deleted.
     const plan = emptyPlan(this.nextYear());
     return [{ id: crypto.randomUUID(), name: 'My plan', plan }];
   });
@@ -119,8 +108,6 @@ export class PlannerService implements OnDestroy {
   private lastSet: unknown = null;
 
   constructor() {
-    // Another tab or device changed the plans, or the student signed in or out:
-    // go on from there. Steps from before it cannot be undone.
     effect(
       () => {
         if (this.save.data() === this.lastSet) return;
@@ -149,8 +136,6 @@ export class PlannerService implements OnDestroy {
       () => this.failed.set(true)
     );
   }
-
-  /* --------------------------------- Plans --------------------------------- */
 
   private nextYear() {
     return this.catalogue()?.year ?? new Date().getFullYear() + 1;
@@ -202,10 +187,6 @@ export class PlannerService implements OnDestroy {
     this.write(rest, rest[0]?.id ?? null);
   }
 
-  /**
-   * Open a shared plan next to the student's own. False if it is not one, or if
-   * there is no room for it.
-   */
   openShared(text: string): boolean {
     const plan = decodePlan(text);
     if (!plan || !this.save.ready()) return false;
@@ -217,8 +198,6 @@ export class PlannerService implements OnDestroy {
     else this.addPlan('Shared plan', plan);
     return true;
   }
-
-  /* --------------------------------- Edits --------------------------------- */
 
   update(change: (plan: SavedPlan) => SavedPlan) {
     const { id, plan } = this.active();
@@ -247,7 +226,6 @@ export class PlannerService implements OnDestroy {
     );
   }
 
-  /** One that is no longer taught can only have been passed */
   canTake(code: string) {
     const catalogue = this.catalogue();
     const unit = catalogue?.units.get(code);
@@ -259,7 +237,6 @@ export class PlannerService implements OnDestroy {
       this.update((plan) => addUnit(plan, code, place));
   }
 
-  /** Put a unit in a slot, wherever it is now, in place of `instead` if given */
   put(code: string, slot: Slot, instead?: Item) {
     if (!this.canTake(code)) return;
     this.update((plan) => {
@@ -271,10 +248,6 @@ export class PlannerService implements OnDestroy {
     });
   }
 
-  /**
-   * Add units that the plan does not have yet, in one step. One that is said to
-   * be passed moves there. Returns how many units changed.
-   */
   addAll(units: { code: string; place: 'done' | 'waiting' }[]) {
     let changed = 0;
     this.update((plan) =>
@@ -291,10 +264,6 @@ export class PlannerService implements OnDestroy {
     return changed;
   }
 
-  /**
-   * Take another unit instead of this one. When it fits nowhere as things are,
-   * the auto-planner looks for a new order with it.
-   */
   swap(item: Item, code: string) {
     const catalogue = this.catalogue();
     if (!catalogue) return;
@@ -311,7 +280,6 @@ export class PlannerService implements OnDestroy {
     this.update((plan) => removeItem(plan, item));
   }
 
-  /** False if the unit cannot go there */
   move(item: Item, place: Place): boolean {
     if (place !== 'done' && !this.canTake(item.code)) return false;
     this.update((plan) => moveItem(plan, item, place));
@@ -326,7 +294,6 @@ export class PlannerService implements OnDestroy {
     this.update((plan) => setSpan(plan, change));
   }
 
-  /** How a unit would do in a slot, with `item` out of the way */
   fit(code: string, item: Item | undefined, place: Place): Suits {
     const catalogue = this.catalogue();
     const slot = slotByKey(place);
@@ -337,15 +304,12 @@ export class PlannerService implements OnDestroy {
     return breaks(fit) ? 'error' : fit.issues.length ? 'check' : 'ok';
   }
 
-  /* ------------------------------ Auto-planner ----------------------------- */
-
   goal() {
     return goalOf(this.plan(), this.catalogue()!);
   }
 
   stopAuto() {
     if (this.auto().status === 'working') {
-      // A search cannot be interrupted, only thrown away
       this.worker?.terminate();
       this.worker = undefined;
     }
@@ -417,7 +381,6 @@ export class PlannerService implements OnDestroy {
     });
   }
 
-  /** Loosen one thing about the plan, then try again */
   applyFix(fix: Fix) {
     this.update((plan) => {
       switch (fix.kind) {

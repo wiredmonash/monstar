@@ -6,8 +6,6 @@ import { Slot } from './engine/periods.types';
 import { Issue } from './engine/rules.types';
 import { Reason } from './engine/suggest';
 
-/** Short sentences for rules, small enough to fit on a unit card */
-
 export const nameOf = (code: string) => (code === ELECTIVE ? 'Elective' : code);
 
 export const slotName = (slot: Slot) => `${slot.period.label}, ${slot.year}`;
@@ -19,7 +17,6 @@ export const countWord = (count: number) => WORDS[count] ?? String(count);
 export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** "FIT2014 needs one of five maths units" */
 export const choiceText = (code: string, need: number, options: string[]) => {
   const areas = new Set(options.map((option) => option.slice(0, 3)));
   const [area] = areas;
@@ -31,11 +28,9 @@ export const choiceText = (code: string, need: number, options: string[]) => {
   return `${code} needs ${countWord(need)} of ${countWord(options.length)} ${kind}units`;
 };
 
-/** The same when some of the others would leave another unit without */
 export const swapText = (code: string, count: number) =>
   `You could take ${countWord(count)} other ${count === 1 ? 'unit' : 'units'} instead of ${code}`;
 
-/** What stands on the card of a unit that the auto-planner added */
 export const reasonText = (reason?: Reason) => {
   if (!reason) return 'No longer needed';
   return 'credit' in reason
@@ -56,7 +51,6 @@ const isOfferedAt = (unit: Unit, campuses: readonly string[]) =>
       !campuses.length || places.some((place) => campuses.includes(place))
   );
 
-/** The units of a group a student can still take, those on campus first */
 export const optionsOf = (
   group: Group,
   catalogue: Catalogue,
@@ -74,7 +68,6 @@ export const optionsOf = (
   ];
 };
 
-/** The units of a group that have left the handbook */
 export const oldOptionsOf = (group: Group, catalogue: Catalogue) =>
   [...group.codes].filter((code) => catalogue.units.get(code)?.gone !== false);
 
@@ -159,7 +152,6 @@ export const issueText = (
   }
 };
 
-/** A rule named by the auto-planner, as a sentence that stands on its own */
 export const ruleText = (
   rule: string,
   goal: Goal,

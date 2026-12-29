@@ -13,13 +13,8 @@ import {
 import { Issue } from './rules.types';
 import { SavedPlan } from './share.types';
 
-/** What the page suggests about a plan: units to add, to swap, and why */
-
-/* ---------------------------------- Search --------------------------------- */
-
 const LISTED_CODE = /\b([A-Z]{3})\s?(\d{4})\b/g;
 
-/** The unit codes in a text, such as a course map or an email */
 export const codesIn = (text: string) => [
   ...new Set(
     [...text.toUpperCase().matchAll(LISTED_CODE)].map(
@@ -28,14 +23,12 @@ export const codesIn = (text: string) => [
   ),
 ];
 
-/** "FIT 2014" finds the same as "FIT2014" */
 const normalise = (text: string) =>
   text
     .trim()
     .toUpperCase()
     .replace(/^([A-Z]{3})\s+(?=\d)/, '$1');
 
-/** Whether a unit has the text as the start of its code, or in its name */
 export const matcher = (text: string) => {
   const code = normalise(text);
   const words = code.split(/\s+/);
@@ -50,7 +43,6 @@ const areaOf = (code: string) => code.slice(0, 3);
 
 const oldUnitsOf = new WeakMap<Catalogue, Unit[]>();
 
-/** Units that only the rules of others still name */
 const oldUnits = (catalogue: Catalogue) => {
   let old = oldUnitsOf.get(catalogue);
   if (!old) {
@@ -69,7 +61,6 @@ const oldUnits = (catalogue: Catalogue) => {
   return old;
 };
 
-/** Units by code first, then by name. Those no longer taught come last. */
 export const searchUnits = (
   text: string,
   catalogue: Catalogue,
@@ -87,17 +78,12 @@ export const searchUnits = (
     if (match) found[unit.gone ? 'old' : match].push(unit);
   }
   const units = [...found.code, ...found.name, ...found.old];
-  // A student can have passed a unit that nothing mentions any more
   const [code] = codesIn(text);
   if (!units.length && code === normalise(text))
     return [findUnit(code, catalogue)];
   return units.slice(0, max);
 };
 
-/**
- * The units in a text that can be units. One the catalogue lacks may be an old
- * one, but "for 2028" in a sentence is not, although FOR is an area of study.
- */
 export const unitsIn = (text: string, catalogue: Catalogue): string[] => {
   const known = new Set(
     [...catalogue.units.values(), ...oldUnits(catalogue)].map(
@@ -114,15 +100,10 @@ export const unitsIn = (text: string, catalogue: Catalogue): string[] => {
   );
 };
 
-/* --------------------------------- Reasons --------------------------------- */
-
-/** The unit that a placed one is needed for */
 export type Reason =
   | { code: string; group: Group }
-  /** An elective, for the credit points the unit asks for */
   | { code: string; credit: number };
 
-/** Why the plan has this unit, if another one asks for it */
 export const reasonFor = (
   plan: SavedPlan,
   index: number,
@@ -157,20 +138,15 @@ export const reasonFor = (
   return spare;
 };
 
-/* ---------------------------------- Fitting -------------------------------- */
-
 export interface Fit {
   unit: Unit;
-  /** Problems first. Empty when nothing is wrong. */
   issues: Issue[];
-  /** The semester would be over the credit point limit */
   heavy: boolean;
 }
 
 export const breaks = ({ issues, heavy }: Fit) =>
   heavy || issues.some(({ level }) => level === 'error');
 
-/** How units would do in a slot, on top of what the plan has */
 const fitter = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
   const index = plan.placements.length;
   return (unit: Unit): Fit => {
@@ -200,7 +176,6 @@ const fitter = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
   };
 };
 
-/** How a unit would do in a slot */
 export const fitOf = (
   plan: SavedPlan,
   code: string,
@@ -208,16 +183,13 @@ export const fitOf = (
   catalogue: Catalogue
 ) => fitter(plan, slot, catalogue)(findUnit(code, catalogue));
 
-/** Between "one five-star review" and "a hundred good ones", the latter */
 const score = ({ rating = 0, reviews = 0 }: Unit) =>
   (rating * reviews + 3 * 5) / (reviews + 5);
 
 const levelOf = (code: string) => Number(code[3]);
 
-/** Levels 5 to 9 are for postgraduate students */
 const isPostgraduate = (code: string) => levelOf(code) >= 5;
 
-/** The unit level that belongs in a slot, by the years studied until then */
 const levelIn = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
   const passed = plan.done.reduce(
     (total, code) => total + creditOf(code, catalogue),
@@ -227,11 +199,6 @@ const levelIn = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) => {
   return Math.min(4, 1 + Math.floor(years));
 };
 
-/**
- * Units a student could take in a slot. Those still to plan come first, then
- * the areas they study, the level of that year, units with nothing to check,
- * and the best rated.
- */
 export const unitsFitting = (
   plan: SavedPlan,
   slot: Slot,
@@ -272,10 +239,6 @@ export const unitsFitting = (
     );
 };
 
-/**
- * What to show before the student searches: no postgraduate units unless they
- * take some, and only the first of units that cannot be taken together.
- */
 export const suggestionsIn = (fits: Fit[], plan: SavedPlan): Fit[] => {
   const postgraduate = itemsOf(plan).some(({ code }) => isPostgraduate(code));
   const shown = new Set<string>();
@@ -290,14 +253,10 @@ export const suggestionsIn = (fits: Fit[], plan: SavedPlan): Fit[] => {
   });
 };
 
-/* ----------------------------------- Swap ---------------------------------- */
-
 export interface Swap extends Fit {
-  /** Where it can go without a new problem, the same slot if possible */
   slot?: Slot;
 }
 
-/** Whether another unit does for everything that depends on this one */
 const standInFor = (plan: SavedPlan, index: number, catalogue: Catalogue) => {
   const { code } = plan.placements[index];
   const others = [
@@ -320,10 +279,6 @@ const standInFor = (plan: SavedPlan, index: number, catalogue: Catalogue) => {
     depending.every((group) => countsTowards(other, group));
 };
 
-/**
- * The units that could take the place of this one, and where. Undefined when no
- * other unit asks for it.
- */
 export const swapsFor = (
   plan: SavedPlan,
   index: number,
@@ -371,7 +326,6 @@ export const swapsFor = (
   return { reason: { code: reason.code, group: reason.group }, swaps };
 };
 
-/** The nearest slot where the other unit gives the plan no new problem */
 export const slotForSwap = (
   plan: SavedPlan,
   index: number,
@@ -388,13 +342,9 @@ export const slotForSwap = (
   );
 };
 
-/* --------------------------------- Progress -------------------------------- */
-
-/** Credit points, with 6 for a unit that is no longer listed */
 export const creditOf = (code: string, catalogue: Catalogue) =>
   catalogue.units.get(code)?.creditPoints ?? 6;
 
-/** How far the plan gets the student */
 export const progressOf = (plan: SavedPlan, catalogue: Catalogue) => {
   const sum = (codes: string[]) =>
     codes.reduce((total, code) => total + creditOf(code, catalogue), 0);
@@ -405,7 +355,6 @@ export const progressOf = (plan: SavedPlan, catalogue: Catalogue) => {
       Slot | undefined
     >((last, slot) => (!last || slot.end > last.end ? slot : last), undefined);
   const { loads } = checkPlan(plan, catalogue, -1);
-  // Free places in the semesters up to the last one with a unit
   const room = slotsOf(plan)
     .filter(
       ({ period, end }) =>
@@ -428,21 +377,17 @@ export const progressOf = (plan: SavedPlan, catalogue: Catalogue) => {
     waiting: plan.waiting.length,
     credits,
     finish,
-    /** Free places to fill before the last semester */
     gaps: Math.min(room, missing),
-    /** Places it takes after that, or before if there is no last semester */
     missing: missing - Math.min(room, missing),
   };
 };
 
-/** Units in a slot whose credit points are not known. Each takes one place. */
 export const unknownIn = (plan: SavedPlan, slot: Slot, catalogue: Catalogue) =>
   plan.placements.filter(
     (placement) =>
       placement.slot === slot && !catalogue.units.has(placement.code)
   ).length;
 
-/** How many 6 credit point units a semester has room for */
 export const freePlaces = (
   { limit }: { limit: number },
   loads: ReturnType<typeof checkPlan>['loads'],

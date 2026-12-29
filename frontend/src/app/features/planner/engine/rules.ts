@@ -118,7 +118,6 @@ export const findUnit = (code: string, catalogue: Catalogue): Unit =>
     gone: true,
   };
 
-/** `only` leaves out the issues of all placements but that one */
 export const checkPlan = (
   plan: Plan,
   catalogue: Catalogue,

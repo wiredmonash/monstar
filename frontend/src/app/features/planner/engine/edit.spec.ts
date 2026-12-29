@@ -66,11 +66,9 @@ describe('plan edits', () => {
     const midYear = setSpan(plan, { midYear: true });
     expect(codesAt(midYear, 'waiting')).toContain('AAA1003');
     expect(slotsOf(midYear)[0].key).toBe('2027S2');
-    // Summer B is over by then
     const early = { ...midYear, extraSlots: ['2027SSB', '2028SSB'] };
     expect(slotsOf(early)[0].key).toBe('2027S2');
     expect(slotsOf(early).map(({ key }) => key)).toContain('2028SSB');
-    // So it opens in the next year, where it can be closed again
     expect(openPeriods(midYear, ['S1', 'SSB', 'SSA']).extraSlots).toEqual([
       '2028SSB',
       '2027SSA',
@@ -118,7 +116,6 @@ describe('plan edits', () => {
       catalogue
     );
     expect(applied.placements.map(({ code }) => code)).toEqual([
-      // Not in the catalogue, so it stays where it was
       'AAA1004',
       'AAA1003',
       'AAA1001',
@@ -151,7 +148,6 @@ describe('plan edits', () => {
       catalogue
     );
     expect(added(applied)).toEqual(['AAA1001', ELECTIVE]);
-    // So it may pick others next time
     expect(goalOf(applied, catalogue).wanted).toEqual([ELECTIVE, 'AAA2001']);
 
     const item = findItem(applied, 'AAA1001')!;
@@ -160,7 +156,6 @@ describe('plan edits', () => {
     expect(added(swapUnit(applied, item, 'AAA1002', semester1))).toEqual([
       ELECTIVE,
     ]);
-    // Taken off the board and put back, it is the student's own
     const waiting = moveItem(applied, item, 'waiting');
     const back = moveItem(waiting, findItem(waiting, 'AAA1001')!, '2027S1');
     expect(added(back)).toEqual([ELECTIVE]);

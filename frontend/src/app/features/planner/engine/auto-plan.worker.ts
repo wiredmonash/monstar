@@ -7,8 +7,6 @@ import { Catalogue } from './catalogue.types';
 import { slotByKey } from './periods';
 import { AutoPlanReply, AutoPlanRequest } from './auto-plan.messages';
 
-// The search can take seconds, so it runs here and the page stays responsive
-
 let catalogue: Catalogue | undefined;
 
 addEventListener(

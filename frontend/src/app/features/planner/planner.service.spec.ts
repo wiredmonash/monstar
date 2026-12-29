@@ -86,7 +86,6 @@ describe('PlannerService', () => {
   it('never gives a new plan the id of a deleted one', () => {
     const ids = new Set<string | null>();
     for (let i = 1; i <= 3; i++) {
-      // The page always shows a plan, which is saved with its first edit
       store.add('FIT1045');
       store.addPlan('New plan');
       data()!.plans.forEach(({ id }) => ids.add(id));

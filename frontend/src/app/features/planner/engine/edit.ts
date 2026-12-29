@@ -13,16 +13,11 @@ import { Placement } from './rules.types';
 import { DEFAULT_TOTAL } from './share';
 import { PlanPlacement, SavedPlan } from './share.types';
 
-/** Changes to a plan. Each returns a new one, so undo can keep the old. */
-
-/** `done`, `waiting` or a slot key */
 export type Place = string;
 
-/** One entry of a plan. Electives share a code, so the index tells them apart. */
 export interface Item {
   code: string;
   place: Place;
-  /** Position in `done`, `waiting` or `placements` */
   index: number;
 }
 
@@ -68,7 +63,6 @@ export const addUnit = (
     : plan;
 };
 
-/** Whether the plan still has the item where it was when it was picked */
 const isCurrent = (plan: SavedPlan, item: Item) => {
   if (item.place === 'done' || item.place === 'waiting')
     return plan[item.place][item.index] === item.code;
@@ -92,7 +86,6 @@ export const moveItem = (
   if (item.place === place || !isCurrent(plan, item)) return plan;
   const moved = addUnit(removeItem(plan, item), item.code, place);
   const isPlaced = (where: Place) => where !== 'done' && where !== 'waiting';
-  // Another semester for a unit that was added does not make it a wanted one
   return isPlaced(item.place) &&
     isPlaced(place) &&
     plan.placements[item.index].added
@@ -105,7 +98,6 @@ export const moveItem = (
     : moved;
 };
 
-/** Put another unit in the place of this one, or in another slot */
 export const swapUnit = (
   plan: SavedPlan,
   item: Item,
@@ -121,7 +113,6 @@ export const swapUnit = (
         ),
       };
 
-/** Remove a unit, or every elective, except from what is passed */
 export const dropUnit = (plan: SavedPlan, dropped: string): SavedPlan => ({
   ...plan,
   waiting: plan.waiting.filter((code) => code !== dropped),
@@ -144,7 +135,6 @@ export const fitsSpan = (slot: Slot, { startYear, years, midYear }: Span) =>
   slot.year < startYear + years &&
   (!midYear || isAfterMidYear(slot, startYear));
 
-/** Change when the plan runs. Units that fall outside go back to waiting. */
 export const setSpan = (plan: SavedPlan, change: Partial<Span>): SavedPlan => {
   const next = { ...plan, ...change };
   const shift = (slot: Slot) =>
@@ -169,7 +159,6 @@ export const setSpan = (plan: SavedPlan, change: Partial<Span>): SavedPlan => {
   };
 };
 
-/** The columns to show: both semesters, opened periods and used ones */
 export const slotsOf = (plan: SavedPlan): Slot[] => {
   const slots = new Set<Slot>();
   for (let i = 0; i < plan.years; i++)
@@ -185,7 +174,6 @@ export const slotsOf = (plan: SavedPlan): Slot[] => {
   return [...slots].sort(byTime);
 };
 
-/** Open periods, each in the first year of the plan that has it */
 export const openPeriods = (plan: SavedPlan, ids: string[]): SavedPlan => {
   const opened = ids.flatMap((id) => {
     const period = periodById(id);
@@ -202,10 +190,6 @@ export const openPeriods = (plan: SavedPlan, ids: string[]): SavedPlan => {
   };
 };
 
-/**
- * What the auto-planner should do: place everything that is not locked. Units
- * it added before are not wanted for themselves, so it is free to change them.
- */
 export const goalOf = (plan: SavedPlan, catalogue: Catalogue): Goal => {
   const known = ({ code }: { code: string }) => catalogue.units.has(code);
   const placements = plan.placements.filter(known);
@@ -235,7 +219,6 @@ export const goalOf = (plan: SavedPlan, catalogue: Catalogue): Goal => {
   };
 };
 
-/** Put the auto-planner's answer on the board */
 export const applyAutoPlan = (
   plan: SavedPlan,
   found: Extract<AutoPlan, { status: 'found' }>,

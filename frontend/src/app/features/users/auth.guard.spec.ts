@@ -39,7 +39,6 @@ describe('authGuard', () => {
 
   it('sends a visitor to sign in, with the page to come back to', async () => {
     users.sessionAnswered$.next(true);
-    // A shared plan is all in the part after the #
     const page = '/grades?unit=fit2004#v=1&c=City%20(Melbourne)&w=FIT1045';
     await router.navigateByUrl(page);
     expect(router.url).toBe('/auth');
