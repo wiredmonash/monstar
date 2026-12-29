@@ -107,7 +107,7 @@ export class NotificationsPopupComponent {
    *
    * @subscribes notificationService.getByUser(userID)
    */
-  getUserNotifications(userID: any) {
+  getUserNotifications(userID: string) {
     this.notificationService.getByUser(userID).subscribe(
       (notifications: Notification[]) => {
         this.notifications = notifications;

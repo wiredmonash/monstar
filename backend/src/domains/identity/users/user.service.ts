@@ -36,7 +36,7 @@ class UserService {
         'Only students with a valid Monash email can log in.'
       );
     }
-    const { email, name, picture, sub } = payload; // eslint-disable-line
+    const { email, picture, sub } = payload;
 
     const isStudentEmail = this.STUDENT_EMAIL_REGEX.test(email);
     const isStaffEmail = this.STAFF_EMAIL_REGEX.test(email);
