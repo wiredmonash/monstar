@@ -174,8 +174,8 @@
         <li class="list-item">
           <b>People who manage MonSTAR's service accounts</b> on Atlas, Vercel,
           Cloudinary, Upstash and Google Cloud can reach the data those services
-          hold. Your marks are encrypted there, and only MonSTAR's maintainer
-          can get into the key service.
+          hold. Your marks are encrypted there, and those services don't have
+          the key.
         </li>
       </ul>
     </div>
@@ -209,10 +209,10 @@
           <b>Marks.</b> Your browser encrypts your marks with AES-256. The key
           comes from our key service, which makes it when you sign in with
           Google and gives it only to your browser. Someone who breaks into our
-          database can't read your marks, and neither can the rest of our team.
-          MonSTAR's maintainer is the one person who can get into both the
-          database and the key service. They could open your marks, but only on
-          purpose.
+          database can't read your marks, and no page or tool shows them to our
+          team. MonSTAR's maintainer runs the key service and could still open
+          your marks on purpose. So could a team member who changes the key
+          service's code, but everyone can see that change on GitHub.
         </li>
         <li class="list-item">
           <b>Secrets.</b> API keys and the token-signing secret live in Vercel's

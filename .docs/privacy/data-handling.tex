@@ -60,10 +60,8 @@
   \vspace{3\baselineskip}
   {\large\bfseries Report for the Monash Student Association\par}
   \vspace{0.3\baselineskip}
-  {\small By Jenul Ferdinand \quad WIRED Monash\par}
+  {\small By the maintainer of MonSTAR \quad WIRED Monash\par}
   \vfill
-  {\small Jenul Ferdinand\par}
-  \vspace{0.8\baselineskip}
   {\small 27 September 2026\par}
   \vspace*{2\baselineskip}
 \end{titlepage}
@@ -365,8 +363,8 @@ reviews, and delete their account.  They cannot change anyone else's data.
 \subsection{MonSTAR admins}
 % =========================================================================== %
 
-Accounts with the admin flag moderate the site.  One account has it: Jenul
-Ferdinand's.  Admins can list every user, including email addresses, change
+Accounts with the admin flag moderate the site.  One account has it, the
+maintainer's.  Admins can list every user, including email addresses, change
 usernames, and edit or delete any review or account.  The server checks admin
 rights on every admin request.
 
@@ -384,9 +382,10 @@ every database on the cluster.
 
 Marks are the exception: the database holds them encrypted, and none of those
 accounts can make the key.  The key service runs in the club's Cloudflare
-account, where only Jenul Ferdinand can change it.  GitHub deploys a new
-version only after Jenul approves it.  Jenul can also reach the database, so
-one person could open marks, on purpose (Section~\ref{sec:gaps}).
+account, which only the maintainer manages.  GitHub deploys it by itself when
+its code changes on the \texttt{main} branch.  So the maintainer could open
+marks on purpose, and so could anyone who can push to that branch, by changing
+the key service first (Section~\ref{sec:gaps}).
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
 use the same database and secrets.  Vercel's login protection limits who can open them, and
@@ -410,12 +409,12 @@ repository can still run code against production data.
     MongoDB Atlas & Two organisation owners, one project owner, and one
       account that can build MongoDB Charts from the data.  The organisation
       does not require multi-factor authentication. \\
-    Cloudinary & Only Jenul Ferdinand. \\
-    Google Cloud (sign-in client and Gemini key) & Only Jenul Ferdinand. \\
-    Cloudflare (key service and DNS) & Jenul Ferdinand is the only
+    Cloudinary & Only the maintainer. \\
+    Google Cloud (sign-in client and Gemini key) & Only the maintainer. \\
+    Cloudflare (key service and DNS) & The maintainer is the only
       administrator.  The club's shared account can only edit DNS.  GitHub
-      holds a token that can deploy the key service, and uses it only after
-      Jenul approves. \\
+      holds a token that can deploy the key service, and only the
+      \texttt{main} branch can use it. \\
     \bottomrule
   \end{tabularx}
   \caption{Who can log in to the services that hold user data.}
@@ -481,7 +480,7 @@ browsers do not send them with requests that start on other sites.
 \subsection{Responding to a breach}
 % =========================================================================== %
 
-Whoever suspects a breach tells Jenul Ferdinand straight away.  We contain it
+Whoever suspects a breach tells the maintainer straight away.  We contain it
 first, by rotating the exposed secrets and cutting off access, then work out
 what data was exposed.  We tell MSA within 72 hours of confirming a breach,
 and email affected users as soon as we know who they are.
@@ -586,10 +585,12 @@ We found these while preparing this statement.
     someone reviews and merges them.  Issue \#331 covers a least-privilege
     database user.  Previews also need their own database and secrets, and the
     GitHub, Vercel and Atlas access lists need a review.
-  \item \textbf{One person could open marks.}  Jenul Ferdinand runs the key
-    service and can reach the database (Section~\ref{sec:infra}).  Someone
-    outside the team could run the key service instead.  Another GitHub admin
-    could remove Jenul's approval and deploy a changed key service.
+  \item \textbf{The team could still open marks.}  The maintainer runs the
+    key service and can reach the database (Section~\ref{sec:infra}).  The
+    other accounts that can push to GitHub could change the key service so
+    that it gives out the master key.  That change would be public.  GitHub
+    could ask for an approval before each deployment, or someone outside the
+    team could run the key service instead.
   \item \textbf{The site's own code sees marks.}  The browser encrypts marks
     with code that MonSTAR serves.  A change to that code, or to our hosting
     or DNS, could send them elsewhere first.  The code is public, so reviewers
