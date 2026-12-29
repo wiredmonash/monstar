@@ -1,6 +1,6 @@
 import asyncHandler from '@shared/utilities/asyncHandler';
 
-import { fetchPlannerCatalogue } from './plannerCatalogue';
+import { fetchPlannerCatalogue } from './plannerCatalogue.service';
 
 export const getPlannerCatalogue = asyncHandler(async (_req, res) => {
   const catalogue = await fetchPlannerCatalogue();

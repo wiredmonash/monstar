@@ -1,6 +1,6 @@
 import request from 'supertest';
 
-import Unit from './unit.model';
+import { Unit } from '@domains/academics/units';
 
 const base = {
   level: 1,
@@ -16,7 +16,7 @@ const offering = (period: string, location: string) => ({
   name: 'S1-01',
 });
 
-describe('GET /api/v2/units/planner', () => {
+describe('GET /api/v2/planning/units', () => {
   it('sends every unit, reduced to what the planner checks', async () => {
     await Unit.create({
       ...base,
@@ -45,7 +45,7 @@ describe('GET /api/v2/units/planner', () => {
       discontinued: true,
     });
 
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.status).toBe(200);
     expect(res.body.year).toBe(2027);
@@ -75,7 +75,7 @@ describe('GET /api/v2/units/planner', () => {
   });
 
   it('can be stored by the CDN', async () => {
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.headers['cache-control']).toContain('s-maxage=');
     expect(res.headers['set-cookie']).toBeUndefined();
