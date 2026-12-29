@@ -23,7 +23,8 @@
       ></span>
       @if (finish(); as b) {
         <span class="name wide">
-          You can still finish on {{ b.low }} to {{ b.high }}
+          You can still finish on <app-counting-number [value]="b.low" /> to
+          <app-counting-number [value]="b.high" />
         </span>
       }
       <span class="name" [class.phone]="finish()">{{ u.name }}</span>
@@ -34,7 +35,8 @@
       } @else if (blank()) {
         <span class="tile phone">
           @if (finish(); as b) {
-            {{ b.low }} to {{ b.high }}
+            <app-counting-number [value]="b.low" /> to
+            <app-counting-number [value]="b.high" />
           } @else {
             <span class="start"
               ><i class="pi pi-plus" aria-hidden="true"></i> Add marks</span
@@ -44,50 +46,56 @@
       }
     </button>
 
-    <div class="scale wide">
-      @if (band(); as b) {
+    @let b = band();
+    @let mark = at();
+    <div
+      class="scale wide"
+      [style.--at]="placeOf(mark ?? 0)"
+      [style.--from]="placeOf(b?.from ?? mark ?? 0)"
+      [style.--to]="placeOf(b?.high ?? mark ?? 0)"
+    >
+      @if (mark !== null) {
         <div
           class="band"
-          [class.short]="b.high - b.from < 20"
-          [style.--from]="placeOf(b.from)"
-          [style.--to]="placeOf(b.high)"
+          [class.closed]="!b"
+          [class.short]="!b || b.high - b.from < 20"
+          aria-hidden="true"
         >
-          <span aria-hidden="true">{{ b.low }}</span>
-          <span aria-hidden="true">{{ b.high }}</span>
-          @if (b.high > b.from) {
-            <input
-              type="range"
-              class="circle"
-              [class.unset]="aimed() === null"
-              [min]="b.from"
-              [max]="b.high"
-              step="1"
-              [value]="aimed() ?? (b.from + b.high) / 2"
-              [attr.aria-label]="'What if I get, ' + u.code"
-              [attr.aria-valuetext]="
-                shown() ? shown()!.mark + ', ' + shown()!.grade : 'Not set'
-              "
-              (input)="aim($event)"
-            />
+          @if (b) {
+            <app-counting-number [value]="b.low" />
+            <app-counting-number [value]="b.high" />
           }
         </div>
+        @if (b && b.high > b.from) {
+          <input
+            type="range"
+            class="circle"
+            [min]="b.from"
+            [max]="b.high"
+            step="1"
+            [value]="mark"
+            [attr.aria-label]="'What if I get, ' + u.code"
+            [attr.aria-valuetext]="
+              shown() ? shown()!.mark + ', ' + shown()!.grade : 'Not set'
+            "
+            (input)="aim($event)"
+          />
+        }
+        <span class="stem" aria-hidden="true"></span>
+        @if (!b || b.high > b.from) {
+          <span
+            [class]="
+              'dot ' +
+              (!b ? grade.toLowerCase() : aimed() === null ? 'unset' : 'aimed')
+            "
+            aria-hidden="true"
+            [style.--size.px]="b ? null : dot()"
+          ></span>
+        }
       } @else if (result() === null && u.tasks.length === 0) {
         <button type="button" class="pill" (click)="addTask()">
           <i class="pi pi-plus" aria-hidden="true"></i> Add assessments
         </button>
-      } @else if (shown()) {
-        @let final = shown()!;
-        <span
-          class="stem"
-          aria-hidden="true"
-          [style.--at]="placeOf(final.mark)"
-        ></span>
-        <span
-          [class]="'dot ' + final.grade.toLowerCase()"
-          aria-hidden="true"
-          [style.--at]="placeOf(final.mark)"
-          [style.--size.px]="dot()"
-        ></span>
       }
     </div>
 
@@ -172,7 +180,7 @@
             min="0"
             max="100"
             [class.unset]="u.guess === null"
-            [style.--track]="unitTrack"
+            [style]="unitTrack"
             [value]="u.guess ?? 50"
             [attr.aria-label]="'What if I get, final mark, ' + u.code"
             [attr.aria-valuetext]="
@@ -215,7 +223,9 @@
                       <span role="img" aria-label="Out of reach">–</span>
                     }
                     @default {
-                      {{ needPercent(row.need) }}%
+                      <app-counting-number
+                        [value]="needPercent(row.need) + '%'"
+                      />
                     }
                   }
                 </li>
@@ -265,7 +275,7 @@
               }
               <span class="foot">
                 @if (average && several) {
-                  <b>{{ average.round() }}%</b>
+                  <b><app-counting-number [value]="average.round() + '%'" /></b>
                 } @else if (average) {
                   <b
                     >{{ task.marks[0]
@@ -335,7 +345,9 @@
                 @if (several) {
                   <div class="field average">
                     <small>{{ isOpen(task) ? 'So far' : 'Average' }}</small>
-                    {{ average ? average.round(1) + '%' : '–' }}
+                    <app-counting-number
+                      [value]="average ? average.round(1) + '%' : '–'"
+                    />
                   </div>
                 } @else {
                   <label class="field score">
@@ -451,7 +463,7 @@
                       step="0.1"
                       [class.unset]="guess === null"
                       [class.plain]="!track(task)"
-                      [style.--track]="track(task)"
+                      [style]="track(task)"
                       [value]="guess ?? 50"
                       [attr.aria-label]="'What if I get, ' + name"
                       [attr.aria-valuetext]="

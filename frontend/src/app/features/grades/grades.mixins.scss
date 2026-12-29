@@ -6,6 +6,18 @@
   --grade-hd: #f0a8f0;
 }
 
+@mixin glide($properties...) {
+  transition: var(--t) var(--ease);
+  transition-property: $properties;
+}
+
+@mixin fade-colours {
+  transition:
+    background-color var(--t),
+    border-color var(--t),
+    color 0s calc(var(--t) * 0.3);
+}
+
 @mixin grade-chip {
   .chip {
     display: inline-grid;
@@ -19,6 +31,7 @@
     color: var(--ink, white);
     font-size: 0.8rem;
     font-weight: 600;
+    @include fade-colours;
   }
 
   .n,
@@ -82,7 +95,7 @@
   }
 
   &::before {
-    left: var(--wam, 0);
+    left: var(--wam);
     opacity: var(--has-wam, 0);
     border-left: 2px solid white;
     transform: translateX(-1px);

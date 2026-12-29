@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DoCheck,
   ElementRef,
   inject,
   Injector,
@@ -14,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
+import { CountingNumberComponent } from './counting-number/counting-number.component';
 import {
   BANDS,
   gpa,
@@ -22,7 +24,6 @@ import {
   wam,
   wamWeight,
 } from './engine/grade-math';
-import { CountedUnit } from './engine/grade-math.types';
 import {
   finalResult,
   MOST_UNITS,
@@ -32,7 +33,7 @@ import {
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
-import { RecordUnit } from './engine/grade-record.types';
+import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
   META_GRADES_DESCRIPTION,
@@ -68,6 +69,7 @@ function markOf(unit: RecordUnit): number {
   selector: 'app-grades',
   standalone: true,
   imports: [
+    CountingNumberComponent,
     DecimalPipe,
     GradeUnitComponent,
     NumberBoxComponent,
@@ -77,14 +79,23 @@ function markOf(unit: RecordUnit): number {
   ],
   templateUrl: './grades.component.html',
   styleUrl: './grades.component.scss',
+  host: {
+    '[class.sliding]': 'sliding()',
+    '(pointerdown)': "sliding.set($any($event.target).type === 'range')",
+    '(pointerup)': 'sliding.set(false)',
+    '(pointercancel)': 'sliding.set(false)',
+  },
 })
-export class GradesComponent implements OnDestroy {
+export class GradesComponent implements DoCheck, OnDestroy {
   protected readonly store = inject(GradesService);
   protected readonly save = this.store.save;
   private readonly seo = inject(SeoService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly score = viewChild.required<ElementRef<HTMLElement>>('score');
+  private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
+  private drawn?: GradeRecord;
+  private growing?: Animation;
 
   protected readonly returnHere = { returnTo: '/grades' };
   protected readonly record = this.store.record;
@@ -94,6 +105,7 @@ export class GradesComponent implements OnDestroy {
   protected readonly added = signal<string | null>(null);
   protected readonly search = viewChild(UnitSearchComponent);
   protected readonly scoreHidden = signal(false);
+  protected readonly sliding = signal(false);
   private observer?: IntersectionObserver;
 
   protected readonly split = computed(() => splitUnits(this.record().units));
@@ -158,16 +170,20 @@ export class GradesComponent implements OnDestroy {
   );
   protected readonly dots = computed(() => {
     const { done, guessed } = this.split();
-    const dot = (unit: CountedUnit, guess: boolean) => ({
-      ...unit.result,
-      guess,
-      size: dotSize(wamWeight(unit.level, unit.creditPoints).round(2)),
-    });
-    return dotRows([
-      ...done.map((unit) => dot(unit, false)),
-      ...guessed.map((unit) => dot(unit, true)),
-    ]);
+    const dots = [...done, ...guessed]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((unit) => ({
+        ...unit.result,
+        id: unit.id,
+        guess: guessed.includes(unit),
+        size: dotSize(wamWeight(unit.level, unit.creditPoints).round(2)),
+      }));
+    const rows = dotRows(dots);
+    return dots.map((dot) => ({ ...dot, row: rows.get(dot)! }));
   });
+  protected readonly dotLevels = computed(
+    () => Math.max(...this.dots().map(({ row }) => row)) + 1
+  );
   protected readonly full = computed(
     () => this.record().units.length >= MOST_UNITS
   );
@@ -208,6 +224,29 @@ export class GradesComponent implements OnDestroy {
     clearTimeout(this.regrouping);
     clearTimeout(this.scrolling);
     this.seo.clear();
+  }
+
+  ngDoCheck() {
+    const { drawn } = this;
+    const record = (this.drawn = this.record());
+    if (record === drawn || record.units.length !== drawn?.units.length) return;
+    const { height } = this.card().nativeElement.getBoundingClientRect();
+    afterNextRender(() => this.growFrom(height), { injector: this.injector });
+  }
+
+  private growFrom(before: number) {
+    const card = this.card().nativeElement;
+    this.growing?.cancel();
+    const { height } = card.getBoundingClientRect();
+    if (height === before || this.scoreHidden()) return;
+    const style = getComputedStyle(card);
+    this.growing = card.animate(
+      { height: [`${before}px`, `${height}px`] },
+      {
+        duration: 1000 * parseFloat(style.getPropertyValue('--t')),
+        easing: style.getPropertyValue('--ease'),
+      }
+    );
   }
 
   protected add(found: FoundUnit) {

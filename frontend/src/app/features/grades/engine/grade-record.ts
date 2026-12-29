@@ -106,9 +106,9 @@ export const isSized = (unit: RecordUnit): unit is SizedUnit =>
   unit.level !== null && unit.creditPoints !== null;
 
 export function splitUnits(units: RecordUnit[]) {
-  const done: CountedUnit[] = [];
+  const done: (SizedUnit & CountedUnit)[] = [];
   const open: SizedUnit[] = [];
-  const guessed: CountedUnit[] = [];
+  const guessed: (SizedUnit & CountedUnit)[] = [];
   for (const unit of units) {
     const result = finalResult(unit);
     if (result === 'uncounted' || !isSized(unit)) continue;

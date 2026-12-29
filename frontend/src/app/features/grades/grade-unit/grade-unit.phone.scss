@@ -108,6 +108,7 @@ $warn: #ff9b96;
     background: var(--badge, none);
     color: var(--ink, white);
     line-height: 2.6rem;
+    @include fade-colours;
   }
 
   .tile {

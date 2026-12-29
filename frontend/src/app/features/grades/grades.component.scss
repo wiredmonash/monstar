@@ -7,14 +7,40 @@ $lilac: #e4c9ff;
 $lilac-deep: #d8baff;
 $ink: #1c1822;
 
+@each $name in wam, target, at, from, to {
+  @property --#{$name} {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+  }
+}
+
+@each $grade in p, c, d, hd {
+  @property --from-#{$grade} {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+}
+
 :host {
   @include grade-colours;
   @include grade-chip;
   @include by-width;
   --row: #{$fg-dark-color};
+  --t: 0.3s;
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
   display: block;
   font-family: $poppins;
   color: white;
+
+  @media (prefers-reduced-motion: reduce) {
+    --t: 0s;
+  }
+}
+
+:host(.sliding) {
+  --t: 0s;
 }
 
 .page {
@@ -121,6 +147,7 @@ header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 1rem 3rem;
+  box-sizing: border-box;
   padding: 2rem 2.5rem;
   border-radius: 24px 24px 120px 24px;
   background: $lilac;
@@ -201,6 +228,7 @@ dd {
 }
 
 .gpa dd {
+  min-width: 2.8em;
   font-size: 2.6rem;
 
   @media (max-width: 640px) {
@@ -234,7 +262,7 @@ dd {
 
 .target {
   grid-area: 1 / 2 / span 2;
-  align-self: center;
+  align-self: start;
   padding-left: 3rem;
   border-left: 2px solid rgba($ink, 0.18);
 
@@ -255,6 +283,7 @@ dd {
   b {
     font-size: 1.15em;
     font-weight: 800;
+    white-space: nowrap;
   }
 
   app-number-box {
@@ -350,6 +379,7 @@ dd {
 }
 
 .ruler {
+  @include glide(--wam, --target);
   position: relative;
   grid-column: 2;
   height: 4.4rem;
@@ -387,21 +417,14 @@ dd {
 
 .dots {
   @include scale-lines(rgba(255, 255, 255, 0.16));
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
-  min-height: 5rem;
-  max-height: 11rem;
-  padding: 0.75rem 0;
-
-  > div {
-    position: relative;
-    flex: 0 1 1.4rem;
-  }
+  --apart: min(1.4rem, 9.5rem / var(--levels));
+  height: max(5rem, var(--levels) * var(--apart) + 1.5rem);
 }
 
 .dot {
   @include grade-dot;
+  @include glide(--at, top, background-color, border-color);
+  top: calc(50% + ((var(--levels) - 1) / 2 - var(--level)) * var(--apart));
 
   &.guess {
     border: 2px dashed $primary-color;
@@ -410,6 +433,8 @@ dd {
 }
 
 .tag {
+  @include glide(transform, border-radius);
+
   .ruler > & {
     bottom: 2.15rem;
   }
@@ -422,6 +447,7 @@ dd {
   white-space: nowrap;
 
   &.now {
+    z-index: 1;
     left: var(--wam);
     border-bottom-right-radius: 0;
     background: white;

@@ -16,14 +16,15 @@ export const SCALE_BANDS = BANDS.map(({ grade, from }, i) => {
 export const dotSize = (weight: number): number =>
   Math.min(26, Math.max(10, 17 * Math.sqrt(weight / 6)));
 
-export function dotRows<T extends { mark: number }>(dots: T[]): T[][] {
-  const rows: T[][] = [];
+export function dotRows<T extends { mark: number }>(dots: T[]): Map<T, number> {
+  const last: number[] = [];
+  const rows = new Map<T, number>();
   for (const dot of [...dots].sort((a, b) => a.mark - b.mark)) {
-    const free = rows.find(
-      (row) => onScale(dot.mark) - onScale(row.at(-1)!.mark) >= DOTS_APART
-    );
-    if (free) free.push(dot);
-    else rows.push([dot]);
+    const mark = onScale(dot.mark);
+    const free = last.findIndex((other) => mark - other >= DOTS_APART);
+    const row = free < 0 ? last.length : free;
+    last[row] = mark;
+    rows.set(dot, row);
   }
   return rows;
 }

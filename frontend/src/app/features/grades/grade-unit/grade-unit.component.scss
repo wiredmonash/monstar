@@ -12,6 +12,7 @@ $warn: #ff9b96;
   @include by-width;
   --thumb: 26px;
   --row: #{$fg-dark-color};
+  --size: var(--thumb);
   display: block;
 }
 
@@ -119,22 +120,48 @@ article {
 
 .scale {
   @include scale-lines($hairline);
+  @include glide(--wam, --target);
 }
 
 .dot {
   @include grade-dot;
+  @include glide(--at, width, height, border-width, background-color);
+  box-sizing: border-box;
+  border: 0 solid white;
+
+  &.unset {
+    border-width: 2px;
+    background: rgba($fg-dark-color, 0.6);
+    box-shadow: none;
+  }
+
+  &.aimed {
+    border: 5px solid $primary-color;
+    background: white;
+  }
+
+  .circle:focus-visible ~ & {
+    outline: 2px solid $primary-color;
+    outline-offset: 3px;
+  }
 }
 
 .stem {
+  @include glide(--at);
   position: absolute;
   top: calc(50% - 1.5px);
-  left: min(var(--at), var(--wam, var(--at)));
-  width: max(
-    var(--at) - var(--wam, var(--at)),
-    var(--wam, var(--at)) - var(--at)
-  );
+  left: min(var(--at), var(--wam));
+  width: max(var(--at) - var(--wam), var(--wam) - var(--at));
   height: 3px;
   background: rgba(255, 255, 255, 0.4);
+  opacity: 0;
+
+  .closed ~ & {
+    opacity: var(--has-wam);
+    transition:
+      --at var(--t) var(--ease),
+      opacity calc(var(--t) * 0.4) calc(var(--t) * 0.6);
+  }
 }
 
 .pill {
@@ -163,6 +190,7 @@ article {
 }
 
 .band {
+  @include glide(--from, --to);
   position: absolute;
   top: calc(50% - 1rem);
   left: var(--from);
@@ -178,13 +206,22 @@ article {
   background: rgba($primary-color, 0.28);
   font-size: 0.8rem;
   font-weight: 500;
+  overflow: clip;
 
   &.short {
     padding: 0;
 
-    span {
+    > * {
       display: none;
     }
+  }
+
+  &.closed {
+    opacity: 0;
+    transition:
+      --from var(--t) var(--ease),
+      --to var(--t) var(--ease),
+      opacity calc(var(--t) * 0.3) calc(var(--t) * 0.7);
   }
 }
 
@@ -192,12 +229,12 @@ article {
   position: absolute;
   z-index: 2;
   top: 50%;
-  left: calc(var(--thumb) / -2);
-  width: calc(100% + var(--thumb));
+  left: calc(var(--from) - var(--thumb) / 2);
+  width: calc(var(--to) - var(--from) + var(--thumb));
   height: 2.75rem;
   margin: 0;
-  background: none;
   appearance: none;
+  opacity: 0;
   cursor: grab;
   touch-action: pan-y;
   transform: translateY(-50%);
@@ -206,37 +243,19 @@ article {
     cursor: grabbing;
   }
 
-  @mixin circle {
+  @mixin thumb {
     box-sizing: border-box;
     width: var(--thumb);
     height: var(--thumb);
-    border: 5px solid $primary-color;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 0 0 3px $fg-dark-color;
-  }
-
-  @mixin unset {
-    border: 2px solid white;
-    background: rgba($fg-dark-color, 0.6);
-    box-shadow: none;
   }
 
   &::-webkit-slider-thumb {
-    @include circle;
+    @include thumb;
     appearance: none;
   }
 
   &::-moz-range-thumb {
-    @include circle;
-  }
-
-  &.unset::-webkit-slider-thumb {
-    @include unset;
-  }
-
-  &.unset::-moz-range-thumb {
-    @include unset;
+    @include thumb;
   }
 }
 
@@ -435,6 +454,7 @@ article {
   color: var(--ink, white);
   line-height: 1.25;
   text-align: left;
+  @include fade-colours;
 
   b {
     font-size: 1.95rem;
@@ -515,6 +535,7 @@ article {
     height: 0.55rem;
     background: var(--badge, rgba(255, 255, 255, 0.17));
     clip-path: inset(0 20% 0 0 round 3px);
+    @include fade-colours;
   }
 }
 
@@ -677,6 +698,7 @@ article {
     font-size: 1.1rem;
     font-weight: 700;
     text-align: left;
+    @include fade-colours;
   }
 
   &.todo ::ng-deep input {
@@ -774,8 +796,23 @@ article {
   }
 }
 
+@function start($grade) {
+  @return calc(
+    var(--thumb) / 2 + (100% - var(--thumb)) * var(--from-#{$grade})
+  );
+}
+
 .what-if-slider {
+  @include glide(--from-p, --from-c, --from-d, --from-hd);
   --thumb: 22px;
+  --track: linear-gradient(
+    to right,
+    var(--grade-n) #{start(p)},
+    var(--grade-p) 0 #{start(c)},
+    var(--grade-c) 0 #{start(d)},
+    var(--grade-d) 0 #{start(hd)},
+    var(--grade-hd) 0
+  );
   width: 100%;
   min-width: 0;
   height: 2.75rem;
@@ -819,7 +856,7 @@ article {
   }
 
   &.plain {
-    --track: rgba(255, 255, 255, 0.25) !important;
+    --track: rgba(255, 255, 255, 0.25);
   }
 
   &.unset {

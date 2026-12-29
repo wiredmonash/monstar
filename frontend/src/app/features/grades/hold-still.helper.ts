@@ -3,6 +3,9 @@ const EDGE = 80;
 export const isFolding = () =>
   document.querySelector('article .ng-animating') !== null;
 
+const isGrowing = () =>
+  !!document.querySelector('section.score')?.getAnimations().length;
+
 export function holdStill(
   element?: Element | null,
   folding = false,
@@ -20,6 +23,7 @@ export function holdStill(
       moved = Math.max(moved, Math.min(below, box.top - EDGE));
     }
     if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
-    if (folding && (!frame || isFolding())) requestAnimationFrame(hold);
+    if ((folding && (!frame || isFolding())) || isGrowing())
+      requestAnimationFrame(hold);
   };
 }

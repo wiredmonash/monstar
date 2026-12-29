@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CountingNumberComponent } from '../counting-number/counting-number.component';
 import { Fraction } from '../engine/fraction';
 import {
   averageOf,
@@ -46,19 +47,11 @@ import { holdStill } from '../hold-still.helper';
 import { NumberBoxComponent } from '../number-box/number-box.component';
 import { dotSize, placeOf, SCALE_FROM } from '../scale.helper';
 
-const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
-
-function whatIfTrack(starts: number[]): string {
-  const at = (percent: number) =>
-    percent > 100
-      ? '100%'
-      : `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${percent / 100})`;
-  const stops = COLOURS.map((colour, i) => {
-    const from = i === 0 ? '0%' : at(starts[i - 1]);
-    const to = i < starts.length ? at(starts[i]) : '100%';
-    return `var(--grade-${colour}) ${from} ${to}`;
-  });
-  return `linear-gradient(to right, ${stops.join(', ')})`;
+function whatIfTrack(starts: number[]): Record<string, number> {
+  const names = ['--from-p', '--from-c', '--from-d', '--from-hd'];
+  return Object.fromEntries(
+    names.map((name, i) => [name, Math.min(starts[i], 200) / 100])
+  );
 }
 
 const UNIT_TRACK = whatIfTrack(
@@ -80,7 +73,7 @@ const FOLDED = style({
 @Component({
   selector: 'app-grade-unit',
   standalone: true,
-  imports: [NumberBoxComponent, RouterLink],
+  imports: [CountingNumberComponent, NumberBoxComponent, RouterLink],
   templateUrl: './grade-unit.component.html',
   styleUrls: ['./grade-unit.component.scss', './grade-unit.phone.scss'],
   animations: [
@@ -149,6 +142,11 @@ export class GradeUnitComponent {
       (!this.open() || this.unit().tasks.length > 0)
   );
   protected readonly aimed = computed(() => aimedMark(this.unit()));
+  protected readonly at = computed(() => {
+    const band = this.band();
+    if (!band) return this.shown()?.mark ?? null;
+    return this.aimed() ?? (band.from + band.high) / 2;
+  });
   protected readonly dot = computed(() => {
     const unit = this.unit();
     const weight = isSized(unit)
@@ -226,7 +224,7 @@ export class GradeUnitComponent {
     return need.status === 'needed' ? need.average.ceil(1) : null;
   }
 
-  protected track(task: RecordTask): string | null {
+  protected track(task: RecordTask): Record<string, number> | null {
     const needs = this.needs();
     if (!needs || needs.task !== task) return null;
     return whatIfTrack(

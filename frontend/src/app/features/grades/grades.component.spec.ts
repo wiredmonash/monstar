@@ -50,6 +50,10 @@ describe('GradesComponent', () => {
     find(selector).click();
     fixture.detectChanges();
   };
+  const point = (selector: string, type: string) => {
+    find(selector).dispatchEvent(new PointerEvent(type, { bubbles: true }));
+    fixture.detectChanges();
+  };
   const tile = (name: string) =>
     Array.from(page.querySelectorAll<HTMLElement>('.assessment')).find(
       ({ textContent }) => textContent!.trim().startsWith(name)
@@ -282,7 +286,7 @@ describe('GradesComponent', () => {
     enter('[aria-label^="Your mark"]', '70');
     click('.add');
     expect(text('.needs h3')).toBe('What you need on Assessment 2');
-    expect(text('.needs ol')).toBe('P 29% C 49% D 69% HD 89%');
+    expect(text('.needs ol')).toBe('P29%C49%D69%HD89%');
 
     enter('[aria-label="Your mark, Assessment 2"]', '69');
     expect(text('.needs h3')).toBe('You finish on 70, a D all marks are in');
@@ -309,6 +313,50 @@ describe('GradesComponent', () => {
     expect(text('.then b')).toBe('88.000');
   });
 
+  it('turns the circle into the dot of the final mark, and back', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 60, mark: 80 }),
+          task({ id: 2, weight: 40, name: 'Exam' }),
+        ],
+      }),
+    ]);
+    click('.summary');
+    openTile('Exam');
+    const [dot, band] = [find('.scale .dot'), find('.scale .band')];
+    const looks = () => [
+      find('.scale .dot') === dot && find('.scale .band') === band,
+      dot.classList.contains('unset'),
+      dot.classList.contains('hd'),
+      band.classList.contains('closed'),
+    ];
+    expect(looks()).toEqual([true, true, false, false]);
+    enter('[aria-label="Your mark, Exam"]', '90');
+    expect(looks()).toEqual([true, false, true, true]);
+    enter('[aria-label="Your mark, Exam"]', '');
+    expect(looks()).toEqual([true, true, false, false]);
+  });
+
+  it('follows a slider at once, and glides after anything else', () => {
+    show([
+      unit('FIT2004', {
+        tasks: [task({ weight: 60, mark: 80 }), task({ id: 2, weight: 40 })],
+      }),
+    ]);
+    const time = () =>
+      getComputedStyle(find('.scale .dot')).getPropertyValue('--t');
+    expect(time()).toBe('0.3s');
+    for (const end of ['pointerup', 'pointercancel']) {
+      point('.circle', 'pointerdown');
+      expect(time()).toBe('0s');
+      point('.circle', end);
+      expect(time()).toBe('0.3s');
+    }
+    point('.summary', 'pointerdown');
+    expect(time()).toBe('0.3s');
+  });
+
   it('takes a what-if back when the finger on it scrolls the page', async () => {
     const saved = unit('FIT2004', {
       tasks: [
@@ -319,8 +367,6 @@ describe('GradesComponent', () => {
     show([saved]);
     click('.summary');
     openTile('Exam');
-    const point = (slider: string, type: string) =>
-      find(slider).dispatchEvent(new PointerEvent(type, { bubbles: true }));
     for (const slider of ['.circle', '.what-if-slider']) {
       const { value } = find(slider);
       point(slider, 'pointerdown');
@@ -460,19 +506,16 @@ describe('GradesComponent', () => {
       unit('FIT3077'),
       unit('FIT1047', { outcome: 'CREDIT' }),
     ]);
-    const rows = Array.from(page.querySelectorAll('.dots > div')).map((row) =>
-      Array.from(row.children).map((dot) => [
-        ['c', 'hd', 'guess'].filter((name) => dot.classList.contains(name)),
-        (dot as HTMLElement).style.getPropertyValue('--size'),
-      ])
+    const dots = Array.from(
+      page.querySelectorAll<HTMLElement>('.dots .dot'),
+      ({ classList, style }) =>
+        [
+          ...['c', 'hd', 'guess'].filter((name) => classList.contains(name)),
+          Math.round(parseFloat(style.getPropertyValue('--size'))),
+          style.getPropertyValue('--level'),
+        ].join(', ')
     );
-    expect(rows).toEqual([
-      [
-        [['c', 'guess'], '17px'],
-        [['hd'], jasmine.stringMatching(/^12\./)],
-      ],
-      [[['hd'], '17px']],
-    ]);
+    expect(dots.sort()).toEqual(['c, guess, 17, 0', 'hd, 12, 0', 'hd, 17, 1']);
   });
 
   it('opens one assessment at a time, and shows a refusal first', async () => {
@@ -627,7 +670,7 @@ describe('GradesComponent', () => {
       expect(saved()).toEqual([8, null, null, null]);
       expect(text('.assessment')).toBe('Quizzes 100%, 1 of 4 done 80%Add next');
       enter(quiz(3), '6', 'input');
-      expect(text('.average')).toBe('So far 70%');
+      expect(text('.average')).toBe('So far70%');
       expect(text('.needs small')).toBe('on the rest of Quizzes');
 
       enter(howMany, '2');
@@ -652,7 +695,7 @@ describe('GradesComponent', () => {
       pressEnter(quiz(3));
       expect(document.activeElement).toBe(find('.done'));
       expect(text('.assessment')).toBe('Quizzes 100%, all 3 done 80%');
-      expect(text('.average')).toBe('Average 80%');
+      expect(text('.average')).toBe('Average80%');
       expect(text('.tip')).toBe('That is 80%, an HD.');
     });
 
@@ -726,6 +769,41 @@ describe('GradesComponent', () => {
     expect(text('.needs small')).toBe('all marks are in');
     expect(lines()).toBe(short);
     expect(top()).toBeCloseTo(before, 0);
+  });
+
+  it('lets the card at the top grow with its answer, and holds the open assessment still', async () => {
+    frame.style.width = '390px';
+    frame.style.height = '1200px';
+    root.style.overflowAnchor = 'none';
+    const growing = () => find('.score').getAnimations().length;
+    show([
+      unit('FIT2004', {
+        tasks: [
+          task({ weight: 40, name: 'Quiz', mark: 80 }),
+          task({ id: 2, weight: 60, name: 'Exam' }),
+        ],
+      }),
+      ...Array.from({ length: 10 }, () => unit('FIT2014', { mark: 70 })),
+    ]);
+    expect(growing()).toBe(0);
+    fixture.autoDetectChanges();
+    click('.summary');
+    openTile('Exam');
+    await settle(50);
+    window.parent.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 60, behavior: 'instant' });
+    await settle(50);
+    const { height } = find('.score').getBoundingClientRect();
+    const { top } = find('.editor').getBoundingClientRect();
+    enter('[aria-label="Your mark, Exam"]', '90', 'input');
+    expect(growing()).toBe(1);
+    expect(find('.score').getBoundingClientRect().height).toBe(height);
+    for (let i = 0; i < 4; i++) {
+      await settle(100);
+      expect(find('.editor').getBoundingClientRect().top).toBeCloseTo(top, 0);
+    }
+    expect(growing()).toBe(0);
+    expect(find('.score').getBoundingClientRect().height).not.toBe(height);
   });
 
   it('holds a clicked assessment still while the one above it closes', async () => {
