@@ -1,39 +1,35 @@
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
+  inject,
   Input,
+  NgZone,
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
-import { CardModule } from 'primeng/card';
-import { ChipModule } from 'primeng/chip';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
 
+let unmeasured: UnitCardComponent[] = [];
+
 @Component({
   selector: 'app-unit-card',
   standalone: true,
-  imports: [
-    CardModule,
-    TruncatePipe,
-    TooltipModule,
-    CommonModule,
-    ChipModule,
-    TagModule,
-  ],
+  imports: [TruncatePipe, TooltipModule, CommonModule, RouterLink, TagModule],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitCardComponent implements OnInit, AfterViewInit {
-  Math = Math;
-
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
 
@@ -73,7 +69,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     },
   };
 
-  constructor(private router: Router) {}
+  private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -82,10 +79,16 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Wait for the view to render before checking for overflow
-    requestAnimationFrame(() => {
-      this.checkOverflow();
-    });
+    if (unmeasured.push(this) > 1) return;
+    this.zone.runOutsideAngular(() =>
+      requestAnimationFrame(() => {
+        const cards = unmeasured;
+        unmeasured = [];
+        cards
+          .filter((card) => card.overflows())
+          .forEach((card) => card.hideOverflow());
+      })
+    );
   }
 
   /* -------------------------- Unit data processing -------------------------- */
@@ -140,36 +143,31 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
-  /**
-   * Check Overflow
-   *
-   * Checks if the locations and periods rows are overflowing and sets the
-   * visible locations and periods accordingly.
-   */
-  private checkOverflow(): void {
-    // Check locations row
-    const locationsRowHeight = this.locationsRow.nativeElement.offsetHeight;
-    if (locationsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the shortest location name
-      this.visibleLocations = [this.locations[0]];
+  private overflows(): boolean {
+    const tooHigh = (row: ElementRef<HTMLElement>) =>
+      row.nativeElement.offsetHeight > this.SINGLE_ROW_HEIGHT;
+    this.locationChipsOverflow = tooHigh(this.locationsRow);
+    this.periodChipsOverflow = tooHigh(this.periodsRow);
+    return this.locationChipsOverflow || this.periodChipsOverflow;
+  }
 
-      this.locationChipsOverflow = true;
-    }
-
-    // Check periods row
-    const periodsRowHeight = this.periodsRow.nativeElement.offsetHeight;
-    if (periodsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the first two periods
-      this.visiblePeriods = this.teachingPeriods.slice(0, 2);
-
-      this.periodChipsOverflow = true;
-    }
+  private hideOverflow() {
+    this.visibleLocations = this.locations.slice(0, 1);
+    this.visiblePeriods = this.teachingPeriods.slice(0, 2);
+    this.cdr.detectChanges();
   }
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  onCardClick(): void {
-    this.router.navigate(['/unit', this.unit?.unitCode]);
+  get stars(): string[] {
+    const rating = this.unit!.avgOverallRating;
+    return [1, 2, 3, 4, 5].map((star) =>
+      star <= Math.floor(rating)
+        ? 'star-fill'
+        : star <= Math.ceil(rating)
+          ? 'star-half'
+          : 'star'
+    );
   }
 
   getReviewsText(): string {
