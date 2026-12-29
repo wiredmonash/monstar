@@ -269,6 +269,7 @@ func ProcessHandbook() map[string]interface{} {
 		// Only what MonSTAR stores goes into the output. The assessments stay
 		// in formatted_units.json.
 		delete(unit, "assessments")
+		delete(unit, "assessment_summary")
 	}
 
 	return processedHandbook

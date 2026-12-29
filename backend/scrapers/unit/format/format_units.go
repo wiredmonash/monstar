@@ -193,9 +193,16 @@ func formatAssessment(raw_assessment interface{}) map[string]interface{} {
 		return nil
 	}
 
+	hurdle, _ := assessment["hurdle_type"].(map[string]interface{})
+
 	return map[string]interface{}{
-		"name": assessment["assessment_name"].(string),
-		"type": possiblyExam(assessment),
+		"name":        assessment["assessment_name"].(string),
+		"type":        possiblyExam(assessment),
+		"title":       assessment["name"],
+		"weight":      assessment["weight"],
+		"offerings":   assessment["offerings_formatted"],
+		"hurdle":      hurdle["value"],
+		"hurdle_text": assessment["hurdle_supplementary_assessment"],
 	}
 }
 
@@ -260,11 +267,12 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 			}
 			return 0
 		}(),
-		"sca_band":     ExtractSCABand(raw_unit),
-		"academic_org": raw_unit["academic_org"].(map[string]interface{})["value"],
-		"school":       raw_unit["school"].(map[string]interface{})["value"],
-		"offerings":    getOfferings(raw_unit["unit_offering"].([]interface{})),
-		"assessments":  getAssessments((raw_unit["assessments"].([]interface{}))),
+		"sca_band":           ExtractSCABand(raw_unit),
+		"academic_org":       raw_unit["academic_org"].(map[string]interface{})["value"],
+		"school":             raw_unit["school"].(map[string]interface{})["value"],
+		"offerings":          getOfferings(raw_unit["unit_offering"].([]interface{})),
+		"assessments":        getAssessments((raw_unit["assessments"].([]interface{}))),
+		"assessment_summary": raw_unit["handbook_assessment_summary"],
 		// Merged into the requisites by the process step
 		"handbook_requisites": handbookRequisites(raw_unit),
 	}
