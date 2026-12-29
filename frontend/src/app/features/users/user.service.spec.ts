@@ -221,6 +221,18 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('sends credentials on authed reads and updates', () => {
+    service.me().subscribe();
+    const meReq = httpMock.expectOne(`${v2}/users/me`);
+    expect(meReq.request.withCredentials).toBeTrue();
+    meReq.flush(user);
+
+    service.updateUsername('u1', 'newname').subscribe();
+    const updateReq = httpMock.expectOne(`${v2}/users/update/u1`);
+    expect(updateReq.request.withCredentials).toBeTrue();
+    updateReq.flush({ message: 'ok', username: 'newname' });
+  });
+
   it('clearSession drops the user without a backend call', () => {
     service.validateSession().subscribe();
     httpMock
@@ -250,5 +262,22 @@ describe('UserService session state', () => {
     rollback?.();
 
     expect(service.currentUserValue).toEqual(nextUser);
+  });
+
+  it('takes back only the reactions that failed', () => {
+    service.validateSession().subscribe();
+    httpMock.expectOne(`${v2}/users/validate`).flush({
+      message: 'Authenticated',
+      data: { ...user, likedReviews: ['liked'], dislikedReviews: ['disliked'] },
+    });
+
+    const rollbacks = ['liked', 'disliked', 'new'].map((id) =>
+      service.toggleReaction(id, 'like')
+    );
+    service.toggleReaction('saved', 'like');
+    rollbacks.forEach((rollback) => rollback?.());
+
+    expect(service.currentUserValue?.likedReviews).toEqual(['saved', 'liked']);
+    expect(service.currentUserValue?.dislikedReviews).toEqual(['disliked']);
   });
 });

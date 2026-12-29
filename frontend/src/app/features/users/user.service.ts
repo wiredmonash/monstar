@@ -276,10 +276,13 @@ export class UserService {
     const user = this._currentUser.getValue();
     if (!user) return;
 
-    const previousState = { ...user };
-
     const likedSet = new Set(user.likedReviews);
     const dislikedSet = new Set(user.dislikedReviews);
+
+    // Toggling this puts the review back without undoing later changes
+    let undo = reactionType;
+    if (likedSet.has(reviewId)) undo = 'like';
+    if (dislikedSet.has(reviewId)) undo = 'dislike';
 
     if (reactionType === 'like') {
       if (likedSet.has(reviewId)) {
@@ -307,14 +310,16 @@ export class UserService {
       console.warn('API failed: rolling back reaction update');
       // Signed out or switched account in the meantime: don't undo that
       if (this._currentUser.value?._id !== user._id) return;
-      this._currentUser.next(previousState);
+      this.toggleReaction(reviewId, undo);
     };
   }
 
   /* -------------------------------- API calls ------------------------------- */
 
   me(): Observable<IUser> {
-    return this.readSession(this.http.get<IUser>(`${this.url}/me`));
+    return this.readSession(
+      this.http.get<IUser>(`${this.url}/me`, { withCredentials: true })
+    );
   }
 
   getByUsername(username: string): Observable<IUser> {
@@ -326,7 +331,11 @@ export class UserService {
       .put<{
         message: string;
         username: string;
-      }>(`${this.url}/update/${userId}`, { username })
+      }>(
+        `${this.url}/update/${userId}`,
+        { username },
+        { withCredentials: true }
+      )
       .pipe(
         map((res) => res.username),
         tap((newUsername) => {

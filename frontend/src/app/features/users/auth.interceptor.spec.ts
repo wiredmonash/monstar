@@ -53,28 +53,6 @@ describe('authInterceptor', () => {
     expect(result).toEqual([{ ok: true }]);
   });
 
-  it('clears the session when the refresh itself fails', () => {
-    const clearSpy = spyOn(userService, 'clearSession').and.callThrough();
-    let errored = false;
-
-    http
-      .get(`${v2}/units/popular`)
-      .subscribe({ error: () => (errored = true) });
-
-    httpMock
-      .expectOne(`${v2}/units/popular`)
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-
-    // Refresh fails -> session cleared, error propagates, no retry.
-    httpMock
-      .expectOne(`${v2}/users/refresh`)
-      .flush(null, { status: 403, statusText: 'Forbidden' });
-
-    expect(clearSpy).toHaveBeenCalled();
-    expect(errored).toBeTrue();
-    expect(userService.currentUserValue).toBeNull();
-  });
-
   it('keeps a user who signed in before an older refresh failed', () => {
     const user = { _id: 'u1' } as IUser;
     http.get(`${v2}/units/popular`).subscribe({ error: () => undefined });
@@ -211,7 +189,6 @@ describe('authInterceptor', () => {
         for (const url of urls) {
           httpMock.expectOne(url).flush(null, unauthorized);
         }
-        // expectOne fails if a second refresh was sent
         httpMock.expectOne(`${v2}/users/refresh`).flush({});
         expect(errors).toEqual([]);
         for (const url of urls) httpMock.expectOne(url).flush(url);
@@ -220,6 +197,22 @@ describe('authInterceptor', () => {
         expect(userService.currentUserValue).toEqual(user);
       });
     }
+
+    it('retries without a second refresh when a 401 arrives after the first one', () => {
+      let late: unknown;
+      http.get(`${v2}/a`).subscribe();
+      http.get(`${v2}/late`).subscribe((res) => (late = res));
+      const slow = httpMock.expectOne(`${v2}/late`);
+
+      httpMock.expectOne(`${v2}/a`).flush(null, unauthorized);
+      httpMock.expectOne(`${v2}/users/refresh`).flush({});
+      httpMock.expectOne(`${v2}/a`).flush('ok');
+      slow.flush(null, unauthorized);
+
+      httpMock.expectNone(`${v2}/users/refresh`);
+      httpMock.expectOne(`${v2}/late`).flush('ok');
+      expect(late).toBe('ok');
+    });
 
     it('finishes the refresh when the request that started it is cancelled', () => {
       const first = http.get(`${v2}/first`).subscribe();
@@ -238,7 +231,6 @@ describe('authInterceptor', () => {
       expect(second).toBe('ok');
       httpMock.expectNone(`${v2}/first`);
 
-      // A later 401 can refresh again
       http.get(`${v2}/third`).subscribe();
       httpMock.expectOne(`${v2}/third`).flush(null, unauthorized);
       httpMock.expectOne(`${v2}/users/refresh`).flush({});

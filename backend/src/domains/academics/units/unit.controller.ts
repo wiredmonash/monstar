@@ -60,6 +60,11 @@ class UnitController {
     return res.status(200).json(mostReviewedUnits);
   });
 
+  static getReviewedPerFaculty = asyncHandler(async (req, res) => {
+    const counts = await UnitService.fetchReviewedPerFaculty();
+    return res.status(200).json(counts);
+  });
+
   /**
    * Get a unit by unitcode
    */

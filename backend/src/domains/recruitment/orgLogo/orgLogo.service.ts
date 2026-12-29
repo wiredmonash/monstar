@@ -11,15 +11,7 @@ class OrgLogoService {
   static async uploadLogo(orgName: string, logoUrl: string) {
     // Delete old Cloudinary image if one already exists
     const existing = await OrgLogoRepository.findByOrganisation(orgName);
-    if (existing) {
-      try {
-        await destroyByUrl(existing.logoUrl, 'orgs');
-      } catch (err) {
-        console.error(
-          `[OrgLogo] Error deleting old image from Cloudinary: ${getErrorMessage(err)}`
-        );
-      }
-    }
+    if (existing) await this.deleteImage(existing.logoUrl);
 
     return await OrgLogoRepository.upsert(orgName, logoUrl);
   }
@@ -28,16 +20,23 @@ class OrgLogoService {
     const logo = await OrgLogoRepository.findByOrganisation(orgName);
     if (!logo) return null;
 
-    // Delete from Cloudinary
+    await this.deleteImage(logo.logoUrl);
+
+    return await OrgLogoRepository.deleteByOrganisation(orgName);
+  }
+
+  /**
+   * Delete an uploaded logo from Cloudinary. A failure is only logged, so it
+   * does not fail the request.
+   */
+  static async deleteImage(logoUrl: string) {
     try {
-      await destroyByUrl(logo.logoUrl, 'orgs');
+      await destroyByUrl(logoUrl, 'orgs');
     } catch (err) {
       console.error(
         `[OrgLogo] Error deleting image from Cloudinary: ${getErrorMessage(err)}`
       );
     }
-
-    return await OrgLogoRepository.deleteByOrganisation(orgName);
   }
 }
 
