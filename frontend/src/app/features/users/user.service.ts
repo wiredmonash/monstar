@@ -167,7 +167,9 @@ export class UserService {
   /* -------------------------------- API calls ------------------------------- */
 
   me(): Observable<IUser> {
-    return this.readSession(this.http.get<IUser>(`${this.url}/me`));
+    return this.readSession(
+      this.http.get<IUser>(`${this.url}/me`, { withCredentials: true })
+    );
   }
 
   getByUsername(username: string): Observable<IUser> {
@@ -179,7 +181,11 @@ export class UserService {
       .put<{
         message: string;
         username: string;
-      }>(`${this.url}/update/${userId}`, { username })
+      }>(
+        `${this.url}/update/${userId}`,
+        { username },
+        { withCredentials: true }
+      )
       .pipe(
         map((res) => res.username),
         tap((newUsername) => {
