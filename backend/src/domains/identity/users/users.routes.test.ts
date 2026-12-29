@@ -151,6 +151,19 @@ describe('GET /api/v2/users/me', () => {
 
     expect(res.status).toBe(401);
   });
+
+  it.each([
+    ['expired', { expiresIn: -1 }, 'test-secret'],
+    ['signed with an old secret', { expiresIn: 60 }, 'old-secret'],
+  ])('returns 401 for a token that is %s', async (_, options, secret) => {
+    const token = jwt.sign({ id: 'someone' }, secret, options);
+
+    const res = await request(global.app)
+      .get('/api/v2/users/me')
+      .set('Cookie', `access_token=${token}`);
+
+    expect(res.status).toBe(401);
+  });
 });
 
 describe('GET /api/v2/users/validate', () => {
