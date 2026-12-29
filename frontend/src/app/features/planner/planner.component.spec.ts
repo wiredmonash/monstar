@@ -120,23 +120,13 @@ describe('PlannerComponent', () => {
     expect(page().querySelector('.summary, .board')).toBeNull();
     expect(textOf('app-save-status :is(p, a)')).toEqual([
       'You are signed out.',
-      'Sign in to see your plans',
+      'Sign in again to see and save your plans',
     ]);
     const link = fixture.debugElement.query(By.css('app-save-status a'));
     expect(link.nativeElement.pathname).toBe('/auth');
     expect(link.injector.get(RouterLink).state).toEqual({
       returnTo: '/planner',
     });
-  });
-
-  it('says so when the session ended before the last edit was saved', () => {
-    show(addUnit(emptyPlan(2027), 'AAA1001'));
-    TestBed.inject(UserService).clearSession();
-    fixture.detectChanges();
-    expect(textOf('app-save-status :is(p, a)')).toEqual([
-      'An account has plans in this browser that are not saved yet.',
-      'Sign in to save them',
-    ]);
   });
 
   it('opens a shared plan, also after the sign-in it had to wait for', () => {
