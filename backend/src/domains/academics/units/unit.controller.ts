@@ -66,8 +66,8 @@ class UnitController {
   static getByUnitcode = asyncHandler(async (req, res) => {
     const unit = await UnitService.fetchByCode(
       req.params.unitCode,
-      Boolean(req.query.populateReviews),
-      Boolean(req.query.populateReviewsAuthor)
+      req.query.populateReviews === 'true',
+      req.query.populateReviewsAuthor === 'true'
     );
     return res.status(200).json(unit);
   });

@@ -34,18 +34,18 @@ class NotificationService {
   };
 
   /**
-   * Delete the notification for a review, if there is one. There is none when
-   * the author liked their own review or already dismissed the notification.
+   * Delete the notification about this person's like, if there is one. There is
+   * none when the author liked their own review or already dismissed it.
    */
-  static delete = async (authorId: Id, reviewId: Id) => {
-    const notification = await NotificationRepository.findByUserAndReview(
-      authorId,
-      reviewId
+  static delete = async (liker: IUser, review: IReview) => {
+    const notification = await NotificationRepository.findByLikerAndReview(
+      liker,
+      review._id
     );
     if (!notification) return;
     await Promise.all([
       NotificationRepository.deleteById(notification._id),
-      UserRepository.removeNotification(authorId, notification._id),
+      UserRepository.removeNotification(review.author, notification._id),
     ]);
   };
 
@@ -69,6 +69,7 @@ class NotificationService {
       navigateTo: `/unit/${unit.unitCode}`,
       review: review._id,
       user: review.author,
+      liker: liker._id,
     });
     await UserRepository.addNotification(review.author, newNotification._id);
     return newNotification;

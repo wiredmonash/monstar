@@ -1,7 +1,13 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
+import { Review } from '@domains/academics/reviews';
+import { User } from '@domains/identity/users';
+import {
+  accessTokenCookie,
+  getCsrf,
+  seedReactionGraph,
+} from '@shared/testing/helpers';
 
 import NotificationService from './notification.service';
 
@@ -48,11 +54,9 @@ describe('GET /api/v2/notifications/user/:userId', () => {
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
-    expect(res.body.map((n: any) => n.data.message)).toEqual([
-      '2026-03-03',
-      '2026-03-02',
-      '2026-03-01',
-    ]);
+    expect(
+      res.body.map((n: { data: { message: string } }) => n.data.message)
+    ).toEqual(['2026-03-03', '2026-03-02', '2026-03-01']);
   });
 
   it('sends the review as an id, not as a whole review', async () => {
@@ -69,7 +73,9 @@ describe('GET /api/v2/notifications/user/:userId', () => {
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
-    expect(res.body.map((n: any) => n.review)).toEqual([reviewId.toString()]);
+    expect(res.body.map((n: { review: string }) => n.review)).toEqual([
+      reviewId.toString(),
+    ]);
   });
 
   it("returns 403 when requesting another user's notifications", async () => {
@@ -119,11 +125,12 @@ describe('DELETE /api/v2/notifications/:notificationId', () => {
 
 describe('NotificationService.delete', () => {
   it('does nothing when the review has no notification', async () => {
-    const authorId = new mongoose.Types.ObjectId();
-    const reviewId = new mongoose.Types.ObjectId();
+    const { reactorId, reviewId } = await seedReactionGraph();
+    const liker = (await User.findById(reactorId))!;
+    const review = (await Review.findById(reviewId))!;
 
     await expect(
-      NotificationService.delete(authorId, reviewId)
+      NotificationService.delete(liker, review)
     ).resolves.toBeUndefined();
   });
 });

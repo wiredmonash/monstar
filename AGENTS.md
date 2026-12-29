@@ -64,6 +64,16 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
+## Read the Docs First
+
+- [.docs/coding-standards.md](.docs/coding-standards.md): where files go, what to call them, types, and no comments in new code.
+- [.docs/adr/](.docs/adr/): what was decided and why. If a change goes against one of these, say so before making it.
+- [.contextive/definitions.yml](.contextive/definitions.yml): the words to use in the code and on the screen.
+
+Work at ponytail ultra: before you write code, question whether it has to exist. Where ponytail and the coding standards differ, follow the standards.
+
+When a check fails, fix the code. Don't switch the rule off or cast the error away.
+
 ## Agents Run Dev Servers on the Host, Not Docker
 
 The compose environment (compose.yaml) exists for human development. Agents run the app the host way:

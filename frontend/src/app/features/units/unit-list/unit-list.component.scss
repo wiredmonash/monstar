@@ -274,6 +274,15 @@ $padding: 40px;
   }
 }
 
+// Long period and campus names wrap instead of pushing the menu off a phone
+::ng-deep .p-multiselect-panel {
+  max-width: calc(100vw - 1rem);
+
+  .p-multiselect-items .p-multiselect-item {
+    white-space: normal;
+  }
+}
+
 // Make sure the dropdown panel isn't too wide
 ::ng-deep .p-dropdown-panel {
   max-width: 200px;
