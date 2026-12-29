@@ -4,7 +4,7 @@ import { map, Observable, of, switchMap } from 'rxjs';
 import { environment } from 'environments/environment';
 import { FilterData, FilteredUnitsResponse } from './unit.model';
 import { UnitMap, UnitMapEdge, UnitMapNode } from './unit-map.model';
-import { IUnit, IUnitDeeplyPopulated } from './unit.schema';
+import { IUnit, IUnitDeeplyPopulated, ListedUnit } from './unit.schema';
 
 @Injectable({
   providedIn: 'root',
@@ -29,8 +29,8 @@ export class GetUnitService {
     );
   }
 
-  getPopularUnits(): Observable<IUnit[]> {
-    return this.http.get<IUnit[]>(`${this.urlV2}/units/popular`);
+  getPopularUnits(): Observable<ListedUnit[]> {
+    return this.http.get<ListedUnit[]>(`${this.urlV2}/units/popular`);
   }
 
   getUnitsRequiringUnit(unitCode: string): Observable<IUnit[]> {
