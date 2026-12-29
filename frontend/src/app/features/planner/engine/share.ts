@@ -1,18 +1,8 @@
 import { ELECTIVE } from './catalogue';
-import { Slot, slotByKey } from './periods';
-import { Placement } from './rules';
-
-export interface SavedPlan {
-  startYear: number;
-  years: number;
-  midYear: boolean;
-  campuses: string[];
-  limit: number;
-  done: string[];
-  waiting: string[];
-  placements: (Placement & { locked?: boolean })[];
-  extraSlots: string[];
-}
+import { slotByKey } from './periods';
+import { Slot } from './periods.types';
+import { Placement } from './rules.types';
+import { SavedPlan } from './share.types';
 
 const VERSION = '1';
 const LOCK = '!';

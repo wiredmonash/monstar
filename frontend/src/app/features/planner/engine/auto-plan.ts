@@ -1,64 +1,38 @@
 import {
-  Catalogue,
-  countsTowards,
-  ELECTIVE,
-  Group,
-  Unit,
-  unitsFor,
-} from './catalogue';
-import { minimise, not, PbSolver, Term } from './pb-solver';
+  AutoPlan,
+  Budget,
+  Choice,
+  Fix,
+  Goal,
+  Model,
+  Scope,
+} from './auto-plan.types';
+import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
+import { minimise, not, PbSolver } from './pb-solver';
+import { Term } from './pb-solver.types';
 import {
   byTime,
   isAfterMidYear,
   MAX_YEARS,
   periodById,
-  Slot,
   slotOf,
   TERM_ORDER,
   termIndex,
 } from './periods';
+import { Slot } from './periods.types';
 import {
   creditBefore,
   findUnit,
   groupCredit,
   loadShares,
   offeringIssue,
-  Placement,
   prohibitionRule,
   relationOf,
-  Settings,
   STANDARD_LOAD,
   undecidable,
 } from './rules';
-
-export interface Goal extends Settings {
-  wanted: readonly string[];
-  done: readonly string[];
-  locked: readonly Placement[];
-  startYear: number;
-  years: number;
-  midYear: boolean;
-  open: readonly string[];
-}
-
-export type AutoPlan =
-  | {
-      status: 'found';
-      placements: Placement[];
-      proven: boolean;
-    }
-  | {
-      status: 'impossible';
-      conflict: string[];
-    }
-  | { status: 'timeout' };
-
-export interface Budget {
-  search: number;
-  patience: number;
-  improve: number;
-  explain: number;
-}
+import { Placement } from './rules.types';
 
 const DEFAULT_BUDGET: Budget = {
   search: 10000,
@@ -292,15 +266,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   return units.filter((unit) => !near.has(unit)).map(({ code }) => code);
 };
 
-interface Choice {
-  unit: Unit;
-  slot: Slot;
-  literal: number;
-}
-
-type Scope = 'all' | 'distinct' | 'near';
-
-const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
+const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
   const solver = new PbSolver();
   const doneCodes = new Set(goal.done);
   const done = goal.done.map((code) => findUnit(code, catalogue));
@@ -674,8 +640,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
   };
 };
 
-type Model = ReturnType<typeof build>;
-
 const EARLY_BUDGET = 500;
 
 const improve = (model: Model, limit: number, deadline: number) => {
@@ -875,14 +839,6 @@ export const autoPlan = (
     proven: proven && !found.near,
   };
 };
-
-export type Fix =
-  | { kind: 'limit'; limit: number }
-  | { kind: 'years'; years: number }
-  | { kind: 'open'; open: string[] }
-  | { kind: 'campuses' }
-  | { kind: 'unlock' }
-  | { kind: 'drop'; code: string };
 
 export const applyFix = (goal: Goal, fix: Fix): Goal => {
   switch (fix.kind) {

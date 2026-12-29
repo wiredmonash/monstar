@@ -1,13 +1,4 @@
-export type LoadTerm = 'summerB' | 'sem1' | 'winter' | 'sem2' | 'summerA';
-
-export interface Period {
-  name: string;
-  id: string;
-  label: string;
-  start: number;
-  end: number;
-  load: { term: LoadTerm; offset: number }[];
-}
+import { LoadTerm, Period, Row, Slot } from './periods.types';
 
 export const MAX_YEARS = 8;
 
@@ -22,15 +13,6 @@ const at = (...terms: (LoadTerm | [LoadTerm, number])[]) =>
       ? { term, offset: 0 }
       : { term: term[0], offset: term[1] }
   );
-
-type Row = [
-  name: string,
-  id: string,
-  label: string,
-  start: number,
-  end: number,
-  load: Period['load'],
-];
 
 // prettier-ignore
 const ROWS: Row[] = [
@@ -96,14 +78,6 @@ export const periodByName = (name: string) =>
   BY_NAME.get(
     name.endsWith(ALTERNATE) ? name.slice(0, -ALTERNATE.length) : name
   );
-
-export interface Slot {
-  key: string;
-  year: number;
-  period: Period;
-  start: number;
-  end: number;
-}
 
 const slots = new Map<string, Slot>();
 

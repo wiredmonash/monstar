@@ -1,47 +1,6 @@
+import { ICatalogueResponse } from './catalogue.schema';
+import { Catalogue, Group, Unit } from './catalogue.types';
 import { periodByName } from './periods';
-
-export interface CatalogueResponse {
-  year?: number;
-  units: {
-    code: string;
-    name: string;
-    creditPoints: number;
-    offerings?: Record<string, string[]>;
-    prerequisites?: { need: number; units: string[] }[];
-    corequisites?: { need: number; units: string[] }[];
-    prohibitions?: string[];
-    cpRequired?: number;
-    permission?: true;
-    discontinued?: true;
-  }[];
-}
-
-export interface Group {
-  owner: string;
-  need: number;
-  codes: ReadonlySet<string>;
-  prefixes: readonly string[];
-  unclear: boolean;
-}
-
-export interface Unit {
-  code: string;
-  name: string;
-  creditPoints: number;
-  offerings: ReadonlyMap<string, readonly string[]>;
-  prerequisites: readonly Group[];
-  corequisites: readonly Group[];
-  prohibitions: ReadonlySet<string>;
-  cpRequired: number;
-  permission: boolean;
-  gone: boolean;
-}
-
-export interface Catalogue {
-  year: number;
-  units: ReadonlyMap<string, Unit>;
-  campuses: readonly string[];
-}
 
 export const ELECTIVE = 'ELECTIVE';
 
@@ -85,7 +44,7 @@ const readGroup = (
 };
 
 export const readCatalogue = (
-  response: CatalogueResponse,
+  response: ICatalogueResponse,
   fallbackYear = new Date().getFullYear()
 ): Catalogue => {
   const campuses = new Set<string>();

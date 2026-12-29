@@ -1,4 +1,5 @@
-import { Catalogue, countsTowards, ELECTIVE, Group, Unit } from './catalogue';
+import { countsTowards, ELECTIVE } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
 
 export const unlocks = (
   code: string,

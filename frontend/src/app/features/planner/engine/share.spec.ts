@@ -1,6 +1,7 @@
 import { ELECTIVE } from './catalogue';
 import { slotByKey } from './periods';
-import { decodePlan, encodePlan, SavedPlan } from './share';
+import { decodePlan, encodePlan } from './share';
+import { SavedPlan } from './share.types';
 import { randomFrom } from './testing';
 
 const randomPlan = (seed: number): SavedPlan => {

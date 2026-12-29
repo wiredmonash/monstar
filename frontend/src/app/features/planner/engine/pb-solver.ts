@@ -1,30 +1,13 @@
-export type Literal = number;
+import {
+  Clause,
+  Linear,
+  Literal,
+  Outcome,
+  Reason,
+  Term,
+} from './pb-solver.types';
 
 export const not = (literal: Literal): Literal => literal ^ 1;
-
-export type Term = readonly [weight: number, literal: Literal];
-
-export type Outcome =
-  | { status: 'sat'; isTrue: (literal: Literal) => boolean }
-  | { status: 'unsat'; core: Literal[] }
-  | { status: 'timeout' };
-
-interface Clause {
-  literals: Literal[];
-  spread: number;
-  learnt: boolean;
-  deleted: boolean;
-}
-
-interface Linear {
-  literals: Literal[];
-  weights: number[];
-  bound: number;
-  total: number;
-  slack: number;
-}
-
-type Reason = Clause | Linear;
 
 const isLinear = (reason: Reason): reason is Linear => 'weights' in reason;
 

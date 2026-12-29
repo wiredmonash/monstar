@@ -1,67 +1,11 @@
-import {
-  Catalogue,
-  countsTowards,
-  ELECTIVE,
-  Group,
-  Unit,
-  unitsFor,
-} from './catalogue';
-import { LoadTerm, Slot } from './periods';
-
-export interface Placement {
-  code: string;
-  slot: Slot;
-}
-
-export interface Settings {
-  campuses: readonly string[];
-  limit: number;
-}
-
-export interface Plan extends Settings {
-  done: readonly string[];
-  placements: readonly Placement[];
-}
-
-export type Level = 'error' | 'check';
-
-export type Issue = { code: string; rule: string; level: Level } & (
-  | { kind: 'gone' }
-  | { kind: 'unknown' }
-  | { kind: 'permission' }
-  | { kind: 'unoffered' }
-  | { kind: 'period'; periods: string[] }
-  | { kind: 'campus'; campuses: string[] }
-  | {
-      kind: 'prerequisite' | 'corequisite';
-      group: Group;
-      short: number;
-      late: string[];
-      why?: 'overlap' | 'unclear' | 'gone';
-    }
-  | { kind: 'prohibition'; other: string }
-  | { kind: 'credit'; need: number; have: number }
-);
-
-export interface Load {
-  year: number;
-  term: LoadTerm;
-  credits: number;
-  level?: Level;
-}
-
-export interface Report {
-  issues: Issue[][];
-  loads: Load[];
-  errors: number;
-  checks: number;
-}
+import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
+import { Slot } from './periods.types';
+import { Issue, Level, Load, Plan, Relation, Report } from './rules.types';
 
 export const STANDARD_LOAD = 24;
 
 const SAME_BREAK_DAYS = 21;
-
-export type Relation = 'before' | 'nearly' | 'with' | 'during' | 'after';
 
 export const relationOf = (a: Slot, b: Slot): Relation => {
   if (a.end <= b.start) return 'before';

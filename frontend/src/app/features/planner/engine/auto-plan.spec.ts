@@ -1,16 +1,10 @@
-import {
-  applyFix,
-  AutoPlan,
-  autoPlan,
-  Budget,
-  findFixes,
-  Fix,
-  Goal,
-  slotsFor,
-} from './auto-plan';
-import { Catalogue, countsTowards, ELECTIVE } from './catalogue';
+import { applyFix, autoPlan, findFixes, slotsFor } from './auto-plan';
+import { AutoPlan, Budget, Fix, Goal } from './auto-plan.types';
+import { countsTowards, ELECTIVE } from './catalogue';
+import { Catalogue } from './catalogue.types';
 import { periodById, slotOf } from './periods';
-import { checkPlan, Placement } from './rules';
+import { checkPlan } from './rules';
+import { Placement } from './rules.types';
 import { catalogueOf, place, randomFrom, rawUnit } from './testing';
 
 const NO_LIMIT: Budget = {

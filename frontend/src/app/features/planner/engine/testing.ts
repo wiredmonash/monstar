@@ -1,8 +1,9 @@
-import { CatalogueResponse, readCatalogue } from './catalogue';
+import { readCatalogue } from './catalogue';
+import { ICatalogueResponse } from './catalogue.schema';
 import { slotByKey } from './periods';
-import { Placement, Plan } from './rules';
+import { Placement, Plan } from './rules.types';
 
-type RawUnit = CatalogueResponse['units'][number];
+type RawUnit = ICatalogueResponse['units'][number];
 
 export const rawUnit = (
   code: string,

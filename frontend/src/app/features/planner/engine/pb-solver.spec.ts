@@ -1,4 +1,5 @@
-import { minimise, not, PbSolver, Term } from './pb-solver';
+import { minimise, not, PbSolver } from './pb-solver';
+import { Term } from './pb-solver.types';
 import { randomFrom } from './testing';
 
 type Constraint = { terms: Term[]; bound: number };
