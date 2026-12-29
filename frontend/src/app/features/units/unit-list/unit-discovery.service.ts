@@ -44,6 +44,7 @@ export class UnitDiscoveryService {
   filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
   loading: boolean = true;
+  loadFailed = false;
   reviewedPerFaculty = toSignal(
     this.unitService.getReviewedPerFaculty().pipe(catchError(() => EMPTY))
   );
@@ -141,8 +142,9 @@ export class UnitDiscoveryService {
     this.fetchPaginatedUnits();
   }
 
-  private fetchPaginatedUnits() {
+  fetchPaginatedUnits() {
     this.loading = true;
+    this.loadFailed = false;
 
     // Only the latest request may win
     this.request?.unsubscribe();
@@ -158,10 +160,9 @@ export class UnitDiscoveryService {
         },
         error: (error: HttpErrorResponse) => {
           // How the backend says that no unit matches
-          if (error.status === 404) {
-            this.filteredUnits = [];
-            this.totalRecords = 0;
-          }
+          this.loadFailed = error.status !== 404;
+          this.filteredUnits = [];
+          this.totalRecords = 0;
           this.loading = false;
         },
       });

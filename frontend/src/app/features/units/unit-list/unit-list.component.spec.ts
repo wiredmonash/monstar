@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ApplicationRef, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -46,6 +47,26 @@ describe('UnitListComponent', () => {
       router,
       TestBed.inject(Injector)
     );
+  });
+
+  it('offers to try again when the units cannot load', () => {
+    unitService.getUnitsFiltered.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 }))
+    );
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const text = () => page.nativeElement.textContent;
+
+    expect(text()).toContain('Could not load the units');
+    expect(text()).not.toContain('No units match');
+    expect(text()).not.toContain('0 units');
+
+    unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 0 }));
+    page.nativeElement.querySelector('.no-results-container button').click();
+    page.detectChanges();
+
+    expect(text()).not.toContain('Could not load the units');
+    expect(text()).toContain('No units match');
   });
 
   it('offers sorts to pick from, with nowhere to type one', () => {
