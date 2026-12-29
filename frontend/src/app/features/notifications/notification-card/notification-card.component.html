@@ -2,12 +2,13 @@
   <button type="button" class="open" (click)="goToUnitPage()">
     <!-- Profile image -->
     <img
+      #image
       [src]="notification.data.user.profileImg || fallbackImg"
       alt=""
       loading="lazy"
       crossOrigin="anonymous"
       referrerpolicy="no-referrer"
-      (error)="$any($event.target).src = fallbackImg"
+      (error)="image.src = fallbackImg"
     />
     <!-- Text -->
     <span class="text">

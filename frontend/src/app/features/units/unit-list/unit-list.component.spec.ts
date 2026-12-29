@@ -112,7 +112,7 @@ describe('UnitListComponent', () => {
     navbar.className = 'navbar';
     const animate = spyOn(navbar, 'animate');
     spyOnProperty(window, 'scrollY').and.returnValues(500, 0);
-    const scrollTo = spyOn<any>(window, 'scrollTo');
+    const scrollTo = spyOn(window, 'scrollTo') as jasmine.Spy;
 
     component.onPageChange({ first: 24, rows: 24 });
     expect(scrollTo).not.toHaveBeenCalled();
