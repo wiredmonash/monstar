@@ -1,4 +1,4 @@
-import { IUnit } from './unit.schema';
+import { ListedUnit } from './unit.schema';
 
 export interface FilterData {
   offset: number;
@@ -14,6 +14,6 @@ export interface FilterData {
   selectedLevels?: Array<string>;
 }
 export interface FilteredUnitsResponse {
-  units: Array<IUnit>;
+  units: Array<ListedUnit>;
   total: number;
 }
