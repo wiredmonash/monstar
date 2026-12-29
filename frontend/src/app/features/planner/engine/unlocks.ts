@@ -10,7 +10,7 @@ export const unlocks = (
   const met = (group: Group, codes: ReadonlySet<string>) => {
     let count = 0;
     for (const other of codes) if (countsTowards(other, group)) count++;
-    return count >= group.need;
+    return count >= group.need && !group.loosened;
   };
   const ready: Unit[] = [];
   const partly: Unit[] = [];

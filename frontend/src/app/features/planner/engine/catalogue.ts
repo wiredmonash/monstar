@@ -1,4 +1,4 @@
-import { ICatalogueResponse } from './catalogue.schema';
+import { ICatalogueResponse, IGroupResponse } from './catalogue.schema';
 import { Catalogue, Group, Unit } from './catalogue.types';
 import { periodByName } from './periods';
 
@@ -14,6 +14,7 @@ export const ELECTIVE_UNIT: Unit = {
   prohibitions: new Set(),
   cpRequired: 0,
   permission: false,
+  written: false,
   gone: false,
 };
 
@@ -26,7 +27,7 @@ const readCode = (text: string) => {
 };
 
 const readGroup = (
-  { need, units }: { need: number; units: string[] },
+  { need, units, loosened }: IGroupResponse,
   owner: string
 ): Group => {
   const codes = new Set<string>();
@@ -40,7 +41,14 @@ const readGroup = (
     else unclear = true;
   }
   const own = codes.delete(owner) ? 1 : 0;
-  return { owner, need: need - own, codes, prefixes: [...prefixes], unclear };
+  return {
+    owner,
+    need: need - own,
+    codes,
+    prefixes: [...prefixes],
+    unclear,
+    loosened: !!loosened,
+  };
 };
 
 export const readCatalogue = (
@@ -77,6 +85,7 @@ export const readCatalogue = (
       ),
       cpRequired: raw.cpRequired ?? 0,
       permission: !!raw.permission,
+      written: !!raw.written,
       gone: !!raw.discontinued,
       rating: raw.rating,
       reviews: raw.reviews,

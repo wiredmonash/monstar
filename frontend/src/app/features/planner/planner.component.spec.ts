@@ -50,6 +50,10 @@ describe('PlannerComponent', () => {
         rawUnit('AAA1004'),
         rawUnit('AAA2001', {
           prerequisites: [{ need: 1, units: ['AAA1001', 'AAA1004'] }],
+        }),
+        rawUnit('AAA2002', { written: true }),
+        rawUnit('AAA2003', {
+          prerequisites: [{ need: 1, units: ['AAA1001'], loosened: true }],
         })
       )
     );
@@ -95,7 +99,7 @@ describe('PlannerComponent', () => {
     expect(broken.green).toBeFalse();
     expect(broken.text).toContain('1 problem');
 
-    for (const code of ['AAA1002', 'AAA1003']) {
+    for (const code of ['AAA1002', 'AAA1003', 'AAA2002', 'AAA2003']) {
       const unsure = verdict(code, '2027S2');
       expect(unsure.green).toBeFalse();
       expect(unsure.text).toContain('1 to check');

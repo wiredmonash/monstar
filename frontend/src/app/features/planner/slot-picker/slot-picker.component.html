@@ -13,7 +13,7 @@
   {{
     instead()
       ? 'These units can replace the elective.'
-      : 'These units fit your free slot.'
+      : 'These units fit this gap.'
   }}
 </p>
 
@@ -71,6 +71,6 @@
 
 @if (!instead()) {
   <button type="button" class="link" (click)="leave.emit()">
-    Leave this slot for an elective
+    Leave this gap for an elective
   </button>
 }

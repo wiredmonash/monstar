@@ -5,6 +5,7 @@ import type { Unit } from '@domains/academics/units';
 interface RequisiteGroup {
   need: number;
   units: string[];
+  loosened?: true;
 }
 
 export interface PlannerUnit {
@@ -17,6 +18,7 @@ export interface PlannerUnit {
   prohibitions?: string[];
   cpRequired?: number;
   permission?: true;
+  written?: true;
   discontinued?: true;
   rating?: number;
   reviews?: number;

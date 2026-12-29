@@ -4,6 +4,7 @@ export interface Group {
   codes: ReadonlySet<string>;
   prefixes: readonly string[];
   unclear: boolean;
+  loosened: boolean;
 }
 
 export interface Unit {
@@ -16,6 +17,7 @@ export interface Unit {
   prohibitions: ReadonlySet<string>;
   cpRequired: number;
   permission: boolean;
+  written: boolean;
   gone: boolean;
   rating?: number;
   reviews?: number;

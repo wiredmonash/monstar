@@ -9,6 +9,8 @@ const UnitTags = {
 const RequisiteSchema = new Schema({
   NumReq: { type: Number, required: false },
   units: { type: [String], required: false },
+  // The handbook asks for more than this group can say
+  loosened: { type: Boolean },
 });
 
 const UnitSchema = new Schema({
@@ -40,6 +42,10 @@ const UnitSchema = new Schema({
     corequisites: { type: [RequisiteSchema], required: false },
     prerequisites: { type: [RequisiteSchema], required: false },
     cpRequired: { type: Number, default: 0 },
+    // Rules only the handbook's text has. Left out of every query that does not
+    // name it, as it can be longer than the rest of the unit. An aggregate has
+    // to leave it out itself.
+    written: { type: [String], default: undefined, select: false },
   },
 
   offerings: [

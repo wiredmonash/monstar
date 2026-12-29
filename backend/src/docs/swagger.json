@@ -777,6 +777,28 @@
         }
       }
     },
+    "/api/v2/planning/units/{unitCode}/written-rules": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get the rules of a unit that are only text",
+        "description": "",
+        "parameters": [
+          {
+            "name": "unitCode",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/jobs/": {
       "get": {
         "tags": [
@@ -1610,6 +1632,15 @@
                                     }
                                   }
                                 },
+                                "loosened": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "boolean"
+                                    }
+                                  }
+                                },
                                 "_id": {
                                   "type": "object",
                                   "properties": {
@@ -1686,6 +1717,15 @@
                                     }
                                   }
                                 },
+                                "loosened": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "boolean"
+                                    }
+                                  }
+                                },
                                 "_id": {
                                   "type": "object",
                                   "properties": {
@@ -1712,6 +1752,24 @@
                         "type": {
                           "type": "string",
                           "example": "number"
+                        }
+                      }
+                    },
+                    "written": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "array"
+                        },
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "string"
+                            }
+                          }
                         }
                       }
                     }

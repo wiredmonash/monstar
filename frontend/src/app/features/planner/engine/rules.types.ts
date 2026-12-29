@@ -22,6 +22,7 @@ export type Issue = { code: string; rule: string; level: Level } & (
   | { kind: 'gone' }
   | { kind: 'unknown' }
   | { kind: 'permission' }
+  | { kind: 'written' }
   | { kind: 'unoffered' }
   | { kind: 'period'; periods: string[] }
   | { kind: 'campus'; campuses: string[] }
@@ -30,7 +31,7 @@ export type Issue = { code: string; rule: string; level: Level } & (
       group: Group;
       short: number;
       late: string[];
-      why?: 'overlap' | 'unclear' | 'gone';
+      why?: 'overlap' | 'unclear' | 'gone' | 'loosened';
     }
   | { kind: 'prohibition'; other: string }
   | { kind: 'credit'; need: number; have: number }

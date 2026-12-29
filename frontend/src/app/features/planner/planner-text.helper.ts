@@ -110,6 +110,8 @@ export const issueText = (
       return 'Not in our handbook data';
     case 'permission':
       return 'Needs permission';
+    case 'written':
+      return 'Has written rules';
     case 'unoffered':
       return `No ${catalogue.year} offering listed`;
     case 'period':
@@ -139,6 +141,7 @@ export const issueText = (
           : `${name} no longer taught`;
       }
       if (issue.why === 'unclear') return `${name} not clear in our data`;
+      if (issue.why === 'loosened') return `${name} may ask for more`;
       if (issue.late.length >= issue.short) {
         const late = list(issue.late, 'and');
         return issue.why === 'overlap'

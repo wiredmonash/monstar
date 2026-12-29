@@ -2,6 +2,13 @@ import type { AnyBulkWriteOperation } from 'mongoose';
 
 import Unit from './unit.model';
 
+interface ScrapedGroup {
+  NumReq: number;
+  units: string[];
+  /** The handbook asks for more than this */
+  loosened?: boolean;
+}
+
 /**
  * A unit as the handbook scraper writes it (backend/scrapers/unit). Files
  * scraped before the sync existed have no handbook_year, and null requisites
@@ -21,9 +28,11 @@ export interface ScrapedUnit {
   requisites: {
     permission: boolean;
     prohibitions: string[];
-    corequisites: { NumReq: number; units: string[] }[];
-    prerequisites: { NumReq: number; units: string[] }[];
+    corequisites: ScrapedGroup[];
+    prerequisites: ScrapedGroup[];
     cp_required: number;
+    /** Rules that are only text. Units without any, and older files, lack it. */
+    written?: string[];
   } | null;
 }
 
@@ -60,6 +69,7 @@ class UnitSyncService {
       corequisites: unit.requisites?.corequisites ?? [],
       prerequisites: unit.requisites?.prerequisites ?? [],
       cpRequired: unit.requisites?.cp_required ?? 0,
+      written: unit.requisites?.written ?? [],
     },
   });
 

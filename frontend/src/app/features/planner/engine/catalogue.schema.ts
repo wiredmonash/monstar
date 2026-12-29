@@ -1,3 +1,9 @@
+export interface IGroupResponse {
+  need: number;
+  units: string[];
+  loosened?: true;
+}
+
 export interface ICatalogueResponse {
   year?: number;
   units: {
@@ -5,11 +11,12 @@ export interface ICatalogueResponse {
     name: string;
     creditPoints: number;
     offerings?: Record<string, string[]>;
-    prerequisites?: { need: number; units: string[] }[];
-    corequisites?: { need: number; units: string[] }[];
+    prerequisites?: IGroupResponse[];
+    corequisites?: IGroupResponse[];
     prohibitions?: string[];
     cpRequired?: number;
     permission?: true;
+    written?: true;
     discontinued?: true;
     rating?: number;
     reviews?: number;

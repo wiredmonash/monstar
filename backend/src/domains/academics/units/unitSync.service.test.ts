@@ -87,6 +87,34 @@ describe(UnitSyncService.name, () => {
       expect(after.requisites!.cpRequired).toBe(0);
     });
 
+    it('should store written rules and loosened groups, and clear them', async () => {
+      // arrange
+      const stored = async () =>
+        (await Unit.findOne({ unitCode: 'acb1120' }, 'requisites').lean())!
+          .requisites!;
+      const scrape = await scrapeOfDatabase();
+      scrape['ACB1120'] = scrapedUnit({
+        requisites: {
+          ...scrapedUnit().requisites!,
+          prerequisites: [{ NumReq: 1, units: ['FIT1045'], loosened: true }],
+          written: ['A minimum WAM of 70'],
+        },
+      });
+      // act
+      await UnitSyncService.sync(scrape, { write: true });
+      // assert
+      const before = await stored();
+      expect(before.written).toEqual(['A minimum WAM of 70']);
+      expect(before.prerequisites![0].loosened).toBe(true);
+
+      // A file from before the scraper kept them
+      scrape['ACB1120'] = scrapedUnit();
+      await UnitSyncService.sync(scrape, { write: true });
+      const after = await stored();
+      expect(after.written).toEqual([]);
+      expect(after.prerequisites![0]).not.toHaveProperty('loosened');
+    });
+
     it('should add a unit that is new in the handbook, with no reviews', async () => {
       // arrange
       const scrape = {
