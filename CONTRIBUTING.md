@@ -125,7 +125,7 @@ make rebuild    # docker compose down -v && docker compose up --build -d
 1. Create a branch: `git switch -c your-branch-name`
 2. Make your changes and test them. The [coding standards](.docs/coding-standards.md) say where files go, what to call them and how to type them.
 3. Commit using [conventional commit messages](https://gist.github.com/Zekfad/f51cb06ac76e2457f11c80ed705c95a3). A `commit-msg` hook enforces this locally — enable it with `make hooks` (or `make install`, which runs it for you). Without make, run `git config core.hooksPath .githooks`.
-4. Open a pull request that describes the change, references related issues, and includes screenshots for UI changes.
+4. Open a pull request and fill in its template. For UI changes, add screenshots in a comment.
 
 If you use Claude Code, install [ponytail](https://github.com/DietrichGebert/ponytail) once in your clone. It keeps your agent's changes small, and `.claude/settings.json` already sets its level:
 
