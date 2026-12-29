@@ -17,7 +17,7 @@ Monash doesn't run MonSTAR, students do. The people who could read those marks a
 
 The browser encrypts the marks, and the backend stores only the encrypted text. The key comes from the [key service](../../key-service/README.md), a Cloudflare Worker outside our backend. It makes the student's key from a master key and their Google account number each time they sign in with Google, and only that browser can read the answer.
 
-The key service runs in the club's Cloudflare account. Only the maintainer is an administrator there. The club's shared login can only edit DNS, because that login also owns our hosting, which has the database's address.
+The key service runs in the club's Cloudflare account. Only the maintainer is an administrator there. The club's shared login can only edit DNS, because that login also owns our hosting, which has the database's address. GitHub deploys the service when it changes on `main`, but only after the maintainer approves. Otherwise everyone who can push to `main` could read the master key.
 
 We rejected these:
 
@@ -29,6 +29,7 @@ We rejected these:
 ## Consequences
 
 - The maintainer has both the master key and the database, so one person could still open marks, on purpose. Someone outside the team could take over the key service.
+- Another administrator of the GitHub repository could remove the approval and deploy a changed key service.
 - Only the maintainer can manage the club's Cloudflare account. They have to make someone else an administrator before they leave.
 - Without the master key, no new browser can open the saved marks. The maintainer keeps a copy.
 - The backend can't check, count or convert marks any more. If the calculator saves a wrong value, nothing refuses it. When the format changes, the calculator has to convert old saves itself.
