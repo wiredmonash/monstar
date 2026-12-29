@@ -1,4 +1,4 @@
-import { v2 as cloudinary } from 'cloudinary'; // Cloudinary library
+import { v2 as cloudinary, type UploadApiOptions } from 'cloudinary'; // Cloudinary library
 import { CloudinaryStorage, type Options } from 'multer-storage-cloudinary'; // Multer storage enging for Cloudinary
 
 // Configure Cloudinary with credentials from environment variables
@@ -24,7 +24,7 @@ const storage = new CloudinaryStorage({
         quality: 'auto', // Adjusts qualtiy dynamically to balance file size and appearance
       },
     ],
-  } as Options['params'],
+  } satisfies UploadApiOptions as Options['params'],
 });
 
 // Create a Cloudinary storage instance for organisation logos
@@ -43,7 +43,7 @@ const orgStorage = new CloudinaryStorage({
         quality: 'auto',
       },
     ],
-  } as Options['params'],
+  } satisfies UploadApiOptions as Options['params'],
 });
 
 /**
