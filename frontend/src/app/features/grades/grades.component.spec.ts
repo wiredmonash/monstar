@@ -1113,6 +1113,93 @@ describe('GradesComponent', () => {
     expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
+  describe('at phone size', () => {
+    const others = (change = {}) =>
+      Array.from({ length: 12 }, () => unit('FIT2014', change));
+    const topOf = (element: Element) => element.getBoundingClientRect().top;
+
+    beforeEach(() => {
+      resize('width: 390px; height: 800px');
+      root.style.overflowAnchor = 'none';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      fixture.autoDetectChanges();
+    });
+
+    it('holds a unit still while its first mark or what-if brings in the scale', async () => {
+      for (const typed of ['.final input', '.what-if-slider']) {
+        show([unit('FIT2004'), ...others()]);
+        click('.summary');
+        const control = find(typed);
+        control.focus({ preventScroll: true });
+        const top = topOf(control);
+        const scale = () => find('.axis').offsetHeight;
+        expect(scale()).toBe(0);
+        point(typed, 'pointerdown');
+        enter(typed, '80', 'input');
+        expect(scale()).toBeGreaterThan(0);
+        expect(topOf(control)).toBeCloseTo(top, 0);
+        point(typed, 'pointercancel');
+        await settle();
+        expect(scale()).toBe(0);
+        expect(topOf(control)).toBeCloseTo(top, 0);
+      }
+    });
+
+    it('holds a box under the assessments still while the page above it changes', () => {
+      const tasks = Array.from({ length: 8 }, (_, i) =>
+        task({ id: i + 1, weight: 10 })
+      );
+      const unlisted = { name: '', creditPoints: null, mark: 80 };
+      const boxes: [string, Partial<RecordUnit>][] = [
+        ['.release input', { tasks }],
+        ['.credit input', unlisted],
+      ];
+      for (const [typed, change] of boxes) {
+        show([unit('FIT2004', change), ...others()]);
+        named('.summary', 'FIT2004').click();
+        fixture.detectChanges();
+        page.querySelector<HTMLElement>('button.release')?.click();
+        const box = find(typed);
+        box.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const top = topOf(box);
+        enter(typed, '6');
+        expect(page.querySelector('.assessment')).toBeNull();
+        expect(find('.axis').offsetHeight).toBeGreaterThan(0);
+        expect(topOf(box)).toBeCloseTo(top, 0);
+      }
+    });
+
+    it('lets the student scroll while the card at the top still grows', async () => {
+      show([unit('FIT2004'), ...others({ mark: 70 })]);
+      click('.summary');
+      find('.final input').focus({ preventScroll: true });
+      enter('.final input', '80', 'input');
+      expect(find('.score').getAnimations().length).toBe(1);
+      window.scrollBy({ top: 100, behavior: 'instant' });
+      const { scrollY } = window;
+      await settle(100);
+      expect(window.scrollY).toBe(scrollY);
+    });
+
+    it('holds a unit still once the page gets long enough for it', async () => {
+      show([unit('FIT2004')]);
+      click('.summary');
+      const box = find('.final input');
+      box.focus({ preventScroll: true });
+      const top = topOf(box);
+      const roomToScroll = async (room: number) => {
+        resize(`width: 390px; height: ${root.scrollHeight - room}px`);
+        await settle(50);
+      };
+      await roomToScroll(0);
+      enter('.final input', '80', 'input');
+      find('.score').getAnimations()[0].pause();
+      await roomToScroll(50);
+      await roomToScroll(300);
+      expect(topOf(box)).toBeCloseTo(top, 0);
+    });
+  });
+
   it('lists the best mark first, but moves no unit that is being edited', async () => {
     show([
       unit('FIT2004', { mark: 66 }),

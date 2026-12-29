@@ -515,7 +515,7 @@
         </div>
       }
 
-      <div class="settings prevent-select">
+      <div #settings class="settings prevent-select">
         @if (u.outcome === null && (u.tasks.length > 0 || u.guess !== null)) {
           @if (u.mark !== null || released()) {
             <span class="setting release" (focusout)="released.set(false)"
@@ -525,7 +525,7 @@
                 late
                 [label]="'Final mark, ' + u.code"
                 [value]="u.mark"
-                (changed)="set({ mark: $event })"
+                (changed)="set({ mark: $event }, settings)"
             /></span>
           } @else {
             <button type="button" class="release" (click)="release()">
@@ -545,13 +545,13 @@
         }
       </div>
       @if (more() || showsSettings()) {
-        <div class="details prevent-select" @fold>
+        <div #details class="details prevent-select" @fold>
           <label
             >No mark?
             <select
               #outcome
               [attr.aria-label]="'Result without a mark, ' + u.code"
-              (change)="setOutcome(outcome.value)"
+              (change)="setOutcome(outcome.value, details)"
             >
               <option value="" [selected]="u.outcome === null">
                 I get a mark
@@ -586,7 +586,7 @@
                 [max]="9"
                 placeholder="?"
                 [value]="u.level"
-                (changed)="set({ level: $event })"
+                (changed)="set({ level: $event }, details)"
               />
             } @else {
               Level {{ u.level }}{{ u.level === 1 ? ', counts half' : '' }}
@@ -603,7 +603,7 @@
                 [max]="96"
                 placeholder="?"
                 [value]="u.creditPoints"
-                (changed)="set({ creditPoints: $event })"
+                (changed)="set({ creditPoints: $event }, details)"
               />
             } @else {
               {{ u.creditPoints }} credit points

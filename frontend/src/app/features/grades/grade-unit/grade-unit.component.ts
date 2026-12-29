@@ -312,15 +312,15 @@ export class GradeUnitComponent {
     hold();
   }
 
-  protected set(change: Partial<RecordUnit>) {
-    const hold = holdStill(this.editor()?.nativeElement);
+  protected set(change: Partial<RecordUnit>, held = this.host.nativeElement) {
+    const hold = holdStill(held);
     this.changed.emit({ ...this.unit(), ...change });
     this.app.tick();
     hold();
   }
 
   protected aim(mark: number) {
-    this.changed.emit(aimAt(this.unit(), mark));
+    this.set(aimAt(this.unit(), mark));
   }
 
   protected typeInRow(mark: number | null) {
@@ -344,20 +344,21 @@ export class GradeUnitComponent {
   protected scroll() {
     const { touched } = this;
     setTimeout(() => {
-      if (touched && touched !== this.unit()) this.changed.emit(touched);
+      if (touched && touched !== this.unit())
+        this.set(touched, this.editor()?.nativeElement);
     });
   }
 
-  protected setOutcome(value: string) {
+  protected setOutcome(value: string, held: HTMLElement) {
     const outcome = OUTCOMES.find((known) => known === value) ?? null;
-    this.set({ outcome });
+    this.set({ outcome }, held);
   }
 
   protected setTask(task: RecordTask, change: Partial<RecordTask>) {
     const tasks = this.unit().tasks.map((old) =>
       old === task ? { ...old, ...change } : old
     );
-    this.set({ tasks });
+    this.set({ tasks }, this.editor()?.nativeElement);
   }
 
   protected setMark(task: RecordTask, index: number, mark: number | null) {
