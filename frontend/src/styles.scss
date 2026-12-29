@@ -60,6 +60,11 @@ body {
   user-select: none; /* Standard syntax */
 }
 
+// Browsers draw <i> in italics, which downloads the italic Inter font just for icons
+.bi {
+  font-style: normal;
+}
+
 .no-scroll {
   overflow: hidden !important;
   height: 100vh !important;

@@ -9,6 +9,9 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
 console.log(
   `[AIOverview][Init] GEMINI_MODEL environment variable: '${process.env.GEMINI_MODEL}', using: '${GEMINI_MODEL}'`
 );
+// Thinking models count their thoughts towards this cap, so it sits far above
+// the length of a summary. A low cap would cut the summary off.
+const MAX_OUTPUT_TOKENS = 8192;
 const MAX_REVIEW_SAMPLES = 15;
 const MAX_REVIEW_TEXT_LENGTH = 800;
 const MIN_REGENERATION_DAYS = 120; // roughly every semester
@@ -60,13 +63,17 @@ class AiOverviewProvider {
       const result = await client.models.generateContent({
         model: GEMINI_MODEL,
         contents: prompt,
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 512,
-        },
-      } as Parameters<typeof client.models.generateContent>[0]);
+        config: { maxOutputTokens: MAX_OUTPUT_TOKENS },
+      });
 
-      const summary = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const candidate = result?.candidates?.[0];
+      const finishReason: string | undefined = candidate?.finishReason;
+      if (finishReason === 'MAX_TOKENS') {
+        console.warn(`[AIOverview] Cut-off response for unit ${unit.unitCode}`);
+        return { status: 'error', reason: 'truncated' };
+      }
+
+      const summary = candidate?.content?.parts?.[0]?.text;
 
       if (!summary) {
         console.warn(`[AIOverview] Empty response for unit ${unit.unitCode}`);

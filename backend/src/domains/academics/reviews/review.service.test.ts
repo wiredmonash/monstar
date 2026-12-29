@@ -2,7 +2,7 @@ import mongoose, { Types } from 'mongoose';
 
 import { Review, ReviewService } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
-import { User } from '@domains/identity/users';
+import { User, UserRepository } from '@domains/identity/users';
 import NotificationService from '@domains/identity/notifications/notification.service';
 
 vi.mock('@domains/identity/notifications/notification.service');
@@ -161,7 +161,7 @@ describe(ReviewService.name, () => {
       // arrange
       const reviewId = TEST_REVIEW;
       const userId = TEST_USER;
-      const reactionFlow = ['like', 'dislike'];
+      const reactionFlow = ['like', 'dislike'] as const;
       // act
       let reviewBefore = (await Review.findOne({ _id: reviewId }))!;
       const { review, reactions } = await ReviewService.toggleReaction(
@@ -174,16 +174,109 @@ describe(ReviewService.name, () => {
       expect(reactions.liked).toBeTruthy();
       expect(reactions.disliked).not.toBeTruthy();
       // act
+      const { likes, dislikes } = reviewBefore;
       reviewBefore = (await Review.findOne({ _id: reviewId }))!;
+      expect(reviewBefore.likes).toBe(likes + 1);
       const { review: review2, reactions: reactions2 } =
         await ReviewService.toggleReaction(reviewId, userId, reactionFlow[1]);
       // assert
-      expect(reviewBefore.dislikes).toBeLessThan(review2.dislikes);
-      expect(reviewBefore.likes).not.toBeLessThan(review.likes); // like should've been removed
+      expect(review2).toMatchObject({ likes, dislikes: dislikes + 1 });
+      // Reload, because the returned counts are computed and not read back
+      const stored = await Review.findOne({ _id: reviewId }).lean();
+      expect(stored).toMatchObject({ likes, dislikes: dislikes + 1 }); // like should've been removed
+      const user = (await User.findById(userId))!;
+      expect(user.likedReviews.map(String)).not.toContain(reviewId);
+      expect(user.dislikedReviews.map(String)).toContain(reviewId);
       expect(reactions2.disliked).toBeTruthy();
       expect(reactions2.liked).not.toBeTruthy();
 
       expect(NotificationService.delete).toHaveBeenCalledTimes(1);
+    });
+
+    // Runs two reactions that both read the user before either one writes
+    const reactOverlapping = async (
+      first: 'like' | 'dislike',
+      second: 'like' | 'dislike'
+    ) => {
+      const findById = UserRepository.findById;
+      let reads = 0;
+      let release = () => {};
+      const bothRead = new Promise<void>((resolve) => (release = resolve));
+      const spy = vi
+        .spyOn(UserRepository, 'findById')
+        .mockImplementation(async (id) => {
+          const user = await findById(id);
+          if (++reads === 2) release();
+          await bothRead;
+          return user;
+        });
+      await Promise.all([
+        ReviewService.toggleReaction(TEST_REVIEW, TEST_USER, first),
+        ReviewService.toggleReaction(TEST_REVIEW, TEST_USER, second),
+      ]);
+      spy.mockRestore();
+    };
+
+    // TEST_REVIEW starts at 0 likes and 0 dislikes, so its counts must equal
+    // the reactions its only voter holds
+    const readVotes = async () => {
+      const [user, review] = await Promise.all([
+        User.findById(TEST_USER),
+        Review.findById(TEST_REVIEW),
+      ]);
+      const holds = (ids: Types.ObjectId[]) =>
+        ids.filter((id) => id.equals(TEST_REVIEW)).length;
+      return {
+        counts: [review!.likes, review!.dislikes],
+        held: [holds(user!.likedReviews), holds(user!.dislikedReviews)],
+      };
+    };
+
+    // Two overlapping toggles must end where two separate ones would
+    it.each([
+      { start: 'none', reaction: 'like', end: [0, 0] },
+      { start: 'none', reaction: 'dislike', end: [0, 0] },
+      { start: 'like', reaction: 'like', end: [1, 0] },
+      { start: 'dislike', reaction: 'dislike', end: [0, 1] },
+      { start: 'like', reaction: 'dislike', end: [0, 0] },
+      { start: 'dislike', reaction: 'like', end: [0, 0] },
+    ] as const)(
+      'should count two overlapping $reaction requests correctly, starting from $start',
+      async ({ start, reaction, end }) => {
+        if (start !== 'none')
+          await ReviewService.toggleReaction(TEST_REVIEW, TEST_USER, start);
+
+        await reactOverlapping(reaction, reaction);
+
+        expect(await readVotes()).toEqual({ counts: end, held: end });
+      }
+    );
+
+    it('should keep one reaction when a like and a dislike overlap', async () => {
+      await reactOverlapping('like', 'dislike');
+
+      const { counts, held } = await readVotes();
+      expect(counts).toEqual(held);
+      expect(counts[0] + counts[1]).toBe(1);
+    });
+
+    it('should log a failed notification instead of leaving it unhandled', async () => {
+      // arrange
+      const failure = new Error('notification failed');
+      vi.mocked(NotificationService.createLike).mockRejectedValueOnce(failure);
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // act
+      const { reactions } = await ReviewService.toggleReaction(
+        TEST_REVIEW,
+        TEST_USER,
+        'like'
+      );
+      // assert
+      expect(reactions.liked).toBeTruthy();
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(expect.any(String), failure)
+      );
+      logged.mockRestore();
     });
   });
 });

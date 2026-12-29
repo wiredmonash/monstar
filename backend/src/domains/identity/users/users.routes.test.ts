@@ -23,8 +23,6 @@ vi.mock('multer', () => {
         next();
       },
   });
-  multer.memoryStorage = () => ({});
-  multer.diskStorage = () => ({});
   return { default: multer };
 });
 
@@ -187,8 +185,47 @@ describe('GET /api/v2/users/validate', () => {
     expect(res.body.data).toHaveProperty('username', 'v2validuser');
   });
 
-  it('returns 401 without an access token', async () => {
+  it('returns no user when signed out, so the client does not refresh', async () => {
     const res = await request(global.app).get('/api/v2/users/validate');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toBeNull();
+  });
+
+  it('returns 404 for a deleted user whose access token still works', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', accessTokenCookie(new mongoose.Types.ObjectId()));
+
+    expect(res.status).toBe(404);
+    expect(res.body).not.toHaveProperty('data');
+  });
+
+  it.each([
+    ['malformed', () => 'not-a-token'],
+    ['wrongly signed', () => jwt.sign({ id: 'x' }, 'another-secret')],
+    [
+      'expired',
+      () =>
+        jwt.sign({ id: 'x' }, process.env.JWT_SECRET as string, {
+          expiresIn: -1,
+        }),
+    ],
+  ])(
+    'returns 401 for a token that is %s, so the client refreshes',
+    async (_, token) => {
+      const res = await request(global.app)
+        .get('/api/v2/users/validate')
+        .set('Cookie', `access_token=${token()}`);
+
+      expect(res.status).toBe(401);
+    }
+  );
+
+  it('returns 401 when only the refresh token is left', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', 'refresh_token=some-token');
 
     expect(res.status).toBe(401);
   });
@@ -206,6 +243,63 @@ describe('POST /api/v2/users/logout', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('message', 'Logged out successfully');
+  });
+
+  it('after a refresh, clears the cookies and only the caller token hash', async () => {
+    const callerId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+    const users = mongoose.connection.collection('users');
+    const session = (plain: string) => ({
+      refreshToken: TokenProvider.hashRefreshToken(plain),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    await users.insertMany([
+      {
+        _id: callerId,
+        username: 'leaver',
+        email: 'l@example.com',
+        ...session('caller-token'),
+      },
+      {
+        _id: otherId,
+        username: 'stayer',
+        email: 's@example.com',
+        ...session('other-token'),
+      },
+    ]);
+    const { token, cookies } = await getCsrf(global.app);
+    const post = (path: string, sessionCookies: string[]) =>
+      request(global.app)
+        .post(`/api/v2/users/${path}`)
+        .set('Cookie', [...cookies, ...sessionCookies].join('; '))
+        .set('x-csrf-token', token);
+
+    const expired = await post('logout', ['refresh_token=caller-token']);
+    expect(expired.status).toBe(401);
+    expect(
+      await users.countDocuments({ refreshToken: { $exists: true } })
+    ).toBe(2);
+
+    const refreshed = await post('refresh', ['refresh_token=caller-token']);
+    const rotated = (
+      refreshed.headers['set-cookie'] as unknown as string[]
+    ).map((c) => c.split(';')[0]);
+    const res = await post('logout', rotated);
+
+    expect(res.status).toBe(200);
+    const cleared = res.headers['set-cookie'] as unknown as string[];
+    for (const name of ['access_token', 'refresh_token']) {
+      expect(cleared.find((c) => c.startsWith(`${name}=;`))).toMatch(
+        /Expires=Thu, 01 Jan 1970/
+      );
+    }
+    const caller = await users.findOne({ _id: callerId });
+    expect(caller).not.toHaveProperty('refreshToken');
+    const other = await users.findOne({ _id: otherId });
+    expect(other).toHaveProperty(
+      'refreshToken',
+      TokenProvider.hashRefreshToken('other-token')
+    );
   });
 });
 
@@ -307,7 +401,13 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
     expect(stored?.username).toBe('newname');
   });
 
-  it('returns 400 when no username is provided', async () => {
+  it.each([
+    {},
+    { username: '' },
+    { username: 5 },
+    { username: ['anika'] },
+    { username: { name: 'anika' } },
+  ])('returns 400 when the username is no text: %j', async (body) => {
     const userId = new mongoose.Types.ObjectId();
     await mongoose.connection.collection('users').insertOne({
       _id: userId,
@@ -324,7 +424,7 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
         [...cookies, accessTokenCookie(userId.toString())].join('; ')
       )
       .set('x-csrf-token', token)
-      .send({});
+      .send(body);
 
     expect(res.status).toBe(400);
   });

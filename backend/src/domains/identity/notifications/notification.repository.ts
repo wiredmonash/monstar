@@ -1,3 +1,4 @@
+import type { IUser } from '@domains/identity/users';
 import type { Id } from '@shared/types';
 
 import Notification from './notification.model';
@@ -7,13 +8,28 @@ class NotificationRepository {
   /* -------------------------------- Retrieval ------------------------------- */
 
   /**
-   * Find a notification by user and review
+   * Find the notification about one person's like of a review.
+   *
+   * Older notifications don't store who liked, only the name and picture they
+   * had then. Those match when both are still the same. Without a picture they
+   * never match, because a name alone can belong to someone else.
    */
-  static async findByUserAndReview(userId: Id, reviewId: Id) {
+  static async findByLikerAndReview(liker: IUser, reviewId: Id) {
     return await Notification.findOne({
-      user: userId,
       review: reviewId,
-    });
+      $or: [
+        { liker: liker._id },
+        ...(liker.profileImg
+          ? [
+              {
+                liker: null,
+                'data.user.username': liker.username,
+                'data.user.profileImg': liker.profileImg,
+              },
+            ]
+          : []),
+      ],
+    }).sort({ liker: -1 }); // a stored liker beats a missing one
   }
 
   /**
@@ -27,9 +43,7 @@ class NotificationRepository {
    * Find all notifications for a user
    */
   static async findByUserId(userId: Id) {
-    return await Notification.find({ user: userId })
-      .populate('review')
-      .sort({ createdAt: -1 });
+    return await Notification.find({ user: userId }).sort({ timestamp: -1 });
   }
 
   /* -------------------------------- Creation -------------------------------- */
