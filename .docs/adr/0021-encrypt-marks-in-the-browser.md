@@ -1,0 +1,36 @@
+---
+title: Encrypt marks in the student's browser
+status: accepted
+date: 2026-12-29
+tags: [frontend, backend, security]
+---
+
+# Encrypt marks in the student's browser
+
+## Context
+
+The grade calculator saves a student's marks in their account, so they have them on every device. Everyone who can push to this repository can reach the production database, because every branch preview gets its connection string.
+
+Monash doesn't run MonSTAR, students do. The people who could read those marks are the students' classmates, so an API that refuses admins isn't enough. We also didn't want to ask students for an extra step.
+
+## Decision
+
+The browser encrypts the marks, and the backend stores only the encrypted text. The key comes from the [key service](../../key-service/README.md), a Cloudflare Worker outside our backend. It makes the student's key from a master key and their Google account number each time they sign in with Google, and only that browser can read the answer.
+
+The maintainer runs the key service in their own Cloudflare account. The rest of the team can't sign in to it.
+
+We rejected these:
+
+- **A password for the marks:** an extra step, and a student who forgets it loses their marks.
+- **A key made from the Google account number alone:** our database holds that number too.
+- **A key on our own server:** it would sit next to the marks, in reach of the same people.
+- **A key in the student's Google Drive:** Google asks the student for an extra permission.
+
+## Consequences
+
+- The maintainer has both the master key and the database, so one person could still open marks, on purpose. Someone outside the team could take over the key service, and only its address would change.
+- Without the master key, no new browser can open the saved marks. The maintainer keeps a copy.
+- The backend can't check, count or convert marks any more. If the calculator saves a wrong value, nothing refuses it. When the format changes, the calculator has to convert old saves itself.
+- When the key service is down, students can still sign in. In a browser without the key, the calculator says that it could not load the marks and tries again.
+- Safari deletes the key after seven days without a visit. The student then signs in with Google again to open the calculator, and only for that.
+- A change to our own frontend could send marks elsewhere before it encrypts them. Reviewers have to catch that.

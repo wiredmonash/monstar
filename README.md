@@ -52,7 +52,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
   </tr>
   <tr>
     <td width="50%"><b>Jobs Board</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Browse open roles with Monash student teams, clubs, and societies</td>
-    <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. Sign in to have your marks on every device</td>
+    <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. Sign in to have your marks on every device, <a href="./key-service/README.md">encrypted in your browser</a></td>
   </tr>
   <tr>
     <td width="50%"><b>Global Chat</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Real-time chat with other Monash students</td>
@@ -80,7 +80,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
 ### System context
 ![System Context](.docs/1_System_Context.png)
 ### Container diagram
-![Container Diagram](.docs/2_Container_Diagram.png?v=2)
+![Container Diagram](.docs/2_Container_Diagram.png?v=3)
 
 ## Contributing
 
