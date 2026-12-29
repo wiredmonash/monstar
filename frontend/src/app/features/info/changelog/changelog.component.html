@@ -29,11 +29,8 @@
     }
     @if (!loading && !error && changelogData) {
       <div class="timeline-container">
-        @for (
-          yearData of changelogData.records;
-          track trackByYear($index, yearData)
-        ) {
-          @for (entry of yearData.entries; track trackByIndex($index)) {
+        @for (yearData of changelogData.records; track yearData.year) {
+          @for (entry of yearData.entries; track $index) {
             <div class="timeline-item">
               <div class="timeline-marker"></div>
               <div class="timeline-content">
@@ -44,14 +41,14 @@
                 @if (isCategorized(entry.content)) {
                   @for (
                     category of getCategories(entry.content);
-                    track trackByIndex($index)
+                    track $index
                   ) {
                     <div class="category-section">
                       <h3 class="category-heading">{{ category }}</h3>
                       <ul class="changelog-list">
                         @for (
                           item of getItems(entry.content, category);
-                          track trackByIndex($index)
+                          track $index
                         ) {
                           <li class="changelog-item">{{ item }}</li>
                         }
@@ -60,10 +57,7 @@
                   }
                 } @else {
                   <ul class="changelog-list">
-                    @for (
-                      item of getItems(entry.content);
-                      track trackByIndex($index)
-                    ) {
+                    @for (item of getItems(entry.content); track $index) {
                       <li class="changelog-item">{{ item }}</li>
                     }
                   </ul>

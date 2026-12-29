@@ -7,7 +7,7 @@ export interface GitHubContributor {
   username: string;
   name: string;
   avatar_url: string;
-  contributions: number;
+  contributions?: number; // Unknown when GitHub does not answer
   html_url: string;
   type: string;
 }
@@ -62,32 +62,28 @@ export class GitHubService {
       {
         username: 'jenul-ferdinand',
         name: 'Jenul Ferdinand',
-        avatar_url: 'https://avatars.githubusercontent.com/u/jenul-ferdinand',
-        contributions: 150,
+        avatar_url: 'https://avatars.githubusercontent.com/jenul-ferdinand',
         html_url: 'https://github.com/jenul-ferdinand',
         type: 'User',
       },
       {
         username: 'Rikidink',
         name: 'Ricky Zhang',
-        avatar_url: 'https://avatars.githubusercontent.com/u/Rikidink',
-        contributions: 45,
+        avatar_url: 'https://avatars.githubusercontent.com/Rikidink',
         html_url: 'https://github.com/Rikidink',
         type: 'User',
       },
       {
         username: 'dlnphng',
         name: 'Phuong Do',
-        avatar_url: 'https://avatars.githubusercontent.com/u/dlnphng',
-        contributions: 32,
+        avatar_url: 'https://avatars.githubusercontent.com/dlnphng',
         html_url: 'https://github.com/dlnphng',
         type: 'User',
       },
       {
         username: 'neviskawatra',
         name: 'Nevis Kawatra',
-        avatar_url: 'https://avatars.githubusercontent.com/u/neviskawatra',
-        contributions: 28,
+        avatar_url: 'https://avatars.githubusercontent.com/neviskawatra',
         html_url: 'https://github.com/neviskawatra',
         type: 'User',
       },

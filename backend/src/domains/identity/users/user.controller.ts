@@ -143,7 +143,11 @@ class UserController {
    * Validates user session
    */
   static validate = asyncHandler(async (req, res) => {
-    const accessToken = req.cookies.access_token;
+    const { access_token: accessToken, refresh_token: refreshToken } =
+      req.cookies;
+    // Signed out, not expired. A 401 would make the client try to refresh.
+    if (!accessToken && !refreshToken)
+      return res.status(200).json({ message: 'Not authenticated', data: null });
     if (!accessToken)
       return res.status(401).json({ message: 'Not authenticated' });
 
