@@ -1,6 +1,6 @@
 import request from 'supertest';
 
-import Unit from './unit.model';
+import { Unit } from '@domains/academics/units';
 
 const base = {
   level: 1,
@@ -16,33 +16,36 @@ const offering = (period: string, location: string) => ({
   name: 'S1-01',
 });
 
-describe('GET /api/v2/units/planner', () => {
+describe('GET /api/v2/planning/units', () => {
   it('sends every unit, reduced to what the planner checks', async () => {
-    await Unit.create(
-      {
-        ...base,
-        unitCode: 'zzz1001',
-        name: 'Ruled',
-        description: 'Not sent',
-        handbookYear: 2027,
-        offerings: [
-          offering('First semester', 'Clayton'),
-          offering('First semester', 'Clayton'),
-          offering('First semester', 'Malaysia'),
-          offering('Winter semester', 'Clayton'),
-        ],
-        requisites: {
-          permission: true,
-          prohibitions: ['ZZZ1002'],
-          prerequisites: [{ NumReq: 2, units: ['FIT1045', 'ATS1…'] }],
-          corequisites: [{ NumReq: 1, units: ['FIT1047'] }],
-          cpRequired: 48,
-        },
+    await Unit.create({
+      ...base,
+      unitCode: 'zzz1001',
+      name: 'Ruled',
+      description: 'Not sent',
+      handbookYear: 2027,
+      offerings: [
+        offering('First semester', 'Clayton'),
+        offering('First semester', 'Clayton'),
+        offering('First semester', 'Malaysia'),
+        offering('Winter semester', 'Clayton'),
+      ],
+      requisites: {
+        permission: true,
+        prohibitions: ['ZZZ1002'],
+        prerequisites: [{ NumReq: 2, units: ['FIT1045', 'ATS1…'] }],
+        corequisites: [{ NumReq: 1, units: ['FIT1047'] }],
+        cpRequired: 48,
       },
-      { ...base, unitCode: 'zzz1002', name: 'Plain', discontinued: true }
-    );
+    });
+    await Unit.create({
+      ...base,
+      unitCode: 'zzz1002',
+      name: 'Plain',
+      discontinued: true,
+    });
 
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.status).toBe(200);
     expect(res.body.year).toBe(2027);
@@ -72,7 +75,7 @@ describe('GET /api/v2/units/planner', () => {
   });
 
   it('can be stored by the CDN', async () => {
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.headers['cache-control']).toContain('s-maxage=');
     expect(res.headers['set-cookie']).toBeUndefined();
