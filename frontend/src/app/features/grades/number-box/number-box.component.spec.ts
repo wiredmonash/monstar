@@ -41,17 +41,56 @@ describe('NumberBoxComponent', () => {
     box = fixture.nativeElement.querySelector('input');
   });
 
-  it('saves while the student types', () => {
+  it('saves while the student types, once no more digits fit', () => {
     type('8');
+    expect(saved).toEqual([]);
     type('83');
-    expect(saved).toEqual([8, 83]);
+    expect(saved).toEqual([83]);
+    type('8.');
+    expect(saved).toEqual([83, 8]);
+    type('0');
+    expect(saved).toEqual([83, 8, 0]);
   });
+
+  it('waits a moment for the next digit', fakeAsync(() => {
+    type('8');
+    tick(300);
+    type('');
+    tick(300);
+    expect(saved).toEqual([]);
+    type('10');
+    tick(300);
+    expect(saved).toEqual([]);
+    tick(50);
+    expect(saved).toEqual([10]);
+    type('');
+    tick(350);
+    expect(saved).toEqual([10, null]);
+    type('7');
+    leave();
+    expect(saved).toEqual([10, null, 7]);
+    tick(350);
+    expect(saved).toEqual([10, null, 7]);
+  }));
+
+  it('stops waiting when the next digit does not fit', fakeAsync(() => {
+    set('max', 20);
+    type('2');
+    expect(saved).toEqual([]);
+    type('21');
+    expect(box.value).toBe('2');
+    expect(saved).toEqual([2]);
+    expect(slip()).toBe('At most 20');
+    tick(3000);
+  }));
 
   it('takes only digits and one decimal point', () => {
     const typed = ['8e5', '-5', '8,5', '8.5.2', '75%', 'abc'];
     const shown = typed.map((text) => {
       type(text);
-      return box.value;
+      const { value } = box;
+      leave();
+      return value;
     });
     expect(shown).toEqual(['85', '5', '8.5', '8.52', '75', '']);
     expect(saved).toEqual([85, 5, 8.5, 8.52, 75, null]);
@@ -180,22 +219,6 @@ describe('NumberBoxComponent', () => {
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(saved).toEqual([20, 30]);
   });
-
-  it('can wait for a pause in the typing', fakeAsync(() => {
-    set('afterPause', true);
-    type('1');
-    tick(300);
-    type('12');
-    tick(300);
-    expect(saved).toEqual([]);
-    tick(100);
-    expect(saved).toEqual([12]);
-    type('10');
-    leave();
-    expect(saved).toEqual([12, 10]);
-    tick(400);
-    expect(saved).toEqual([12, 10]);
-  }));
 
   it('keeps Enter to itself while it says why it refused a number', fakeAsync(() => {
     set('max', 10);

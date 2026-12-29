@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-const PAUSE = 400;
+const WAIT_FOR_MORE = 350;
 const TOO_LOW_AFTER = 1000;
 const SHOW_SLIP_FOR = 3000;
 
@@ -59,7 +59,6 @@ export class NumberBoxComponent implements OnDestroy {
   readonly whole = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly late = input(false, { transform: booleanAttribute });
-  readonly afterPause = input(false, { transform: booleanAttribute });
   readonly placeholder = input('');
   readonly changed = output<number | null>();
 
@@ -105,15 +104,15 @@ export class NumberBoxComponent implements OnDestroy {
     }
 
     this.clearSlip();
-    if (tooHigh) {
-      this.refuse(this.maxNote() || `At most ${this.max()}`);
-    } else if (this.tooLow()) {
+    if (this.tooLow()) {
       this.timer = setTimeout(() => this.refuseLow(), TOO_LOW_AFTER);
-    } else if (this.afterPause()) {
-      this.timer = setTimeout(() => this.save(), PAUSE);
     } else if (!this.late()) {
-      this.save();
+      const full =
+        number === 0 || number * 10 > this.max() || text.includes('.');
+      if (full) this.save();
+      else this.timer = setTimeout(() => this.save(), WAIT_FOR_MORE);
     }
+    if (tooHigh) this.refuse(this.maxNote() || `At most ${this.max()}`);
   }
 
   protected leave() {

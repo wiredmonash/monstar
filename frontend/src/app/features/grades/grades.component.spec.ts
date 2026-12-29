@@ -209,19 +209,21 @@ describe('GradesComponent', () => {
       });
       return TestBed.inject(GradesService).record().units[0].tasks[0];
     };
-    expect(typeAndTap('.out-of input', '20', 'input').outOf).toBe(20);
+    expect(typeAndTap('.out-of input', '20', 'blur').outOf).toBe(20);
     expect(typeAndTap('.task-name', 'Exam', 'input').name).toBe('Exam');
   });
 
   it('moves the WAM while the student types', async () => {
     await add('FIT2004');
-    enter('[aria-label="Final mark, FIT2004"]', '8', 'input');
-    expect(text('.wam dd')).toBe('8.000');
     enter('[aria-label="Final mark, FIT2004"]', '83', 'input');
     expect(text('.wam dd')).toBe('83.000');
+    enter('[aria-label="Final mark, FIT2004"]', '8', 'input');
+    expect(text('.wam dd')).toBe('83.000');
+    await settle(350);
+    expect(text('.wam dd')).toBe('8.000');
   });
 
-  it('follows a name and a maximum while the student types', () => {
+  it('follows a name and a maximum while the student types', async () => {
     show([
       unit('FIT2004', {
         tasks: [
@@ -244,6 +246,7 @@ describe('GradesComponent', () => {
     enter(outOf, '3', 'input');
     expect(quiz()).toBe('15/20');
     enter(outOf, '30', 'input');
+    await settle(350);
     expect(quiz()).toBe('15/30');
   });
 
