@@ -88,6 +88,8 @@ export const routes: Routes = [
       ),
   },
 
+  { path: 'unit/:unitcode/review', redirectTo: 'unit/:unitcode' },
+
   // 404 Not Found for all other routes
   { path: '**', component: NotFoundComponent },
 ];

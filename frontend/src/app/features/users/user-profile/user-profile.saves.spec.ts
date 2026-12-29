@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -130,6 +130,7 @@ describe('UserProfileComponent logout button', () => {
         {
           provide: AutoSaveService,
           useValue: {
+            open: () => ({ status: signal('unreached') }),
             flush: () => firstValueFrom(saved),
             forget: () => undefined,
           },
@@ -167,6 +168,7 @@ describe('UserProfileComponent logout button', () => {
     };
     const button = () =>
       fixture.nativeElement.querySelector('app-logout-button button');
+    fixture.detectChanges();
     fixture.detectChanges();
     return { saved, loggedOut, button, says };
   };
