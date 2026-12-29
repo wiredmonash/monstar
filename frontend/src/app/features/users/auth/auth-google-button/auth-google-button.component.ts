@@ -23,7 +23,6 @@ import { ButtonModule } from 'primeng/button';
 })
 export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
-  @Output() error = new EventEmitter<string>();
 
   @Input() size: string = '1.3rem';
   @HostBinding('style.--font-size')
@@ -78,7 +77,6 @@ export class AuthGoogleButtonComponent implements OnInit {
     console.error('Failed to initialise the google auth button', err);
     this.hasError = true;
     this.isLoading = false;
-    this.error.emit('Failed to intialise google sign in');
   }
 
   trigger() {
