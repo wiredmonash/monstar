@@ -5,9 +5,23 @@ import Unit from '@domains/academics/units/unit.model';
 import Notification from '@domains/identity/notifications/notification.model';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
 
+const INVISIBLE =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\u{1d159}]/u;
+
+const NEEDED_INVISIBLE =
+  /[\d#*]\ufe0f\u20e3|\u{1f3f4}[\u{e0020}-\u{e007f}]+|(?![\d\p{Script=Latin}\p{Default_Ignorable_Code_Point}])[\p{L}\p{Nd}\p{Extended_Pictographic}\p{Emoji_Modifier}][\p{M}\u180e\u200b-\u200f]*/gu;
+
 const userSchema = new Schema({
   email: { type: String, required: true },
-  username: { type: String, required: false },
+  username: {
+    type: String,
+    required: false,
+    validate: {
+      validator: (name: string) =>
+        !INVISIBLE.test(name.replace(NEEDED_INVISIBLE, '')),
+      message: 'Username cannot contain invisible characters',
+    },
+  },
   password: { type: String, required: false },
   isGoogleUser: { type: Boolean, default: false },
   googleID: { type: String, default: null, select: false },
