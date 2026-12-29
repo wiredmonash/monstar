@@ -8,9 +8,18 @@ $warn: #ff9b96;
 
 @container (max-width: 44rem) {
   .editor {
-    grid-template-columns: repeat(auto-fit, minmax(max(5rem, 30%), 1fr));
-    gap: 0.5rem 0.4rem;
-    padding: 0.75rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0.4rem;
+    padding: 0.25rem 0.75rem 0.75rem;
+
+    > * {
+      margin-top: 0.5rem;
+    }
+  }
+
+  .boxes {
+    grid-template-columns: repeat(auto-fill, minmax(max(2.8rem, 14.5%), 1fr));
+    gap: 0.4rem;
   }
 
   .first,
@@ -24,6 +33,12 @@ $warn: #ff9b96;
 
   .done {
     justify-self: end;
+  }
+}
+
+@container (max-width: 20rem) {
+  .editor {
+    grid-template-columns: repeat(auto-fit, minmax(max(4.4rem, 40%), 1fr));
   }
 }
 
@@ -214,7 +229,7 @@ $warn: #ff9b96;
   .needs {
     ol {
       flex: 1 1 100%;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr));
       margin: 0;
       font-size: 0.95rem;
     }
@@ -252,6 +267,38 @@ $warn: #ff9b96;
     border-radius: 14px;
   }
 
+  .foot b + .start {
+    font-size: 0.8rem;
+  }
+
+  .field {
+    small {
+      left: 0.5rem;
+      font-size: 0.7rem;
+      letter-spacing: -0.025em;
+    }
+
+    ::ng-deep input {
+      padding-left: 0.5rem;
+    }
+  }
+
+  .average {
+    padding-left: 0.5rem;
+  }
+
+  .box {
+    small {
+      left: 0.45rem;
+    }
+
+    ::ng-deep input {
+      padding-left: 0.4rem;
+      font-size: 1rem;
+      letter-spacing: -0.04em;
+    }
+  }
+
   .under {
     column-gap: 0.5rem;
 
@@ -282,6 +329,10 @@ $warn: #ff9b96;
   }
 
   @container (max-width: 20rem) {
+    .needs ol {
+      grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr));
+    }
+
     .needs li {
       flex-direction: column;
       align-items: flex-start;

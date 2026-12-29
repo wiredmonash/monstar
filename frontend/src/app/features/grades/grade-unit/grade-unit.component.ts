@@ -16,9 +16,12 @@ import {
 import { RouterLink } from '@angular/router';
 import { Fraction } from '../engine/fraction';
 import {
+  averageOf,
   BANDS,
+  canMissHurdle,
+  isOpen,
   markRange,
-  percentOf,
+  missedHurdle,
   resultFromTasks,
   unitProgress,
   wamWeight,
@@ -31,6 +34,7 @@ import {
   canTry,
   finalResult,
   isSized,
+  MOST_MARKS,
   MOST_TASKS,
   nextId,
   UNCOUNTED,
@@ -46,7 +50,9 @@ const COLOURS = ['n', 'p', 'c', 'd', 'hd'];
 
 function whatIfTrack(starts: number[]): string {
   const at = (percent: number) =>
-    `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${Math.min(percent, 100) / 100})`;
+    percent > 100
+      ? '100%'
+      : `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${percent / 100})`;
   const stops = COLOURS.map((colour, i) => {
     const from = i === 0 ? '0%' : at(starts[i - 1]);
     const to = i < starts.length ? at(starts[i]) : '100%';
@@ -103,7 +109,11 @@ export class GradeUnitComponent {
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
   protected readonly placeOf = placeOf;
-  protected readonly percentOf = percentOf;
+  protected readonly mostMarks = MOST_MARKS;
+  protected readonly averageOf = averageOf;
+  protected readonly canMissHurdle = canMissHurdle;
+  protected readonly missedHurdle = missedHurdle;
+  protected readonly isOpen = isOpen;
   protected readonly canTry = canTry;
 
   protected readonly result = computed(() => finalResult(this.unit()));
@@ -172,8 +182,7 @@ export class GradeUnitComponent {
   protected readonly stuck = computed(
     () =>
       this.weightLeft() < 0 ||
-      (this.weightLeft() > 0 &&
-        this.unit().tasks.every((task) => task.mark !== null))
+      (this.weightLeft() > 0 && !this.unit().tasks.some(isOpen))
   );
 
   protected readonly needs = computed(() => unitNeeds(this.unit().tasks));
@@ -201,8 +210,9 @@ export class GradeUnitComponent {
     const pass =
       hurdles.length > 1 ? `pass ${hurdles.length} hurdles` : 'pass the hurdle';
     let rest = 'on average for the rest';
-    if (task) rest = `on ${this.nameOf(task)}`;
-    else if (!this.unit().tasks.some(canTry)) {
+    if (task) {
+      rest = `on ${averageOf(task) ? 'the rest of ' : ''}${this.nameOf(task)}`;
+    } else if (!this.unit().tasks.some(canTry)) {
       if (left === 0) return `just to ${pass}`;
       rest = `on average for the last ${left}%`;
     }
@@ -239,6 +249,27 @@ export class GradeUnitComponent {
 
   protected gradeOf(task: RecordTask): string {
     return resultFromTasks([{ ...task, weight: 100 }])?.grade ?? '';
+  }
+
+  protected markGrade(task: RecordTask, mark: number | null): string {
+    return this.gradeOf({ ...task, marks: [mark], hurdle: null }).toLowerCase();
+  }
+
+  protected howMany({ marks }: RecordTask): string {
+    const done = marks.filter((mark) => mark !== null).length;
+    if (marks.length === 1) return '';
+    if (done === 0) return `, ${marks.length} of them`;
+    return done === marks.length
+      ? `, all ${done} done`
+      : `, ${done} of ${marks.length} done`;
+  }
+
+  protected lastMark({ marks }: RecordTask): number {
+    return marks.map((mark) => mark !== null).lastIndexOf(true) + 1;
+  }
+
+  protected highest({ marks }: RecordTask): number {
+    return Math.max(...marks.map((mark) => mark ?? 0));
   }
 
   protected weightFor(task?: RecordTask): number {
@@ -322,6 +353,24 @@ export class GradeUnitComponent {
     this.set({ tasks });
   }
 
+  protected setMark(task: RecordTask, index: number, mark: number | null) {
+    const marks = task.marks.map((old, i) => (i === index ? mark : old));
+    this.setTask(task, { marks });
+  }
+
+  protected setCount(task: RecordTask, length: number) {
+    const marks = Array.from({ length }, (_, i) => task.marks[i] ?? null);
+    this.setTask(task, { marks });
+  }
+
+  protected focusNext(event: Event) {
+    event.preventDefault();
+    const card = this.editor()!.nativeElement;
+    const boxes = Array.from(card.querySelectorAll<HTMLElement>('.box input'));
+    const next = boxes[boxes.indexOf(event.target as HTMLElement) + 1];
+    (next ?? card.querySelector<HTMLElement>('.done')).focus();
+  }
+
   protected addTask() {
     if (this.unit().tasks.length >= MOST_TASKS) return;
     const page = this.host.nativeElement;
@@ -333,7 +382,7 @@ export class GradeUnitComponent {
         id,
         name: '',
         weight: this.weightFor(),
-        mark: null,
+        marks: [null],
         outOf: 100,
         hurdle: null,
         guess: null,
@@ -372,9 +421,5 @@ export class GradeUnitComponent {
     this.host.nativeElement
       .querySelector<HTMLElement>('.release input')
       ?.focus();
-  }
-
-  protected missedHurdle(task: RecordTask): boolean {
-    return unitProgress([task]).hurdleMissed;
   }
 }

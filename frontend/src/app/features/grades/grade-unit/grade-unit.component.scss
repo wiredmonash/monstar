@@ -390,7 +390,8 @@ article {
 
   ol {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 7.25rem));
+    grid-template-columns: repeat(auto-fit, 7.25rem);
+    width: min(100%, 29rem);
     margin: 0 -1.25rem 0 0;
     padding: 0;
     font-size: 1.05rem;
@@ -434,10 +435,6 @@ article {
   color: var(--ink, white);
   line-height: 1.25;
   text-align: left;
-
-  > :last-child {
-    margin-top: auto;
-  }
 
   b {
     font-size: 1.95rem;
@@ -509,6 +506,27 @@ article {
   }
 }
 
+.bars {
+  display: flex;
+  margin: 0.4rem 0;
+
+  i {
+    flex: 1;
+    height: 0.55rem;
+    background: var(--badge, rgba(255, 255, 255, 0.17));
+    clip-path: inset(0 20% 0 0 round 3px);
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: 0.25rem;
+  margin-top: auto;
+}
+
 .start {
   color: $primary-color;
   font-weight: 500;
@@ -545,16 +563,20 @@ article {
 .editor {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 2.4fr repeat(3, 1fr) 2.9rem;
+  grid-template-columns: 2.4fr repeat(4, 1fr) 2.9rem;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.9rem;
+  column-gap: 0.6rem;
+  padding: 0.3rem 0.9rem 0.9rem;
   border-radius: 18px;
   background: $fg-dark-color;
   color: $muted;
   font-size: 0.95rem;
 
-  > :is(.under, .try, .tip) {
+  > * {
+    margin-top: 0.6rem;
+  }
+
+  > :is(.boxes, .under, .try, .tip) {
     grid-column: 1 / -1;
   }
 
@@ -569,6 +591,7 @@ article {
 .field {
   position: relative;
   display: grid;
+  margin-bottom: 0;
 
   small {
     position: absolute;
@@ -577,6 +600,7 @@ article {
     left: 0.85rem;
     font-size: 0.8rem;
     line-height: 1;
+    white-space: nowrap;
     pointer-events: none;
   }
 
@@ -601,6 +625,62 @@ article {
   &.worth ::ng-deep [role='alert'] {
     left: 0;
     transform: none;
+  }
+}
+
+.average {
+  height: 3.6rem;
+  padding: 1.55rem 0 0 0.85rem;
+  box-sizing: border-box;
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+
+  small {
+    color: $muted;
+    font-weight: 400;
+  }
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.box {
+  position: relative;
+  color: var(--ink, white);
+
+  small {
+    position: absolute;
+    z-index: 1;
+    top: 0.45rem;
+    left: 0.6rem;
+    font-size: 0.72rem;
+    line-height: 1;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  app-number-box {
+    width: 100%;
+  }
+
+  ::ng-deep input {
+    height: 3.4rem;
+    padding: 1.1rem 0 0 0.55rem;
+    border: 1.5px solid var(--badge);
+    border-radius: 12px;
+    background: var(--badge, $bg-dark-color);
+    color: inherit;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  &.todo ::ng-deep input {
+    border: 1.5px dashed rgba(255, 255, 255, 0.34);
   }
 }
 
@@ -680,7 +760,7 @@ article {
   display: grid;
   align-items: center;
   min-height: 2.75rem;
-  margin: 0;
+  margin-bottom: 0;
 }
 
 .try {

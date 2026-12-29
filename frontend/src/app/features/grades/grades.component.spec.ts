@@ -98,11 +98,14 @@ describe('GradesComponent', () => {
     guess: null,
     ...change,
   });
-  const task = (change = {}) => ({
+  const task = ({
+    mark = null,
+    ...change
+  }: Record<string, unknown> & { mark?: number | null } = {}) => ({
     id: 1,
     name: '',
     weight: 0,
-    mark: null,
+    marks: [mark],
     outOf: 100,
     hurdle: null,
     guess: null,
@@ -236,7 +239,7 @@ describe('GradesComponent', () => {
     const outOf = '[aria-label="Out of, Quiz"]';
     const quiz = () => {
       const [saved] = TestBed.inject(GradesService).record().units[0].tasks;
-      return `${saved.mark}/${saved.outOf}`;
+      return `${saved.marks[0]}/${saved.outOf}`;
     };
     enter(outOf, '3', 'input');
     expect(quiz()).toBe('15/20');
@@ -265,7 +268,7 @@ describe('GradesComponent', () => {
     expect(find('.final input').placeholder).toBe('Final mark');
     click('.add');
     expect(text('.editor')).toBe(
-      'NameWorth %Your markOut of Hurdle Remove What if I get'
+      'NameWorth %How manyYour markOut of Hurdle Remove What if I get'
     );
   });
 
@@ -585,14 +588,90 @@ describe('GradesComponent', () => {
     const exam = task({ name: 'Exam', weight: 100 });
     const lab = hurdle(2, { weight: 0 });
     expect(await line(exam, lab)).toBe('on Exam, and pass the hurdle');
-    expect(await line({ ...exam, mark: 80 }, lab)).toBe(
+    expect(await line({ ...exam, marks: [80] }, lab)).toBe(
       'just to pass the hurdle'
     );
-    expect(await line({ ...exam, mark: 80 }, { ...lab, mark: 40 })).toBe(
+    expect(await line({ ...exam, marks: [80] }, { ...lab, marks: [40] })).toBe(
       'because of a missed hurdle'
     );
     openTile('Task 2');
     expect(text('.tip')).toBe('Only pass or fail? Type 100 or 0.');
+  });
+
+  describe('with a set of quizzes', () => {
+    const howMany = '[aria-label="How many, Quizzes"]';
+    const quiz = (number: number) =>
+      `[aria-label="Quizzes ${number}, out of 10"]`;
+    const saved = () =>
+      TestBed.inject(GradesService).record().units[0].tasks[0].marks;
+    const open = (...marks: (number | null)[]) => {
+      const quizzes = { name: 'Quizzes', weight: 100, outOf: 10, marks };
+      show([unit('FIT2004', { tasks: [task(quizzes)] })]);
+      fixture.autoDetectChanges();
+      click('.summary');
+      openTile('Quizzes');
+    };
+    const pressEnter = (selector: string) => {
+      find(selector).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+      fixture.detectChanges();
+    };
+
+    it('makes one assessment many, and one again, but drops no mark', () => {
+      open(8);
+      enter(howMany, '4');
+      expect(saved()).toEqual([8, null, null, null]);
+      expect(text('.assessment')).toBe('Quizzes 100%, 1 of 4 done 80%Add next');
+      enter(quiz(3), '6', 'input');
+      expect(text('.average')).toBe('So far 70%');
+      expect(text('.needs small')).toBe('on the rest of Quizzes');
+
+      enter(howMany, '2');
+      expect(text('.editor [role="alert"]')).toBe('At least 3');
+      expect(saved()).toEqual([8, null, 6, null]);
+      enter(quiz(3), '');
+      enter(howMany, '1');
+      expect(saved()).toEqual([8]);
+      expect(find('[aria-label="Your mark, Quizzes"]').value).toBe('8');
+    });
+
+    it('goes to the next quiz with Enter, and from the last to Done', () => {
+      open(8, null, 9);
+      expect(document.activeElement).toBe(find(quiz(2)));
+      enter(quiz(2), '12', 'input');
+      pressEnter(quiz(2));
+      expect(document.activeElement).toBe(find(quiz(2)));
+
+      enter(quiz(2), '7', 'input');
+      pressEnter(quiz(2));
+      expect(document.activeElement).toBe(find(quiz(3)));
+      pressEnter(quiz(3));
+      expect(document.activeElement).toBe(find('.done'));
+      expect(text('.assessment')).toBe('Quizzes 100%, all 3 done 80%');
+      expect(text('.average')).toBe('Average 80%');
+      expect(text('.tip')).toBe('That is 80%, an HD.');
+    });
+
+    it('tries an average for the quizzes that are left', () => {
+      open(8, 6, null, null);
+      enter('.what-if-slider', '90', 'input');
+      expect(text('.assessment')).toBe(
+        'Quizzes 100%, 2 of 4 done 70%rest 90%?'
+      );
+      expect(find('.final input').value).toBe('80');
+    });
+
+    it('gives each quiz the colour of its own mark', () => {
+      open(8, 4, null);
+      click('.hurdle');
+      const grades = (selector: string) =>
+        Array.from(page.querySelectorAll(selector), ({ classList }) =>
+          ['hd', 'n', 'nh', 'todo'].filter((name) => classList.contains(name))
+        );
+      expect(grades('.box')).toEqual([['hd'], ['n'], ['todo']]);
+      expect(grades('.bars i')).toEqual([['hd'], ['n'], []]);
+    });
   });
 
   it('says what a mark comes to in per cent', () => {

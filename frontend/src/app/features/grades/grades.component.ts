@@ -14,7 +14,14 @@ import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
-import { BANDS, gpa, SET_FAILS, wam, wamWeight } from './engine/grade-math';
+import {
+  BANDS,
+  gpa,
+  isOpen,
+  SET_FAILS,
+  wam,
+  wamWeight,
+} from './engine/grade-math';
 import { CountedUnit } from './engine/grade-math.types';
 import {
   finalResult,
@@ -103,7 +110,7 @@ export class GradesComponent implements OnDestroy {
       (unit) =>
         finalResult(unit) === null &&
         ((unit.guess !== null && !tasksWhatIf(unit)) ||
-          unit.tasks.some((task) => task.mark === null && task.guess !== null))
+          unit.tasks.some((task) => isOpen(task) && task.guess !== null))
     )
   );
   private readonly imagined = computed(() => {

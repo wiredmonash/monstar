@@ -16,11 +16,14 @@ import { GradeRecord, RecordTask, RecordUnit } from './grade-record.types';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
-const task = (change: Partial<RecordTask> = {}): RecordTask => ({
+const task = ({
+  mark = null,
+  ...change
+}: Partial<RecordTask> & { mark?: number | null } = {}): RecordTask => ({
   id: 1,
   name: 'Task',
   weight: 100,
-  mark: null,
+  marks: [mark],
   outOf: 100,
   hurdle: null,
   guess: null,
@@ -78,6 +81,14 @@ describe('unit results', () => {
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(70);
     tasks[1].outOf = 20;
     expect(whatIfResult(unit({ tasks, guess: 65 }))?.mark).toBe(70);
+  });
+
+  it('fills only the open marks of a set with a what-if', () => {
+    const quizzes = task({ marks: [9, null, 8, null], outOf: 10, guess: 60 });
+    expect(whatIfResult(unit({ tasks: [quizzes] }))?.mark).toBe(73);
+    expect(finalResult(unit({ tasks: [quizzes] }))).toBeNull();
+    quizzes.marks = [9, 7, 8, 8];
+    expect(whatIfResult(unit({ tasks: [quizzes] }))?.mark).toBe(80);
   });
 
   it('takes an open hurdle worth nothing as passed in a what-if only', () => {
@@ -167,6 +178,19 @@ describe('unitNeeds', () => {
     expect(needs([half, hurdle, final])['D']).toBe(69);
   });
 
+  it('forgets the hurdle of a set once it is safe', () => {
+    const quizzes = task({
+      id: 2,
+      weight: 20,
+      marks: [100, null, null],
+      hurdle: 50,
+    });
+    const final = task({ id: 3, weight: 30 });
+    expect(unitNeeds([half, quizzes, final])?.hurdles).toEqual([quizzes]);
+    const safe = { ...quizzes, marks: [100, 50, null] };
+    expect(unitNeeds([half, safe, final])?.hurdles).toEqual([]);
+  });
+
   it('asks nothing of an assessment worth nothing', () => {
     const final = task({ id: 2, weight: 50 });
     const practice = task({ id: 3, weight: 0 });
@@ -254,7 +278,9 @@ describe('wamNeed', () => {
 describe('parseRecord', () => {
   const full = record({
     units: [
-      unit({ tasks: [task({ mark: 7.5, outOf: 10, weight: 12.5 })] }),
+      unit({
+        tasks: [task({ marks: [7.5, null, 0], outOf: 10, weight: 12.5 })],
+      }),
       unit({ id: uuid(2), outcome: 'NH', guess: 60 }),
     ],
     targetWam: 72.5,
@@ -285,6 +311,19 @@ describe('parseRecord', () => {
         ...full,
         units: [{ ...first, tasks: [task({ mark: 11, outOf: 10 })] }],
       },
+      ...[
+        undefined,
+        null,
+        5,
+        {},
+        [],
+        Array(51).fill(1),
+        [1, '2'],
+        [1, 101],
+      ].map((marks) => ({
+        ...full,
+        units: [{ ...first, tasks: [{ ...task(), marks }] }],
+      })),
       { ...full, units: [{ ...first, tasks: [task({ weight: -1 })] }] },
       { ...full, units: [{ ...first, tasks: [task({ weight: 101 })] }] },
       { ...full, units: [{ ...first, tasks: [task({ mark: -1 })] }] },
@@ -351,11 +390,11 @@ describe('parseRecord', () => {
 describe('aimAt', () => {
   const half = task({ weight: 50, mark: 80 });
   const open = task({ id: 2, weight: 30 });
-  const other = task({ id: 3, weight: 20 });
+  const other = task({ id: 3, weight: 20, marks: [100, null, null, null] });
 
   it('ends on every mark in the range the unit can still reach', () => {
     const { low, high } = markRange([half, open, other]);
-    expect([low, high]).toEqual([40, 90]);
+    expect([low, high]).toEqual([45, 90]);
     for (let mark = low; mark <= high; mark++) {
       const aimed = aimAt(unit({ tasks: [half, open, other] }), mark);
       expect(whatIfResult(aimed)?.mark).withContext(`${mark}`).toBe(mark);

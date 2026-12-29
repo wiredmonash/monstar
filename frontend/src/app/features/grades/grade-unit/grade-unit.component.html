@@ -229,6 +229,8 @@
             @let name = nameOf(task);
             @let taskGrade = gradeOf(task);
             @let guess = canTry(task) ? task.guess : null;
+            @let average = averageOf(task);
+            @let several = task.marks.length > 1;
             <button
               #tile
               type="button"
@@ -240,37 +242,54 @@
             >
               <span class="title">{{ name }}</span>
               <span class="weight">
-                {{ task.weight }}%
+                {{ task.weight }}%{{ howMany(task) }}
                 @if (task.hurdle !== null) {
                   <span
                     ><i class="pi pi-flag" aria-hidden="true"></i>
-                    @if (task.mark === null) {
-                      at least {{ task.hurdle }}%
-                    } @else if (missedHurdle(task)) {
+                    @if (missedHurdle(task)) {
                       needed {{ task.hurdle }}%
+                    } @else if (canMissHurdle(task)) {
+                      at least {{ task.hurdle }}%
                     } @else {
                       passed
                     }
                   </span>
                 }
               </span>
-              @if (task.mark !== null) {
-                <b
-                  >{{ task.mark
-                  }}<small>{{
-                    task.outOf === 100 ? '' : '/' + task.outOf
-                  }}</small></b
-                >
-              } @else if (guess !== null) {
-                <span class="start"
-                  >What if <b>{{ guess }}%</b></span
-                >
-              } @else {
-                <span class="start">Add mark</span>
+              @if (several && isOpen(task)) {
+                <span class="bars">
+                  @for (mark of task.marks; track $index) {
+                    <i [class]="markGrade(task, mark)"></i>
+                  }
+                </span>
               }
+              <span class="foot">
+                @if (average && several) {
+                  <b>{{ average.round() }}%</b>
+                } @else if (average) {
+                  <b
+                    >{{ task.marks[0]
+                    }}<small>{{
+                      task.outOf === 100 ? '' : '/' + task.outOf
+                    }}</small></b
+                  >
+                }
+                @if (average && guess !== null) {
+                  <span class="start">rest {{ guess }}%?</span>
+                } @else if (guess !== null) {
+                  <span class="start"
+                    >What if <b>{{ guess }}%</b></span
+                  >
+                } @else if (isOpen(task)) {
+                  <span class="start">{{
+                    average ? 'Add next' : 'Add mark'
+                  }}</span>
+                }
+              </span>
             </button>
             @if (editing() === task.id) {
               @let most = weightFor(task);
+              @let next = task.marks.indexOf(null);
               <div
                 #editor
                 class="editor"
@@ -289,32 +308,54 @@
                   />
                 </label>
                 <label class="field worth">
-                  <small>Worth %</small>
+                  <small>{{ several ? 'In total %' : 'Worth %' }}</small>
                   <app-number-box
                     required
-                    [label]="'Worth, per cent, ' + name"
+                    [label]="
+                      (several ? 'In total' : 'Worth') + ', per cent, ' + name
+                    "
                     [max]="most"
                     [maxNote]="weightNote(most)"
                     [value]="task.weight"
                     (changed)="setTask(task, { weight: $event! })"
                   />
                 </label>
-                <label class="field score">
-                  <small>Your mark</small>
+                <label class="field">
+                  <small>How many</small>
                   <app-number-box
-                    placeholder="Not yet"
-                    [label]="'Your mark, ' + name"
-                    [max]="task.outOf"
-                    [value]="task.mark"
-                    (changed)="setTask(task, { mark: $event })"
+                    whole
+                    required
+                    afterPause
+                    [label]="'How many, ' + name"
+                    [min]="lastMark(task) || 1"
+                    [max]="mostMarks"
+                    [value]="task.marks.length"
+                    (changed)="setCount(task, $event!)"
                   />
                 </label>
+                @if (several) {
+                  <div class="field average">
+                    <small>{{ isOpen(task) ? 'So far' : 'Average' }}</small>
+                    {{ average ? average.round(1) + '%' : '–' }}
+                  </div>
+                } @else {
+                  <label class="field score">
+                    <small>Your mark</small>
+                    <app-number-box
+                      placeholder="Not yet"
+                      [label]="'Your mark, ' + name"
+                      [max]="task.outOf"
+                      [value]="task.marks[0]"
+                      (changed)="setMark(task, 0, $event)"
+                    />
+                  </label>
+                }
                 <label class="field out-of">
-                  <small>Out of</small>
+                  <small>{{ several ? 'Each out of' : 'Out of' }}</small>
                   <app-number-box
                     required
-                    [label]="'Out of, ' + name"
-                    [min]="task.mark || 0.01"
+                    [label]="(several ? 'Each out of, ' : 'Out of, ') + name"
+                    [min]="highest(task) || 0.01"
                     [max]="10000"
                     [value]="task.outOf"
                     (changed)="setTask(task, { outOf: $event! })"
@@ -328,6 +369,29 @@
                 >
                   <i class="pi pi-check" aria-hidden="true"></i>
                 </button>
+
+                @if (several) {
+                  <div class="boxes" @fold>
+                    @for (mark of task.marks; track $index) {
+                      <label
+                        [class]="'box ' + markGrade(task, mark)"
+                        [class.todo]="mark === null"
+                      >
+                        <small>{{ $index + 1 }}</small>
+                        <app-number-box
+                          [class.score]="$index === next || next < 0"
+                          [label]="
+                            name + ' ' + ($index + 1) + ', out of ' + task.outOf
+                          "
+                          [max]="task.outOf"
+                          [value]="mark"
+                          (changed)="setMark(task, $index, $event)"
+                          (keydown.enter)="focusNext($event)"
+                        />
+                      </label>
+                    }
+                  </div>
+                }
 
                 <div class="under">
                   <button
@@ -369,7 +433,16 @@
 
                 @if (canTry(task)) {
                   <div class="try">
-                    <span>What if I get</span>
+                    <span
+                      >What if<span class="wide">
+                        I
+                        {{
+                          next < task.marks.lastIndexOf(null)
+                            ? 'average'
+                            : 'get'
+                        }}</span
+                      ></span
+                    >
                     <input
                       #range
                       type="range"
@@ -402,7 +475,7 @@
                 } @else {
                   <p class="tip">
                     @if (task.weight > 0) {
-                      That is {{ percentOf(task).round(1) }}%,
+                      That is {{ average!.round(1) }}%,
                       {{
                         missedHurdle(task)
                           ? 'below the hurdle'

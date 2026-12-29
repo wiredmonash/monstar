@@ -1,6 +1,8 @@
 import { Fraction } from './fraction';
 import {
   BANDS,
+  canMissHurdle,
+  isOpen,
   markRange,
   needForMark,
   needForWam,
@@ -48,13 +50,13 @@ export function finalResult(unit: RecordUnit): Result | 'uncounted' | null {
   return resultFromTasks(unit.tasks);
 }
 
-export const canTry = (task: RecordTask) =>
-  task.mark === null && task.weight > 0;
+export const canTry = (task: RecordTask) => isOpen(task) && task.weight > 0;
 
 function assume(task: RecordTask): RecordTask {
-  if (task.mark !== null) return task;
-  if (task.weight === 0) return { ...task, mark: task.outOf };
-  return task.guess === null ? task : { ...task, mark: task.guess, outOf: 100 };
+  const percent = task.weight === 0 ? 100 : task.guess;
+  if (percent === null) return task;
+  const rest = (percent * task.outOf) / 100;
+  return { ...task, marks: task.marks.map((mark) => mark ?? rest) };
 }
 
 export const tasksWhatIf = (unit: RecordUnit): Result | null =>
@@ -166,16 +168,14 @@ export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
   const task = rest.length === 1 && listed ? rest[0] : null;
   const hurdles = tasks.filter(
     (other) =>
-      other.mark === null &&
-      !!other.hurdle &&
-      other !== task &&
-      !guessed.includes(other)
+      canMissHurdle(other) && other !== task && !guessed.includes(other)
   );
   return { task, hurdles, guessed, rows };
 }
 
 export const MOST_UNITS = 100;
 export const MOST_TASKS = 50;
+export const MOST_MARKS = 50;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -225,13 +225,20 @@ const isUnitId = (id: unknown): id is string =>
 const isTaskId = (id: unknown): id is number =>
   Number.isInteger(id) && isIn(id, 1, 1e9);
 
+function marksIn(value: unknown, outOf: number): (number | null)[] {
+  if (!Array.isArray(value) || !isIn(value.length, 1, MOST_MARKS)) {
+    throw new Error('Expected a list of marks');
+  }
+  return value.map((mark) => numberOrNull(mark, 0, outOf));
+}
+
 function parseTask(raw: Record<string, unknown>, id: number): RecordTask {
   const outOf = numberIn(raw['outOf'], 0.01, 10000);
   return {
     id,
     name: text(raw['name']),
     weight: numberIn(raw['weight'], 0, 100),
-    mark: numberOrNull(raw['mark'], 0, outOf),
+    marks: marksIn(raw['marks'], outOf),
     outOf,
     hurdle: numberOrNull(raw['hurdle'], 0, 100),
     guess: numberOrNull(raw['guess'], 0, 100),

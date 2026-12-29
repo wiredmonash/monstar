@@ -181,6 +181,40 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([20, 30]);
   });
 
+  it('can wait for a pause in the typing', fakeAsync(() => {
+    set('afterPause', true);
+    type('1');
+    tick(300);
+    type('12');
+    tick(300);
+    expect(saved).toEqual([]);
+    tick(100);
+    expect(saved).toEqual([12]);
+    type('10');
+    leave();
+    expect(saved).toEqual([12, 10]);
+    tick(400);
+    expect(saved).toEqual([12, 10]);
+  }));
+
+  it('keeps Enter to itself while it says why it refused a number', fakeAsync(() => {
+    set('max', 10);
+    const passed = jasmine.createSpy();
+    fixture.nativeElement.addEventListener('keydown', passed);
+    const enter = () =>
+      box.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+    type('12');
+    enter();
+    expect(slip()).toBe('At most 10');
+    expect(passed).not.toHaveBeenCalled();
+    type('7');
+    enter();
+    expect(passed).toHaveBeenCalledTimes(1);
+    tick(3000);
+  }));
+
   it('selects its number on the tap that enters it, not on later ones', () => {
     set('value', 100);
     box.focus();

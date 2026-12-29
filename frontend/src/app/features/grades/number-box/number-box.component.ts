@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+const PAUSE = 400;
 const TOO_LOW_AFTER = 1000;
 const SHOW_SLIP_FOR = 3000;
 
@@ -39,7 +40,7 @@ function onlyNumber(text: string): string {
       [attr.aria-describedby]="slip() ? id : null"
       (input)="type()"
       (blur)="leave()"
-      (keydown.enter)="leave()"
+      (keydown.enter)="slip() ? $event.stopPropagation() : leave()"
       (focus)="entered = true; box.select()"
       (click)="entered && box.select(); entered = false"
     />
@@ -58,6 +59,7 @@ export class NumberBoxComponent implements OnDestroy {
   readonly whole = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly late = input(false, { transform: booleanAttribute });
+  readonly afterPause = input(false, { transform: booleanAttribute });
   readonly placeholder = input('');
   readonly changed = output<number | null>();
 
@@ -107,6 +109,8 @@ export class NumberBoxComponent implements OnDestroy {
       this.refuse(this.maxNote() || `At most ${this.max()}`);
     } else if (this.tooLow()) {
       this.timer = setTimeout(() => this.refuseLow(), TOO_LOW_AFTER);
+    } else if (this.afterPause()) {
+      this.timer = setTimeout(() => this.save(), PAUSE);
     } else if (!this.late()) {
       this.save();
     }

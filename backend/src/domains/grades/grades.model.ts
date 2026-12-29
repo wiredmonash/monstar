@@ -41,7 +41,14 @@ const taskSchema = new Schema(
     id: taskId,
     name: text,
     weight: { ...percent, required: true },
-    mark: { ...number, default: null, min: 0, max: 10_000 },
+    marks: {
+      type: [{ ...number, min: 0, max: 10_000 }],
+      validate: {
+        validator: (marks: (number | null)[] | null) =>
+          !!marks?.length && marks.length <= 50,
+        message: '{PATH} must have 1 to 50 items',
+      },
+    },
     outOf: { ...number, required: true, min: 0.01, max: 10_000 },
     hurdle: { ...percent, default: null },
     guess: { ...percent, default: null },
