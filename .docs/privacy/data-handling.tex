@@ -383,9 +383,10 @@ as regenerating AI overviews.  That string's database user can read and write
 every database on the cluster.
 
 Marks are the exception: the database holds them encrypted, and none of those
-accounts can make the key.  The key service runs in a Cloudflare account that
-only Jenul Ferdinand can log in to.  Jenul can also reach the database, so one
-person could open marks, on purpose (Section~\ref{sec:gaps}).
+accounts can make the key.  The key service runs in the club's Cloudflare
+account, where only Jenul Ferdinand can change it.  Jenul can also reach the
+database, so one person could open marks, on purpose
+(Section~\ref{sec:gaps}).
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
 use the same database and secrets.  Vercel's login protection limits who can open them, and
@@ -411,8 +412,8 @@ repository can still run code against production data.
       does not require multi-factor authentication. \\
     Cloudinary & Only Jenul Ferdinand. \\
     Google Cloud (sign-in client and Gemini key) & Only Jenul Ferdinand. \\
-    Cloudflare (key service) & Only Jenul Ferdinand, in a personal
-      account. \\
+    Cloudflare (key service and DNS) & Jenul Ferdinand is the only
+      administrator.  The club's shared account can only edit DNS. \\
     \bottomrule
   \end{tabularx}
   \caption{Who can log in to the services that hold user data.}
@@ -587,9 +588,9 @@ We found these while preparing this statement.
     service and can reach the database (Section~\ref{sec:infra}).  Someone
     outside the team could run the key service instead.
   \item \textbf{The site's own code sees marks.}  The browser encrypts marks
-    with code that MonSTAR serves.  A change to that code could send them
-    elsewhere first.  The code is public, and reviewers have to catch such a
-    change.
+    with code that MonSTAR serves.  A change to that code, or to our hosting
+    or DNS, could send them elsewhere first.  The code is public, so reviewers
+    can catch a change there, but not one to the hosting or DNS.
   \item \textbf{No database backups.}  The free Atlas tier takes none, so an
     accidental deletion or a bad write cannot be undone.  A scheduled export
     or a paid tier would fix this.
