@@ -1,10 +1,6 @@
-import { Catalogue, countsTowards, ELECTIVE, Group, Unit } from './catalogue';
+import { countsTowards, ELECTIVE } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
 
-/**
- * Units that list `code` among their prerequisites, split by whether the other
- * units in the plan already meet the rest of their prerequisites. A loosened
- * group never surely does.
- */
 export const unlocks = (
   code: string,
   planned: ReadonlySet<string>,

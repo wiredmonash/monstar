@@ -1,74 +1,7 @@
+import { ICatalogueResponse, IGroupResponse } from './catalogue.schema';
+import { Catalogue, Group, Unit } from './catalogue.types';
 import { periodByName } from './periods';
 
-/** The reply of GET /units/planner. Empty fields are left out. */
-export interface CatalogueResponse {
-  year?: number;
-  units: {
-    code: string;
-    name: string;
-    creditPoints: number;
-    offerings?: Record<string, string[]>;
-    prerequisites?: GroupResponse[];
-    corequisites?: GroupResponse[];
-    prohibitions?: string[];
-    cpRequired?: number;
-    permission?: true;
-    written?: true;
-    discontinued?: true;
-    /** Average of the students' ratings, left out when nobody has rated it */
-    rating?: number;
-    reviews?: number;
-  }[];
-}
-
-interface GroupResponse {
-  need: number;
-  units: string[];
-  loosened?: true;
-}
-
-/** "Pass `need` of these units" */
-export interface Group {
-  /** The unit that has the rule. It never counts towards it. */
-  owner: string;
-  need: number;
-  codes: ReadonlySet<string>;
-  /** "ATS1…" in the data means any level 1 ATS unit, kept here as "ATS1" */
-  prefixes: readonly string[];
-  /** Part of the group could not be read, so it cannot be ruled out */
-  unclear: boolean;
-  /** The handbook asks for more than this, so meeting it may not be enough */
-  loosened: boolean;
-}
-
-export interface Unit {
-  code: string;
-  name: string;
-  creditPoints: number;
-  /** Campuses by period id. Empty when the handbook lists no offering. */
-  offerings: ReadonlyMap<string, readonly string[]>;
-  prerequisites: readonly Group[];
-  corequisites: readonly Group[];
-  prohibitions: ReadonlySet<string>;
-  cpRequired: number;
-  permission: boolean;
-  /** The handbook has rules for it that are only text */
-  written: boolean;
-  /** No longer in the handbook */
-  gone: boolean;
-  /** Out of 5, with the number of reviews. Both left out without reviews. */
-  rating?: number;
-  reviews?: number;
-}
-
-export interface Catalogue {
-  /** The handbook year, the only one whose offerings are known */
-  year: number;
-  units: ReadonlyMap<string, Unit>;
-  campuses: readonly string[];
-}
-
-/** Stands for any 6 credit points without rules of their own */
 export const ELECTIVE = 'ELECTIVE';
 
 const ELECTIVE_UNIT: Unit = {
@@ -88,14 +21,13 @@ const ELECTIVE_UNIT: Unit = {
 const UNIT_CODE = /^[A-Z]{3}\d{4}$/;
 const CODE_PREFIX = /^[A-Z]{3}\d{0,3}$/;
 
-/** Handbook text can carry stray tabs */
 const readCode = (text: string) => {
   const code = text.replace(/…/g, '').trim().toUpperCase();
   return UNIT_CODE.test(code) ? code : undefined;
 };
 
 const readGroup = (
-  { need, units, loosened }: GroupResponse,
+  { need, units, loosened }: IGroupResponse,
   owner: string
 ): Group => {
   const codes = new Set<string>();
@@ -108,7 +40,6 @@ const readGroup = (
     else if (CODE_PREFIX.test(prefix)) prefixes.add(prefix);
     else unclear = true;
   }
-  // One unit lists itself as its corequisite
   const own = codes.delete(owner) ? 1 : 0;
   return {
     owner,
@@ -121,7 +52,7 @@ const readGroup = (
 };
 
 export const readCatalogue = (
-  response: CatalogueResponse,
+  response: ICatalogueResponse,
   fallbackYear = new Date().getFullYear()
 ): Catalogue => {
   const campuses = new Set<string>();
@@ -175,7 +106,6 @@ export const countsTowards = (code: string, group: Group) =>
 
 const unitsByGroup = new WeakMap<Group, readonly Unit[]>();
 
-/** Every unit in the current handbook that counts towards the group */
 export const unitsFor = (
   group: Group,
   catalogue: Catalogue

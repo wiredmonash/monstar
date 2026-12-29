@@ -1,16 +1,10 @@
-import {
-  applyFix,
-  AutoPlan,
-  autoPlan,
-  Budget,
-  findFixes,
-  Fix,
-  Goal,
-  slotsFor,
-} from './auto-plan';
-import { Catalogue, countsTowards, ELECTIVE } from './catalogue';
+import { applyFix, autoPlan, findFixes, slotsFor } from './auto-plan';
+import { AutoPlan, Budget, Fix, Goal } from './auto-plan.types';
+import { countsTowards, ELECTIVE } from './catalogue';
+import { Catalogue } from './catalogue.types';
 import { periodById, slotOf } from './periods';
-import { checkPlan, Placement } from './rules';
+import { checkPlan } from './rules';
+import { Placement } from './rules.types';
 import { catalogueOf, place, randomFrom, rawUnit } from './testing';
 
 const NO_LIMIT: Budget = {
@@ -44,7 +38,6 @@ const check = (placements: Placement[], goal: Goal, catalogue: Catalogue) =>
     catalogue
   );
 
-/** Small enough to try every plan, and tight enough that many have none */
 const randomCase = (seed: number) => {
   const random = randomFrom(seed);
   const codes = ['AAA1001', 'AAA1002', 'AAA2001', 'AAA2002'];
@@ -114,7 +107,6 @@ const randomCase = (seed: number) => {
   return { goal, catalogue };
 };
 
-/** The wanted units and all that could lead to them, found the slow way */
 const reachOf = (goal: Goal, catalogue: Catalogue) => {
   const reach = new Set([
     ...goal.wanted,
@@ -139,7 +131,6 @@ const reachOf = (goal: Goal, catalogue: Catalogue) => {
   return reach;
 };
 
-/** Semesters that units which should wait come before their year */
 const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   const passed = goal.done
     .map((code) => catalogue.units.get(code)?.creditPoints ?? 6)
@@ -163,7 +154,6 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
       return left.length + others.length < group.need;
     });
     if (!lost && !noRules) continue;
-    // These cases last a year, so only semester 1 can come before anything
     const before =
       !goal.midYear && slot.start >= slotOf(2027, periodById('WS')!).start;
     early += Math.max(0, 2 - Math.floor(passed / 24) - Number(before));
@@ -171,7 +161,6 @@ const earlyIn = (plan: Placement[], goal: Goal, catalogue: Catalogue) => {
   return early;
 };
 
-/** Every plan there is, each with the rules it breaks. None if too many. */
 const everyPlan = (goal: Goal, catalogue: Catalogue) => {
   const done = new Set(goal.done);
   const reach = reachOf(goal, catalogue);
@@ -201,7 +190,6 @@ const everyPlan = (goal: Goal, catalogue: Catalogue) => {
   )
     for (const slot of slotsFor(elective, goal))
       plans = plans.flatMap((plan) =>
-        // No rule here takes more than 3, and 6 is over any limit
         [0, 1, 2, 3, 6].map((n) => [
           ...plan,
           ...Array.from({ length: n }, () => ({ code: ELECTIVE, slot })),
@@ -247,14 +235,12 @@ const conflictsIn = (
   plans: { broken: Set<string> }[]
 ) => plans.every(({ broken }) => rules.some((rule) => broken.has(rule)));
 
-/** Whether some set of `size` rules is broken by every plan */
 const conflictOfSize = (
   size: number,
   plans: { broken: Set<string> }[]
 ): boolean => {
   if (!plans.length) return true;
   if (!size) return false;
-  // One of the rules has to be broken by the plan that breaks the fewest
   const fewest = plans.reduce((a, b) =>
     a.broken.size <= b.broken.size ? a : b
   );
@@ -270,7 +256,6 @@ describe('autoPlan', () => {
   it('matches trying every plan, on random small cases', async () => {
     const seen = { found: 0, impossible: 0, timeout: 0, early: 0 };
     for (let seed = 0; seed < 400; seed++) {
-      // Karma drops a browser that is too busy to answer for 15 seconds
       if (seed % 20 === 0) await new Promise((resolve) => setTimeout(resolve));
       const { goal, catalogue } = randomCase(seed);
       const plans = everyPlan(goal, catalogue);
@@ -331,7 +316,6 @@ describe('autoPlan', () => {
           fail(`seed ${seed}: fewer rules than ${result.conflict} conflict`);
       }
     }
-    // Both answers have to be well represented for this to mean anything
     expect(seen.timeout).toBe(0);
     expect(seen.found).toBeGreaterThan(100);
     expect(seen.impossible).toBeGreaterThan(100);
@@ -381,9 +365,7 @@ describe('autoPlan', () => {
       expect(plan.slotOf('AAA3001')).toBe('2029S1');
       expect(plan.checks).toBe(1);
       expect(planned('AAA2001').slotOf('AAA2001')).toBe('2028S1');
-      // Also when part of the rule cannot be read
       expect(planned('AAA3004').slotOf('AAA3004')).toBe('2029S1');
-      // Summer follows a whole year of study
       expect(planned('AAA2002').slotOf('AAA2002')).toBe('2028SSB');
     });
 
@@ -412,7 +394,6 @@ describe('autoPlan', () => {
         planned('AAA3001', { done }).slotOf('AAA3001');
       expect(slot(passed(8))).toBe('2028S1');
       expect(slot(passed(16))).toBe('2027S1');
-      // Passing the old unit meets the rule
       expect(slot(['OLD2004'])).toBe('2027S1');
     });
 
@@ -438,7 +419,6 @@ describe('autoPlan', () => {
   });
 
   describe('with hundreds of alternatives', () => {
-    // Each level needs 8 units of any kind from the level below
     const codes = [1, 2, 3].flatMap((level) =>
       Array.from({ length: 120 }, (_, i) => `AAA${level}${100 + i}`)
     );
@@ -555,7 +535,6 @@ describe('autoPlan', () => {
     );
   });
 
-  // Each has a plan that is lost when units are taken to be alike too easily
   const big = (count: number) =>
     Array.from({ length: count }, (_, i) =>
       rawUnit(`AAA110${i}`, { creditPoints: 12 })
@@ -618,8 +597,6 @@ describe('autoPlan', () => {
         })
       ),
     ],
-    // One of 91 has a rule that cannot be read, so it is the only one that may
-    // still be possible
     ...(['prerequisites', 'corequisites'] as const).map(
       (kind): [string, Goal, Catalogue] => [
         `one unclear rule among many units, ${kind}`,
@@ -693,7 +670,6 @@ describe('autoPlan', () => {
       })
     );
     const goal = goalOf('AAA2001');
-    // Two of them after one another need a third year
     expect(
       findFixes(
         goalOf('AAA3001'),

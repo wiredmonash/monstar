@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Item, removeItem } from '../engine/edit';
-import { Slot } from '../engine/periods';
+import { Slot } from '../engine/periods.types';
 import {
   Fit,
   fitOf,

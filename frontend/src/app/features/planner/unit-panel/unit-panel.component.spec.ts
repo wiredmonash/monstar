@@ -13,7 +13,7 @@ describe('UnitPanelComponent', () => {
   const asked = () =>
     fetchSpy.calls
       .allArgs()
-      .map(([url]) => /planner\/(\w+)\/written-rules$/.exec(url)?.[1])
+      .map(([url]) => /planning\/units\/(\w+)\/written-rules$/.exec(url)?.[1])
       .filter(Boolean);
 
   beforeEach(() => {

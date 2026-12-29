@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import request from 'supertest';
 
-import Unit from './unit.model';
+import { Unit } from '@domains/academics/units';
 
 const base = {
   level: 1,
@@ -17,7 +17,7 @@ const offering = (period: string, location: string) => ({
   name: 'S1-01',
 });
 
-describe('GET /api/v2/units/planner', () => {
+describe('GET /api/v2/planning/units', () => {
   it('sends every unit, reduced to what the planner checks', async () => {
     await Unit.create({
       ...base,
@@ -52,7 +52,7 @@ describe('GET /api/v2/units/planner', () => {
       discontinued: true,
     });
 
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.status).toBe(200);
     expect(res.body.year).toBe(2027);
@@ -75,7 +75,7 @@ describe('GET /api/v2/units/planner', () => {
       prohibitions: ['ZZZ1002'],
       cpRequired: 48,
       permission: true,
-      written: true, // the text itself is not sent
+      written: true,
       rating: 4.3,
       reviews: 2,
     });
@@ -88,16 +88,16 @@ describe('GET /api/v2/units/planner', () => {
   });
 
   it('can be stored by the CDN', async () => {
-    const res = await request(global.app).get('/api/v2/units/planner');
+    const res = await request(global.app).get('/api/v2/planning/units');
 
     expect(res.headers['cache-control']).toContain('s-maxage=');
     expect(res.headers['set-cookie']).toBeUndefined();
   });
 });
 
-describe('GET /api/v2/units/planner/:unitCode/written-rules', () => {
+describe('GET /api/v2/planning/units/:unitCode/written-rules', () => {
   const get = (code: string) =>
-    request(global.app).get(`/api/v2/units/planner/${code}/written-rules`);
+    request(global.app).get(`/api/v2/planning/units/${code}/written-rules`);
 
   it('sends the text, in a response the CDN can store', async () => {
     const written = ['A minimum WAM of 70', '<b>Ask</b> first'];

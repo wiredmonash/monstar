@@ -255,6 +255,21 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     );
   });
 
+  it.each([
+    ['title', 120],
+    ['semester', 100],
+    ['description', 5000],
+  ])('takes a %s of up to %i characters', async (field, limit) => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const edit = (length: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, {
+        [field]: 'a'.repeat(length),
+      });
+
+    expect((await edit(limit)).status).toBe(200);
+    expect((await edit(limit + 1)).status).toBe(400);
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -339,6 +354,10 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     const untitled = await create({ ...review, title: undefined });
     expect(untitled.status).toBe(400);
     expect(untitled.body.message).toContain('title');
+
+    const long = await create({ ...review, description: 'a'.repeat(5001) });
+    expect(long.status).toBe(400);
+    expect(long.body.message).toContain('description');
 
     const overrated = await create({ ...review, overallRating: 99 });
     expect(overrated.status).toBe(400);

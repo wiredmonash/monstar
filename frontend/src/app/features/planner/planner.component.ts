@@ -20,11 +20,13 @@ import { FormsModule } from '@angular/forms';
 import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { Fix } from './engine/auto-plan';
-import { countsTowards, ELECTIVE, Unit, unitsFor } from './engine/catalogue';
+import { Fix } from './engine/auto-plan.types';
+import { countsTowards, ELECTIVE, unitsFor } from './engine/catalogue';
+import { Unit } from './engine/catalogue.types';
 import { findItem, fitsSpan, Item, MAIN_PERIODS, Place } from './engine/edit';
-import { MAX_YEARS, PERIODS, Slot, slotByKey, slotOf } from './engine/periods';
-import { Issue, Level } from './engine/rules';
+import { MAX_YEARS, PERIODS, slotByKey, slotOf } from './engine/periods';
+import { Slot } from './engine/periods.types';
+import { Issue, Level } from './engine/rules.types';
 import { encodePlan } from './engine/share';
 import { freePlaces, reasonFor, swapsFor, unknownIn } from './engine/suggest';
 import {

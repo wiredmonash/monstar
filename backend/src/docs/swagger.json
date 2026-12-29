@@ -126,20 +126,6 @@
         }
       }
     },
-    "/api/v2/units/planner": {
-      "get": {
-        "tags": [
-          "Units V2"
-        ],
-        "summary": "Get every unit with the rules the course planner checks",
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [
@@ -759,6 +745,42 @@
           },
           "401": {
             "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v2/planning/units": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get every unit with the rules the course planner checks",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v2/planning/units/{unitCode}/written-rules": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get the rules of a unit that are only text",
+        "description": "",
+        "parameters": [
+          {
+            "name": "unitCode",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -1596,6 +1618,15 @@
                                     }
                                   }
                                 },
+                                "loosened": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "boolean"
+                                    }
+                                  }
+                                },
                                 "_id": {
                                   "type": "object",
                                   "properties": {
@@ -1672,6 +1703,15 @@
                                     }
                                   }
                                 },
+                                "loosened": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "boolean"
+                                    }
+                                  }
+                                },
                                 "_id": {
                                   "type": "object",
                                   "properties": {
@@ -1698,6 +1738,24 @@
                         "type": {
                           "type": "string",
                           "example": "number"
+                        }
+                      }
+                    },
+                    "written": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "array"
+                        },
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "string"
+                            }
+                          }
                         }
                       }
                     }

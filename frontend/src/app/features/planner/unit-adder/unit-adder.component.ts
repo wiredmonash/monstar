@@ -16,7 +16,7 @@ import {
   AutoCompleteModule,
   AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
-import { Catalogue, Unit } from '../engine/catalogue';
+import { Catalogue, Unit } from '../engine/catalogue.types';
 import { searchUnits, unitsIn } from '../engine/suggest';
 
 const MAX_SUGGESTIONS = 30;

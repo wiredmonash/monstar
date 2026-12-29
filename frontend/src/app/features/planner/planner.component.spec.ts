@@ -11,7 +11,8 @@ import { UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
 import { ELECTIVE } from './engine/catalogue';
 import { addUnit, emptyPlan } from './engine/edit';
-import { encodePlan, SavedPlan } from './engine/share';
+import { encodePlan } from './engine/share';
+import { SavedPlan } from './engine/share.types';
 import { catalogueOf, place, rawUnit } from './engine/testing';
 import { PlannerComponent } from './planner.component';
 

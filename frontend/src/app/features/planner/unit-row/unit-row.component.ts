@@ -4,7 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { Unit } from '../engine/catalogue';
+import { Unit } from '../engine/catalogue.types';
 import { plural } from '../planner-text.helper';
 
 /** A unit to pick from a list, with what students think of it */

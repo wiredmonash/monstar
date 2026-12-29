@@ -1,4 +1,5 @@
-import { minimise, not, PbSolver, Term } from './pb-solver';
+import { minimise, not, PbSolver } from './pb-solver';
+import { Term } from './pb-solver.types';
 import { randomFrom } from './testing';
 
 type Constraint = { terms: Term[]; bound: number };
@@ -10,7 +11,6 @@ const holds = ({ terms, bound }: Constraint, bits: number) =>
     0
   ) >= bound;
 
-/** Random constraints over a few variables, some repeating a variable */
 const randomProblem = (seed: number) => {
   const random = randomFrom(seed);
   const variables = 3 + random.below(8);
@@ -119,7 +119,6 @@ describe('PbSolver', () => {
   });
 
   it('stops at the deadline', () => {
-    // Twelve pigeons, eleven holes: exponential for clause learning
     const solver = new PbSolver();
     const at = Array.from({ length: 12 }, () =>
       Array.from({ length: 11 }, () => solver.newVariable())

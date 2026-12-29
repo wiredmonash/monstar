@@ -1,8 +1,9 @@
-import { CatalogueResponse, readCatalogue } from './catalogue';
+import { readCatalogue } from './catalogue';
+import { ICatalogueResponse } from './catalogue.schema';
 import { slotByKey } from './periods';
-import { Placement, Plan } from './rules';
+import { Placement, Plan } from './rules.types';
 
-type RawUnit = CatalogueResponse['units'][number];
+type RawUnit = ICatalogueResponse['units'][number];
 
 export const rawUnit = (
   code: string,
@@ -21,7 +22,6 @@ export const rawUnit = (
 export const catalogueOf = (...units: RawUnit[]) =>
   readCatalogue({ year: 2027, units });
 
-/** `place({ '2027S1': 'FIT1045 FIT1047' })` */
 export const place = (bySlot: Record<string, string>): Placement[] =>
   Object.entries(bySlot).flatMap(([key, codes]) =>
     codes.split(' ').map((code) => ({ code, slot: slotByKey(key)! }))
@@ -38,7 +38,6 @@ export const planOf = (
   ...more,
 });
 
-/** Repeatable random numbers, so a failure can be run again (mulberry32) */
 export const randomFrom = (seed: number) => {
   const next = () => {
     seed = (seed + 0x6d2b79f5) | 0;

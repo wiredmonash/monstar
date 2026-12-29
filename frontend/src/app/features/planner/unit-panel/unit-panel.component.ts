@@ -11,7 +11,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, from, of, startWith, switchMap } from 'rxjs';
 import { requestWrittenRules } from '../catalogue-request.helper';
-import { Unit } from '../engine/catalogue';
+import { Unit } from '../engine/catalogue.types';
 import { countsTowards, ELECTIVE } from '../engine/catalogue';
 import { Item, Place } from '../engine/edit';
 import { periodById } from '../engine/periods';

@@ -1,93 +1,11 @@
-import {
-  Catalogue,
-  countsTowards,
-  ELECTIVE,
-  Group,
-  Unit,
-  unitsFor,
-} from './catalogue';
-import { LoadTerm, Slot } from './periods';
+import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
+import { Slot } from './periods.types';
+import { Issue, Level, Load, Plan, Relation, Report } from './rules.types';
 
-/**
- * Checks a plan against the handbook's unit rules. The solver builds its
- * constraints from the same functions, so the two cannot disagree on what a
- * rule means.
- */
-
-export interface Placement {
-  code: string;
-  slot: Slot;
-}
-
-export interface Settings {
-  /** Campuses the student can study at. Empty means any. */
-  campuses: readonly string[];
-  /** The most credit points in a semester */
-  limit: number;
-}
-
-export interface Plan extends Settings {
-  /** Units already passed. Their own rules are not checked. */
-  done: readonly string[];
-  placements: readonly Placement[];
-}
-
-/**
- * `error` breaks a rule. `check` is where the data cannot decide, so the
- * student has to read the handbook.
- */
-export type Level = 'error' | 'check';
-
-export type Issue = { code: string; rule: string; level: Level } & (
-  | { kind: 'gone' }
-  | { kind: 'unknown' }
-  | { kind: 'permission' }
-  /** The handbook has rules that are only text */
-  | { kind: 'written' }
-  /** The handbook lists no offering at all */
-  | { kind: 'unoffered' }
-  | { kind: 'period'; periods: string[] }
-  | { kind: 'campus'; campuses: string[] }
-  | {
-      kind: 'prerequisite' | 'corequisite';
-      group: Group;
-      /** How many more units it takes */
-      short: number;
-      /** Units in the plan that count, but come too late */
-      late: string[];
-      why?: 'overlap' | 'unclear' | 'gone' | 'loosened';
-    }
-  | { kind: 'prohibition'; other: string }
-  | { kind: 'credit'; need: number; have: number }
-);
-
-export interface Load {
-  year: number;
-  term: LoadTerm;
-  credits: number;
-  level?: Level;
-}
-
-export interface Report {
-  /** Issues by index in `placements` */
-  issues: Issue[][];
-  loads: Load[];
-  errors: number;
-  checks: number;
-}
-
-/** Monash's standard full-time semester. More needs the faculty's approval. */
 export const STANDARD_LOAD = 24;
 
-/**
- * Semester 1's exams overlap the first week of winter, and semester 2's the
- * first weeks of summer A. An overlap this short is not called too late, it is
- * left for the student to check.
- */
 const SAME_BREAK_DAYS = 21;
-
-/** Where slot `a` sits relative to slot `b` */
-export type Relation = 'before' | 'nearly' | 'with' | 'during' | 'after';
 
 export const relationOf = (a: Slot, b: Slot): Relation => {
   if (a.end <= b.start) return 'before';
@@ -96,10 +14,6 @@ export const relationOf = (a: Slot, b: Slot): Relation => {
   return a.start <= b.start ? 'with' : 'during';
 };
 
-/**
- * What a unit at `relation` to `unit` adds to one of its groups: `sure` counts
- * for certain, `maybe` is the most it could count. `maybe` >= `sure`.
- */
 export const groupCredit = (
   kind: 'prerequisite' | 'corequisite',
   unit: Unit,
@@ -109,8 +23,6 @@ export const groupCredit = (
 ): { sure: number; maybe: number } => {
   if (!countsTowards(other.code, group)) return { sure: 0, maybe: 0 };
   const sure = 1;
-  // "2 of ATS1…" comes from "12 credit points of level 1 Arts units", so a 12
-  // credit point unit may count twice there
   const maybe = group.codes.has(other.code)
     ? 1
     : Math.max(1, Math.floor(other.creditPoints / 6));
@@ -120,25 +32,17 @@ export const groupCredit = (
   if (kind === 'corequisite')
     return { sure: relation === 'during' ? 0 : sure, maybe };
   if (relation === 'nearly') return { sure: 0, maybe };
-  // Some units list the same unit as prerequisite and corequisite
   const alsoCorequisite = unit.corequisites.some((corequisite) =>
     corequisite.codes.has(other.code)
   );
   return { sure: 0, maybe: relation === 'with' && alsoCorequisite ? maybe : 0 };
 };
 
-/** The credit points a unit at `relation` adds to a "passed so far" total */
 export const creditBefore = (unit: Unit, relation: Relation) => ({
   sure: relation === 'before' ? unit.creditPoints : 0,
-  // The data does not say whether a unit counts passed or enrolled credit
   maybe: relation === 'after' || relation === 'during' ? 0 : unit.creditPoints,
 });
 
-/**
- * Why a group can never be more than a "check": part of it is unreadable, or
- * it needs units that have left the handbook. The faculty has to say what
- * replaces those.
- */
 export const undecidable = (
   group: Group,
   catalogue: Catalogue,
@@ -190,7 +94,6 @@ export const offeringIssue = (
   return undefined;
 };
 
-/** One rule per pair, whichever of the two units lists the other */
 export const prohibitionRule = (a: string, b: string) =>
   a < b ? `not:${a}:${b}` : `not:${b}:${a}`;
 
@@ -201,7 +104,6 @@ export const loadShares = (unit: Unit, slot: Slot) =>
     credits: unit.creditPoints / slot.period.load.length,
   }));
 
-/** The unit, or a stand-in for one the catalogue has never heard of */
 export const findUnit = (code: string, catalogue: Catalogue): Unit =>
   catalogue.units.get(code) ?? {
     code,
@@ -230,7 +132,6 @@ export const checkPlan = (
   }));
   const done = plan.done.map(find);
   const doneCodes = new Set(plan.done);
-  // A unit missing from the catalogue has unknown credit points
   const creditUnknown = [...done, ...placed.map(({ unit }) => unit)].some(
     (unit) => !catalogue.units.has(unit.code)
   );
@@ -313,7 +214,6 @@ export const checkPlan = (
       const lists = unit.prohibitions.has(other.code);
       const listed = other.prohibitions.has(code);
       if (!lists && !listed) continue;
-      // The unit taken later is the one that cannot be enrolled in
       const clash =
         relation === 'before'
           ? lists
@@ -354,7 +254,6 @@ export const checkPlan = (
       const key = `${year}:${term}`;
       const load = loads.get(key) ?? { year, term, credits: 0, capped: 0 };
       load.credits += credits;
-      // A unit bigger than the limit is allowed on its own
       load.capped += Math.min(credits, plan.limit);
       loads.set(key, load);
     }
@@ -366,7 +265,6 @@ export const checkPlan = (
       load.level = 'check';
     report.loads.push(load);
   }
-  // Both units of a prohibited pair show the rule, but it is one problem
   const count = (level: Level) =>
     new Set(
       issues

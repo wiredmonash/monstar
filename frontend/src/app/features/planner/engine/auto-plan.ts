@@ -1,78 +1,38 @@
 import {
-  Catalogue,
-  countsTowards,
-  ELECTIVE,
-  Group,
-  Unit,
-  unitsFor,
-} from './catalogue';
-import { minimise, not, PbSolver, Term } from './pb-solver';
+  AutoPlan,
+  Budget,
+  Choice,
+  Fix,
+  Goal,
+  Model,
+  Scope,
+} from './auto-plan.types';
+import { countsTowards, ELECTIVE, unitsFor } from './catalogue';
+import { Catalogue, Group, Unit } from './catalogue.types';
+import { minimise, not, PbSolver } from './pb-solver';
+import { Term } from './pb-solver.types';
 import {
   byTime,
   isAfterMidYear,
   MAX_YEARS,
   periodById,
-  Slot,
   slotOf,
   TERM_ORDER,
   termIndex,
 } from './periods';
+import { Slot } from './periods.types';
 import {
   creditBefore,
   findUnit,
   groupCredit,
   loadShares,
   offeringIssue,
-  Placement,
   prohibitionRule,
   relationOf,
-  Settings,
   STANDARD_LOAD,
   undecidable,
 } from './rules';
-
-/**
- * Orders the wanted units into semesters, pulling in prerequisites and filling
- * credit point requirements with electives. The search is exact: a found plan
- * breaks no rule that checkPlan() calls an error, and `impossible` means that
- * every plan does. "Every plan" is any mix of the wanted units, whatever could
- * be a prerequisite or corequisite along the way, and 6 credit point electives
- * in the open periods.
- */
-
-export interface Goal extends Settings {
-  wanted: readonly string[];
-  done: readonly string[];
-  locked: readonly Placement[];
-  startYear: number;
-  years: number;
-  midYear: boolean;
-  /** Period ids units go in. Others are used for units offered in none of them. */
-  open: readonly string[];
-}
-
-export type AutoPlan =
-  | {
-      status: 'found';
-      placements: Placement[];
-      /** Nothing smaller, earlier and more even exists */
-      proven: boolean;
-    }
-  | {
-      status: 'impossible';
-      /** Rule names, as in Issue.rule, plus `limit` and `lock:CODE` */
-      conflict: string[];
-    }
-  | { status: 'timeout' };
-
-/** Milliseconds for each part of the search */
-export interface Budget {
-  search: number;
-  /** Before trying the nearest units only */
-  patience: number;
-  improve: number;
-  explain: number;
-}
+import { Placement } from './rules.types';
 
 const DEFAULT_BUDGET: Budget = {
   search: 10000,
@@ -111,7 +71,6 @@ export const slotsFor = (unit: Unit, goal: Goal): Slot[] => {
   return slots(new Set([...goal.open, ...here]));
 };
 
-/** The wanted units and everything that could be a prerequisite of them */
 const candidatesFor = (
   goal: Goal,
   catalogue: Catalogue,
@@ -130,7 +89,6 @@ const candidatesFor = (
   };
   for (const code of goal.wanted) add(catalogue.units.get(code));
   for (const { code } of goal.locked) add(catalogue.units.get(code));
-  // A Map visits entries added while it is being walked
   for (const unit of found.values())
     for (const group of [...unit.prerequisites, ...unit.corequisites])
       if (undecidable(group, catalogue, done) !== 'gone')
@@ -139,7 +97,6 @@ const candidatesFor = (
   return [...found.values()];
 };
 
-/** Whether the units a group asks for have left the handbook */
 const isLost = (
   group: Group,
   catalogue: Catalogue,
@@ -151,12 +108,6 @@ const isLost = (
     done
   ) === 'gone';
 
-/**
- * How many semesters should come before a unit that has no rules, or whose
- * prerequisites have left the handbook. Nothing else in the data holds such a
- * unit back, so its level does: levels 1 to 4 are the years of a bachelor's
- * degree.
- */
 const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   const level = Number(unit.code[3]);
   const doneCodes = new Set(goal.done);
@@ -172,7 +123,6 @@ const semestersBefore = (unit: Unit, goal: Goal, catalogue: Catalogue) => {
   )
     return 0;
   const passed = goal.done.reduce(
-    // A unit no longer listed has unknown credit points, nearly always 6
     (sum, code) => sum + (catalogue.units.get(code)?.creditPoints ?? 6),
     0
   );
@@ -188,19 +138,11 @@ const semestersUntil = (slot: Slot, goal: Goal) => {
   return count;
 };
 
-/** What tells one group from another, whoever has the rule */
 const groupKey = ({ need, codes, prefixes, unclear }: Group) =>
-  // An unclear group rules nothing out, unlike a clear one with the same units
   `${need}/${[...codes].join()}/${prefixes.join()}/${unclear}`;
 
 const areaOf = (code: string) => code.slice(0, 3);
 
-/**
- * "2 of any level 1 Arts unit" has a hundred answers that differ in name only.
- * Units with the same rules, offerings and uses are swappable, so a plan with
- * any of them exists exactly when one with the first few does: the ones a group
- * needs earliest, with electives in place of the rest. Returns the others.
- */
 const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   const own = new Set([...goal.wanted, ...goal.locked.map(({ code }) => code)]);
   const codes = new Set([...units.map(({ code }) => code), ...goal.done]);
@@ -224,7 +166,6 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       own.has(code) ||
       prohibited.has(code) ||
       unit.creditPoints % 6 ||
-      // More than the limit is allowed for one unit, but not for electives
       unit.creditPoints > goal.limit ||
       [...unit.prohibitions].some((other) => codes.has(other)) ||
       !slots.every((slot) => open.has(slot))
@@ -237,11 +178,9 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
     const key = JSON.stringify([
       usedBy.map((group) => [
         uses.indexOf(group),
-        // A big unit can count twice, unless the group names it
         unit.creditPoints > 6 && group.codes.has(code),
       ]),
       rules,
-      // A unit cannot count towards its own rule, so there it is not alike
       usedBy.some((group) => rules.flat().includes(groupKey(group)))
         ? code
         : '',
@@ -259,7 +198,6 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
       ),
     ]);
     const group = alike.get(key) ?? {
-      // Twice, as the first to start may not be the first to end
       needed: 2 * Math.max(...usedBy.map(({ need }) => need)),
       units: [],
     };
@@ -279,13 +217,8 @@ const spareUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   );
 };
 
-/** Units kept for each group on top of the ones it needs */
 const ALTERNATIVES = 3;
 
-/**
- * All but the units that take the fewest others to get into. A plan found with
- * just these is a plan, but nothing follows when there is none.
- */
 const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   const doneCodes = new Set(goal.done);
   const groupsOf = (unit: Unit) =>
@@ -308,7 +241,6 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
         'error'
     )
   );
-  // Costs only go down, so this ends
   for (let changed = true; changed; ) {
     changed = false;
     for (const same of members.values())
@@ -338,16 +270,7 @@ const distantUnits = (units: Unit[], goal: Goal, catalogue: Catalogue) => {
   return units.filter((unit) => !near.has(unit)).map(({ code }) => code);
 };
 
-interface Choice {
-  unit: Unit;
-  slot: Slot;
-  literal: number;
-}
-
-/** Which candidates to search: all, one of each kind, or just the nearest */
-type Scope = 'all' | 'distinct' | 'near';
-
-const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
+const build = (goal: Goal, catalogue: Catalogue, scope: Scope): Model => {
   const solver = new PbSolver();
   const doneCodes = new Set(goal.done);
   const done = goal.done.map((code) => findUnit(code, catalogue));
@@ -357,9 +280,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     if (code !== ELECTIVE) lockedSlots.set(code, slot);
   const wanted = new Set([...goal.wanted, ...lockedSlots.keys()]);
 
-  /* --------------------------------- Rules --------------------------------- */
-
-  // Every rule has a switch, so the solver can say which ones conflict
   const rules = new Map<string, number>();
   const ruleLiteral = (rule: string) => {
     let literal = rules.get(rule);
@@ -380,9 +300,7 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       rule
     );
 
-  /** How many semesters too early a unit is, see semestersBefore() */
   const early: Term[] = [];
-  /** Every place of the units that should wait */
   const late = new Set<number>();
 
   const checks: Term[] = [];
@@ -392,8 +310,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     return literal;
   };
 
-  // Many units ask for the same thing in the same slot, such as "2 of any level
-  // 1 Arts unit", so each sum is stated once: the literal implies the sum.
   const sums = new Map<string, number>();
   const reaches = (key: string, bound: number, terms: () => Term[]) => {
     let literal = sums.get(key);
@@ -404,8 +320,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     }
     return literal;
   };
-
-  /* -------------------------------- Choices -------------------------------- */
 
   const spares = new Set<string>();
   let units = candidatesFor(goal, catalogue, spares);
@@ -444,8 +358,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       );
   }
 
-  // Electives go in as "at least n of them in this semester". `many` is any
-  // number of them, which only the load limit forbids.
   const electives = new Map<Slot, number[]>();
   const many = new Map<Slot, number>();
   const lockedElectives = goal.locked.filter(({ code }) => code === ELECTIVE);
@@ -480,13 +392,10 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     wantedElectives
   );
 
-  /* ------------------------------- Unit rules ------------------------------ */
-
   for (const unit of units) {
     const { code } = unit;
     const choices = choicesOf.get(code)!;
 
-    // Checks the unit brings along wherever it goes
     const always =
       Number(unit.permission) +
       Number(unit.written) +
@@ -525,7 +434,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
           },
           { sure: 0, maybe: 0 }
         );
-        // All that groupCredit() looks at besides the group itself
         const alike = [
           kind,
           groupKey(group),
@@ -599,7 +507,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
           };
         for (const { slot, literal } of choices) {
           const key = `credit|${slot.key}`;
-          // The sum is over every unit, so this one's own credit goes on top
           const most = need + unit.creditPoints;
           if (!creditUnknown)
             solver.addClause([
@@ -619,8 +526,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
         }
       }
     }
-
-    /* ------------------------------ Prohibitions ----------------------------- */
 
     for (const other of done) {
       if (unit.prohibitions.has(other.code))
@@ -643,7 +548,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
         );
         continue;
       }
-      // Only this unit lists the other, so the other may still follow it
       for (const { slot, literal } of choices)
         atMost(
           [
@@ -667,9 +571,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
     }
   }
 
-  /* ------------------------------- Study load ------------------------------ */
-
-  // Credit points count double, a year-long unit has 3 in each semester
   const terms = new Map<number, Term[]>();
   const spread = (unit: Unit, slot: Slot, literal: number) => {
     for (const { year, term, credits } of loadShares(unit, slot)) {
@@ -688,8 +589,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
   for (const index of indexes) {
     const list = terms.get(index)!;
     atMost(list, 2 * goal.limit, 'limit');
-    // Loose enough with the check to allow anything, as only the rule above,
-    // which can be switched off, may forbid a load
     const over =
       list.reduce((sum, [weight]) => sum + weight, 0) - 2 * STANDARD_LOAD;
     if (goal.limit > STANDARD_LOAD && over > 0)
@@ -699,8 +598,6 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
       );
   }
 
-  // The same limit seen over runs of terms. It adds no rule, but lets the
-  // solver see at once that nine units do not fit in eight places.
   const fits = (inside: (index: number) => boolean) => {
     const capacity =
       2 * goal.limit * indexes.filter((index) => inside(index)).length;
@@ -750,21 +647,12 @@ const build = (goal: Goal, catalogue: Catalogue, scope: Scope) => {
   };
 };
 
-type Model = ReturnType<typeof build>;
-
-/** Milliseconds kept for moving units that should wait back */
 const EARLY_BUDGET = 500;
 
-/**
- * Fewest checks, then fewest extra credit points, no unit before its year,
- * soonest finish, evenest load
- */
 const improve = (model: Model, limit: number, deadline: number) => {
   const { solver, checks, early, all, electiveLiterals, terms } = model;
   const { late, indexes, wanted } = model;
 
-  // A pulled-in unit costs a little more than an elective of the same size,
-  // and least when it comes from an area the student already studies
   const areas = new Set([...wanted].map(areaOf));
   const extras: Term[] = [
     ...electiveLiterals.map((literal): Term => [60, literal]),
@@ -789,11 +677,9 @@ const improve = (model: Model, limit: number, deadline: number) => {
   };
 
   then(extras);
-  // Worth a wait: without it a third-year unit can end up in the first semester
   then(early, Math.max(deadline, performance.now() + EARLY_BUDGET));
 
   const finishSoon = (counts: (literal: number) => boolean) => {
-    // running[i]: something still runs in term i or later
     const running = indexes.map(() => solver.newVariable());
     indexes.forEach((index, i) => {
       if (i) solver.addClause([not(running[i]), running[i - 1]]);
@@ -802,11 +688,9 @@ const improve = (model: Model, limit: number, deadline: number) => {
     });
     then(running.map((literal) => [1, literal]));
   };
-  // One unit that has to wait should not spread the others over the years
   if (late.size) finishSoon((literal) => !late.has(literal));
   finishSoon(() => true);
 
-  // Each further 6 credit points in a term costs more than the one before
   const loadCost: Term[] = [];
   for (const index of indexes) {
     const term = TERM_ORDER[index % TERM_ORDER.length];
@@ -838,7 +722,6 @@ const smallestConflict = (
   const { solver, rules } = model;
   const everyRule = [...rules.values()];
 
-  // Drop whatever is not needed, until every rule left is
   let conflict = [...core];
   for (const rule of core) {
     if (!conflict.includes(rule)) continue;
@@ -850,9 +733,6 @@ const smallestConflict = (
     if (outcome.status === 'unsat') conflict = outcome.core;
   }
 
-  // Any conflict has to include a rule from each "way out", a set of rules
-  // without which the rest can hold. So the smallest set that touches every
-  // way out found so far is a lower bound, and is the answer once it conflicts.
   const waysOut: number[][] = [];
   while (conflict.length > 1) {
     const hitting = new PbSolver();
@@ -875,7 +755,6 @@ const smallestConflict = (
       .map(([rule]) => rule);
     if (picked.length >= conflict.length) break;
 
-    // Keep as many other rules as possible, giving up one per conflict
     const kept = new Set(everyRule);
     const pickedSet = new Set(picked);
     for (;;) {
@@ -897,13 +776,8 @@ const smallestConflict = (
 const solveAll = ({ solver, rules }: Model, deadline: number) =>
   solver.solve([...rules.values()], deadline);
 
-/** Milliseconds for a plan from the nearest units */
 const NEAR_BUDGET = 2500;
 
-/**
- * Some units can be reached in hundreds of ways ("8 of any Arts unit"). When
- * going through all of them takes long, a plan from the nearest ones will do.
- */
 const search = (
   goal: Goal,
   catalogue: Catalogue,
@@ -922,7 +796,6 @@ const search = (
   if (nearOutcome.status === 'sat')
     return { model: nearModel, outcome: nearOutcome, near: true };
 
-  // Goes on from what the first try learnt
   outcome = solveAll(model, start + budget);
   return { model, outcome, near: false };
 };
@@ -934,8 +807,6 @@ export const autoPlan = (
 ): AutoPlan => {
   const found = search(goal, catalogue, budget);
   let { model, outcome } = found;
-  // Taking units to be alike can hide a plan, so "impossible" has to hold with
-  // all of them. The conflict can then name each one too.
   if (outcome.status === 'unsat' && !model.complete) {
     model = build(goal, catalogue, 'all');
     outcome = solveAll(model, performance.now() + budget.explain);
@@ -976,14 +847,6 @@ export const autoPlan = (
   };
 };
 
-export type Fix =
-  | { kind: 'limit'; limit: number }
-  | { kind: 'years'; years: number }
-  | { kind: 'open'; open: string[] }
-  | { kind: 'campuses' }
-  | { kind: 'unlock' }
-  | { kind: 'drop'; code: string };
-
 export const applyFix = (goal: Goal, fix: Fix): Goal => {
   switch (fix.kind) {
     case 'limit':
@@ -1009,7 +872,6 @@ export const applyFix = (goal: Goal, fix: Fix): Goal => {
   }
 };
 
-/** The single changes that make a plan possible */
 export const findFixes = (
   goal: Goal,
   catalogue: Catalogue,
