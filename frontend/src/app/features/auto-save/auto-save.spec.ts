@@ -7,12 +7,13 @@ type Marks = Record<string, number>;
 
 const kind: SaveKind<Marks> = {
   name: 'grades',
-  read: (raw) => {
-    const marks = raw as Marks;
-    if (Object.values(marks).some((mark) => typeof mark !== 'number'))
-      throw new Error('Not marks');
-    return marks;
-  },
+  read: (raw) =>
+    Object.fromEntries(
+      Object.entries(raw ?? {}).map(([code, mark]) => {
+        if (typeof mark !== 'number') throw new Error('Not marks');
+        return [code, mark];
+      })
+    ),
   merge: (base, mine, theirs, prefer) => {
     const list = (marks: Marks | null) => Object.entries(marks ?? {});
     const { items, clashes } = mergeLists({
