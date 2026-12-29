@@ -2,19 +2,15 @@
   @if (unit) {
     <!-- === Unit Card === -->
     <a class="hover-card" [routerLink]="['/unit', unit.unitCode]">
-      <!-- PrimeNG's card and chip as plain markup: as components they took
-           most of the time that drawing the unit list took -->
       <div class="unit-card p-card p-component">
         <div class="p-card-body">
           <div class="p-card-content card-content">
             <div class="content-top">
               <div class="unit-card-top">
-                <!-- ! Unit code -->
                 <p class="unit-code">
                   {{ unit.unitCode ? (unit.unitCode | uppercase) : 'N/A' }}
                 </p>
 
-                <!-- ! Rating stars -->
                 <div
                   class="stars"
                   role="img"
@@ -26,7 +22,6 @@
                 </div>
               </div>
 
-              <!-- ! Unit name -->
               <p
                 class="unit-name"
                 [pTooltip]="unit.name && unit.name.length > 60 ? unit.name : ''"
@@ -35,11 +30,9 @@
                 {{ unit.name || 'No Title' | truncate: 60 }}
               </p>
 
-              <!-- No. of reviews -->
               <p class="reviews">{{ getReviewsText() }}</p>
             </div>
 
-            <!-- Bottom chips -->
             <div class="chips-tags">
               <div class="chips">
                 <div #locationsRow class="chips-row">

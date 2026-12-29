@@ -1,11 +1,5 @@
 import { AfterViewInit, Directive, ElementRef, OnDestroy } from '@angular/core';
 
-/**
- * Lets the keyboard and screen readers into the slides on screen, and only those.
- *
- * PrimeNG marks nearly every slide of a circular carousel as hidden from screen
- * readers, the ones on screen included, and Tab still goes to the others.
- */
 @Directive({
   selector: 'p-carousel[appVisibleSlides]',
   standalone: true,
@@ -48,7 +42,6 @@ export class VisibleSlidesDirective implements AfterViewInit, OnDestroy {
       .querySelectorAll('.p-carousel-item')
       .forEach((slide) => {
         this.visibility?.observe(slide);
-        // Inert already hides a slide from screen readers
         if (slide.hasAttribute('aria-hidden'))
           slide.removeAttribute('aria-hidden');
       });

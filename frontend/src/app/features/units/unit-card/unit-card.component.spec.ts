@@ -21,7 +21,6 @@ describe('UnitCardComponent', () => {
 
   const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
-  /** Draws a card for each unit, then waits until their chips are measured. */
   async function draw(...units: IUnit[]) {
     const cards = units.map((data) => {
       const card = TestBed.createComponent(UnitCardComponent);

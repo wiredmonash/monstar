@@ -19,7 +19,6 @@ import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
 
-// The cards waiting to learn whether their chips fit
 let unmeasured: UnitCardComponent[] = [];
 
 @Component({
@@ -90,8 +89,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Wait for the view to render before checking for overflow. All new cards
-    // share one check, so the browser lays the page out once, not once a card
     if (unmeasured.push(this) > 1) return;
     this.zone.runOutsideAngular(() =>
       requestAnimationFrame(() => {
@@ -156,7 +153,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
-  /** Reads whether either row of chips wraps, without changing anything. */
   private overflows(): boolean {
     const tooHigh = (row: ElementRef<HTMLElement>) =>
       row.nativeElement.offsetHeight > this.SINGLE_ROW_HEIGHT;
@@ -165,7 +161,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return this.locationChipsOverflow || this.periodChipsOverflow;
   }
 
-  /** Cuts rows that wrap down to the shortest location and two periods. */
   private hideOverflow() {
     this.visibleLocations = this.locations.slice(0, 1);
     this.visiblePeriods = this.teachingPeriods.slice(0, 2);
@@ -174,7 +169,6 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  /** The icon of each of the five stars. */
   get stars(): string[] {
     const rating = this.unit!.avgOverallRating;
     return [1, 2, 3, 4, 5].map((star) =>

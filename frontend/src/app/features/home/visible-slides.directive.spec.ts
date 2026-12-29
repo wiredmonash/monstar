@@ -33,7 +33,6 @@ describe('VisibleSlidesDirective', () => {
         .filter((link) => !link.closest('[inert], [aria-hidden="true"]'))
         .map((link) => link.textContent)
         .join();
-    // The slides move for half a second
     const settlesOn = async (slides: string) => {
       const start = performance.now();
       while (reachable() !== slides && performance.now() - start < 3000) {
