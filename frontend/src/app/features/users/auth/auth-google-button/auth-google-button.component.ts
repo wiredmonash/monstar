@@ -21,7 +21,6 @@ import { ButtonModule } from 'primeng/button';
 })
 export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
-  @Output() error = new EventEmitter<string>();
 
   @ViewChild('hiddenGoogleBtn', { static: true }) hiddenGoogleBtn!: ElementRef;
 
@@ -70,7 +69,6 @@ export class AuthGoogleButtonComponent implements OnInit {
     console.error('Failed to initialise the google auth button', err);
     this.hasError = true;
     this.isLoading = false;
-    this.error.emit('Failed to intialise google sign in');
   }
 
   trigger() {
