@@ -7,7 +7,7 @@ export type GpaScale = 'gpa' | 'cgpa';
 
 export interface Task {
   weight: number;
-  mark: number | null;
+  marks: (number | null)[];
   outOf: number;
   hurdle: number | null;
 }

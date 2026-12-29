@@ -1,0 +1,367 @@
+@import 'variables';
+@import '../grades.mixins';
+
+$muted: rgba(255, 255, 255, 0.7);
+$hairline: rgba(255, 255, 255, 0.12);
+$outline: rgba(255, 255, 255, 0.28);
+$warn: #ff9b96;
+
+@container (max-width: 44rem) {
+  .editor {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0.4rem;
+    padding: 0.25rem 0.75rem 0.75rem;
+
+    > * {
+      margin-top: 0.5rem;
+    }
+  }
+
+  .boxes {
+    grid-template-columns: repeat(auto-fill, minmax(max(2.8rem, 14.5%), 1fr));
+    gap: 0.4rem;
+  }
+
+  .first,
+  .done {
+    grid-area: 1 / 1 / auto / -1;
+  }
+
+  .first {
+    margin-right: 3.75rem;
+  }
+
+  .done {
+    justify-self: end;
+  }
+}
+
+@container (max-width: 20rem) {
+  .editor {
+    grid-template-columns: repeat(auto-fit, minmax(max(4.4rem, 40%), 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  article {
+    border-bottom: 1px solid $hairline;
+    container-type: inline-size;
+
+    &.open {
+      margin: 0 -1rem;
+      padding: 0 1rem 0.5rem;
+      border: 0;
+      background: #161616;
+    }
+  }
+
+  .line {
+    --row: transparent;
+    min-height: 3.75rem;
+
+    .open & {
+      min-height: 4.25rem;
+    }
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 0.75rem;
+
+    .blank & {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .code {
+    display: contents;
+    font-size: 1.05rem;
+
+    i {
+      display: none;
+      grid-area: 1 / 2 / span 2;
+      align-self: center;
+      margin: 0;
+      font-size: 0.85rem;
+    }
+
+    .open & i {
+      display: block;
+    }
+  }
+
+  .name {
+    grid-column: 1;
+    font-size: 0.85rem;
+  }
+
+  .tile,
+  .set,
+  .final ::ng-deep input {
+    min-width: 5.5rem;
+    height: 2.75rem;
+    box-sizing: border-box;
+    border: 1.5px solid var(--badge, $outline);
+    border-radius: 14px;
+    background: var(--badge, none);
+    color: var(--ink, white);
+    line-height: 2.6rem;
+    @include fade-colours;
+  }
+
+  .tile {
+    grid-area: 1 / 2 / span 2;
+    padding: 0 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-align: center;
+
+    i {
+      font-size: 0.7rem;
+    }
+
+    &.tried {
+      display: grid;
+      align-content: center;
+      border: 2px dashed $primary-color;
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    small {
+      color: $muted;
+      font-size: 0.7rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+  }
+
+  .entry {
+    position: relative;
+    grid-area: 1 / 2;
+    align-self: center;
+    padding: 0;
+
+    &.what-if {
+      --badge: transparent;
+      --ink: white;
+    }
+
+    .chip {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 3.2rem;
+      min-width: 0;
+      height: 2.75rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      pointer-events: none;
+    }
+  }
+
+  .final,
+  .final.known {
+    width: 5.5rem;
+  }
+
+  .entry.tried {
+    .final {
+      width: 6.75rem;
+    }
+
+    .chip {
+      top: 0.45rem;
+    }
+
+    .back {
+      width: 2.75rem;
+      margin-right: -1rem;
+      padding-right: 1rem;
+    }
+  }
+
+  .set,
+  .final.known ::ng-deep input {
+    padding: 0 2.6rem 0 0;
+    text-align: right;
+  }
+
+  .set,
+  .final.known ::ng-deep input,
+  .final.known ::ng-deep input::placeholder {
+    color: var(--ink, white);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .set:empty {
+    display: none;
+
+    + .chip {
+      position: static;
+      min-width: 5.5rem;
+      border: 1.5px solid $outline;
+      border-radius: 14px;
+      color: $muted;
+    }
+  }
+
+  .blank .entry,
+  .open .tile {
+    display: none;
+  }
+
+  .panel {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .hint {
+    padding-top: 0.75rem;
+  }
+
+  .needs {
+    ol {
+      flex: 1 1 100%;
+      grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr));
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    li {
+      gap: 0.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .chip {
+      @include small-chip;
+    }
+  }
+
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(max(8rem, 40%), 1fr));
+    column-gap: 0.6rem;
+
+    > * {
+      margin-top: 0.6rem;
+    }
+  }
+
+  .assessment,
+  .tiles .add {
+    min-height: 8rem;
+  }
+
+  .tiles .add.bar {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0;
+    border-radius: 14px;
+  }
+
+  .foot b + .start {
+    font-size: 0.8rem;
+  }
+
+  .field {
+    small {
+      left: 0.5rem;
+      font-size: 0.7rem;
+      letter-spacing: -0.025em;
+    }
+
+    ::ng-deep input {
+      padding-left: 0.5rem;
+    }
+  }
+
+  .average {
+    padding-left: 0.5rem;
+  }
+
+  .box {
+    small {
+      left: 0.45rem;
+    }
+
+    ::ng-deep input {
+      padding-left: 0.4rem;
+      font-size: 1rem;
+      letter-spacing: -0.04em;
+    }
+  }
+
+  .under {
+    column-gap: 0.5rem;
+
+    app-number-box {
+      width: 3.1rem;
+    }
+  }
+
+  .minimum {
+    gap: 0.25rem;
+  }
+
+  .what-if-slider {
+    --thumb: 26px;
+  }
+
+  .details {
+    label {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+
+    select {
+      flex: 1;
+      min-width: 0;
+      max-width: none;
+    }
+  }
+
+  @container (max-width: 20rem) {
+    .needs ol {
+      grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr));
+    }
+
+    .needs li {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  @container (max-width: 12rem) {
+    .line {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 0.6rem;
+    }
+
+    .entry {
+      grid-area: 2 / 1;
+      justify-self: start;
+    }
+
+    .tile {
+      grid-area: auto / 1 / auto / -1;
+      justify-self: start;
+    }
+
+    .try {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .what-if-slider {
+      grid-area: 2 / 1 / auto / -1;
+    }
+  }
+}

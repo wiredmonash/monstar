@@ -25,6 +25,12 @@ describe('GradesService', () => {
     store = TestBed.inject(GradesService);
   });
 
+  const unitOf = (id: string) => {
+    const found = store.record().units.find((unit) => unit.id === id);
+    if (!found) throw new Error(`No unit ${id}`);
+    return found;
+  };
+
   it('is empty until something is saved', () => {
     expect(store.record()).toEqual(EMPTY_RECORD);
   });
@@ -33,22 +39,23 @@ describe('GradesService', () => {
     const first = store.addUnit(FIT2004);
     const second = store.addUnit(FIT2004);
     expect(second).not.toBe(first);
-    expect(data()!.units.map((unit) => unit.id)).toEqual([second, first]);
+    expect(data()?.units.map((unit) => unit.id)).toEqual([second, first]);
   });
 
   it('undoes a removal and a clear, but not past the next edit', () => {
     const id = store.addUnit(FIT2004);
-    store.removeUnit(id);
+    store.removeUnit(unitOf(id));
     expect(store.record().units).toEqual([]);
+    expect(store.undoable()?.what).toBe('FIT2004 removed');
     store.undo();
     expect(store.record().units.length).toBe(1);
-    expect(store.canUndo()).toBeFalse();
+    expect(store.undoable()).toBeNull();
 
     store.clear();
     expect(store.record()).toEqual(EMPTY_RECORD);
-    expect(store.canUndo()).toBeTrue();
+    expect(store.undoable()?.what).toBe('All units removed');
     store.addUnit(FIT2004);
-    expect(store.canUndo()).toBeFalse();
+    expect(store.undoable()).toBeNull();
   });
 
   describe('units left', () => {
@@ -56,8 +63,7 @@ describe('GradesService', () => {
       store.record().laterUnits +
       store.record().units.filter(({ mark }) => mark === null).length;
     const setMark = (id: string, mark: number | null) => {
-      const unit = store.record().units.find((other) => other.id === id)!;
-      store.updateUnit({ ...unit, mark });
+      store.updateUnit({ ...unitOf(id), mark });
     };
 
     it('stays as typed while the student fills in the list', () => {
@@ -87,10 +93,18 @@ describe('GradesService', () => {
       expect(left()).toBe(1);
     });
 
+    it('stays within what the server takes when a unit is removed', () => {
+      store.update({ laterUnits: 48 });
+      const id = store.addUnit(FIT2004);
+      store.update({ laterUnits: 48 });
+      store.removeUnit(unitOf(id));
+      expect(left()).toBe(48);
+    });
+
     it('is what it was after a unit is removed, and after an undo', () => {
       store.update({ laterUnits: 8 });
       const id = store.addUnit(FIT2004);
-      store.removeUnit(id);
+      store.removeUnit(unitOf(id));
       expect(left()).toBe(8);
       store.undo();
       expect(left()).toBe(8);
@@ -105,7 +119,7 @@ describe('GradesService', () => {
     const theirs = { ...EMPTY_RECORD, targetWam: 91 };
     for (const now of [theirs, null]) {
       data.set(now);
-      expect(store.canUndo()).toBeFalse();
+      expect(store.undoable()).toBeNull();
       store.undo();
       expect(data()).toBe(now);
     }

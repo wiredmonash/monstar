@@ -1,7 +1,7 @@
 export const META_GRADES_TITLE = 'Monash WAM and GPA Calculator | MonSTAR';
 
 export const META_GRADES_DESCRIPTION =
-  'Work out your Monash WAM and GPA, and what you need on the final for each grade. Only you can see your marks.';
+  'Work out your Monash WAM and GPA, and what you still need for each grade. Only you can see your marks.';
 
 export const META_GRADES_KEYWORDS =
   'Monash WAM calculator, Monash GPA calculator, weighted average mark, grade calculator, final exam calculator, Monash University';

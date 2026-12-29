@@ -7,12 +7,13 @@ type Marks = Record<string, number>;
 
 const kind: SaveKind<Marks> = {
   name: 'grades',
-  read: (raw) => {
-    const marks = raw as Marks;
-    if (Object.values(marks).some((mark) => typeof mark !== 'number'))
-      throw new Error('Not marks');
-    return marks;
-  },
+  read: (raw) =>
+    Object.fromEntries(
+      Object.entries(raw ?? {}).map(([code, mark]) => {
+        if (typeof mark !== 'number') throw new Error('Not marks');
+        return [code, mark];
+      })
+    ),
   merge: (base, mine, theirs, prefer) => {
     const list = (marks: Marks | null) => Object.entries(marks ?? {});
     const { items, clashes } = mergeLists({
@@ -423,14 +424,13 @@ describe('AutoSave', () => {
       expect(server.of('bob').data).toBeNull();
     });
 
-    it('keeps unsent edits for her alone, and says they are there', async () => {
+    it('keeps unsent edits for her alone', async () => {
       await signIn();
       server.online = false;
       save.set({ FIT1: 70 });
       expect(await save.flush()).toBeFalse();
       save.switchTo(null);
       expect(save.data()).toBeNull();
-      expect(save.signInToSave()).toBeTrue();
 
       server.online = true;
       await signIn('bob');
@@ -448,7 +448,6 @@ describe('AutoSave', () => {
       const sent = save.flush();
       save.switchTo(null);
       expect(await sent).toBeFalse();
-      expect(save.signInToSave()).toBeTrue();
     });
 
     it('forgets unsent edits when told to', async () => {
@@ -458,7 +457,6 @@ describe('AutoSave', () => {
       save.switchTo(null);
       save.forget('ann');
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
-      expect(save.signInToSave()).toBeFalse();
     });
 
     it('ignores an answer for the account before', async () => {

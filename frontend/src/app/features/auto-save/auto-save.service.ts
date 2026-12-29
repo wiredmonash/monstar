@@ -10,8 +10,8 @@ import {
   map,
   timeout,
 } from 'rxjs';
-import { AutoSave, readJson, remove, unsentKey } from './auto-save';
-import { Known, SaveApi, SaveKind, SaveName, Unsent } from './auto-save.types';
+import { AutoSave, readUnsent, remove, unsentKey } from './auto-save';
+import { Known, SaveApi, SaveKind, SaveName } from './auto-save.types';
 import { same } from './merge.helper';
 
 const NAMES: SaveName[] = ['grades', 'planning'];
@@ -61,9 +61,9 @@ export class AutoSaveService {
 
   open<T>(kind: SaveKind<T>): AutoSave<T> {
     const known = this.opened.get(kind.name);
-    if (known) return known as unknown as AutoSave<T>;
+    if (known?.isFor(kind)) return known;
     const save = new AutoSave(kind, this.api);
-    this.opened.set(kind.name, save as unknown as AutoSave<unknown>);
+    this.opened.set(kind.name, save);
     if (this.account !== undefined) save.switchTo(this.stillSignedIn());
     return save;
   }
@@ -88,7 +88,7 @@ export class AutoSaveService {
 
   private async sendRaw(userId: string, name: SaveName): Promise<boolean> {
     const key = unsentKey(name, userId);
-    const unsent = readJson(key) as Unsent | null;
+    const unsent = readUnsent(key);
     if (!unsent) return true;
     const { base, data } = unsent;
     try {
