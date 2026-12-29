@@ -17,7 +17,7 @@ MonSTAR keeps most logic behind backend APIs, so we asked whether the course pla
 
 ## Decision
 
-The browser checks and orders plans, with the code in [`features/planner/engine/`](../../frontend/src/app/features/planner/engine/). The backend serves the unit rules (`GET /api/v2/units/planner`) and stores the plans that students save.
+The browser checks and orders plans, with the code in [`features/planner/engine/`](../../frontend/src/app/features/planner/engine/). The backend serves the unit rules (`GET /api/v2/planning/units`) and stores the plans that students save.
 
 For other features: logic goes behind an API when it needs the database or a secret, or when other people rely on its result.
 
