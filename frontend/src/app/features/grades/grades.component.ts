@@ -45,6 +45,7 @@ import { Group } from './grades.types';
 import { holdStill, isFolding } from './hold-still.helper';
 import { NumberBoxComponent } from './number-box/number-box.component';
 import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
+import { StartCardComponent } from './start-card/start-card.component';
 import { UnitSearchComponent } from './unit-search/unit-search.component';
 import { FoundUnit } from './unit-search/unit-search.types';
 
@@ -72,6 +73,7 @@ function markOf(unit: RecordUnit): number {
     NumberBoxComponent,
     RouterLink,
     SkeletonModule,
+    StartCardComponent,
     UnitSearchComponent,
   ],
   templateUrl: './grades.component.html',

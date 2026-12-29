@@ -185,7 +185,7 @@ describe('GradesComponent', () => {
     page = fixture.nativeElement;
     fixture.detectChanges();
     expect(find('.units').inert).toBeTrue();
-    expect(page.querySelector('.empty')).toBeNull();
+    expect(page.querySelector('app-start-card')).toBeNull();
     TestBed.inject(UserService).validateSession().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
@@ -201,6 +201,21 @@ describe('GradesComponent', () => {
     sessionStorage.clear();
     root.style.overflowAnchor = '';
     resize('');
+  });
+
+  it('starts with one card, until there is a unit', async () => {
+    const isShown = (selector: string) => find(selector).offsetHeight > 0;
+    expect(isShown('app-start-card [role="combobox"]')).toBeTrue();
+    expect(page.querySelector('header app-unit-search')).toBeNull();
+    expect(isShown('.score')).toBeFalse();
+    expect(isShown('.units')).toBeFalse();
+    expect(text('.foot')).toBe('Malaysia (CGPA)');
+    await add('FIT2004');
+    expect(page.querySelector('app-start-card')).toBeNull();
+    expect(isShown('header [role="combobox"]')).toBeTrue();
+    expect(isShown('.score')).toBeTrue();
+    expect(text('.units .summary')).toContain('FIT2004');
+    expect(text('.foot')).toContain('Clear');
   });
 
   it('counts a level 1 unit half', async () => {
@@ -1253,7 +1268,7 @@ describe('GradesComponent', () => {
     button('Yes, clear');
     await settle();
     expect(document.activeElement).toBe(find('.undo button'));
-    expect(text('.wam dd')).toBe('–');
+    expect(page.querySelector('app-start-card')).not.toBeNull();
     click('.undo button');
     expect(text('.wam dd')).toBe('70.000');
   });
@@ -1315,10 +1330,11 @@ describe('GradesComponent', () => {
       fixture.detectChanges();
       expect(page.querySelector('.units p-skeleton')).not.toBeNull();
       expect(text('.score')).not.toContain('0 finished');
+      expect(page.querySelector('app-start-card')).toBeNull();
       http().expectOne(forSaves).flush({ version: 0, data: null });
       await settle(20);
       expect(page.querySelector('p-skeleton')).toBeNull();
-      expect(text('.score')).toContain('0 finished units');
+      expect(page.querySelector('app-start-card')).not.toBeNull();
     });
 
     it('asks which mark is right when another device changed it too', async () => {

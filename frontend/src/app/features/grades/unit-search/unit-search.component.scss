@@ -7,7 +7,7 @@
   > i {
     position: absolute;
     left: 1.15rem;
-    top: 1.05rem;
+    top: calc(50% - 0.5em);
     color: rgba(255, 255, 255, 0.5);
     pointer-events: none;
   }

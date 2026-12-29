@@ -1,9 +1,10 @@
 @let r = record();
 @let loading = save.status() === 'checking';
+@let starting = save.ready() && r.units.length === 0;
 <div class="page">
   <header>
     <h1>Grades</h1>
-    @if (!full()) {
+    @if (!full() && !starting) {
       <app-unit-search [inert]="!save.ready()" (picked)="add($event)" />
     }
   </header>
@@ -50,7 +51,17 @@
     }
   </div>
 
-  <section #card class="score" aria-label="Your score" [inert]="!save.ready()">
+  @if (starting) {
+    <app-start-card (picked)="add($event)" />
+  }
+
+  <section
+    #card
+    class="score"
+    aria-label="Your score"
+    [hidden]="starting"
+    [inert]="!save.ready()"
+  >
     <dl aria-live="polite">
       <div class="wam">
         <dt>Your WAM</dt>
@@ -155,6 +166,7 @@
   <section
     class="units"
     aria-label="Your units"
+    [hidden]="starting"
     [inert]="!save.ready()"
     [style.--wam]="placeOf(wam() ?? r.targetWam)"
     [style.--has-wam]="wam() === null ? 0 : 1"
@@ -247,13 +259,6 @@
           </button>
         }
       }
-    } @empty {
-      @if (save.ready()) {
-        <div class="empty">
-          <i class="pi pi-calculator" aria-hidden="true"></i>
-          <p>Add a unit to start.</p>
-        </div>
-      }
     }
   </section>
 
@@ -261,8 +266,10 @@
     <p class="status" aria-live="polite">
       @switch (save.status()) {
         @case ('account') {
-          <i class="pi pi-lock" aria-hidden="true"></i>
-          <span>Saved to your account. Only you can see this.</span>
+          @if (!starting) {
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span>Saved to your account. Only you can see this.</span>
+          }
         }
         @case ('saving') {
           <i class="pi pi-lock" aria-hidden="true"></i>
@@ -298,11 +305,11 @@
         >
           Keep them
         </button>
-      } @else {
+      } @else if (!starting) {
         <button
           type="button"
           class="clear"
-          [disabled]="r.units.length === 0 || !save.ready()"
+          [disabled]="!save.ready()"
           (click)="askToClear(true)"
         >
           <i class="pi pi-trash" aria-hidden="true"></i> Clear

@@ -3,9 +3,6 @@
 
 $muted: rgba(255, 255, 255, 0.7);
 $hairline: rgba(255, 255, 255, 0.15);
-$lilac: #e4c9ff;
-$lilac-deep: #d8baff;
-$ink: #1c1822;
 
 @each $name in wam, target, at, from, to {
   @property --#{$name} {
@@ -153,6 +150,10 @@ header {
   background: $lilac;
   color: $ink;
   overflow: hidden;
+
+  &[hidden] {
+    display: none;
+  }
 
   &::before {
     content: '';
@@ -499,21 +500,6 @@ dd {
   i {
     margin-right: 0.25rem;
     font-size: 0.8rem;
-  }
-}
-
-.empty {
-  padding: 2.5rem 1rem;
-  color: $muted;
-  text-align: center;
-
-  i {
-    color: $primary-color;
-    font-size: 2.5rem;
-  }
-
-  p {
-    margin: 0.75rem 0 0;
   }
 }
 
