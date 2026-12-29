@@ -3,11 +3,12 @@ import type { PipelineStage, UpdateQuery } from 'mongoose';
 import type { Id } from '@shared/types';
 
 import Unit from './unit.model';
-import type { IUnit } from './unit.types';
+import type { IUnit, UnitQuery } from './unit.types';
 
 /**
  * Most of a unit's size, and nothing a unit card shows. Listed by what to leave
  * out, because naming the fields to keep made the list query 2 ms slower.
+ * A field added here must also leave `ListedUnit` in the frontend's unit.schema.ts.
  */
 const NOT_ON_CARDS = {
   description: 0,
@@ -109,6 +110,13 @@ class UnitRepository {
       { $sort: { reviewCount: -1 } },
       { $limit: n },
       { $project: NOT_ON_CARDS },
+    ]);
+  }
+
+  static async countBySchool(query: UnitQuery) {
+    return await Unit.aggregate<{ _id: string; units: number }>([
+      { $match: query },
+      { $group: { _id: '$school', units: { $sum: 1 } } },
     ]);
   }
 

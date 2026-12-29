@@ -191,7 +191,7 @@ class UserService {
   static updateUser = async (
     requestingUserId: string,
     targetUserId: string,
-    username?: string
+    username?: unknown
   ) => {
     const requestingUser = await UserRepository.findById(requestingUserId);
     if (!requestingUser)
@@ -207,7 +207,7 @@ class UserService {
         'You are not authorised to update user details'
       );
 
-    if (!username)
+    if (typeof username !== 'string' || !username)
       throw new Error400BadRequest('Username is required to update');
 
     const trimmed = username.trim();
