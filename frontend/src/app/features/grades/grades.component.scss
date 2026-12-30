@@ -451,6 +451,12 @@ dd {
     }
   }
 
+  .chip {
+    @container (max-width: 13.5rem) {
+      @include small-chip;
+    }
+  }
+
   @media (max-width: 40em) {
     height: auto;
     padding: 1.55rem 0 1.65rem;

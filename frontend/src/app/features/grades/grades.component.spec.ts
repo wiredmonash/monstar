@@ -631,6 +631,15 @@ describe('GradesComponent', () => {
     expect(numbers()).toEqual(['80', '70', '60', '50']);
   });
 
+  it('shows smaller grades on a short scale', () => {
+    show([unit('FIT2004', { mark: 70 })]);
+    const height = () => find('.ruler .chip').offsetHeight;
+    resize('width: 1200px; height: 800px');
+    const usual = height();
+    resize('width: 641px; height: 800px');
+    expect(height()).toBeLessThan(usual);
+  });
+
   it('opens one assessment at a time, and shows a refusal first', async () => {
     show([
       unit('FIT2004', {
