@@ -42,6 +42,7 @@ function onlyNumber(text: string): string {
       (blur)="leave()"
       (keydown.enter)="slip() ? $event.stopPropagation() : leave()"
       (focus)="entered = true; box.select()"
+      (mouseup)="keepSelection($event)"
       (click)="entered && box.select(); entered = false"
     />
     @if (slip(); as message) {
@@ -88,6 +89,10 @@ export class NumberBoxComponent implements OnDestroy {
 
   ngOnDestroy() {
     clearTimeout(this.timer);
+  }
+
+  protected keepSelection(event: Event) {
+    if (this.entered) event.preventDefault();
   }
 
   protected type() {

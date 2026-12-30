@@ -240,10 +240,14 @@ describe('NumberBoxComponent', () => {
 
   it('selects its number on the tap that enters it, not on later ones', () => {
     set('value', 100);
+    const letGo = () =>
+      box.dispatchEvent(new MouseEvent('mouseup', { cancelable: true }));
     box.focus();
     const select = spyOn(box, 'select').and.callThrough();
+    expect(letGo()).toBeFalse();
     box.click();
     expect(select).toHaveBeenCalledTimes(1);
+    expect(letGo()).toBeTrue();
     document.execCommand('insertText', false, '20');
     expect(saved).toEqual([20]);
     box.click();
