@@ -156,6 +156,7 @@ describe('GradesComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
+    window.scrollTo({ top: 0, behavior: 'instant' });
     units = jasmine.createSpyObj('GetUnitService', ['getUnitsFiltered']);
     units.getUnitsFiltered.and.callFake(({ search }) =>
       of({
@@ -1167,7 +1168,6 @@ describe('GradesComponent', () => {
     beforeEach(() => {
       resize('width: 390px; height: 800px');
       root.style.overflowAnchor = 'none';
-      window.scrollTo({ top: 0, behavior: 'instant' });
       fixture.autoDetectChanges();
     });
 
