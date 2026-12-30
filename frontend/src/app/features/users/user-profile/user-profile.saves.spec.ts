@@ -166,7 +166,7 @@ describe('UserProfileComponent logout button', () => {
       return button().textContent.trim();
     };
     const button = () =>
-      fixture.nativeElement.querySelector('app-logout-button');
+      fixture.nativeElement.querySelector('app-logout-button button');
     fixture.detectChanges();
     return { saved, loggedOut, button, says };
   };

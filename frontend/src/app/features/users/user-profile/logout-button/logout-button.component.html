@@ -1,6 +1,6 @@
-<div class="logout-button-container" [class.busy]="step()">
+<button type="button" class="logout-button-container" [class.busy]="step()">
   @if (step()) {
     <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
   }
-  <div class="text-container" aria-live="polite">{{ step() ?? 'Logout' }}</div>
-</div>
+  {{ step() ?? 'Logout' }}
+</button>
