@@ -386,10 +386,11 @@ export class GradeUnitComponent {
     const id = nextId(this.unit().tasks);
     this.turnTo(id, Array.from(tiles).at(-1) ?? page, '.task-name', () => {
       const { tasks } = this.unit();
+      const left = this.weightFor();
       const added: RecordTask = {
         id,
         name: '',
-        weight: this.weightFor(),
+        weight: left < 100 ? left : 0,
         marks: [null],
         outOf: 100,
         hurdle: null,

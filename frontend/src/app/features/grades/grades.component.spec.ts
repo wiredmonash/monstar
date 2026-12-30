@@ -331,7 +331,7 @@ describe('GradesComponent', () => {
     expect(input('.final input').placeholder).toBe('Final mark');
     click('.add');
     expect(text('.editor')).toBe(
-      'NameWorth %How manyYour markOut of Hurdle Remove What if I get'
+      'NameWorth %How manyYour markOut of Hurdle Remove Worth 0%, so it does not change your mark.'
     );
   });
 
@@ -349,6 +349,23 @@ describe('GradesComponent', () => {
     expect(text('.needs ol')).toBe('PCDHD–');
     expect(text('.entry .chip')).toBe('D');
     expect(text('.wam dd')).toBe('70.000');
+  });
+
+  it('counts no assessment before the student says what it is worth', async () => {
+    const worth = (number: number) =>
+      input(`[aria-label="Worth, per cent, Assessment ${number}"]`);
+    await add('FIT2004');
+    click('.add');
+    expect(worth(1).value).toBe('');
+    expect(worth(1).placeholder).toBe('?');
+    enter('[aria-label="Your mark, Assessment 1"]', '78');
+    expect(text('.needs small')).toBe('on average for the last 100%');
+    expect(text('.wam dd')).toBe(noWamYet);
+    click('.add');
+    expect(worth(2).value).toBe('');
+    enter('[aria-label="Worth, per cent, Assessment 2"]', '60');
+    click('.add');
+    expect(worth(3).value).toBe('40');
   });
 
   it('keeps the circle between the marks a unit can still end on', () => {
@@ -535,6 +552,7 @@ describe('GradesComponent', () => {
     click('.add');
     const mark = '[aria-label^="Your mark"]';
     const outOf = '[aria-label^="Out of,"]';
+    enter('[aria-label^="Worth"]', '100');
     enter(outOf, '20');
     enter(mark, '15');
     enter(mark, '155', 'input');
@@ -933,7 +951,7 @@ describe('GradesComponent', () => {
     click('.add');
     await settle();
     const third = '[aria-label="Worth, per cent, Assessment 3"]';
-    expect(input(third).value).toBe('0');
+    expect(input(third).value).toBe('');
     enter(third, '1', 'input');
     expect(text('.worth [role="alert"]')).toBe('Lower another one first');
     const { tasks } = TestBed.inject(GradesService).record().units[0];
@@ -1326,6 +1344,7 @@ describe('GradesComponent', () => {
   it('turns a missed hurdle into 45 NH', async () => {
     await add('FIT2004');
     click('.add');
+    enter('[aria-label^="Worth"]', '100');
     click('.hurdle');
     enter('[aria-label^="Your mark"]', '49');
     expect(text('.entry .chip')).toBe('NH');

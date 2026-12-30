@@ -322,9 +322,10 @@
                     [label]="
                       (several ? 'In total' : 'Worth') + ', per cent, ' + name
                     "
+                    placeholder="?"
                     [max]="most"
                     [maxNote]="weightNote(most)"
-                    [value]="task.weight"
+                    [value]="task.weight || null"
                     (changed)="setTask(task, { weight: $event ?? task.weight })"
                   />
                 </label>
