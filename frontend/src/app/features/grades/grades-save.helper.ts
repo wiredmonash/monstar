@@ -1,6 +1,6 @@
 import { SaveKind } from '@features/auto-save/auto-save.types';
 import { mergeLists, same } from '@features/auto-save/merge.helper';
-import { readRecord } from './engine/grade-record';
+import { EMPTY_RECORD, readRecord } from './engine/grade-record';
 import { GradeRecord, RecordUnit } from './engine/grade-record.types';
 
 const contentOf = ({ id: _, tasks, ...unit }: RecordUnit) => ({
@@ -34,10 +34,10 @@ export const GRADES: SaveKind<GradeRecord> = {
   name: 'grades',
   read: readRecord,
   merge(base, mine, theirs, prefer) {
-    const before = base?.units ?? [];
+    const before = base ?? EMPTY_RECORD;
     const { items: units, clashes } = mergeLists({
-      base: before,
-      mine: pairUp(before, mine.units, theirs.units),
+      base: before.units,
+      mine: pairUp(before.units, mine.units, theirs.units),
       theirs: theirs.units,
       keyOf: ({ id }) => id,
       contentOf,
@@ -45,7 +45,7 @@ export const GRADES: SaveKind<GradeRecord> = {
     });
     const setting = <K extends 'targetWam' | 'laterUnits' | 'malaysia'>(
       key: K
-    ) => (base && mine[key] !== base[key] ? mine : theirs)[key];
+    ) => (mine[key] !== before[key] ? mine : theirs)[key];
     return {
       data: {
         version: 1,

@@ -114,15 +114,13 @@ describe('merging the grades of two devices', () => {
     });
   });
 
-  it('keeps the settings of the account if they have nothing in common', () => {
+  it('keeps the settings changed here, and takes the others', () => {
     const mine = record([unit('FIT3')], { targetWam: 60, malaysia: true });
     const theirs = record([unit('FIT4')], { targetWam: 80, laterUnits: 5 });
     const { data } = GRADES.merge(null, mine, theirs);
-    expect([data.targetWam, data.laterUnits, data.malaysia]).toEqual([
-      80,
-      5,
-      false,
-    ]);
+    expect([data.targetWam, data.laterUnits, data.malaysia])
+      .withContext('on a new account')
+      .toEqual([60, 5, true]);
     expect(GRADES.merge(theirs, { ...theirs, targetWam: 85 }, theirs).data)
       .withContext('changed here since')
       .toEqual({ ...theirs, targetWam: 85 });
