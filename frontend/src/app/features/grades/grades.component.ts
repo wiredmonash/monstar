@@ -344,13 +344,11 @@ export class GradesComponent implements DoCheck, OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
-        const scroll = () => {
+        const scroll = (still = false) => {
           if (!unit?.isConnected) return;
-          requestAnimationFrame(
-            this.growing?.playState === 'running'
-              ? scroll
-              : () => unit.scrollIntoView({ block: 'start' })
-          );
+          const growing = this.growing?.playState === 'running';
+          if (still && !growing) unit.scrollIntoView({ block: 'start' });
+          else requestAnimationFrame(() => scroll(!growing));
         };
         clearTimeout(this.scrolling);
         this.scrolling = setTimeout(scroll, after);
