@@ -1076,8 +1076,12 @@ describe('GradesComponent', () => {
 
   it('leads from a new unit back to the search box', async () => {
     await add('FIT2004');
+    window.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+    const box = find('[role="combobox"]');
+    expect(box.getBoundingClientRect().top).toBeLessThan(0);
     click('.another');
-    expect(document.activeElement).toBe(find('[role="combobox"]'));
+    expect(document.activeElement).toBe(box);
+    expect(box.getBoundingClientRect().top).toBeGreaterThan(0);
     await add('FIT3155');
     expect(page.querySelectorAll('.another').length).toBe(1);
     click('.summary');

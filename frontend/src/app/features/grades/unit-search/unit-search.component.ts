@@ -69,7 +69,9 @@ export class UnitSearchComponent {
   );
 
   focus() {
-    this.input().nativeElement.focus();
+    const box = this.input().nativeElement;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'center' });
   }
 
   protected type(value: string) {
