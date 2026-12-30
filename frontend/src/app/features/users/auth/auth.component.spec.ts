@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
@@ -57,6 +57,18 @@ describe('AuthComponent', () => {
     });
     fixture.detectChanges();
     expect(nativeElement.textContent).toContain('Sign in to use Grades');
+  });
+
+  it('stays where the student went while it was signing them in', async () => {
+    const answer = new Subject<object>();
+    const fixture = create(answer);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/auth');
+    fixture.componentInstance.onGoogleCredential('token');
+    await router.navigateByUrl('/grades');
+    answer.next({});
+    await fixture.whenStable();
+    expect(router.url).toBe('/grades');
   });
 
   it('tells a student who is signed in why they are asked again', () => {
