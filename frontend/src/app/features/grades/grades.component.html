@@ -298,8 +298,12 @@
     <div class="files prevent-select">
       @if (clearing()) {
         <span id="clear-question"
-          >Remove all {{ r.units.length }}
-          {{ r.units.length === 1 ? 'unit' : 'units' }}?</span
+          >Remove
+          {{
+            r.units.length === 1
+              ? r.units[0].code
+              : 'all ' + r.units.length + ' units'
+          }}?</span
         >
         <button type="button" class="danger" (click)="clear()">
           Yes, clear
@@ -310,7 +314,7 @@
           aria-describedby="clear-question"
           (click)="askToClear(false)"
         >
-          Keep them
+          {{ r.units.length === 1 ? 'Keep it' : 'Keep them' }}
         </button>
       } @else if (!starting) {
         <button

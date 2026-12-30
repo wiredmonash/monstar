@@ -1415,10 +1415,10 @@ describe('GradesComponent', () => {
     fixture.autoDetectChanges();
     enter('[aria-label="Final mark, FIT2004"]', '70');
     button('Clear');
-    expect(text('.files')).toContain('Remove all 1 unit?');
+    expect(text('.files')).toContain('Remove FIT2004?');
     await settle();
     expect(document.activeElement).toBe(find('.keep'));
-    button('Keep them');
+    button('Keep it');
     await settle();
     expect(document.activeElement).toBe(find('.clear'));
     expect(text('.wam dd')).toBe('70.000');
@@ -1429,6 +1429,9 @@ describe('GradesComponent', () => {
     expect(page.querySelector('app-start-card')).not.toBeNull();
     click('.undo button');
     expect(text('.wam dd')).toBe('70.000');
+    show([unit('FIT2004'), unit('FIT2099')]);
+    button('Clear');
+    expect(text('.files')).toContain('Remove all 2 units?');
   });
 
   it('answers what the target WAM takes', () => {
