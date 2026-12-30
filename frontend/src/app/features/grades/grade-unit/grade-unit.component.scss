@@ -85,6 +85,10 @@ article {
   text-align: left;
   cursor: pointer;
 
+  &:focus-visible {
+    scroll-margin: 1rem 0;
+  }
+
   &::after {
     content: '';
     position: absolute;

@@ -368,6 +368,24 @@ export class GradesComponent implements DoCheck, OnDestroy {
     this.focusOn('.undo button');
   }
 
+  protected undo(tapped: boolean) {
+    const change = this.store.undoable();
+    const back = change?.old.units.find(
+      (unit) => !change.now.units.includes(unit)
+    );
+    this.store.undo();
+    if (!back) return;
+    afterNextRender(
+      () => {
+        const row = this.rowOf(back.id)?.querySelector<HTMLElement>('.summary');
+        row?.focus({ preventScroll: true });
+        if (!tapped)
+          row?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      },
+      { injector: this.injector }
+    );
+  }
+
   private focusOn(selector: string) {
     afterNextRender(
       () =>

@@ -1275,6 +1275,21 @@ describe('GradesComponent', () => {
       }
     });
 
+    it('shows the keyboard the unit of an undo, but moves nothing for a tap', async () => {
+      const tasks = [task({ name: 'Quiz' })];
+      for (const detail of [0, 1]) {
+        show([unit('FIT2004', { tasks }), ...others()]);
+        click('.summary');
+        openTile('Quiz');
+        click('[aria-label="Remove Quiz"]');
+        window.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+        find('.undo button').dispatchEvent(new MouseEvent('click', { detail }));
+        await settle();
+        expect(document.activeElement).toBe(find('.summary'));
+        expect(topOf(find('.summary')) >= 0).toBe(detail === 0);
+      }
+    });
+
     it('lets the student scroll while the card at the top still grows', async () => {
       show([unit('FIT2004'), ...others({ mark: 70 })]);
       click('.summary');
@@ -1508,6 +1523,8 @@ describe('GradesComponent', () => {
     expect(page.querySelector('app-start-card')).not.toBeNull();
     click('.undo button');
     expect(text('.wam dd')).toBe('70.000');
+    await settle();
+    expect(document.activeElement).toBe(find('.summary'));
     show([unit('FIT2004'), unit('FIT2099')]);
     button('Clear');
     expect(text('.files')).toContain('Remove all 2 units?');
@@ -1530,8 +1547,10 @@ describe('GradesComponent', () => {
     await settle(50);
     expect(page.querySelectorAll('article').length).toBe(1);
     expect(text('.undo span')).toBe('FIT2004 removed');
+    fixture.autoDetectChanges();
     click('.undo button');
     expect(page.querySelectorAll('article').length).toBe(2);
+    expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
   });
 
   it('answers what the target WAM takes', () => {

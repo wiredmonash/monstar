@@ -415,7 +415,7 @@
     @if (store.undoable(); as change) {
       <p class="undo">
         <span>{{ change.what }}</span>
-        <button type="button" (click)="store.undo()">Undo</button>
+        <button type="button" (click)="undo($event.detail > 0)">Undo</button>
       </p>
     }
   </div>
