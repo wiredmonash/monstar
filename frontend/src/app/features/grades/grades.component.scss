@@ -26,6 +26,7 @@ $hairline: rgba(255, 255, 255, 0.15);
   @include by-width;
   --row: #{$fg-dark-color};
   --t: 0.3s;
+  --fade: 0.3s;
   --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
   display: block;
   font-family: $poppins;
@@ -33,11 +34,33 @@ $hairline: rgba(255, 255, 255, 0.15);
 
   @media (prefers-reduced-motion: reduce) {
     --t: 0s;
+    --fade: 0s;
   }
 }
 
 :host(.sliding) {
   --t: 0s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+:is(app-start-card, app-unit-search, .score > *, .units) {
+  animation: appear var(--fade) ease-out;
+}
+
+.loading :is(app-unit-search, .score, .units, .foot, .rules) {
+  animation: appear var(--fade) 0.4s backwards;
 }
 
 .page {
@@ -143,6 +166,7 @@ header {
   position: relative;
   display: grid;
   grid-template-columns: minmax(27rem, auto) minmax(0, 1fr);
+  align-content: start;
   gap: 1rem 3rem;
   box-sizing: border-box;
   padding: 2rem 2.5rem;
@@ -683,6 +707,7 @@ dd {
   background: $bg-dark-color;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
+  animation: rise var(--fade) var(--ease);
 }
 
 .undo {

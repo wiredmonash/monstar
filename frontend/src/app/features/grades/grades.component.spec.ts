@@ -140,12 +140,17 @@ describe('GradesComponent', () => {
     guess: null,
     ...change,
   });
+  const finishGrowing = () =>
+    find('.score')
+      .getAnimations()
+      .forEach((growing) => growing.finish());
   const show = (units: RecordUnit[]) => {
     TestBed.inject(GradesService).replace(
       { ...EMPTY_RECORD, units },
       'Units shown'
     );
     fixture.detectChanges();
+    finishGrowing();
   };
 
   beforeEach(async () => {
@@ -1016,7 +1021,10 @@ describe('GradesComponent', () => {
   it('brings a new unit to the top, and the keyboard with it', async () => {
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     await add('FIT2004');
-    await settle();
+    await settle(50);
+    expect(scroll).not.toHaveBeenCalled();
+    finishGrowing();
+    await settle(50);
     expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
     expect(scroll.calls.mostRecent().object).toBe(find('article'));
     expect(document.activeElement).toBe(find('.summary'));
@@ -1163,8 +1171,22 @@ describe('GradesComponent', () => {
       }
     });
 
+    it('starts the card with the WAM where the start card was', async () => {
+      const start = find('app-start-card').getBoundingClientRect();
+      await add('FIT2004');
+      const card = find('.score');
+      const [growing] = card.getAnimations();
+      growing.currentTime = 0;
+      expect(topOf(card)).toBeCloseTo(start.top, 0);
+      expect(card.offsetHeight).toBeCloseTo(start.height, 0);
+      growing.finish();
+      expect(topOf(card)).toBeGreaterThan(start.top);
+      expect(card.offsetHeight).toBeLessThan(start.height);
+    });
+
     it('leaves room for the WAM above a new unit', async () => {
       await add('FIT2004');
+      finishGrowing();
       await settle(50);
       find('.final input').focus({ preventScroll: true });
       enter('.final input', '80', 'input');
@@ -1493,6 +1515,7 @@ describe('GradesComponent', () => {
         .flush({ _id: 'b' });
       fixture.detectChanges();
       expect(page.querySelector('.units p-skeleton')).not.toBeNull();
+      expect(getComputedStyle(find('.units')).animationDelay).toBe('0.4s');
       expect(text('.score')).not.toContain('0 finished');
       expect(page.querySelector('app-start-card')).toBeNull();
       http().expectOne(forSaves).flush({ version: 0, data: null });

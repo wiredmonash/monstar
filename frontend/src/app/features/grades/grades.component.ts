@@ -231,9 +231,14 @@ export class GradesComponent implements DoCheck, OnDestroy {
     if (record === drawn || this.sliding()) return;
     if (drawn?.units.length && record.units.length === 0)
       window.scrollTo({ top: 0, behavior: 'instant' });
-    if (record.units.length !== drawn?.units.length) return;
-    const { height } = this.card().nativeElement.getBoundingClientRect();
-    afterNextRender(() => this.growFrom(height), { injector: this.injector });
+    const start = this.host.nativeElement.querySelector('app-start-card');
+    if (!start && record.units.length !== drawn?.units.length) return;
+    const { top, height } = (
+      start ?? this.card().nativeElement
+    ).getBoundingClientRect();
+    afterNextRender(() => this.growFrom(height, start && top), {
+      injector: this.injector,
+    });
   }
 
   protected press({ target }: Event) {
@@ -242,14 +247,17 @@ export class GradesComponent implements DoCheck, OnDestroy {
     );
   }
 
-  private growFrom(before: number) {
+  private growFrom(before: number, startTop: number | null) {
     const card = this.card().nativeElement;
     this.growing?.cancel();
-    const { height, bottom } = card.getBoundingClientRect();
-    if (height === before || bottom < 0) return;
+    const { top, height, bottom } = card.getBoundingClientRect();
+    if (height === before || bottom <= 0) return;
     const style = getComputedStyle(card);
     this.growing = card.animate(
-      { height: [`${before}px`, `${height}px`] },
+      {
+        height: [`${before}px`, `${height}px`],
+        marginTop: [`${(startTop ?? top) - top}px`, '0px'],
+      },
       {
         duration: 1000 * parseFloat(style.getPropertyValue('--t')),
         easing: style.getPropertyValue('--ease'),
@@ -316,11 +324,16 @@ export class GradesComponent implements DoCheck, OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
+        const scroll = () => {
+          if (!unit?.isConnected) return;
+          requestAnimationFrame(
+            this.growing?.playState === 'running'
+              ? scroll
+              : () => unit.scrollIntoView({ block: 'start' })
+          );
+        };
         clearTimeout(this.scrolling);
-        this.scrolling = setTimeout(
-          () => unit?.scrollIntoView({ block: 'start' }),
-          after
-        );
+        this.scrolling = setTimeout(scroll, after);
       },
       { injector: this.injector }
     );

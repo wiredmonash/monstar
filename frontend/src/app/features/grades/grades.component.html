@@ -2,7 +2,7 @@
 @let loading = save.status() === 'checking';
 @let starting = save.ready() && r.units.length === 0;
 @let noWamYet = wam() === null && r.units.length > 0;
-<div class="page">
+<div class="page" [class.loading]="loading">
   <header>
     <h1>Grades</h1>
     @if (!full() && !starting) {
