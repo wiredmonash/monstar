@@ -6,8 +6,8 @@
 
 echo "Checking if deployment should proceed..."
 
-# Always skip Dependabot branches. Previews get production secrets, and
-# nobody has reviewed the dependency code these branches bring in.
+# Always skip Dependabot branches. Previews can write to the development
+# database, and nobody has reviewed the dependency code these branches bring in.
 if [[ "$VERCEL_GIT_COMMIT_REF" == dependabot/* ]]; then
   echo "Dependabot branch. Skipping deployment."
   exit 0

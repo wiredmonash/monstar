@@ -346,9 +346,12 @@ as regenerating AI overviews.  That string's database user can read and write
 every database on the cluster.
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
-use the same database and secrets.  Vercel's login protection limits who can open them, and
-builds from forks need our approval.  Anyone who can push a branch to the
-repository can still run code against production data.
+run on a separate development database.  Their database user cannot open the
+production database, and they have their own token-signing secret and no keys
+for Upstash, Cloudinary or Gemini.  Vercel's login protection limits who can
+open them, and builds from forks need our approval.  The development database
+holds a few accounts with real email addresses, and anyone who can push a
+branch to the repository can reach it.
 
 \begin{table}[htbp]
   \centering
@@ -527,13 +530,8 @@ We found these while preparing this statement.
     646 student accounts still used their authcate.
   \item \textbf{Production secrets reach beyond production.}  Developers
     keep the production database connection string locally, and its database
-    user can read and write every database on the shared cluster.  Vercel
-    also gives every branch preview the production database connection
-    string and token-signing secret, so all 14 accounts that can push to
-    GitHub can reach production data.  Dependabot's branches no longer build
-    previews, so its dependency updates reach these secrets only after
-    someone reviews and merges them.  Issue \#331 covers a least-privilege
-    database user.  Previews also need their own database and secrets, and the
+    user can read and write every database on the shared cluster.  Issue
+    \#331 covers a least-privilege database user, and the
     GitHub, Vercel and Atlas access lists need a review.
   \item \textbf{No database backups.}  The free Atlas tier takes none, so an
     accidental deletion or a bad write cannot be undone.  A scheduled export
