@@ -152,6 +152,15 @@ describe('AutoSaveService', () => {
     }
   }));
 
+  it('hides the marks when it slept while another tab signed out', fakeAsync(() => {
+    arriveAs('ann');
+    const save = saves.open(kind);
+    load('ann', 1, { FIT1: 70 });
+    localStorage.setItem(ACCOUNT_KEY, '');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(save.data()).toBeNull();
+  }));
+
   it('shows the marks again once the student signs back in', fakeAsync(() => {
     arriveAs('ann');
     const save = saves.open(kind);

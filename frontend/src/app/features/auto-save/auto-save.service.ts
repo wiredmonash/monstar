@@ -129,6 +129,7 @@ export class AutoSaveService {
   }
 
   private wake() {
+    this.switchAll();
     this.opened.forEach((save) => save.wake());
   }
 
