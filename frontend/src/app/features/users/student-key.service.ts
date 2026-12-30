@@ -140,10 +140,8 @@ export class StudentKeyService {
     return key;
   }
 
-  private async fetchKey({
-    userId,
-    idToken,
-  }: GoogleSignIn): Promise<CryptoKey> {
+  private async fetchKey(signIn: GoogleSignIn): Promise<CryptoKey> {
+    const { userId, idToken } = signIn;
     const { publicKey, privateKey } = await this.getLock();
     const response = await fetch(environment.keyServiceUrl, {
       method: 'POST',
@@ -162,6 +160,7 @@ export class StudentKeyService {
       false,
       ['encrypt', 'decrypt']
     );
+    if (this.signIn !== signIn) throw new Error('Signed out in the meantime');
     this.keys.set(userId, key);
     await keyStore('readwrite', (keys) => keys.put(key, userId));
     return key;

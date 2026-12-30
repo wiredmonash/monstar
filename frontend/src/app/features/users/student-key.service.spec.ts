@@ -115,4 +115,13 @@ describe('StudentKeyService', () => {
     expect(await studentKey.has('ann')).toBeFalse();
     await expectAsync(studentKey.encrypt('ann', marks)).toBeRejected();
   });
+
+  it('keeps no key that arrives after a sign-out', async () => {
+    service.and.callFake(async (...request) => {
+      await studentKey.forget('ann');
+      return keyService(...request);
+    });
+    await signIn('ann');
+    expect(await studentKey.has('ann')).toBeFalse();
+  });
 });
