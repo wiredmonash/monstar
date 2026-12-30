@@ -91,9 +91,9 @@ export class AuthComponent implements OnInit, OnDestroy {
       next: () => {
         if (!this.router.url.startsWith('/auth')) return;
         const { returnTo, ...state } = this.from;
-        if (typeof returnTo === 'string' && returnTo)
-          void this.router.navigateByUrl(returnTo, { replaceUrl: true, state });
-        else void this.router.navigate(['/list']);
+        const page =
+          typeof returnTo === 'string' && returnTo ? returnTo : '/list';
+        void this.router.navigateByUrl(page, { replaceUrl: true, state });
       },
       error: () =>
         this.messageService.add({

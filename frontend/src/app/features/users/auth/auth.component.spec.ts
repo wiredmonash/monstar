@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -45,6 +46,20 @@ describe('AuthComponent', () => {
       fixture.componentInstance.onGoogleCredential('token');
       await fixture.whenStable();
       expect(router.url).toBe(page);
+    }
+  });
+
+  it('is skipped by Back once the student has signed in', async () => {
+    const fixture = create(of({}));
+    const router = TestBed.inject(Router);
+    const location = TestBed.inject(Location);
+    for (const returnTo of ['/grades', undefined]) {
+      await router.navigateByUrl('/about');
+      await router.navigateByUrl('/auth', { state: { returnTo } });
+      fixture.componentInstance.onGoogleCredential('token');
+      await fixture.whenStable();
+      location.back();
+      expect(location.path()).toBe('/about');
     }
   });
 
