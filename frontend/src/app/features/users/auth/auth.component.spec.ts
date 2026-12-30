@@ -5,17 +5,14 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
 import { defer, Observable, of, Subject, throwError } from 'rxjs';
-import { IUser } from '../user.schema';
+import { StudentKeyService } from '../student-key.service';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
 import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
-  function create(
-    answer: Observable<object>,
-    currentUserValue: Partial<IUser> | null = null
-  ) {
+  function create(answer: Observable<object>, userId?: string, hasKey = false) {
     TestBed.configureTestingModule({
       imports: [AuthComponent, NoopAnimationsModule],
       providers: [
@@ -23,8 +20,9 @@ describe('AuthComponent', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { currentUserValue, googleAuthenticate: () => answer },
+          useValue: { getId: () => userId, googleAuthenticate: () => answer },
         },
+        { provide: StudentKeyService, useValue: { has: async () => hasKey } },
         {
           provide: GoogleAuthButtonService,
           useValue: { signingIn: signal(false) },
@@ -147,12 +145,22 @@ describe('AuthComponent', () => {
     expect(router.url).toBe('/list');
   });
 
-  it('tells a student who is signed in why they are asked again', () => {
-    const { nativeElement } = create(of({}), { _id: 'ann' });
-    expect(nativeElement.textContent).toContain(
-      'To unlock your marks in this browser'
-    );
+  it('tells a student who is signed in why they are asked again', async () => {
+    const fixture = create(of({}), 'ann');
+    const { nativeElement } = fixture;
+    const reason = 'To unlock your marks in this browser';
+    expect(nativeElement.textContent).toContain(reason);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(nativeElement.textContent).toContain(reason);
     expect(nativeElement.textContent).not.toContain('Wanna sign in?');
+  });
+
+  it('does not talk of locked marks when this browser has the key', async () => {
+    const fixture = create(of({}), 'ann', true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Wanna sign in?');
   });
 
   it('shows a message when signing in fails', () => {

@@ -6,10 +6,12 @@ import {
   OnDestroy,
   OnInit,
   Renderer2,
+  signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
+import { StudentKeyService } from '../student-key.service';
 import { UserService } from '../user.service';
 import { IReviewFullyPopulated } from '@features/reviews/review.schema';
 import { MessageService } from 'primeng/api';
@@ -47,9 +49,11 @@ export class AuthComponent implements OnInit, OnDestroy {
   private document = inject(DOCUMENT);
   private router = inject(Router);
   private location = inject(Location);
+  private readonly studentKey = inject(StudentKeyService);
 
   showLeftPanel = window.innerWidth >= 1130;
-  protected readonly signedIn = !!this.userService.currentUserValue;
+  private readonly userId = this.userService.getId();
+  protected readonly locked = signal(!!this.userId);
   private readonly signingIn = inject(GoogleAuthButtonService).signingIn;
 
   private get from(): { returnTo?: unknown } {
@@ -60,8 +64,10 @@ export class AuthComponent implements OnInit, OnDestroy {
     return this.from.returnTo === '/grades';
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
     this.renderer.addClass(this.document.body, 'no-scroll');
+    if (this.userId && (await this.studentKey.has(this.userId)))
+      this.locked.set(false);
   }
 
   ngOnDestroy(): void {

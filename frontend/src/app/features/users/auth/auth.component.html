@@ -49,7 +49,7 @@
   <div class="panel right">
     <div class="auth-card">
       <div class="mr-auto">
-        @if (signedIn) {
+        @if (locked()) {
           <h3>Sign in once more</h3>
           <p>To unlock your marks in this browser</p>
         } @else {
