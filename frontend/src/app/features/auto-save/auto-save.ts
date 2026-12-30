@@ -60,7 +60,9 @@ export class AutoSave<T> {
   readonly status = this.current.asReadonly();
   readonly ready = computed(
     () =>
-      !['checking', 'signedOut', 'unreached', 'clash'].includes(this.current())
+      !['checking', 'signedOut', 'deleted', 'unreached', 'clash'].includes(
+        this.current()
+      )
   );
 
   private readonly clashing = signal<string[]>([]);
@@ -113,14 +115,20 @@ export class AutoSave<T> {
 
   switchTo(userId: string | null) {
     if (this.userId === userId) return;
-    this.reset();
-    this.userId = userId;
     if (!userId) {
-      this.current.set('signedOut');
+      this.end('signedOut');
       return;
     }
+    this.reset();
+    this.userId = userId;
     this.current.set('checking');
     void this.load();
+  }
+
+  end(status: 'signedOut' | 'deleted') {
+    this.reset();
+    this.userId = null;
+    this.current.set(status);
   }
 
   async flush(): Promise<boolean> {

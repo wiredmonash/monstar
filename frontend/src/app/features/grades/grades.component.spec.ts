@@ -185,6 +185,7 @@ describe('GradesComponent', () => {
           useValue: {
             encrypt: async (_: string, data: unknown) => data,
             decrypt: async (_: string, data: unknown) => data,
+            forget: async () => undefined,
           },
         },
       ],
@@ -1604,6 +1605,26 @@ describe('GradesComponent', () => {
       expect(link.injector.get(RouterLink).state).toEqual({
         returnTo: '/grades',
       });
+    });
+
+    it('says when the account was deleted on another device', async () => {
+      await signIn({ ...EMPTY_RECORD, units: [unit('FIT2004')] });
+      TestBed.inject(GradesService).update({ targetWam: 80 });
+      TestBed.inject(GradesService).save.retry();
+      await settle();
+      http()
+        .expectOne(forSaves)
+        .flush(
+          { message: 'User not found' },
+          { status: 404, statusText: 'Not Found' }
+        );
+      await settle();
+      expect(text('.notices')).toBe(
+        'This account was deleted. Your marks are gone from this browser too.'
+      );
+      expect(text('.status')).toBe('');
+      expect(page.textContent).not.toContain('FIT2004');
+      expect(find('.units').inert).toBeTrue();
     });
 
     it('shows that they are loading, not that there are none', async () => {

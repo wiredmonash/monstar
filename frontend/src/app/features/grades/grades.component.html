@@ -50,6 +50,14 @@
         >
       </p>
     }
+    @if (save.status() === 'deleted') {
+      <p>
+        <span
+          >This account was deleted. Your marks are gone from this browser
+          too.</span
+        >
+      </p>
+    }
   </div>
 
   @if (starting) {

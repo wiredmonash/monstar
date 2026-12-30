@@ -16,6 +16,7 @@ export interface SaveKind<T> {
 export type SaveStatus =
   | 'checking'
   | 'signedOut'
+  | 'deleted'
   | 'unreached'
   | 'saving'
   | 'account'

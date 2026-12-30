@@ -7,7 +7,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { StudentKeyService } from '@features/users/student-key.service';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import { unsentKey } from './auto-save';
+import { AutoSave, unsentKey } from './auto-save';
 import { AutoSaveService } from './auto-save.service';
 import { SaveKind } from './auto-save.types';
 
@@ -297,6 +297,96 @@ describe('AutoSaveService', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
       expect(save.status()).toBe('signedOut');
       expect(save.data()).toBeNull();
+    }));
+  });
+
+  describe('when the account was deleted on another device', () => {
+    const refuse = (address = url('ann'), message = 'User not found') =>
+      http
+        .expectOne(address)
+        .flush({ message }, { status: 404, statusText: 'Not Found' });
+    const openMarks = () => {
+      arriveAs('ann');
+      const save = saves.open(kind);
+      load('ann', 1, { FIT1: 70 });
+      return save;
+    };
+    const comeBack = () =>
+      document.dispatchEvent(new Event('visibilitychange'));
+    const expectNothingLeft = ({ status, data }: AutoSave<Data>) => {
+      expect(status()).toBe('deleted');
+      expect(data()).toBeNull();
+      expect(leftover()).toBeNull();
+      expect(studentKey.forget).toHaveBeenCalledOnceWith('ann');
+      expect(users.getId()).toBeUndefined();
+    };
+
+    it('leaves no marks here once it cannot save them', fakeAsync(() => {
+      const save = openMarks();
+      save.set({ FIT1: 75 });
+      tick(1000);
+      refuse();
+      tick();
+      expectNothingLeft(save);
+      expect(localStorage.getItem(ACCOUNT_KEY)).toBe('');
+      comeBack();
+      tick(60_000);
+      expect(save.status()).toBe('deleted');
+    }));
+
+    it('leaves none once it looks for news', fakeAsync(() => {
+      const save = openMarks();
+      tick(31_000);
+      comeBack();
+      refuse();
+      tick();
+      expectNothingLeft(save);
+    }));
+
+    it('leaves none when it hears of it at the next visit', fakeAsync(() => {
+      const validate = `${environment.apiV2Url}/users/validate`;
+      localStorage.setItem(ACCOUNT_KEY, 'ann');
+      leave({ FIT1: 70 });
+      users.validateSession().subscribe({ error: () => undefined });
+      refuse(validate);
+      const save = saves.open(kind);
+      refuse(validate);
+      tick();
+      expectNothingLeft(save);
+    }));
+
+    it('leaves none before sign-out either', fakeAsync(() => {
+      arriveAs('ann');
+      leave({ FIT1: 70 });
+      void saves.flush();
+      tick();
+      refuse();
+      tick();
+      expect(leftover()).toBeNull();
+      expect(users.getId()).toBeUndefined();
+    }));
+
+    it('does not mistake another missing page for that', fakeAsync(() => {
+      const save = openMarks();
+      save.set({ FIT1: 75 });
+      tick(1000);
+      refuse(url('ann'), 'Not found');
+      tick();
+      expect(save.status()).toBe('waiting');
+      expect(save.data()).toEqual({ FIT1: 75 });
+      expect(leftover()).not.toBeNull();
+      expect(studentKey.forget).not.toHaveBeenCalled();
+      saves.forget('ann');
+    }));
+
+    it('does not sign out who signed in since', fakeAsync(() => {
+      arriveAs('ann');
+      saves.open(kind);
+      arriveAs('bob');
+      refuse();
+      load('bob');
+      expect(users.getId()).toBe('bob');
+      expect(studentKey.forget).not.toHaveBeenCalled();
     }));
   });
 

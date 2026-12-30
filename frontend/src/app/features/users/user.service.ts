@@ -91,6 +91,11 @@ export class UserService {
     this._sessionAnswered.next(true);
   }
 
+  accountDeleted(): void {
+    this._currentUser.next(null);
+    this._sessionAnswered.next(true);
+  }
+
   /* --------------------- Business logic state management -------------------- */
 
   getId() {

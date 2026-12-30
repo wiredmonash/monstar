@@ -21,6 +21,11 @@ const MOST_WAIT = 20_000;
 const answerOf = <T>(request: Observable<T>) =>
   firstValueFrom(request.pipe(timeout(MOST_WAIT)));
 
+const isDeleted = (error: unknown) =>
+  error instanceof HttpErrorResponse &&
+  error.status === 404 &&
+  error.error?.message === 'User not found';
+
 const isSave = (raw: unknown): raw is Omit<Known, 'version'> =>
   typeof raw === 'object' && raw !== null && 'data' in raw;
 
@@ -107,10 +112,23 @@ export class AutoSaveService {
   }
 
   private async ask<T>(userId: string, request: Observable<T>): Promise<T> {
-    if (this.account === undefined)
-      await answerOf(this.users.validateSession());
-    if (this.account !== userId) throw new Error('Signed out in the meantime');
-    return answerOf(request);
+    try {
+      if (this.account === undefined)
+        await answerOf(this.users.validateSession());
+      if (this.account !== userId)
+        throw new Error('Signed out in the meantime');
+      return await answerOf(request);
+    } catch (error) {
+      if (isDeleted(error) && this.stillSignedIn() === userId)
+        this.accountDeleted(userId);
+      throw error;
+    }
+  }
+
+  private accountDeleted(userId: string) {
+    this.users.accountDeleted();
+    this.forget(userId);
+    this.opened.forEach((save) => save.end('deleted'));
   }
 
   private async decrypt(
