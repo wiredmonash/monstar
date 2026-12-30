@@ -71,6 +71,7 @@
             Shows up once a unit has a final mark.
           } @else {
             <app-counting-number
+              [fromZero]="opened()"
               [value]="wam() === null ? '–' : (wam() | number: '1.3-3')"
             />
           }
@@ -90,6 +91,7 @@
           <dt>{{ r.malaysia ? 'CGPA' : 'GPA' }}</dt>
           <dd>
             <app-counting-number
+              [fromZero]="opened()"
               [value]="gpa() === null ? '–' : (gpa() | number: '1.3-3')"
             />
           </dd>

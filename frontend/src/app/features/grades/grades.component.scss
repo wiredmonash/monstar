@@ -55,7 +55,15 @@ $hairline: rgba(255, 255, 255, 0.15);
   }
 }
 
-:is(app-start-card, app-unit-search, .score > *, .units) {
+:is(
+  app-start-card,
+  app-unit-search,
+  .score > *,
+  .units,
+  .axis,
+  .gpa,
+  .wam dd > app-counting-number
+) {
   animation: appear var(--fade) ease-out;
 }
 

@@ -105,6 +105,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
   protected readonly search = viewChild(UnitSearchComponent);
   protected readonly scoreHidden = signal(false);
   protected readonly sliding = signal(false);
+  protected readonly opened = signal(false);
   private observer?: IntersectionObserver;
 
   protected readonly split = computed(() => splitUnits(this.record().units));
@@ -211,6 +212,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
       BASE_URL + '/grades'
     );
     afterNextRender(() => {
+      this.opened.set(true);
       this.observer = new IntersectionObserver((changes) =>
         this.scoreHidden.set(changes.at(-1)?.isIntersecting === false)
       );

@@ -6,6 +6,7 @@ import {
   input,
   NgZone,
   OnDestroy,
+  OnInit,
   viewChild,
 } from '@angular/core';
 
@@ -18,8 +19,9 @@ const pen = document.createElement('canvas').getContext('2d');
   template: `<span #run aria-hidden="true"></span><span>{{ value() }}</span>`,
   styleUrl: './counting-number.component.scss',
 })
-export class CountingNumberComponent implements OnDestroy {
+export class CountingNumberComponent implements OnInit, OnDestroy {
   readonly value = input.required<string | number | null>();
+  readonly fromZero = input(false);
 
   private readonly run = viewChild.required<ElementRef<HTMLElement>>('run');
   private readonly zone = inject(NgZone);
@@ -33,6 +35,10 @@ export class CountingNumberComponent implements OnDestroy {
       this.shown = to;
       if (from !== to) this.count(from, to);
     });
+  }
+
+  ngOnInit() {
+    if (this.fromZero()) this.shown = String(this.value()).replace(/\d/g, '0');
   }
 
   ngOnDestroy() {

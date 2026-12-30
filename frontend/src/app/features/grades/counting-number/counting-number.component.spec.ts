@@ -48,6 +48,18 @@ describe('CountingNumberComponent', () => {
     expect(frames.size).toBe(0);
   });
 
+  it('counts a first number up from zero where it should', () => {
+    fixture = TestBed.createComponent(CountingNumberComponent);
+    page = fixture.nativeElement;
+    page.style.setProperty('--t', '1s');
+    fixture.componentRef.setInput('fromZero', true);
+    set('78.000');
+    expect(moving()).toBe('0.000');
+    at(500);
+    expect(moving()).toBe('68.250');
+    expect(page.textContent).toBe('78.000');
+  });
+
   it('counts on from the number it shows when that changes again', () => {
     set('75.385');
     at(500);

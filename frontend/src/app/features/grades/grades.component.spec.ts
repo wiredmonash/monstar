@@ -1,4 +1,4 @@
-import { NgZone } from '@angular/core';
+import { ApplicationRef, NgZone } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import {
@@ -231,6 +231,26 @@ describe('GradesComponent', () => {
     enter('[aria-label="Final mark, FIT2004"]', '70');
     expect(text('.wam dd')).toBe('70.000');
     expect(text('.gpa dd')).toBe('3.000');
+  });
+
+  it('counts the first WAM up from zero, but none that was there before', async () => {
+    const counting = () =>
+      Array.from(
+        page.querySelectorAll<HTMLElement>('.wam i'),
+        (digit) => digit.dataset['char']
+      ).join('');
+    show([unit('FIT2004')]);
+    enter('.final input', '70');
+    expect(counting()).toBe('0.000');
+    fixture.destroy();
+    fixture = TestBed.createComponent(GradesComponent);
+    page = fixture.nativeElement;
+    const app = TestBed.inject(ApplicationRef);
+    app.attachView(fixture.componentRef.hostView);
+    app.tick();
+    await settle();
+    expect(text('.wam dd')).toBe('70.000');
+    expect(counting()).toBe('');
   });
 
   it('counts a level 1 unit half', async () => {
