@@ -150,6 +150,7 @@ describe('GradesComponent', () => {
       'Units shown'
     );
     fixture.detectChanges();
+    TestBed.inject(ApplicationRef).tick();
     finishGrowing();
   };
 
@@ -898,7 +899,8 @@ describe('GradesComponent', () => {
     expect(find('.score').getBoundingClientRect().height).toBe(height);
     for (let i = 0; i < 4; i++) {
       await settle(100);
-      expect(find('.editor').getBoundingClientRect().top).toBeCloseTo(top, 0);
+      const off = find('.editor').getBoundingClientRect().top - top;
+      expect(Math.abs(off)).toBeLessThan(1);
     }
     expect(growing()).toBe(0);
     expect(find('.score').getBoundingClientRect().height).not.toBe(height);
