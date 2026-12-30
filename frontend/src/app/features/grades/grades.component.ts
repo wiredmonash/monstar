@@ -50,6 +50,7 @@ import { UnitSearchComponent } from './unit-search/unit-search.component';
 import { FoundUnit } from './unit-search/unit-search.types';
 
 const REGROUP_AFTER = 300;
+const LEAST_SEEN = 60;
 
 function groupOf(unit: RecordUnit): Group {
   const result = finalResult(unit);
@@ -61,6 +62,12 @@ function groupOf(unit: RecordUnit): Group {
 function markOf(unit: RecordUnit): number {
   const result = finalResult(unit);
   return result === null || result === 'uncounted' ? 0 : result.mark;
+}
+
+function isOutOfSight(element?: Element | null) {
+  if (!element) return true;
+  const { top, bottom } = element.getBoundingClientRect();
+  return bottom < LEAST_SEEN || top > window.innerHeight - LEAST_SEEN;
 }
 
 @Component({
@@ -344,17 +351,21 @@ export class GradesComponent implements DoCheck, OnDestroy {
         unit
           ?.querySelector<HTMLElement>('.summary')
           ?.focus({ preventScroll: true });
-        const scroll = (still = false) => {
-          if (!unit?.isConnected) return;
-          const growing = this.growing?.playState === 'running';
-          if (still && !growing) unit.scrollIntoView({ block: 'start' });
-          else requestAnimationFrame(() => scroll(!growing));
-        };
-        clearTimeout(this.scrolling);
-        this.scrolling = setTimeout(scroll, after);
+        this.scrollTo(unit, after);
       },
       { injector: this.injector }
     );
+  }
+
+  private scrollTo(unit: Element | null, after: number, needed = () => true) {
+    const scroll = (still = false) => {
+      if (!unit?.isConnected) return;
+      const growing = this.growing?.playState === 'running';
+      if (!still || growing) requestAnimationFrame(() => scroll(!growing));
+      else if (needed()) unit.scrollIntoView({ block: 'start' });
+    };
+    clearTimeout(this.scrolling);
+    this.scrolling = setTimeout(scroll, after);
   }
 
   protected askToClear(asking: boolean) {
@@ -370,17 +381,21 @@ export class GradesComponent implements DoCheck, OnDestroy {
 
   protected undo(tapped: boolean) {
     const change = this.store.undoable();
-    const back = change?.old.units.find(
-      (unit) => !change.now.units.includes(unit)
-    );
+    const back =
+      change?.old.units.filter((unit) => !change.now.units.includes(unit)) ??
+      [];
+    const seen = back.some(({ id }) => !isOutOfSight(this.rowOf(id)));
     this.store.undo();
-    if (!back) return;
+    if (back.length === 0) return;
     afterNextRender(
       () => {
-        const row = this.rowOf(back.id)?.querySelector<HTMLElement>('.summary');
+        const unit = this.rowOf(back[0].id);
+        const row = unit?.querySelector<HTMLElement>('.summary');
         row?.focus({ preventScroll: true });
         if (!tapped)
           row?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        else if (back.length === 1 && !seen)
+          this.scrollTo(unit, REGROUP_AFTER, () => isOutOfSight(row));
       },
       { injector: this.injector }
     );

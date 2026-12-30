@@ -1280,19 +1280,62 @@ describe('GradesComponent', () => {
       }
     });
 
-    it('shows the keyboard the unit of an undo, but moves nothing for a tap', async () => {
-      const tasks = [task({ name: 'Quiz' })];
-      for (const detail of [0, 1]) {
-        show([unit('FIT2004', { tasks }), ...others()]);
-        click('.summary');
-        openTile('Quiz');
-        click('[aria-label="Remove Quiz"]');
-        window.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+    describe('after an undo', () => {
+      const undo = async (detail: number) => {
         find('.undo button').dispatchEvent(new MouseEvent('click', { detail }));
         await settle();
-        expect(document.activeElement).toBe(find('.summary'));
-        expect(topOf(find('.summary')) >= 0).toBe(detail === 0);
-      }
+        finishGrowing();
+        await settle(300);
+        await new Promise(requestAnimationFrame);
+      };
+
+      it('shows the unit of an assessment, for a tap only if it was out of sight', async () => {
+        const tasks = [task({ name: 'Quiz' })];
+        const cases: [number, string, boolean][] = [
+          [0, '.foot', true],
+          [1, '.foot', true],
+          [1, 'article .panel', false],
+        ];
+        for (const [detail, place, shown] of cases) {
+          show([unit('FIT2004', { tasks }), ...others()]);
+          click('.summary');
+          openTile('Quiz');
+          click('[aria-label="Remove Quiz"]');
+          find(place).scrollIntoView({ behavior: 'instant' });
+          expect(topOf(find('.summary'))).toBeLessThan(0);
+          await undo(detail);
+          expect(document.activeElement).toBe(find('.summary'));
+          expect(topOf(find('.summary')) >= 0).toBe(shown);
+        }
+      });
+
+      it('shows the title of a unit that a tap brings back', async () => {
+        const cases: [string, boolean][] = [
+          ['article .panel', true],
+          ['.summary', false],
+        ];
+        for (const [place, moves] of cases) {
+          const back = unit('FIT2004');
+          show([back, ...others()]);
+          click('.summary');
+          find(place).scrollIntoView({ behavior: 'instant' });
+          const { scrollY } = window;
+          TestBed.inject(GradesService).removeUnit(back);
+          fixture.detectChanges();
+          await undo(1);
+          expect(topOf(find('.summary'))).toBeGreaterThan(-1);
+          expect(window.scrollY !== scrollY).toBe(moves);
+        }
+      });
+
+      it('stays at the WAM if a tap brings all units back', async () => {
+        show([unit('FIT2004', { mark: 70 }), ...others()]);
+        button('Clear');
+        button('Yes, clear');
+        await undo(1);
+        expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+        expect(window.scrollY).toBe(0);
+      });
     });
 
     it('lets the student scroll while the card at the top still grows', async () => {
