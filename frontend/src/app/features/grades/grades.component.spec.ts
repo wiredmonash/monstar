@@ -1355,6 +1355,17 @@ describe('GradesComponent', () => {
     expect(page.querySelector('.level input, .credit input')).toBeNull();
   });
 
+  it('links to the reviews of a unit only if it is in our list', () => {
+    const link = (name: string) => {
+      show([unit('FIT2004', { name })]);
+      click('.summary');
+      click('.more');
+      return page.querySelector('.details a')?.getAttribute('href');
+    };
+    expect(link('A unit')).toBe('/unit/fit2004');
+    expect(link('')).toBeUndefined();
+  });
+
   it('asks for credit points the search did not give, and counts nothing until then', async () => {
     for (const creditPoints of [undefined, null, NaN, '6']) {
       show([unit('FIT2099', { mark: 50 })]);

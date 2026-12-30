@@ -610,7 +610,9 @@
               {{ u.creditPoints }} credit points
             }
           </span>
-          <a [routerLink]="['/unit', u.code.toLowerCase()]">Reviews</a>
+          @if (u.name) {
+            <a [routerLink]="['/unit', u.code.toLowerCase()]">Reviews</a>
+          }
           <button type="button" class="remove" (click)="removed.emit()">
             <i class="pi pi-trash" aria-hidden="true"></i> Remove unit
           </button>
