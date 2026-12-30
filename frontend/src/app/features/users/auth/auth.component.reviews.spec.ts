@@ -3,7 +3,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
@@ -14,7 +14,9 @@ import { AuthComponent } from './auth.component';
   standalone: true,
   template: '',
 })
-class GoogleButtonStub {}
+class GoogleButtonStub {
+  signingIn = input(false);
+}
 
 describe('AuthComponent popular reviews', () => {
   const requestsAt = (width: number) => {

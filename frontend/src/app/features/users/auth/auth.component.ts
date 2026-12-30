@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
   Renderer2,
+  signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
@@ -49,6 +50,7 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   showLeftPanel = window.innerWidth >= 1130;
   protected readonly signedIn = !!this.userService.currentUserValue;
+  protected readonly signingIn = signal(false);
 
   private get from(): { returnTo?: unknown } {
     return this.location.getState() ?? {};
@@ -87,20 +89,26 @@ export class AuthComponent implements OnInit, OnDestroy {
   );
 
   onGoogleCredential(idToken: string) {
+    if (this.signingIn()) return;
+    this.signingIn.set(true);
     this.userService.googleAuthenticate(idToken).subscribe({
       next: () => {
         if (!this.router.url.startsWith('/auth')) return;
         const { returnTo, ...state } = this.from;
         const page =
           typeof returnTo === 'string' && returnTo ? returnTo : '/list';
-        void this.router.navigateByUrl(page, { replaceUrl: true, state });
+        void this.router
+          .navigateByUrl(page, { replaceUrl: true, state })
+          .finally(() => this.signingIn.set(false));
       },
-      error: () =>
+      error: () => {
+        this.signingIn.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error signing in',
           detail: 'Use your Monash email and try again',
-        }),
+        });
+      },
     });
   }
 

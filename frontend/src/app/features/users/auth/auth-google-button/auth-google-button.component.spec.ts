@@ -84,6 +84,45 @@ describe('AuthGoogleButtonComponent', () => {
         fixture.nativeElement.querySelector('.hidden-google-btn')
       ).toBeNull();
     });
+
+    it('says that it is signing in and opens no other window', async () => {
+      googleDraws('<div role="button"></div>');
+      const { fixture, button } = await renderReady();
+      fixture.componentRef.setInput('signingIn', true);
+      fixture.detectChanges();
+
+      expect(button.disabled).toBeTrue();
+      expect(button.textContent).toContain('Signing you in…');
+      button.parentElement?.click();
+      expect(googleWindow).not.toHaveBeenCalled();
+
+      fixture.componentRef.setInput('signingIn', false);
+      fixture.detectChanges();
+
+      expect(button.textContent).toContain('Sign in with Google');
+      button.click();
+      expect(googleWindow).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes the place of Google's own button while signing in", async () => {
+      googleDraws('<iframe></iframe>');
+      const { fixture, button } = await renderReady();
+      const { nativeElement } = fixture;
+      button.click();
+      fixture.componentRef.setInput('signingIn', true);
+      fixture.detectChanges();
+
+      expect(nativeElement.textContent).toContain('Signing you in…');
+      expect(
+        nativeElement.querySelector('.hidden-google-btn iframe')
+      ).not.toBeNull();
+
+      fixture.componentRef.setInput('signingIn', false);
+      fixture.detectChanges();
+
+      expect(nativeElement.querySelector('button')).toBeNull();
+      expect(nativeElement.querySelector('.hidden-google-btn')).toBeNull();
+    });
   });
 
   it('stops loading and says so when the script is blocked', () => {

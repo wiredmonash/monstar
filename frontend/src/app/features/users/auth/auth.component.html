@@ -61,6 +61,7 @@
       </div>
 
       <app-auth-google-button
+        [signingIn]="signingIn()"
         (credentialResponse)="onGoogleCredential($event)"
       />
 

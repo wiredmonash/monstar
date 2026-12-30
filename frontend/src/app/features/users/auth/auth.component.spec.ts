@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { defer, Observable, of, Subject, throwError } from 'rxjs';
 import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
@@ -84,6 +84,41 @@ describe('AuthComponent', () => {
     answer.next({});
     await fixture.whenStable();
     expect(router.url).toBe('/grades');
+  });
+
+  it('signs in once at a time, until the next page is there', async () => {
+    const answers: Subject<object>[] = [];
+    const fixture = create(
+      defer(() => {
+        const answer = new Subject<object>();
+        answers.push(answer);
+        return answer;
+      })
+    );
+    const isBusy = () => {
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('app-auth-google-button')
+        .signingIn;
+    };
+    const page = fixture.componentInstance;
+    await TestBed.inject(Router).navigateByUrl('/auth');
+
+    page.onGoogleCredential('token');
+    page.onGoogleCredential('token');
+    expect(answers.length).toBe(1);
+    expect(isBusy()).toBeTrue();
+
+    answers[0].error(new Error('500'));
+    expect(isBusy()).toBeFalse();
+
+    page.onGoogleCredential('token');
+    answers[1].next({});
+    page.onGoogleCredential('token');
+    expect(answers.length).toBe(2);
+    expect(isBusy()).toBeTrue();
+
+    await fixture.whenStable();
+    expect(isBusy()).toBeFalse();
   });
 
   it('tells a student who is signed in why they are asked again', () => {
