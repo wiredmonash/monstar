@@ -7,6 +7,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { StudentKeyService } from '@features/users/student-key.service';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
+import { firstValueFrom, Subject } from 'rxjs';
 import { AutoSave, unsentKey } from './auto-save';
 import { AutoSaveService } from './auto-save.service';
 import { SaveKind } from './auto-save.types';
@@ -448,6 +449,18 @@ describe('AutoSaveService', () => {
       saves.forget('ann');
       expect(leftover()).toBeNull();
       expect(studentKey.forget).toHaveBeenCalledOnceWith('ann');
+    }));
+
+    it('has forgotten the student only once the key is gone', fakeAsync(() => {
+      const keyGone = new Subject<void>();
+      studentKey.forget.and.returnValue(firstValueFrom(keyGone));
+      const forgotten = jasmine.createSpy();
+      void saves.forget('ann').then(forgotten);
+      tick();
+      expect(forgotten).not.toHaveBeenCalled();
+      keyGone.next();
+      tick();
+      expect(forgotten).toHaveBeenCalled();
     }));
   });
 });

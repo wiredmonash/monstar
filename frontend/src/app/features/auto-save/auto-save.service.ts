@@ -103,12 +103,12 @@ export class AutoSaveService {
     return sent.every(Boolean);
   }
 
-  forget(userId: string) {
-    void this.studentKey.forget(userId);
+  async forget(userId: string) {
     for (const name of NAMES) {
       remove(unsentKey(name, userId));
       this.opened.get(name)?.forget(userId);
     }
+    await this.studentKey.forget(userId);
   }
 
   private async ask<T>(userId: string, request: Observable<T>): Promise<T> {
@@ -127,7 +127,7 @@ export class AutoSaveService {
 
   private accountDeleted(userId: string) {
     this.users.accountDeleted();
-    this.forget(userId);
+    void this.forget(userId);
     this.opened.forEach((save) => save.end('deleted'));
   }
 
