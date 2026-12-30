@@ -1145,6 +1145,29 @@ describe('GradesComponent', () => {
       }
     });
 
+    it('leaves room for the WAM above a new unit', async () => {
+      await add('FIT2004');
+      await settle(50);
+      find('.final input').focus({ preventScroll: true });
+      enter('.final input', '80', 'input');
+      expect(topOf(find('.tag.now'))).toBeGreaterThan(0);
+      expect(topOf(find('article'))).toBeLessThan(window.innerHeight / 2);
+    });
+
+    it('brings back what the unit needs when an assessment closes', async () => {
+      const tasks = Array.from({ length: 6 }, (_, i) =>
+        task({ id: i + 1, name: `Quiz ${i + 1}!`, weight: 10 })
+      );
+      show([unit('FIT2004', { tasks }), ...others()]);
+      click('.summary');
+      openTile('Quiz 6!');
+      find('.editor').scrollIntoView({ behavior: 'instant' });
+      expect(topOf(find('.needs'))).toBeLessThan(0);
+      click('.done');
+      await settle(50);
+      expect(topOf(find('.needs'))).toBeGreaterThan(0);
+    });
+
     it('holds a box under the assessments still while the page above it changes', () => {
       const tasks = Array.from({ length: 8 }, (_, i) =>
         task({ id: i + 1, weight: 10 })

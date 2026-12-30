@@ -422,6 +422,10 @@ export class GradeUnitComponent {
     this.app.tick();
     (card()?.querySelector<HTMLElement>(field) ?? tile).focus();
     hold();
+    if (id === null)
+      this.host.nativeElement
+        .querySelector('.needs')
+        ?.scrollIntoView({ block: 'nearest' });
   }
 
   protected release() {

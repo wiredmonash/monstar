@@ -44,6 +44,7 @@ $warn: #ff9b96;
 
 @media (max-width: 640px) {
   article {
+    scroll-margin-top: clamp(5rem, 100vh - 13rem, 14.5rem);
     border-bottom: 1px solid $hairline;
     container-type: inline-size;
 
