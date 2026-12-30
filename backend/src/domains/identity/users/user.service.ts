@@ -1,4 +1,4 @@
-import { OAuth2Client } from 'google-auth-library';
+import { gaxios, OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 
 import TagManager from '@domains/academics/units/tag.service';
@@ -26,10 +26,15 @@ class UserService {
    * Authenticates a new or existing user with Google OAuth
    */
   static googleAuthenticate = async (idToken: string) => {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: idToken,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const ticket = await googleClient
+      .verifyIdToken({
+        idToken: idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof gaxios.GaxiosError) throw new Error(error.message);
+        throw new Error401NotAuthorized('Invalid or expired Google token');
+      });
     const payload = ticket.getPayload();
     if (!payload?.email) {
       throw new Error403Forbidden(

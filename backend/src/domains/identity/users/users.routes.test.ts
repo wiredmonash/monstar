@@ -1,6 +1,11 @@
 // Stub multer so the upload middleware injects a fake "uploaded" file instead
 // of streaming to Cloudinary. This keeps the test offline while still
 // exercising the real handler + service (find user, persist profileImg).
+import { generateKeyPairSync } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -64,7 +69,10 @@ describe('GET /api/v2/users/:username', () => {
 });
 
 describe('POST /api/v2/users/google/authenticate', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   it('sets Secure session cookies on login (200)', async () => {
     vi.spyOn(UserService, 'googleAuthenticate').mockResolvedValue({
@@ -82,6 +90,73 @@ describe('POST /api/v2/users/google/authenticate', () => {
 
     expect(res.status).toBe(200);
     expectSecureAuthCookies(res);
+  });
+
+  const google = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const stranger = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const student = {
+    sub: '109876543210987654321',
+    email: 'jdoe1234@student.monash.edu',
+    name: 'Jane Doe',
+    picture: 'https://example.com/jane.jpg',
+  };
+
+  const signIn = async ({
+    aud = 'test-client-id',
+    expiresIn = 60,
+    key = google.privateKey,
+  } = {}) => {
+    const idToken = jwt.sign(
+      { ...student, aud, iss: 'accounts.google.com' },
+      key,
+      { algorithm: 'RS256', keyid: 'google', expiresIn }
+    );
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { token, cookies } = await getCsrf(global.app);
+    const { status } = await request(global.app)
+      .post('/api/v2/users/google/authenticate')
+      .set('Cookie', cookies.join('; '))
+      .set('x-csrf-token', token)
+      .send({ idToken });
+    return { status, idToken, logged: log.mock.calls.flat().join('\n') };
+  };
+
+  it.each([
+    [200, 'in order', {}],
+    [401, 'expired', { expiresIn: -3600 }],
+    [401, 'made for another site', { aud: 'another-site' }],
+    [401, 'signed by someone else', { key: stranger.privateKey }],
+  ])(
+    'returns %d for a Google token that is %s, and logs nothing from it',
+    async (expected, _, changes) => {
+      vi.spyOn(
+        OAuth2Client.prototype,
+        'getFederatedSignonCertsAsync'
+      ).mockResolvedValue({ certs: { google: google.publicKey } } as never);
+
+      const { status, idToken, logged } = await signIn(changes);
+
+      expect(status).toBe(expected);
+      for (const part of [...Object.values(student), ...idToken.split('.')])
+        expect(logged).not.toContain(part);
+    }
+  );
+
+  it.each([
+    ['no answer', ''],
+    ['an error', 'HTTP/1.1 403 Forbidden\r\n\r\n'],
+  ])('returns 500 and logs why when Google gives %s', async (_, reply) => {
+    const proxy = createServer()
+      .on('connect', (_req, socket) => socket.end(reply))
+      .listen();
+    const { port } = proxy.address() as AddressInfo;
+    vi.stubEnv('HTTPS_PROXY', `http://localhost:${port}`);
+
+    const { status, logged } = await signIn();
+    proxy.close();
+
+    expect(status).toBe(500);
+    expect(logged).toContain('Failed to retrieve verification certificates');
   });
 });
 
