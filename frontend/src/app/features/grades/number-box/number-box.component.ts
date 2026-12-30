@@ -50,6 +50,11 @@ function onlyNumber(text: string): string {
     }
   `,
   styleUrl: './number-box.component.scss',
+  host: {
+    '(document:visibilitychange)': 'isFull() && save()',
+    '(window:pagehide)': 'save()',
+    '(window:popstate)': 'save()',
+  },
 })
 export class NumberBoxComponent implements OnDestroy {
   readonly value = input.required<number | null>();
@@ -113,9 +118,7 @@ export class NumberBoxComponent implements OnDestroy {
     if (this.tooLow()) {
       this.timer = setTimeout(() => this.refuseLow(), TOO_LOW_AFTER);
     } else if (!this.late()) {
-      const full =
-        number === 0 || number * 10 > this.max() || text.includes('.');
-      if (full) this.save();
+      if (this.isFull(text)) this.save();
       else this.timer = setTimeout(() => this.save(), WAIT_FOR_MORE);
     }
     if (tooHigh) this.refuse(this.maxNote() || `At most ${this.max()}`);
@@ -126,6 +129,11 @@ export class NumberBoxComponent implements OnDestroy {
     if (this.tooLow()) this.refuseLow();
     else this.save();
     this.showKept();
+  }
+
+  protected isFull(text = this.text) {
+    const number = this.number(text);
+    return number === 0 || number * 10 > this.max() || text.includes('.');
   }
 
   private clearSlip() {
@@ -148,7 +156,8 @@ export class NumberBoxComponent implements OnDestroy {
     this.box().nativeElement.animate({ transform: shake }, 300);
   }
 
-  private save() {
+  protected save() {
+    if (this.tooLow()) return;
     const number = this.number();
     const value = Number.isNaN(number) ? null : number;
     if (value === this.kept || (value === null && this.required())) return;

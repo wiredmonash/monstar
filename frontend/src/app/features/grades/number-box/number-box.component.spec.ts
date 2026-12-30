@@ -220,6 +220,38 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([20, 30]);
   });
 
+  it('keeps a typed number when the student closes the page or goes back', () => {
+    set('late', true);
+    type('7');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(saved).toEqual([7]);
+    type('75');
+    window.dispatchEvent(new Event('popstate'));
+    expect(saved).toEqual([7, 75]);
+  });
+
+  it('keeps a full number, and the cursor, when the page is hidden', () => {
+    set('late', true);
+    box.focus();
+    for (const text of ['7', '75']) {
+      type(text);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(box.value).toBe(text);
+      expect(document.activeElement).toBe(box);
+    }
+    expect(saved).toEqual([75]);
+  });
+
+  it('keeps no number that is too low when the student leaves the page', fakeAsync(() => {
+    set('min', 24);
+    type('12');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('popstate'));
+    expect(saved).toEqual([]);
+    tick(4000);
+  }));
+
   it('keeps Enter to itself while it says why it refused a number', fakeAsync(() => {
     set('max', 10);
     const passed = jasmine.createSpy();
