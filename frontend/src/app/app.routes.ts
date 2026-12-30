@@ -67,10 +67,10 @@ export const routes: Routes = [
   },
   {
     path: 'grades',
-    loadComponent: () =>
-      import('@features/grades/grades.component').then(
-        (m) => m.GradesComponent
-      ),
+    loadChildren: () =>
+      import('@features/grades/grades.component').then((m) => [
+        { path: '', component: m.GradesComponent },
+      ]),
     canActivate: [authGuard],
   },
   {

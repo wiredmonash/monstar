@@ -21,7 +21,7 @@ The [coding standards](../../../.docs/coding-standards.md) say where a new file 
 
 ## Conventions
 
-- New page: add a folder to its feature and register it in [app.routes.ts](app.routes.ts) with `loadComponent`, so its code stays out of the first download.
+- New page: add a folder to its feature and register it in [app.routes.ts](app.routes.ts) with `loadComponent`, so its code stays out of the first download. A page with a guard needs `loadChildren`, like `/grades`: with `loadComponent` it stays empty when its download ends during the check.
 - Set `standalone: true` explicitly on components, directives, and pipes. Implicit standalone starts in Angular 19 and omitting it here breaks the build.
 - Take API URLs from the [environments/](../environments/) constants (`apiUrl`, `apiV2Url`); don't hardcode `/api/v1` in services.
 - The Angular 18 rules in [AGENTS.md](../../../AGENTS.md) cover which newer-Angular APIs don't exist here.
