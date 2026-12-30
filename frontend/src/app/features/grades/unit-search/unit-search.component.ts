@@ -10,7 +10,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
-import { catchError, map, of, startWith, switchMap, timer } from 'rxjs';
+import { catchError, map, of, startWith, switchMap, tap, timer } from 'rxjs';
 import { knownNumber } from '../engine/grade-record';
 import { FoundUnit, Search } from './unit-search.types';
 
@@ -38,10 +38,15 @@ export class UnitSearchComponent {
   protected readonly query = signal('');
   protected readonly active = signal(0);
   protected readonly focused = signal(false);
+  private enteredEarly = false;
 
   protected readonly search = toSignal(
     toObservable(this.query).pipe(
-      switchMap((query) => (query.length < 2 ? of(IDLE) : this.find(query)))
+      switchMap((query) => (query.length < 2 ? of(IDLE) : this.find(query))),
+      tap(({ units }) => {
+        const typed = units.find(({ code }) => code === this.query());
+        if (this.enteredEarly && typed) this.pick(typed);
+      })
     ),
     { initialValue: IDLE }
   );
@@ -76,6 +81,7 @@ export class UnitSearchComponent {
   protected onKey(event: KeyboardEvent) {
     const count = this.options().length;
     if (event.key === 'Escape') this.reset();
+    this.enteredEarly = event.key === 'Enter' && count === 0;
     if (count === 0) return;
     if (event.key === 'ArrowDown') this.active.update((i) => (i + 1) % count);
     else if (event.key === 'ArrowUp')
@@ -92,6 +98,7 @@ export class UnitSearchComponent {
 
   private reset() {
     this.query.set('');
+    this.enteredEarly = false;
     this.input().nativeElement.value = '';
   }
 

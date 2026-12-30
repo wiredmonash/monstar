@@ -1262,6 +1262,24 @@ describe('GradesComponent', () => {
     expect(codes()).toEqual(['FIT2004', 'FIT2094', 'FIT2001']);
   });
 
+  it('adds a code, but no name, when Enter comes before the results', async () => {
+    const enterAtOnce = async (typed: string) => {
+      enter('[role="combobox"]', typed, 'input');
+      find('[role="combobox"]').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter' })
+      );
+      await settle(250);
+    };
+    units.getUnitsFiltered.and.returnValue(
+      of({ total: 1, units: [{ unitCode: 'fit2004', name: 'Algorithms' }] })
+    );
+    await enterAtOnce('algorithms');
+    expect(text('[role="option"] span')).toBe('Algorithms');
+    expect(page.querySelector('article')).toBeNull();
+    await enterAtOnce('fit2004');
+    expect(text('.code')).toBe('FIT2004');
+  });
+
   it('adds a typed code when the unit search is down', async () => {
     units.getUnitsFiltered.and.returnValue(throwError(() => new Error('down')));
     await add('fit1008');
