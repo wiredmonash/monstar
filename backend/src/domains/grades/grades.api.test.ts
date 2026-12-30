@@ -82,6 +82,20 @@ describe('saved grades', () => {
     expect(await records().countDocuments()).toBe(0);
   });
 
+  it('says "User not found" once the account is gone, so the page clears its marks', async () => {
+    const userId = await addUser();
+    const student = await signedIn(userId);
+    expect((await deleteAccount(userId)).status).toBe(200);
+    const answers = [
+      await student.get('/api/v2/users/validate'),
+      await student.get(url(userId)),
+      await student.put(url(userId)).send({ version: 0, data: grades }),
+    ];
+    expect(answers.map(({ status, body }) => [status, body.message])).toEqual(
+      answers.map(() => [404, 'User not found'])
+    );
+  });
+
   it('deletes marks that arrive while the account is being deleted', async () => {
     const userId = await addUser();
     const remove = User.collection.findOneAndDelete.bind(User.collection);
