@@ -619,6 +619,18 @@ describe('GradesComponent', () => {
     expect(dots.sort()).toEqual(['c, guess, 17, 0', 'hd, 12, 0', 'hd, 17, 1']);
   });
 
+  it('shows the numbers on the scale only where the grades leave room', () => {
+    show([unit('FIT2004', { mark: 70 })]);
+    const numbers = () =>
+      Array.from(page.querySelectorAll<HTMLElement>('.from'))
+        .filter(({ offsetWidth }) => offsetWidth > 0)
+        .map(({ textContent }) => textContent);
+    resize('width: 660px; height: 800px');
+    expect(numbers()).toEqual([]);
+    resize('width: 1200px; height: 800px');
+    expect(numbers()).toEqual(['80', '70', '60', '50']);
+  });
+
   it('opens one assessment at a time, and shows a refusal first', async () => {
     show([
       unit('FIT2004', {

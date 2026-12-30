@@ -430,6 +430,7 @@ dd {
 
 .ruler {
   @include glide(--wam, --target);
+  container-type: inline-size;
   position: relative;
   grid-column: 2;
   height: 4.4rem;
@@ -444,6 +445,10 @@ dd {
     bottom: 0.3rem;
     color: $muted;
     font-size: 0.75rem;
+
+    @container (max-width: 19.5rem) {
+      display: none;
+    }
   }
 
   @media (max-width: 640px) {
