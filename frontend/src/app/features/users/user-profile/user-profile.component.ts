@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
@@ -20,7 +20,6 @@ import {
   map,
   Observable,
   of,
-  finalize,
   shareReplay,
   switchMap,
   tap,
@@ -53,7 +52,7 @@ export class UserProfileComponent {
   private messageService = inject(MessageService);
   private saves = inject(AutoSaveService);
   private losesUnsaved = false;
-  private leaving = false;
+  protected readonly logoutStep = signal<string | null>(null);
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
@@ -176,8 +175,8 @@ export class UserProfileComponent {
   }
 
   async logout() {
-    if (this.leaving) return;
-    this.leaving = true;
+    if (this.logoutStep()) return;
+    this.logoutStep.set('Saving your marks…');
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
@@ -193,30 +192,29 @@ export class UserProfileComponent {
           'Your last changes to your marks are not saved. Log out again to lose them.',
         sticky: true,
       });
-      setTimeout(() => (this.leaving = false), 1000);
+      setTimeout(() => this.logoutStep.set(null), 1000);
       return;
     }
+    this.logoutStep.set('Logging out…');
     const forget = () => {
       if (userId) this.saves.forget(userId);
       void this.router.navigate(['/']);
     };
-    this.userService
-      .logout()
-      .pipe(finalize(() => (this.leaving = false)))
-      .subscribe({
-        next: forget,
-        error: () => {
-          if (!this.userService.currentUserValue) {
-            forget();
-            return;
-          }
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Not logged out',
-            detail: 'Something went wrong. Please try again',
-          });
-        },
-      });
+    this.userService.logout().subscribe({
+      next: forget,
+      error: () => {
+        if (!this.userService.currentUserValue) {
+          forget();
+          return;
+        }
+        this.logoutStep.set(null);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Not logged out',
+          detail: 'Something went wrong. Please try again',
+        });
+      },
+    });
   }
 
   deleteAccount() {

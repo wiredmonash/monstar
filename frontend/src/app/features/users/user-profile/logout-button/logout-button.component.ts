@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-logout-button',
@@ -7,4 +7,6 @@ import { Component } from '@angular/core';
   templateUrl: './logout-button.component.html',
   styleUrl: './logout-button.component.scss',
 })
-export class LogoutButtonComponent {}
+export class LogoutButtonComponent {
+  readonly step = input<string | null>(null);
+}

@@ -1,9 +1,13 @@
-import { TestBed } from '@angular/core/testing';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { UserProfileComponent } from './user-profile.component';
 
@@ -91,4 +95,91 @@ describe('UserProfileComponent and unsaved marks', () => {
     profile.deleteAccount();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
+});
+
+describe('UserProfileComponent logout button', () => {
+  const ann = { _id: 'ann', username: 'ann', profileImg: '' } as IUser;
+
+  const setUp = () => {
+    const saved = new Subject<boolean>();
+    const loggedOut = new Subject<{ message: string }>();
+    TestBed.configureTestingModule({
+      imports: [UserProfileComponent, NoopAnimationsModule],
+      providers: [
+        {
+          provide: AutoSaveService,
+          useValue: {
+            flush: () => firstValueFrom(saved),
+            forget: () => undefined,
+          },
+        },
+        {
+          provide: UserService,
+          useValue: {
+            currentUser$: of(ann),
+            currentUserValue: ann,
+            getId: () => ann._id,
+            logout: () => loggedOut,
+          },
+        },
+        {
+          provide: ReviewService,
+          useValue: { getReviewsByUser: () => of([]) },
+        },
+        { provide: Router, useValue: { navigate: () => undefined } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ username: ann.username })),
+          },
+        },
+      ],
+    }).overrideComponent(UserProfileComponent, {
+      remove: { imports: [GradesSummaryComponent] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
+    const fixture = TestBed.createComponent(UserProfileComponent);
+    const says = () => {
+      tick();
+      fixture.detectChanges();
+      return button().textContent.trim();
+    };
+    const button = () =>
+      fixture.nativeElement.querySelector('app-logout-button');
+    fixture.detectChanges();
+    return { saved, loggedOut, button, says };
+  };
+
+  it('says what it is doing until the page is gone', fakeAsync(() => {
+    const { saved, loggedOut, button, says } = setUp();
+    expect(says()).toBe('Logout');
+    button().click();
+    expect(says()).toBe('Saving your marks…');
+    saved.next(true);
+    expect(says()).toBe('Logging out…');
+    loggedOut.next({ message: '' });
+    loggedOut.complete();
+    expect(says()).toBe('Logging out…');
+  }));
+
+  it('can be pressed again when the marks are not saved', fakeAsync(() => {
+    const { saved, button, says } = setUp();
+    button().click();
+    saved.next(false);
+    tick(1000);
+    expect(says()).toBe('Logout');
+    button().click();
+    saved.next(false);
+    expect(says()).toBe('Logging out…');
+  }));
+
+  it('can be pressed again when the server fails', fakeAsync(() => {
+    const { saved, loggedOut, button, says } = setUp();
+    button().click();
+    saved.next(true);
+    tick();
+    loggedOut.error(new Error('500'));
+    expect(says()).toBe('Logout');
+    flush();
+  }));
 });
