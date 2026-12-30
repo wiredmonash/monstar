@@ -96,6 +96,15 @@ test('every device of a student opens their marks, and no other student', async 
   await assert.rejects(subtle.decrypt(algorithm, other, marks));
 });
 
+test('opens marks that were saved before', async () => {
+  const opened = await subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(12) },
+    await keyOf('1'),
+    Buffer.from('oO-ppQMSHysA3RtdQkqtZ9Pv', 'base64url')
+  );
+  assert.equal(Buffer.from(opened).toString(), '71');
+});
+
 test('takes both names that Google signs with', async () => {
   const { publicKey, nonce } = await newBrowser();
   for (const iss of ['https://accounts.google.com', 'accounts.google.com']) {

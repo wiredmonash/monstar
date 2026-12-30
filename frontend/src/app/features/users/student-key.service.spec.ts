@@ -81,6 +81,13 @@ describe('StudentKeyService', () => {
     expect(service).toHaveBeenCalledTimes(1);
   });
 
+  it('opens marks that were saved before', async () => {
+    await signIn('ann');
+    const saved =
+      'c2F2ZWQgYmVmb3Jl.tQkW1ys4RisiCsyJfbCu48RQjzG1EEHhv6aXFcmwElERmcqACkCkhk1yOBV8uyFcM7eWM1EatvA';
+    expect(await studentKey.decrypt('ann', saved)).toEqual(marks);
+  });
+
   it("can't open another student's marks", async () => {
     await signIn('ann');
     const encrypted = await studentKey.encrypt('ann', marks);
