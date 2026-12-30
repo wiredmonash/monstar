@@ -186,25 +186,50 @@ describe('UserService session state', () => {
   });
 
   it('says when the first session check has ended, after setting the user', () => {
-    const seen: [boolean, string | undefined][] = [];
+    const seen: [boolean | undefined, string | undefined][] = [];
     service.sessionAnswered$.subscribe((answered) =>
       seen.push([answered, service.getId()])
     );
     validateAs('u1');
     expect(seen).toEqual([
-      [false, undefined],
+      [undefined, undefined],
       [true, 'u1'],
     ]);
   });
 
-  it('counts a failed session check as an answer', () => {
-    let answered = false;
+  it('tells a server that fails from one that says nobody is signed in', () => {
+    let answered: boolean | undefined;
     service.sessionAnswered$.subscribe((value) => (answered = value));
-    service.validateSession().subscribe({ error: () => undefined });
-    expect(answered).toBeFalse();
+    const checked = (status: number) => {
+      service.validateSession().subscribe({ error: () => undefined });
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .error(new ProgressEvent('error'), { status });
+      return answered;
+    };
+    expect(answered).toBeUndefined();
+    expect(checked(0)).toBeFalse();
+    expect(checked(500)).toBeFalse();
+    expect(checked(403)).toBeTrue();
+  });
+
+  it('ignores a session check that ends after somebody signed in', async () => {
+    let answered: boolean | undefined;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
+    spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo();
+    const checks = [1, 2].map(() => {
+      service.validateSession().subscribe({ error: () => undefined });
+      return httpMock.match(`${v2}/users/validate`)[0];
+    });
+    const done = firstValueFrom(service.googleAuthenticate('token'));
     httpMock
-      .expectOne(`${v2}/users/validate`)
-      .error(new ProgressEvent('error'));
+      .expectOne(`${v2}/users/google/authenticate`)
+      .flush({ message: 'Login successful', data: user });
+    await done;
+    expect(answered).toBeTrue();
+    checks[0].flush({ message: 'Not authenticated', data: null });
+    checks[1].error(new ProgressEvent('error'), { status: 500 });
+    expect(service.currentUserValue).toEqual(user);
     expect(answered).toBeTrue();
   });
 

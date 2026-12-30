@@ -12,9 +12,9 @@ export const authGuard: CanActivateFn = (_route, { url }) => {
     onSameUrlNavigation: 'reload',
   });
   return users.sessionAnswered$.pipe(
-    first(Boolean),
-    switchMap(async () => {
-      const userId = users.getId();
+    first((answered) => answered !== undefined),
+    switchMap(async (answered) => {
+      const userId = answered ? users.getId() : users.lastAccount;
       return (!!userId && (await studentKey.has(userId))) || signIn;
     })
   );

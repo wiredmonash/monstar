@@ -44,6 +44,17 @@ describe('AutoSaveService', () => {
       .expectOne(`${environment.apiV2Url}/users/validate`)
       .flush({ message: '', data: id && { _id: id } });
   };
+  const leave = (data: Data) =>
+    localStorage.setItem(
+      unsentKey('grades', 'ann'),
+      JSON.stringify({
+        base: { version: 2, data: {}, edits: ['phone'] },
+        data,
+        edits: [EDIT, 'phone'],
+        unanswered: null,
+      })
+    );
+  const leftover = () => localStorage.getItem(unsentKey('grades', 'ann'));
   const load = (userId: string, version = 0, data: Data | null = null) => {
     http
       .expectOne(url(userId))
@@ -191,17 +202,105 @@ describe('AutoSaveService', () => {
     expect(localStorage.getItem(ACCOUNT_KEY)).toBe('ann');
   }));
 
-  describe('before sign-out', () => {
-    const unsent = () =>
-      localStorage.setItem(
-        unsentKey('grades', 'ann'),
-        JSON.stringify({
-          base: { version: 2, data: {}, edits: ['phone'] },
-          data: { FIT1: 70 },
-          edits: [EDIT, 'phone'],
-          unanswered: null,
-        })
+  describe('when the server could not say who is signed in', () => {
+    const check = `${environment.apiV2Url}/users/validate`;
+    const answer = () => http.expectOne(check);
+    const fail = () =>
+      answer().flush(null, { status: 500, statusText: 'Server error' });
+
+    beforeEach(() => {
+      localStorage.setItem(ACCOUNT_KEY, 'ann');
+      users.validateSession().subscribe({ error: () => undefined });
+      fail();
+    });
+
+    it('asks again by itself, then shows the marks', fakeAsync(() => {
+      const save = saves.open(kind);
+      fail();
+      tick();
+      expect(save.status()).toBe('unreached');
+      tick(5000);
+      answer().flush({ message: '', data: { _id: 'ann' } });
+      tick();
+      load('ann', 3, { FIT1: 70 });
+      expect(save.data()).toEqual({ FIT1: 70 });
+      expect(users.getId()).toBe('ann');
+    }));
+
+    it('is not put off by two checks at once', fakeAsync(() => {
+      const save = saves.open(kind);
+      save.retry();
+      http
+        .match(check)
+        .forEach((each) => each.flush({ message: '', data: { _id: 'ann' } }));
+      tick();
+      expect(save.status()).toBe('checking');
+      http
+        .match(url('ann'))
+        .forEach((each) => each.flush({ version: 0, data: null }));
+      tick();
+      expect(save.status()).toBe('account');
+    }));
+
+    it('keeps what was not saved yet, and saves it later', fakeAsync(() => {
+      leave({ FIT1: 70 });
+      const save = saves.open(kind);
+      fail();
+      tick();
+      expect(save.status()).toBe('waiting');
+      save.set({ ...save.data(), FIT2: 80 });
+      tick(1000);
+      answer().flush({ message: '', data: { _id: 'ann' } });
+      tick();
+      const request = http.expectOne(url('ann'));
+      expect(request.request.body.data).toBe(
+        locked('ann', { FIT1: 70, FIT2: 80 }, EDIT, 'phone')
       );
+      request.flush({ version: 3 });
+      tick();
+      expect(save.status()).toBe('account');
+      expect(leftover()).toBeNull();
+    }));
+
+    it('loads them at once when the student signs in again', fakeAsync(() => {
+      const save = saves.open(kind);
+      fail();
+      tick();
+      expect(save.status()).toBe('unreached');
+      users.googleAuthenticate('token').subscribe();
+      http
+        .expectOne(`${environment.apiV2Url}/users/google/authenticate`)
+        .flush({ message: '', data: { _id: 'ann' } });
+      tick();
+      load('ann', 3, { FIT1: 70 });
+      expect(save.data()).toEqual({ FIT1: 70 });
+    }));
+
+    it('hides them once it hears that nobody is signed in', fakeAsync(() => {
+      leave({ FIT1: 70 });
+      const save = saves.open(kind);
+      fail();
+      tick(5000);
+      answer().flush({ message: '', data: null });
+      tick();
+      expect(save.status()).toBe('signedOut');
+      expect(save.data()).toBeNull();
+      expect(leftover()).not.toBeNull();
+    }));
+
+    it('hides them when another tab signs out', fakeAsync(() => {
+      leave({ FIT1: 70 });
+      const save = saves.open(kind);
+      fail();
+      tick();
+      localStorage.setItem(ACCOUNT_KEY, '');
+      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      expect(save.status()).toBe('signedOut');
+      expect(save.data()).toBeNull();
+    }));
+  });
+
+  describe('before sign-out', () => {
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
       void saves.flush().then((value) => (sent = value));
@@ -218,7 +317,7 @@ describe('AutoSaveService', () => {
 
     it('sends the edits of pages that are not open', fakeAsync(() => {
       arriveAs('ann');
-      unsent();
+      leave({ FIT1: 70 });
       const sent = flushed(() => {
         const request = http.expectOne(url('ann'));
         expect(request.request.body).toEqual({
@@ -228,7 +327,7 @@ describe('AutoSaveService', () => {
         request.flush({ version: 3 });
       });
       expect(sent).toBeTrue();
-      expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
+      expect(leftover()).toBeNull();
     }));
 
     it('knows a save that had arrived after all from a newer one', fakeAsync(() => {
@@ -242,22 +341,22 @@ describe('AutoSaveService', () => {
               { version: 3, data: locked('ann', { FIT1: 70 }, ...edits) },
               { status: 409, statusText: 'Conflict' }
             );
-      unsent();
+      leave({ FIT1: 70 });
       expect(flushed(answer('phone'))).toBeFalse();
-      expect(localStorage.getItem(unsentKey('grades', 'ann'))).not.toBeNull();
+      expect(leftover()).not.toBeNull();
       expect(flushed(answer(EDIT, 'phone'))).toBeTrue();
-      expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
+      expect(leftover()).toBeNull();
     }));
 
     it('says when something could not be sent, and forgets it if told to', fakeAsync(() => {
       arriveAs('ann');
-      unsent();
+      leave({ FIT1: 70 });
       const sent = flushed(() =>
         http.expectOne(url('ann')).error(new ProgressEvent('error'))
       );
       expect(sent).toBeFalse();
       saves.forget('ann');
-      expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
+      expect(leftover()).toBeNull();
       expect(studentKey.forget).toHaveBeenCalledOnceWith('ann');
     }));
   });

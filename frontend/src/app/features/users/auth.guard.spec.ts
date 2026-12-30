@@ -12,16 +12,18 @@ class PageComponent {}
 
 describe('authGuard', () => {
   let users: {
-    sessionAnswered$: BehaviorSubject<boolean>;
+    sessionAnswered$: BehaviorSubject<boolean | undefined>;
     getId: () => string | undefined;
+    lastAccount: string | null;
   };
   let studentKey: { has: jasmine.Spy };
   let router: Router;
 
   beforeEach(() => {
     users = {
-      sessionAnswered$: new BehaviorSubject(false),
+      sessionAnswered$: new BehaviorSubject<boolean | undefined>(undefined),
       getId: () => undefined,
+      lastAccount: null,
     };
     studentKey = { has: jasmine.createSpy().and.resolveTo(true) };
     TestBed.configureTestingModule({
@@ -80,5 +82,27 @@ describe('authGuard', () => {
     expect(TestBed.inject(Location).getState()).toEqual(
       jasmine.objectContaining({ returnTo: '/grades' })
     );
+  });
+
+  it('lets the last student here stay when the server has no answer', async () => {
+    users.lastAccount = 'ann';
+    users.sessionAnswered$.next(false);
+    await router.navigateByUrl('/grades');
+    expect(router.url).toBe('/grades');
+    expect(studentKey.has).toHaveBeenCalledOnceWith('ann');
+  });
+
+  it('still asks everybody else to sign in when it has none', async () => {
+    users.sessionAnswered$.next(false);
+    for (const [lastAccount, hasKey] of [
+      [null, true],
+      ['', true],
+      ['ann', false],
+    ] as const) {
+      users.lastAccount = lastAccount;
+      studentKey.has.and.resolveTo(hasKey);
+      await router.navigateByUrl('/grades');
+      expect(router.url).withContext(`${lastAccount}`).toBe('/auth');
+    }
   });
 });

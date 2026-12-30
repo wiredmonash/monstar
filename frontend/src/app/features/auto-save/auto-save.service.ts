@@ -9,6 +9,7 @@ import {
   filter,
   firstValueFrom,
   map,
+  Observable,
   timeout,
 } from 'rxjs';
 import { AutoSave, readUnsent, remove, unsentKey } from './auto-save';
@@ -16,6 +17,9 @@ import { Known, SaveApi, SaveKind, SaveName } from './auto-save.types';
 
 const NAMES: SaveName[] = ['grades'];
 const MOST_WAIT = 20_000;
+
+const answerOf = <T>(request: Observable<T>) =>
+  firstValueFrom(request.pipe(timeout(MOST_WAIT)));
 
 const isSave = (raw: unknown): raw is Omit<Known, 'version'> =>
   typeof raw === 'object' && raw !== null && 'data' in raw;
@@ -31,10 +35,7 @@ export class AutoSaveService {
   private readonly api: SaveApi = {
     get: async (userId, name) => {
       const answer = this.http.get<Known<string>>(this.url(userId, name));
-      return this.decrypt(
-        userId,
-        await firstValueFrom(answer.pipe(timeout(MOST_WAIT)))
-      );
+      return this.decrypt(userId, await this.ask(userId, answer));
     },
     put: async (userId, name, { version, data, edits }) => {
       const answer = this.http.put<Known>(this.url(userId, name), {
@@ -42,7 +43,7 @@ export class AutoSaveService {
         data: await this.studentKey.encrypt(userId, { data, edits }),
       });
       try {
-        return await firstValueFrom(answer.pipe(timeout(MOST_WAIT)));
+        return await this.ask(userId, answer);
       } catch (error) {
         if (!(error instanceof HttpErrorResponse) || error.status !== 409)
           throw error;
@@ -57,7 +58,7 @@ export class AutoSaveService {
   constructor() {
     combineLatest([this.users.currentUser$, this.users.sessionAnswered$])
       .pipe(
-        filter(([, answered]) => answered),
+        filter(([, answered]) => !!answered),
         map(([user]) => user?._id ?? null),
         distinctUntilChanged()
       )
@@ -81,7 +82,8 @@ export class AutoSaveService {
     if (known?.isFor(kind)) return known;
     const save = new AutoSave(kind, this.api);
     this.opened.set(kind.name, save);
-    if (this.account !== undefined) save.switchTo(this.stillSignedIn());
+    const userId = this.stillSignedIn();
+    if (userId || this.account !== undefined) save.switchTo(userId);
     return save;
   }
 
@@ -102,6 +104,13 @@ export class AutoSaveService {
       remove(unsentKey(name, userId));
       this.opened.get(name)?.forget(userId);
     }
+  }
+
+  private async ask<T>(userId: string, request: Observable<T>): Promise<T> {
+    if (this.account === undefined)
+      await answerOf(this.users.validateSession());
+    if (this.account !== userId) throw new Error('Signed out in the meantime');
+    return answerOf(request);
   }
 
   private async decrypt(
@@ -138,19 +147,15 @@ export class AutoSaveService {
   }
 
   private switchAll() {
-    if (this.account === undefined) return;
     const userId = this.stillSignedIn();
     this.opened.forEach((save) => save.switchTo(userId));
   }
 
   private stillSignedIn(): string | null {
-    const userId = this.account ?? null;
-    try {
-      const account = localStorage.getItem(ACCOUNT_KEY);
-      return account === null || account === userId ? userId : null;
-    } catch {
-      return userId;
-    }
+    const last = this.users.lastAccount;
+    const { account = last } = this;
+    const isLast = last === null || last === account;
+    return (isLast && account) || null;
   }
 
   private url(userId: string, name: SaveName) {
