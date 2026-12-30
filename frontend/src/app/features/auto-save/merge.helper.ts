@@ -1,6 +1,6 @@
 import { ListMerge } from './auto-save.types';
 
-export const textOf = (data: unknown): string =>
+const textOf = (data: unknown): string =>
   JSON.stringify(data, (_, value: unknown) =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
       ? Object.fromEntries(

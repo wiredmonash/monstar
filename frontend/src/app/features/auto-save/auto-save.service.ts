@@ -13,10 +13,12 @@ import {
 } from 'rxjs';
 import { AutoSave, readUnsent, remove, unsentKey } from './auto-save';
 import { Known, SaveApi, SaveKind, SaveName } from './auto-save.types';
-import { same } from './merge.helper';
 
 const NAMES: SaveName[] = ['grades'];
 const MOST_WAIT = 20_000;
+
+const isSave = (raw: unknown): raw is Omit<Known, 'version'> =>
+  typeof raw === 'object' && raw !== null && 'data' in raw;
 
 @Injectable({ providedIn: 'root' })
 export class AutoSaveService {
@@ -34,10 +36,10 @@ export class AutoSaveService {
         await firstValueFrom(answer.pipe(timeout(MOST_WAIT)))
       );
     },
-    put: async (userId, name, { version, data }) => {
+    put: async (userId, name, { version, data, edits }) => {
       const answer = this.http.put<Known>(this.url(userId, name), {
         version,
-        data: await this.studentKey.encrypt(userId, data),
+        data: await this.studentKey.encrypt(userId, { data, edits }),
       });
       try {
         return await firstValueFrom(answer.pipe(timeout(MOST_WAIT)));
@@ -107,21 +109,23 @@ export class AutoSaveService {
     { version, data }: Known<string>
   ): Promise<Known> {
     if (data === null) return { version, data };
-    return { version, data: await this.studentKey.decrypt(userId, data) };
+    const save = await this.studentKey.decrypt(userId, data);
+    return { version, ...(isSave(save) ? save : { data: save }) };
   }
 
   private async sendRaw(userId: string, name: SaveName): Promise<boolean> {
     const key = unsentKey(name, userId);
     const unsent = readUnsent(key);
     if (!unsent) return true;
-    const { base, data } = unsent;
+    const { base, data, edits } = unsent;
+    const { version } = base;
     try {
-      await this.api.put(userId, name, { version: base.version, data });
+      await this.api.put(userId, name, { version, data, edits });
     } catch (error) {
       const arrived =
         error instanceof HttpErrorResponse &&
         error.status === 409 &&
-        same(error.error?.data, data);
+        error.error?.edits?.includes(edits[0]);
       if (!arrived) return false;
     }
     remove(key);

@@ -24,8 +24,11 @@ const kind: SaveKind<Data> = {
   }),
 };
 
-const locked = (userId: string, data: unknown) =>
-  `${userId}'s ${JSON.stringify(data)}`;
+const EDIT = '111111111111';
+const lock = (userId: string, save: unknown) =>
+  `${userId}'s ${JSON.stringify(save)}`;
+const locked = (userId: string, data: unknown, ...edits: string[]) =>
+  lock(userId, { data, edits });
 
 describe('AutoSaveService', () => {
   let http: HttpTestingController;
@@ -50,15 +53,14 @@ describe('AutoSaveService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    spyOn(crypto, 'randomUUID').and.returnValue(`1-1-1-1-${EDIT}`);
     studentKey = jasmine.createSpyObj('StudentKeyService', {
       signedIn: Promise.resolve(),
       forget: Promise.resolve(),
       encrypt: undefined,
       decrypt: undefined,
     });
-    studentKey.encrypt.and.callFake(async (userId, data) =>
-      locked(userId, data)
-    );
+    studentKey.encrypt.and.callFake(async (userId, save) => lock(userId, save));
     studentKey.decrypt.and.callFake(async (userId, text) =>
       JSON.parse(text.replace(`${userId}'s `, ''))
     );
@@ -101,11 +103,21 @@ describe('AutoSaveService', () => {
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
       version: 3,
-      data: locked('ann', { FIT1: 75 }),
+      data: locked('ann', { FIT1: 75 }, EDIT),
     });
     request.flush({ version: 4 });
     tick();
     expect(save.status()).toBe('account');
+  }));
+
+  it('opens marks that were saved without their edits', fakeAsync(() => {
+    arriveAs('ann');
+    const save = saves.open(kind);
+    http
+      .expectOne(url('ann'))
+      .flush({ version: 3, data: lock('ann', { FIT1: 70 }) });
+    tick();
+    expect(save.data()).toEqual({ FIT1: 70 });
   }));
 
   it('takes no edits, and saves nothing, when it cannot open the marks', fakeAsync(() => {
@@ -128,14 +140,14 @@ describe('AutoSaveService', () => {
     http
       .expectOne(url('ann'))
       .flush(
-        { version: 2, data: locked('ann', { FIT1: 70, FIT3: 90 }) },
+        { version: 2, data: locked('ann', { FIT1: 70, FIT3: 90 }, 'phone') },
         { status: 409, statusText: 'Conflict' }
       );
     tick();
     const request = http.expectOne(url('ann'));
     expect(request.request.body).toEqual({
       version: 2,
-      data: locked('ann', { FIT1: 70, FIT3: 90, FIT2: 80 }),
+      data: locked('ann', { FIT1: 70, FIT3: 90, FIT2: 80 }, EDIT, 'phone'),
     });
     request.flush({ version: 3 });
     tick();
@@ -183,7 +195,12 @@ describe('AutoSaveService', () => {
     const unsent = () =>
       localStorage.setItem(
         unsentKey('grades', 'ann'),
-        JSON.stringify({ base: { version: 2, data: {} }, data: { FIT1: 70 } })
+        JSON.stringify({
+          base: { version: 2, data: {}, edits: ['phone'] },
+          data: { FIT1: 70 },
+          edits: [EDIT, 'phone'],
+          unanswered: null,
+        })
       );
     const flushed = (answer: () => void) => {
       let sent: boolean | undefined;
@@ -206,7 +223,7 @@ describe('AutoSaveService', () => {
         const request = http.expectOne(url('ann'));
         expect(request.request.body).toEqual({
           version: 2,
-          data: locked('ann', { FIT1: 70 }),
+          data: locked('ann', { FIT1: 70 }, EDIT, 'phone'),
         });
         request.flush({ version: 3 });
       });
@@ -216,17 +233,19 @@ describe('AutoSaveService', () => {
 
     it('knows a save that had arrived after all from a newer one', fakeAsync(() => {
       arriveAs('ann');
-      const answer = (data: Data) => () =>
-        http
-          .expectOne(url('ann'))
-          .flush(
-            { version: 3, data: locked('ann', data) },
-            { status: 409, statusText: 'Conflict' }
-          );
+      const answer =
+        (...edits: string[]) =>
+        () =>
+          http
+            .expectOne(url('ann'))
+            .flush(
+              { version: 3, data: locked('ann', { FIT1: 70 }, ...edits) },
+              { status: 409, statusText: 'Conflict' }
+            );
       unsent();
-      expect(flushed(answer({ FIT1: 1 }))).toBeFalse();
+      expect(flushed(answer('phone'))).toBeFalse();
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).not.toBeNull();
-      expect(flushed(answer({ FIT1: 70 }))).toBeTrue();
+      expect(flushed(answer(EDIT, 'phone'))).toBeTrue();
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
     }));
 

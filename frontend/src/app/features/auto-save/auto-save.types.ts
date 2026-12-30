@@ -26,11 +26,17 @@ export type SaveStatus =
 export interface Known<T = unknown> {
   version: number;
   data: T | null;
+  edits?: string[];
 }
 
-export interface Unsent {
-  base: Known;
-  data: unknown;
+export interface Save<T = unknown> {
+  data: T;
+  edits: string[];
+}
+
+export interface Unsent<T = unknown> extends Save<T> {
+  base: Known<T>;
+  unanswered: Save<T> | null;
 }
 
 export interface SaveApi {
