@@ -49,9 +49,14 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   showLeftPanel = window.innerWidth >= 1130;
   protected readonly signedIn = !!this.userService.currentUserValue;
-  private readonly from: { returnTo?: unknown } =
-    this.location.getState() ?? {};
-  protected readonly forGrades = this.from.returnTo === '/grades';
+
+  private get from(): { returnTo?: unknown } {
+    return this.location.getState() ?? {};
+  }
+
+  protected get forGrades() {
+    return this.from.returnTo === '/grades';
+  }
 
   ngOnInit(): void {
     this.renderer.addClass(this.document.body, 'no-scroll');
@@ -84,8 +89,7 @@ export class AuthComponent implements OnInit, OnDestroy {
   onGoogleCredential(idToken: string) {
     this.userService.googleAuthenticate(idToken).subscribe({
       next: () => {
-        const { returnTo, ...state }: { returnTo?: unknown } =
-          this.location.getState() ?? {};
+        const { returnTo, ...state } = this.from;
         if (typeof returnTo === 'string' && returnTo)
           void this.router.navigateByUrl(returnTo, { replaceUrl: true, state });
         else void this.router.navigate(['/list']);

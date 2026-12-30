@@ -50,6 +50,16 @@ describe('authGuard', () => {
     );
   });
 
+  it('remembers the page for a visitor who is signing in already', async () => {
+    users.sessionAnswered$.next(true);
+    await router.navigateByUrl('/auth');
+    await router.navigateByUrl('/grades');
+    expect(router.url).toBe('/auth');
+    expect(TestBed.inject(Location).getState()).toEqual(
+      jasmine.objectContaining({ returnTo: '/grades' })
+    );
+  });
+
   it('lets a student in, once the session check has found them', async () => {
     const arrived = router.navigateByUrl('/grades');
     await new Promise((done) => setTimeout(done));

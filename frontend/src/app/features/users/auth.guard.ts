@@ -9,6 +9,7 @@ export const authGuard: CanActivateFn = (_route, { url }) => {
   const studentKey = inject(StudentKeyService);
   const signIn = new RedirectCommand(inject(Router).createUrlTree(['/auth']), {
     state: { returnTo: url },
+    onSameUrlNavigation: 'reload',
   });
   return users.sessionAnswered$.pipe(
     first(Boolean),
