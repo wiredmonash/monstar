@@ -32,6 +32,8 @@ MonSTAR's own website sees the marks before it encrypts them. Someone who can ch
 
 Use a Cloudflare account with two-step login that few people can get into. The free plan is enough. To use another account or address, change `account_id` and `routes` in [wrangler.jsonc](wrangler.jsonc).
 
+These commands set up a new service. To move or repair the live one, skip the second and use the master key you already have. With a new one, no new browser could open the marks that are already saved.
+
 ```bash
 npx wrangler login
 openssl rand -base64 32
