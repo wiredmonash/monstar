@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
@@ -8,6 +8,7 @@ import { defer, Observable, of, Subject, throwError } from 'rxjs';
 import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
@@ -24,6 +25,10 @@ describe('AuthComponent', () => {
           provide: UserService,
           useValue: { currentUserValue, googleAuthenticate: () => answer },
         },
+        {
+          provide: GoogleAuthButtonService,
+          useValue: { signingIn: signal(false) },
+        },
       ],
     });
     TestBed.overrideComponent(AuthComponent, {
@@ -34,6 +39,8 @@ describe('AuthComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  const isBusy = () => TestBed.inject(GoogleAuthButtonService).signingIn();
 
   it('goes back to the page that asked for it, or else to the list', async () => {
     const fixture = create(of({}));
@@ -84,6 +91,7 @@ describe('AuthComponent', () => {
     answer.next({});
     await fixture.whenStable();
     expect(router.url).toBe('/grades');
+    expect(isBusy()).toBeFalse();
   });
 
   it('signs in once at a time, until the next page is there', async () => {
@@ -95,11 +103,6 @@ describe('AuthComponent', () => {
         return answer;
       })
     );
-    const isBusy = () => {
-      fixture.detectChanges();
-      return fixture.nativeElement.querySelector('app-auth-google-button')
-        .signingIn;
-    };
     const page = fixture.componentInstance;
     await TestBed.inject(Router).navigateByUrl('/auth');
 
@@ -119,6 +122,29 @@ describe('AuthComponent', () => {
 
     await fixture.whenStable();
     expect(isBusy()).toBeFalse();
+  });
+
+  it('is still signing in when the student leaves and comes back', async () => {
+    const answer = new Subject<object>();
+    let asked = 0;
+    const fixture = create(
+      defer(() => {
+        asked++;
+        return answer;
+      })
+    );
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/auth');
+    fixture.componentInstance.onGoogleCredential('token');
+    fixture.destroy();
+
+    const again = TestBed.createComponent(AuthComponent);
+    again.componentInstance.onGoogleCredential('token');
+    expect(asked).toBe(1);
+
+    answer.next({});
+    await again.whenStable();
+    expect(router.url).toBe('/list');
   });
 
   it('tells a student who is signed in why they are asked again', () => {

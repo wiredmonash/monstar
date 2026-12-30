@@ -3,10 +3,11 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { Component, input } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 import { AuthComponent } from './auth.component';
 
 @Component({
@@ -14,9 +15,7 @@ import { AuthComponent } from './auth.component';
   standalone: true,
   template: '',
 })
-class GoogleButtonStub {
-  signingIn = input(false);
-}
+class GoogleButtonStub {}
 
 describe('AuthComponent popular reviews', () => {
   const requestsAt = (width: number) => {
@@ -26,6 +25,7 @@ describe('AuthComponent popular reviews', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: GoogleAuthButtonService, useValue: {} },
       ],
     }).overrideComponent(AuthComponent, {
       remove: { imports: [AuthGoogleButtonComponent] },

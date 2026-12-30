@@ -6,7 +6,6 @@ import {
   OnDestroy,
   OnInit,
   Renderer2,
-  signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
@@ -19,6 +18,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { map } from 'rxjs';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 
 interface State {
   reviews: IReviewFullyPopulated[];
@@ -50,7 +50,7 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   showLeftPanel = window.innerWidth >= 1130;
   protected readonly signedIn = !!this.userService.currentUserValue;
-  protected readonly signingIn = signal(false);
+  private readonly signingIn = inject(GoogleAuthButtonService).signingIn;
 
   private get from(): { returnTo?: unknown } {
     return this.location.getState() ?? {};
@@ -93,7 +93,10 @@ export class AuthComponent implements OnInit, OnDestroy {
     this.signingIn.set(true);
     this.userService.googleAuthenticate(idToken).subscribe({
       next: () => {
-        if (!this.router.url.startsWith('/auth')) return;
+        if (!this.router.url.startsWith('/auth')) {
+          this.signingIn.set(false);
+          return;
+        }
         const { returnTo, ...state } = this.from;
         const page =
           typeof returnTo === 'string' && returnTo ? returnTo : '/list';

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { StudentKeyService } from '../../student-key.service';
 import { AuthGoogleButtonComponent } from './auth-google-button.component';
+import { GoogleAuthButtonService } from './google-auth-button.service';
 
 describe('AuthGoogleButtonComponent', () => {
   let script: HTMLScriptElement;
@@ -36,6 +37,7 @@ describe('AuthGoogleButtonComponent', () => {
 
   describe('once Google is ready', () => {
     let googleWindow: jasmine.Spy;
+    const signingIn = () => TestBed.inject(GoogleAuthButtonService).signingIn;
 
     const googleDraws = (html: string) => {
       const renderButton: typeof google.accounts.id.renderButton = (
@@ -88,7 +90,7 @@ describe('AuthGoogleButtonComponent', () => {
     it('says that it is signing in and opens no other window', async () => {
       googleDraws('<div role="button"></div>');
       const { fixture, button } = await renderReady();
-      fixture.componentRef.setInput('signingIn', true);
+      signingIn().set(true);
       fixture.detectChanges();
 
       expect(button.disabled).toBeTrue();
@@ -96,7 +98,7 @@ describe('AuthGoogleButtonComponent', () => {
       button.parentElement?.click();
       expect(googleWindow).not.toHaveBeenCalled();
 
-      fixture.componentRef.setInput('signingIn', false);
+      signingIn().set(false);
       fixture.detectChanges();
 
       expect(button.textContent).toContain('Sign in with Google');
@@ -109,7 +111,7 @@ describe('AuthGoogleButtonComponent', () => {
       const { fixture, button } = await renderReady();
       const { nativeElement } = fixture;
       button.click();
-      fixture.componentRef.setInput('signingIn', true);
+      signingIn().set(true);
       fixture.detectChanges();
 
       expect(nativeElement.textContent).toContain('Signing you in…');
@@ -117,7 +119,7 @@ describe('AuthGoogleButtonComponent', () => {
         nativeElement.querySelector('.hidden-google-btn iframe')
       ).not.toBeNull();
 
-      fixture.componentRef.setInput('signingIn', false);
+      signingIn().set(false);
       fixture.detectChanges();
 
       expect(nativeElement.querySelector('button')).toBeNull();

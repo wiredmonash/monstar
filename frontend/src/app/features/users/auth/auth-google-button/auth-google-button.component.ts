@@ -27,7 +27,6 @@ import { ButtonModule } from 'primeng/button';
 export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
 
-  @Input() signingIn = false;
   @Input() size: string = '1.3rem';
   @HostBinding('style.--font-size')
   get fontSize() {
@@ -45,6 +44,7 @@ export class AuthGoogleButtonComponent implements OnInit {
 
   isLoading = true;
   hasError = false;
+  protected readonly signingIn = this.googleAuthButtonService.signingIn;
   protected readonly showGoogleButton = signal(false);
   private initialised = false;
 
