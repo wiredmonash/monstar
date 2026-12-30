@@ -49,6 +49,9 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   showLeftPanel = window.innerWidth >= 1130;
   protected readonly signedIn = !!this.userService.currentUserValue;
+  private readonly from: { returnTo?: unknown } =
+    this.location.getState() ?? {};
+  protected readonly forGrades = this.from.returnTo === '/grades';
 
   ngOnInit(): void {
     this.renderer.addClass(this.document.body, 'no-scroll');

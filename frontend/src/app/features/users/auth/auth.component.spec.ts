@@ -48,6 +48,17 @@ describe('AuthComponent', () => {
     }
   });
 
+  it('says that signing in is for Grades when that page asked for it', async () => {
+    const { nativeElement } = create(of({}));
+    expect(nativeElement.textContent).toContain('Wanna sign in?');
+    await TestBed.inject(Router).navigateByUrl('/auth', {
+      state: { returnTo: '/grades' },
+    });
+    const asked = TestBed.createComponent(AuthComponent);
+    asked.detectChanges();
+    expect(asked.nativeElement.textContent).toContain('Sign in to use Grades');
+  });
+
   it('tells a student who is signed in why they are asked again', () => {
     const { nativeElement } = create(of({}), { _id: 'ann' });
     expect(nativeElement.textContent).toContain(
