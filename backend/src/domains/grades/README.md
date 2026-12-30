@@ -5,15 +5,18 @@ Routes: `/api/v2/users/:userId/grades`
 
 The browser encrypts the marks with a key from the [key service](../../../../key-service/README.md), so the backend can't read them. The model only checks that they look encrypted and aren't too long.
 
-[`GradeRecord`](../../../../frontend/src/app/features/grades/engine/grade-record.types.ts) in the frontend describes what is inside `data`. For example, the browser has this:
+`data` holds an encrypted [`Save`](../../../../frontend/src/app/features/auto-save/auto-save.types.ts): the marks as a [`GradeRecord`](../../../../frontend/src/app/features/grades/engine/grade-record.types.ts), and an id for each of the latest edits, so that a browser can tell its own edits from another device's. For example, the browser has this:
 
 ```ts
 {
-  version: 1,
-  units: [{ code: 'FIT2004', mark: 80, tasks: [], ... }],
-  targetWam: 75,
-  laterUnits: 8,
-  malaysia: false,
+  data: {
+    version: 1,
+    units: [{ code: 'FIT2004', mark: 80, tasks: [], ... }],
+    targetWam: 75,
+    laterUnits: 8,
+    malaysia: false,
+  },
+  edits: ['3f2a9c41d07b', ...],
 }
 ```
 
