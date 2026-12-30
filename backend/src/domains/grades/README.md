@@ -25,4 +25,4 @@ And the database has this:
 
 The outer `version` goes up with each save. The one inside is the format of the record.
 
-Only the student can read or change their record; admins can't either. The [user model](../identity/users/user.model.ts) deletes it with the account.
+The API lets only the student read or change their record; admins can't either. The [user model](../identity/users/user.model.ts) deletes it with the account.

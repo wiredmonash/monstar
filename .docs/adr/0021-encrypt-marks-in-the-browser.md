@@ -9,7 +9,7 @@ tags: [frontend, backend, security]
 
 ## Context
 
-The grade calculator saves a student's marks in their account, so they have them on every device. Everyone who can push to this repository can reach the production database, because every branch preview gets its connection string.
+The grade calculator saves a student's marks in their account, so they have them on every device. Club members with an Atlas or Vercel login, or a copy of the connection string, can read the production database. So can everyone who can push to `main`, by changing the live site.
 
 Monash doesn't run MonSTAR, students do. The people who could read those marks are the students' classmates, so an API that refuses admins isn't enough. We also didn't want to ask students for an extra step.
 
