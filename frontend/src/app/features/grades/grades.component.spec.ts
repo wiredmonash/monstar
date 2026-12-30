@@ -1479,6 +1479,27 @@ describe('GradesComponent', () => {
     expect(text('.files')).toContain('Remove all 2 units?');
   });
 
+  it('folds a removed unit away before it is gone', async () => {
+    show([unit('FIT2004', { mark: 70 }), unit('FIT2099')]);
+    named('.summary', 'FIT2004').click();
+    fixture.detectChanges();
+    const row = find('app-grade-unit:has(.remove)');
+    const height = row.offsetHeight;
+    click('.remove');
+    expect(row.inert).toBeTrue();
+    const [folding] = row.getAnimations();
+    folding.pause();
+    folding.currentTime = 150;
+    expect(row.offsetHeight).toBeLessThan(height);
+    expect(page.querySelectorAll('article').length).toBe(2);
+    folding.finish();
+    await settle(50);
+    expect(page.querySelectorAll('article').length).toBe(1);
+    expect(text('.undo span')).toBe('FIT2004 removed');
+    click('.undo button');
+    expect(page.querySelectorAll('article').length).toBe(2);
+  });
+
   it('answers what the target WAM takes', () => {
     show([unit('FIT2004', { mark: 70 })]);
     expect(text('.sentence')).toContain('how many units do you have left?');

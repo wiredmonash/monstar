@@ -254,17 +254,35 @@ export class GradesComponent implements DoCheck, OnDestroy {
     this.growing?.cancel();
     const { top, height, bottom } = card.getBoundingClientRect();
     if (height === before || bottom <= 0) return;
-    const style = getComputedStyle(card);
-    this.growing = card.animate(
-      {
-        height: [`${before}px`, `${height}px`],
-        marginTop: [`${(startTop ?? top) - top}px`, '0px'],
-      },
-      {
-        duration: 1000 * parseFloat(style.getPropertyValue('--t')),
-        easing: style.getPropertyValue('--ease'),
-      }
-    );
+    this.growing = this.animate(card, {
+      height: [`${before}px`, `${height}px`],
+      marginTop: [`${(startTop ?? top) - top}px`, '0px'],
+    });
+  }
+
+  private animate(
+    element: Element,
+    frames: PropertyIndexedKeyframes,
+    fill?: FillMode
+  ) {
+    const style = getComputedStyle(element);
+    return element.animate(frames, {
+      duration: 1000 * parseFloat(style.getPropertyValue('--t')),
+      easing: style.getPropertyValue('--ease'),
+      fill,
+    });
+  }
+
+  protected remove(unit: RecordUnit) {
+    const row = this.rowOf(unit.id)?.parentElement;
+    if (!row) return;
+    row.inert = true;
+    row.style.overflowY = 'clip';
+    this.animate(
+      row,
+      { height: [`${row.offsetHeight}px`, '0px'], opacity: [1, 0] },
+      'forwards'
+    ).onfinish = () => this.store.removeUnit(unit);
   }
 
   protected add(found: FoundUnit) {

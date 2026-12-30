@@ -257,7 +257,7 @@
           [open]="openUnit() === unit.id"
           (openChange)="openUnit.set($event ? unit.id : null); regroupSoon()"
           (changed)="store.updateUnit($event)"
-          (removed)="store.removeUnit(unit)"
+          (removed)="remove(unit)"
           (taskRemoved)="store.removeTask(unit, $event)"
           (focusin)="hold(unit)"
           (focusout)="regroupSoon()"
