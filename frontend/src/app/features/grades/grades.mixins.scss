@@ -70,12 +70,12 @@ $ink: #1c1822;
   grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) 8.5rem;
   gap: 0 2.5rem;
 
-  @media (max-width: 1000px) {
+  @media (max-width: 62.5em) {
     grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 8rem;
     gap: 0 1.5rem;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 40em) {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 0.9rem;
   }
@@ -134,13 +134,13 @@ $ink: #1c1822;
 }
 
 @mixin by-width {
-  @media (max-width: 640px) {
+  @media (max-width: 40em) {
     .wide {
       display: none !important;
     }
   }
 
-  @media not all and (max-width: 640px) {
+  @media not all and (max-width: 40em) {
     .phone {
       display: none !important;
     }
