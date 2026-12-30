@@ -9,7 +9,7 @@
     styleClass="google-custom-btn"
   >
     <img src="logos/google.svg" alt="" class="google-logo" />
-    <span>{{
+    <span [class.mr-3]="signingIn">{{
       hasError
         ? 'Google sign-in unavailable'
         : signingIn
