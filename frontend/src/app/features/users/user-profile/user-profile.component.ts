@@ -196,15 +196,15 @@ export class UserProfileComponent {
       return;
     }
     this.logoutStep.set('Logging out…');
-    const forget = () => {
-      if (userId) this.saves.forget(userId);
-      void this.router.navigate(['/']);
+    const forget = async () => {
+      if (userId) await this.saves.forget(userId);
+      await this.router.navigate(['/']);
     };
     this.userService.logout().subscribe({
       next: forget,
       error: () => {
         if (!this.userService.currentUserValue) {
-          forget();
+          void forget();
           return;
         }
         this.logoutStep.set(null);
@@ -222,9 +222,9 @@ export class UserProfileComponent {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({
-      next: () => {
-        this.saves.forget(userId);
-        this.router.navigate(['/']);
+      next: async () => {
+        await this.saves.forget(userId);
+        await this.router.navigate(['/']);
       },
       error: () => {
         this.messageService.add({

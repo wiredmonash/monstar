@@ -63,27 +63,31 @@ describe('UserProfileComponent logout', () => {
     localStorage.clear();
   });
 
-  it('refreshes and logs out when the access cookie has expired', async () => {
-    await component.logout();
+  it('refreshes and logs out when the access cookie has expired', fakeAsync(() => {
+    component.logout();
+    tick();
     httpMock.expectOne(`${users}/logout`).flush(null, unauthorized);
     httpMock.expectOne(`${users}/refresh`).flush({});
     httpMock.expectOne(`${users}/logout`).flush({ message: 'Logged out' });
+    tick();
 
     expect(userService.currentUserValue).toBeNull();
     expect(navigate).toHaveBeenCalledOnceWith(['/']);
     expect(toast).not.toHaveBeenCalled();
-  });
+  }));
 
-  it('leaves the page signed out when the whole session has expired', async () => {
-    await component.logout();
+  it('leaves the page signed out when the whole session has expired', fakeAsync(() => {
+    component.logout();
+    tick();
     httpMock.expectOne(`${users}/logout`).flush(null, unauthorized);
     httpMock
       .expectOne(`${users}/refresh`)
       .flush(null, { status: 403, statusText: 'Forbidden' });
+    tick();
 
     expect(userService.currentUserValue).toBeNull();
     expect(navigate).toHaveBeenCalledOnceWith(['/']);
-  });
+  }));
 
   it('keeps an unsaved mark for the next sign-in when the session has expired', fakeAsync(() => {
     const marks = TestBed.inject(AutoSaveService).open(GRADES);

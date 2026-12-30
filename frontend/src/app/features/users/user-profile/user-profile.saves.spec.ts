@@ -27,13 +27,14 @@ describe('UserProfileComponent and unsaved marks', () => {
       { currentUser$: of(null), currentUserValue: null }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
+    const navigate = jasmine.createSpy('navigate');
     TestBed.configureTestingModule({
       providers: [
         { provide: AutoSaveService, useValue: saves },
         { provide: UserService, useValue: users },
         { provide: MessageService, useValue: messages },
         { provide: ReviewService, useValue: {} },
-        { provide: Router, useValue: { navigate: () => undefined } },
+        { provide: Router, useValue: { navigate } },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({})) },
@@ -43,7 +44,7 @@ describe('UserProfileComponent and unsaved marks', () => {
     const profile = TestBed.runInInjectionContext(
       () => new UserProfileComponent()
     );
-    return { saves, users, messages, profile };
+    return { saves, users, messages, navigate, profile };
   };
 
   it('saves first, then signs out and clears this browser', async () => {
@@ -59,6 +60,26 @@ describe('UserProfileComponent and unsaved marks', () => {
     await profile.logout();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
+
+  it('goes home only once this browser has forgotten the student', fakeAsync(() => {
+    const { saves, navigate, profile } = setUp();
+    for (const leave of [
+      () => void profile.logout(),
+      () => profile.deleteAccount(),
+    ]) {
+      const forgotten = new Subject<void>();
+      saves.forget.and.returnValue(firstValueFrom(forgotten));
+      navigate.calls.reset();
+
+      leave();
+      tick();
+      expect(navigate).not.toHaveBeenCalled();
+
+      forgotten.next();
+      tick();
+      expect(navigate).toHaveBeenCalledOnceWith(['/']);
+    }
+  }));
 
   it('asks before it signs out with unsaved changes', async () => {
     jasmine.clock().install();
