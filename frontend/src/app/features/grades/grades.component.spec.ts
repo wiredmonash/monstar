@@ -1423,8 +1423,11 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.clear'));
     expect(text('.wam dd')).toBe('70.000');
     button('Clear');
+    resize('height: 300px');
+    window.scrollTo({ top: 200, behavior: 'instant' });
     button('Yes, clear');
     await settle();
+    expect(window.scrollY).toBe(0);
     expect(document.activeElement).toBe(find('.undo button'));
     expect(page.querySelector('app-start-card')).not.toBeNull();
     click('.undo button');

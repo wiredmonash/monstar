@@ -229,6 +229,8 @@ export class GradesComponent implements DoCheck, OnDestroy {
     const { drawn } = this;
     const record = (this.drawn = this.record());
     if (record === drawn || this.sliding()) return;
+    if (drawn?.units.length && record.units.length === 0)
+      window.scrollTo({ top: 0, behavior: 'instant' });
     if (record.units.length !== drawn?.units.length) return;
     const { height } = this.card().nativeElement.getBoundingClientRect();
     afterNextRender(() => this.growFrom(height), { injector: this.injector });
