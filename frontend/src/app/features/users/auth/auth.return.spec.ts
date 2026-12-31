@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
@@ -8,6 +8,7 @@ import { ReviewService } from '@features/reviews/review.service';
 import { of } from 'rxjs';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent after signing in', () => {
@@ -26,6 +27,10 @@ describe('AuthComponent after signing in', () => {
             getId: () => undefined,
             googleAuthenticate: () => of({}),
           },
+        },
+        {
+          provide: GoogleAuthButtonService,
+          useValue: { signingIn: signal(false) },
         },
       ],
     });
