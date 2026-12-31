@@ -55,10 +55,14 @@ export function noticeboard(
     .filter((place) => hasSkill(place, skill))
     .map((place) => pin(place, skill, today))
     .sort((a, b) => (a.closes ?? NO_DATE).localeCompare(b.closes ?? NO_DATE));
+  const someFaded = flyers.some(
+    ({ taking, openRoles, place }) =>
+      taking && openRoles.length < place.roles.length
+  );
   const month = Number(today.slice(5, 7));
   const seasons = month > 3 && month < 9 ? [JULY, O_WEEK] : [O_WEEK, JULY];
 
-  return [NOW, ...seasons, NO_SET_TIME]
+  return [someFaded ? NOW : { ...NOW, note: '' }, ...seasons, NO_SET_TIME]
     .map(({ when, title, note }) => ({
       title,
       note,

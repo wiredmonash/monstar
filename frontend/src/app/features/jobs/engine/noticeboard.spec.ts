@@ -89,6 +89,21 @@ describe('noticeboard', () => {
     ]);
   });
 
+  it('explains faded tabs only while there are some', () => {
+    const shop = place('Shop', 'any time', { name: 'Till', skill: 'People' });
+    const drones = place(
+      'Drones',
+      'O-Week',
+      { name: 'Marketing', skill: 'Design', closes: '2027-01-29' },
+      { name: 'Avionics', skill: 'Electronics' }
+    );
+    const note = (today: string) =>
+      noticeboard([shop, drones], null, today)[0].note;
+
+    expect(note('2027-01-29')).toContain('Faded tabs');
+    expect(note('2027-01-30')).toBe('');
+  });
+
   it('shows the season that comes next first', () => {
     const july = place('Forge', 'July');
     const oWeek = place('Rockets', 'O-Week');

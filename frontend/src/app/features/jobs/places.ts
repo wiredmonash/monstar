@@ -337,7 +337,7 @@ export const PLACES: Place[] = [
   {
     name: 'Monash Red Cross Society',
     kind: 'volunteering',
-    about: 'A new club for humanitarian volunteering, starting in 2027.',
+    about: 'A club for humanitarian volunteering.',
     link: 'https://clubs.msa.monash.edu/organisation/9307/',
     initials: 'RC',
     campus: 'Clayton',
