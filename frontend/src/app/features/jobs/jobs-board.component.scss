@@ -295,6 +295,7 @@ header {
   font-size: 0.86rem;
   font-weight: 500;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 
   li {
     display: flex;
@@ -311,7 +312,6 @@ header {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.22em;
-  overflow-wrap: anywhere;
 }
 
 .paper .opening {
