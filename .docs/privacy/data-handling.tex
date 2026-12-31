@@ -293,7 +293,7 @@ handles.
       & Each unit's review titles, text, semesters, years and
         ratings; no usernames, emails or account IDs
       & Google (global) \\
-    Upstash Redis & Caches popular units and the jobs board
+    Upstash Redis & Caches popular units
       & Review titles, text and ratings for the most-reviewed units; no
         author details
       & AWS Sydney (ap-southeast-2) \\
@@ -312,9 +312,8 @@ where Google's terms let it use prompts to improve its products and allow
 human reviewers to read them.\footnote{Google, \emph{Gemini API Additional
 Terms of Service}, \url{https://ai.google.dev/gemini-api/terms}.}
 
-Two more services feed MonSTAR but hold no user data.  Notion supplies the
-listings on the jobs board, and GitHub supplies the contributor list on the
-About page.
+One more service feeds MonSTAR but holds no user data: GitHub supplies the
+contributor list on the About page.
 
 % =========================================================================== %
 \subsection{Encryption}

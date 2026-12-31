@@ -10,7 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
-import { SeoService } from '@shared/seo.service';
+import { useCanonical } from '@shared/seo.service';
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 
 // Vercel Analytics
@@ -48,10 +48,10 @@ export class AppComponent implements OnInit {
   constructor(
     private primengConfig: PrimeNGConfig,
     private router: Router,
-    private route: ActivatedRoute,
-    _seo: SeoService
+    private route: ActivatedRoute
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
+    useCanonical('/');
   }
 
   ngOnInit(): void {
