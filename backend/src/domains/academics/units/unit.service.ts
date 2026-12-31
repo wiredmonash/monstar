@@ -35,7 +35,8 @@ class UnitService {
       query,
       sortCriteria,
       offset,
-      limit
+      limit,
+      String(filterOptions.search ?? '')
     );
   };
 
@@ -49,6 +50,15 @@ class UnitService {
         return await UnitRepository.findMostReviewedUnits(n);
       },
       CacheProvider.POPULAR_UNITS_TTL
+    );
+  };
+
+  static fetchReviewedPerFaculty = async () => {
+    const schools = await UnitRepository.countBySchool(
+      buildFilterQuery({ showReviewed: 'true' })
+    );
+    return Object.fromEntries(
+      schools.map(({ _id, units }) => [_id.replace('Faculty of ', ''), units])
     );
   };
 

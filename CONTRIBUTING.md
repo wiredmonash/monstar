@@ -5,6 +5,7 @@ Contributions are welcome, Monash students preferred. Questions or ideas for new
 - [Development setup](#development-setup)
   - [Docker](#docker)
   - [npm](#npm)
+  - [Key service](#key-service)
 - [Seed data](#seed-data)
 - [Advanced: make shortcuts](#advanced-make-shortcuts)
 - [Development modes](#development-modes)
@@ -86,6 +87,16 @@ cd frontend && npm start     # Frontend only, localhost:4200
 
 The seeder only accepts a local MongoDB (`localhost`/`127.0.0.1`), so it can never wipe a shared database. Cloudinary credentials in `.env` are optional; profile picture uploads need them, nothing else does.
 
+### Key service
+
+The grade calculator encrypts marks with a key from a small service of its own, [key-service/](key-service/). Start it next to either setup when you work on the calculator. It needs Node.js 24:
+
+```shell
+make dev-key-service    # localhost:8787
+```
+
+You can sign in and use everything else without it.
+
 ## Seed data
 
 The sample data is synthetic: fictional students and generated reviews. Destroy and recreate it freely.
@@ -125,7 +136,7 @@ make rebuild    # docker compose down -v && docker compose up --build -d
 1. Create a branch: `git switch -c your-branch-name`
 2. Make your changes and test them. The [coding standards](.docs/coding-standards.md) say where files go, what to call them and how to type them.
 3. Commit using [conventional commit messages](https://gist.github.com/Zekfad/f51cb06ac76e2457f11c80ed705c95a3). A `commit-msg` hook enforces this locally — enable it with `make hooks` (or `make install`, which runs it for you). Without make, run `git config core.hooksPath .githooks`.
-4. Open a pull request that describes the change, references related issues, and includes screenshots for UI changes.
+4. Open a pull request and fill in its template. For UI changes, add screenshots in a comment.
 
 If you use Claude Code, install [ponytail](https://github.com/DietrichGebert/ponytail) once in your clone. It keeps your agent's changes small, and `.claude/settings.json` already sets its level:
 

@@ -1,0 +1,184 @@
+@import 'variables';
+@import '../grades.mixins';
+
+:host {
+  @include grade-chip;
+  --circle: 17rem at 80% 51%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem 3.5rem;
+  padding: 3rem 3.25rem;
+  border-radius: 24px 24px 120px 24px;
+  background: $lilac
+    radial-gradient(
+      circle var(--circle),
+      $lilac-deep 100%,
+      transparent calc(100% + 1px)
+    );
+  color: $ink;
+
+  @media (max-width: 62.5em) {
+    --circle: 17rem at 60% 80%;
+    border-bottom-right-radius: 80px;
+  }
+
+  @media (max-width: 40em) {
+    --circle: 12rem at 76% 78%;
+    gap: 1.5rem;
+    padding: 1.4rem 1.25rem 1.7rem;
+    border-bottom-right-radius: 56px;
+  }
+}
+
+.words {
+  display: flex;
+  flex: 1 1 23rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 3.4rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  text-wrap: balance;
+
+  @media (max-width: 40em) {
+    font-size: min(2.05rem, 8.4vw);
+  }
+}
+
+ul {
+  margin: 1.1rem 0 1.7rem;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  list-style: none;
+
+  @media (max-width: 40em) {
+    order: 1;
+    margin: 1.1rem 0 0;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+li + li {
+  @media (max-width: 40em) {
+    margin-top: 0.5rem;
+  }
+}
+
+li b {
+  font-weight: 600;
+}
+
+p {
+  margin: 1rem 0 0;
+  color: rgba($ink, 0.75);
+  font-size: 0.9rem;
+
+  i {
+    margin-right: 0.35rem;
+    font-size: 0.85rem;
+  }
+}
+
+app-unit-search {
+  @media (max-width: 40em) {
+    margin-top: 1rem;
+  }
+
+  ::ng-deep input {
+    border-color: transparent;
+    background: $ink;
+
+    @media not all and (max-width: 40em) {
+      height: 3.75rem;
+      font-size: 1.1rem;
+    }
+  }
+}
+
+.picture {
+  position: relative;
+  width: 23.5em;
+  height: 21em;
+  font-size: min(1rem, 3.3vw);
+  line-height: 1.25;
+}
+
+.tile {
+  position: absolute;
+  top: 0.9em;
+  left: 0.4em;
+  display: flex;
+  flex-direction: column;
+  width: 10.6em;
+  height: 9.4em;
+  padding: 0.9em 1.05em;
+  box-sizing: border-box;
+  border-radius: 1.25em 1.25em 2.6em;
+  background: var(--badge);
+  box-shadow: 0 14px 30px rgba($ink, 0.22);
+  color: var(--ink);
+  transform: rotate(-6deg);
+
+  > span {
+    font-weight: 600;
+  }
+
+  b {
+    margin-top: auto;
+    font-size: 2.3em;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+
+    small {
+      font-size: 0.45em;
+      letter-spacing: 0;
+    }
+  }
+
+  &.hd {
+    top: 0.2em;
+    left: 12.1em;
+    transform: rotate(5deg);
+  }
+}
+
+.exam {
+  --badge: #{$ink};
+  --ink: white;
+  top: 9.9em;
+  left: 2.3em;
+  width: 19em;
+  height: 10.8em;
+  padding: 1em 1.3em;
+  border-bottom-right-radius: 3.5em;
+  transform: rotate(-2deg);
+
+  b {
+    font-size: 3.2em;
+  }
+
+  .result {
+    color: $primary-color;
+  }
+
+  .chip {
+    position: absolute;
+    top: 0.75em;
+    right: 0.9em;
+    min-width: 2.2em;
+    height: 2.2em;
+    border-radius: 0.65em;
+    font-size: 1.35em;
+    font-weight: 800;
+  }
+}

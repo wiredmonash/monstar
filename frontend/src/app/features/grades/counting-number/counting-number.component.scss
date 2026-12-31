@@ -1,0 +1,26 @@
+:host {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+[aria-hidden] {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  &:not(:empty) + span {
+    opacity: 0;
+  }
+
+  ::ng-deep i {
+    letter-spacing: 0;
+    display: inline-flex;
+    justify-content: center;
+    font-style: normal;
+
+    &::before {
+      content: attr(data-char);
+    }
+  }
+}
