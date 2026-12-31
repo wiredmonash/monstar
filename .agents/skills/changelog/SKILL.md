@@ -1,13 +1,11 @@
 ---
 name: changelog
-description: Write the changelog entries for everything merged since the last ones, and open a draft pull request with them. Use when the user asks for a changelog entry or wants the changelog brought up to date, and for the monthly scheduled run.
+description: Write the changelog entries for everything merged since the last ones, and open a draft pull request with them. Use when the user asks for a changelog entry or wants the changelog brought up to date.
 ---
 
 # Changelog
 
 Students read [the changelog](https://monstar.wired.org.au/changelog) to see what's new for them. The page shows `frontend/public/changelog.json`. In that file, `checkedUntil` is the moment up to which everything merged has been looked at.
-
-Use `gh api` for everything on GitHub, because `gh pr` doesn't work in a scheduled run.
 
 ## Find what was merged
 
@@ -17,8 +15,9 @@ Look for an open draft from an earlier run:
 gh api 'repos/wiredmonash/monstar/pulls?state=open&head=wiredmonash:docs/changelog' --jq '.[].html_url'
 ```
 
-- If there is one, check out `docs/changelog`, merge `main` into it and add to it. Leave its lines as they are, because the maintainer may have edited them.
-- If there is none, start `docs/changelog` from `main`. An old draft may have left a branch with that name on GitHub, which you can overwrite.
+If there is one, stop and give the user its link, so they can merge or close it first. Never check out that branch, because other people can push to it.
+
+Otherwise start `docs/changelog` from `main`. An old draft may have left a branch with that name on GitHub, which you can overwrite.
 
 List what was merged since `checkedUntil`, and read the file in parts, because it can be long:
 
@@ -60,5 +59,3 @@ Check the file with `npx --yes prettier@3 --check frontend/public/changelog.json
 gh api repos/wiredmonash/monstar/pulls -F draft=true -f base=main -f head=docs/changelog \
   -f title='Add the <month> <year> changelog entry' -f body='- <the point>'
 ```
-
-If the draft was open already, update its title and description instead.
