@@ -9,6 +9,7 @@ import { MessageService, PrimeNGConfig } from 'primeng/api';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
+import { useCanonical } from '@shared/seo.service';
 import { filter } from 'rxjs';
 
 // Vercel Analytics
@@ -45,6 +46,7 @@ export class AppComponent implements OnInit {
     private route: ActivatedRoute
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
+    useCanonical('/');
   }
 
   ngOnInit(): void {
