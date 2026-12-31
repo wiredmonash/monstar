@@ -100,7 +100,7 @@ describe('NotificationsPopupComponent', () => {
     const press = (selector: string) => {
       const answer = new Subject<null>();
       api.deleteById.and.returnValue(answer);
-      page().querySelector<HTMLElement>(selector)!.focus();
+      page().querySelector<HTMLElement>(selector)?.focus();
       click(selector);
       answer.next(null);
       answer.complete();

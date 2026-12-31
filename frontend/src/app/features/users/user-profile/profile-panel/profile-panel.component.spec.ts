@@ -9,10 +9,15 @@ describe('ProfilePanelComponent', () => {
       providers: [{ provide: UserService, useValue: {} }],
     });
     const fixture = TestBed.createComponent(ProfilePanelComponent);
-    fixture.componentRef.setInput('state', {
-      isCurrentUser: true,
+    const state: State = {
       username: 'abcd0001',
-    } as State);
+      authcate: null,
+      user: null,
+      profileImg: '',
+      isCurrentUser: true,
+      reviews: [],
+    };
+    fixture.componentRef.setInput('state', state);
     const page: HTMLElement = fixture.nativeElement;
     document.body.append(page);
     fixture.autoDetectChanges();
@@ -23,10 +28,10 @@ describe('ProfilePanelComponent', () => {
     expect(names).toContain('Delete account');
 
     buttons[names.indexOf('abcd0001')].click();
-    const field = document.activeElement!;
-    expect(field.getAttribute('aria-label')).toBe('Username');
+    const field = document.activeElement;
+    expect(field?.getAttribute('aria-label')).toBe('Username');
 
-    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.activeElement?.textContent?.trim()).toBe('abcd0001');
     page.remove();
   });

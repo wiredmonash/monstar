@@ -30,7 +30,7 @@ describe('JobsBoardComponent', () => {
 
     const page: HTMLElement = fixture.nativeElement;
     document.body.append(page);
-    page.querySelector<HTMLElement>('.job-card-title')!.click();
+    page.querySelector<HTMLElement>('.job-card-title')?.click();
     fixture.detectChanges();
     TestBed.inject(ApplicationRef).tick();
     expect(document.activeElement?.className).toBe('detail-title');
