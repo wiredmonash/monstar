@@ -25,7 +25,7 @@ describe('RatingComponent', () => {
     fixture = TestBed.createComponent(RatingComponent);
     fixture.componentRef.setInput('inputId', 'enjoyment');
     ratings = [];
-    fixture.componentInstance.ratingChange.subscribe((r) => ratings.push(r));
+    fixture.componentInstance.rating.subscribe((r) => ratings.push(r));
     fixture.detectChanges();
   });
 

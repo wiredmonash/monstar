@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, input, model, signal } from '@angular/core';
 
 @Component({
   selector: 'app-rating',
@@ -7,32 +7,26 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   styleUrl: './rating.component.scss',
 })
 export class RatingComponent {
-  @Input({ required: true }) inputId!: string;
-  @Input() rating = 0;
-  @Output() ratingChange = new EventEmitter<number>();
+  inputId = input.required<string>();
+  rating = model(0);
 
-  hovered = 0;
+  hovered = signal(0);
 
   starType(star: number) {
-    const rating = this.hovered || this.rating;
+    const rating = this.hovered() || this.rating();
     if (rating >= star) return 'bi-star-fill';
     return rating >= star - 0.5 ? 'bi-star-half' : 'bi-star';
   }
 
   onClick(event: MouseEvent, stars: HTMLElement) {
     const rating = this.ratingAt(event, stars);
-    this.hovered = 0;
-    this.rate(rating === this.rating ? 0 : rating);
+    this.hovered.set(0);
+    this.rating.set(rating === this.rating() ? 0 : rating);
   }
 
   onHover(event: PointerEvent, stars: HTMLElement) {
     if (event.pointerType === 'mouse')
-      this.hovered = this.ratingAt(event, stars);
-  }
-
-  rate(rating: number) {
-    this.rating = rating;
-    this.ratingChange.emit(rating);
+      this.hovered.set(this.ratingAt(event, stars));
   }
 
   private ratingAt({ clientX }: MouseEvent, stars: HTMLElement) {
