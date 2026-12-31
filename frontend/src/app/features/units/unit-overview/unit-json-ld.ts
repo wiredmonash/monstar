@@ -1,4 +1,4 @@
-import { IUnitDeeplyPopulated } from '../unit.schema';
+import { IPrerenderedUnit } from '../unit.schema';
 
 /**
  * schema.org Course markup for a unit page, with its rating and reviews, so
@@ -6,7 +6,7 @@ import { IUnitDeeplyPopulated } from '../unit.schema';
  * of the reviews passes those.
  */
 export function unitJsonLd(
-  unit: IUnitDeeplyPopulated,
+  unit: IPrerenderedUnit,
   url: string,
   reviews = unit.reviews
 ) {

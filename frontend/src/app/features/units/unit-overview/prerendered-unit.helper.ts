@@ -1,28 +1,31 @@
 import { makeStateKey, TransferState } from '@angular/core';
 import { Router, Scroll } from '@angular/router';
 import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
-import { IUser } from '@features/users/user.schema';
 import { asapScheduler, first, observeOn } from 'rxjs';
-import { IUnitDeeplyPopulated } from '../unit.schema';
+import { IPrerenderedUnit, IUnitDeeplyPopulated } from '../unit.schema';
 import { PlacedReview } from './prerendered-unit.types';
 
 // The key and value come from src/unit-page/render.ts
-export const UNIT_KEY = makeStateKey<IUnitDeeplyPopulated | null | undefined>(
+export const UNIT_KEY = makeStateKey<IPrerenderedUnit | null | undefined>(
   'unit'
 );
+const ZERO_WIDTH_SPACE = '\u200b';
 
 /**
  * The unit the server put in the HTML of this page. Undefined on any other
  * page, and after the first call. Its reviews carry no authors: those come with
  * the API's answer.
  */
-export function takePrerenderedUnit(state: TransferState, unitCode: string) {
+export function takePrerenderedUnit(
+  state: TransferState,
+  unitCode: string
+): IUnitDeeplyPopulated | undefined {
   const unit = state.get(UNIT_KEY, undefined);
   state.remove(UNIT_KEY);
   if (unit?.unitCode !== unitCode.toLowerCase()) return undefined;
 
   // An invisible name holds the line open, where an empty one reads "Anonymous"
-  const author = { username: '\u200b' } as IUser;
+  const author = { _id: '', username: ZERO_WIDTH_SPACE };
   return {
     ...unit,
     reviews: unit.reviews.map((review) => ({ ...review, author })),
@@ -57,9 +60,11 @@ export function keepScrollPosition(router: Router) {
   const restore = () => window.scrollTo({ top, behavior: 'instant' });
 
   restore();
-  columnTops.forEach((columnTop, i) => {
-    document.querySelector(COLUMNS[i])!.scrollTop = columnTop;
-  });
+  columnTops.forEach((columnTop, i) =>
+    document
+      .querySelector(COLUMNS[i])
+      ?.scrollTo({ top: columnTop, behavior: 'instant' })
+  );
   router.events
     .pipe(
       first((event) => event instanceof Scroll, null),

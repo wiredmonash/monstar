@@ -1,3 +1,5 @@
+import { MarkupValue } from './markup.types';
+
 /** Markup that is safe to put in a page as it is. */
 export class Markup {
   constructor(readonly html: string) {}
@@ -11,13 +13,13 @@ const ENTITIES: Record<string, string> = {
   "'": '&#39;',
 };
 
-export const escapeHtml = (text: string) =>
+const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
-const isText = (value: unknown) =>
+const isText = (value: MarkupValue) =>
   typeof value === 'string' || typeof value === 'number';
 
-const toHtml = (value: unknown): string => {
+const toHtml = (value: MarkupValue): string => {
   if (value instanceof Markup) return value.html;
   if (Array.isArray(value)) return value.map(toHtml).join('');
   if (value === null || value === undefined || value === false) return '';
@@ -32,7 +34,7 @@ const toHtml = (value: unknown): string => {
  */
 export const markup = (
   strings: TemplateStringsArray,
-  ...values: unknown[]
+  ...values: MarkupValue[]
 ): Markup =>
   new Markup(
     strings
@@ -60,5 +62,5 @@ export const component = (mark: string, { html }: Markup): Markup =>
   );
 
 /** Writes JSON for a script tag. A `<` could close the tag, so it is escaped. */
-export const scriptJson = (data: unknown): Markup =>
+export const scriptJson = (data: object): Markup =>
   new Markup(JSON.stringify(data).replace(/</g, '\\u003c'));

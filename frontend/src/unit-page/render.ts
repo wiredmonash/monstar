@@ -6,8 +6,7 @@
  */
 import { byMostLikes } from '@features/reviews/review-order.helper';
 import { highlightUnitCodes } from '@features/reviews/highlight-unit-codes.helper';
-import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
-import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
+import { IPrerenderedUnit } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
 import { PAGE_LINKS, RAIL_LINKS } from '@layout/navbar/navbar-links';
@@ -23,7 +22,7 @@ declare const BUILT_SKULL: string;
 /** The page index.html ships with, for when a unit cannot be read. */
 export const indexHtml = BUILT_INDEX_HTML;
 
-export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
+export function renderUnitPage(unit: IPrerenderedUnit): string {
   const { reviews, cards } = reviewsThatFit(unit);
   return page(
     withMeta(indexHtml, unit, reviews),
@@ -68,7 +67,7 @@ export function renderNotFoundPage(): string {
 function page(
   html: string,
   content: Markup,
-  unit: IUnitDeeplyPopulated | null | undefined,
+  unit: IPrerenderedUnit | null | undefined,
   footer?: Markup
 ): string {
   const root = markup`
@@ -95,8 +94,8 @@ function page(
  */
 function withMeta(
   html: string,
-  unit: IUnitDeeplyPopulated,
-  reviews: IReviewAuthorPopulated[]
+  unit: IPrerenderedUnit,
+  reviews: IPrerenderedUnit['reviews']
 ): string {
   const { title, tags, url } = getUnitPageMeta(unit);
 
@@ -175,7 +174,7 @@ const navbar = markup`<app-navbar>${component(
 
 /* ---------------------------------- Unit ---------------------------------- */
 
-const unitContent = (unit: IUnitDeeplyPopulated, cards: Markup[]) =>
+const unitContent = (unit: IPrerenderedUnit, cards: Markup[]) =>
   markup`<app-unit-overview>${component(
     '_o',
     markup`
@@ -229,7 +228,7 @@ const stars = (rating: number) =>
     return markup`<i class="bi bi-${icon}"></i>`;
   });
 
-const unitHeader = (unit: IUnitDeeplyPopulated) => markup`
+const unitHeader = (unit: IPrerenderedUnit) => markup`
   <div class="unit-review-header">
     <div class="header-content prevent-select">
       <div class="unit-info">
@@ -289,7 +288,7 @@ const button = (label: string, icon: string, primary = false) => markup`
     </button>
   </p-button>`;
 
-function aiOverview({ aiOverview }: IUnitDeeplyPopulated): Markup {
+function aiOverview({ aiOverview }: IPrerenderedUnit): Markup {
   if (!aiOverview?.summary?.trim()) return markup``;
   const { summary, model, generatedAt } = aiOverview;
 
@@ -372,8 +371,8 @@ const byteLength = (text: string) => new TextEncoder().encode(text).length;
  * The reviews to put in the page and their cards, most liked first. Skips those
  * there is no room for.
  */
-function reviewsThatFit(unit: IUnitDeeplyPopulated) {
-  const reviews: IReviewAuthorPopulated[] = [];
+function reviewsThatFit(unit: IPrerenderedUnit) {
+  const reviews: IPrerenderedUnit['reviews'] = [];
   const cards: Markup[] = [];
   let room = MAX_REVIEW_BYTES;
   let rejected = 0;
@@ -434,7 +433,7 @@ function reviewText(text: string): Markup {
 }
 
 /** A review without its author: names stay out of the HTML that crawlers keep. */
-const reviewCard = (review: IReviewAuthorPopulated) =>
+const reviewCard = (review: IPrerenderedUnit['reviews'][number]) =>
   markup`<app-review-card>${component(
     '_c',
     markup`
