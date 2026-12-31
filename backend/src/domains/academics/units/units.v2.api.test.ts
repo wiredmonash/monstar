@@ -243,6 +243,26 @@ describe('GET /api/v2/units/filter', () => {
     expect(res.body.total).toBe(111);
   });
 
+  it('lists the units whose code starts with the search text first', async () => {
+    const codes = async (query: string) => {
+      const res = await request(global.app).get(
+        `/api/v2/units/filter?limit=5&${query}`
+      );
+      expect(res.body.units[0]).not.toHaveProperty('startsWithSearch');
+      return res.body.units.map((u: { unitCode: string }) => u.unitCode);
+    };
+
+    expect(await codes('search=ACC')).toEqual([
+      'acc1100',
+      'acb1020',
+      'acb1120',
+      'acb2120',
+      'acb2220',
+    ]);
+    expect((await codes('search=ACC&sort=Most%20Reviews'))[0]).toBe('acb1120');
+    expect((await codes('')).slice(0, 2)).toEqual(['acb1020', 'acb1120']);
+  });
+
   it('matches search text literally and case-insensitively', async () => {
     const search = (text: string) =>
       request(global.app).get(
