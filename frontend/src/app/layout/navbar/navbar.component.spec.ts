@@ -10,6 +10,32 @@ import { UserService } from '@features/users/user.service';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent', () => {
+  it('shows the profile icon once it knows who is signed in', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    TestBed.inject(UserService).checkSession();
+    const fixture = TestBed.createComponent(NavbarComponent);
+    const page: HTMLElement = fixture.nativeElement;
+    const isShown = () =>
+      page
+        .querySelector('.profile')
+        ?.checkVisibility({ visibilityProperty: true });
+    fixture.detectChanges();
+    expect(isShown()).toBeFalse();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne((req) => req.url.endsWith('/users/validate'))
+      .flush({ message: 'Not authenticated', data: null });
+    fixture.detectChanges();
+    expect(isShown()).toBeTrue();
+  });
+
   it('keeps "Clear all" in reach when clearing notifications fails', () => {
     TestBed.configureTestingModule({
       providers: [
