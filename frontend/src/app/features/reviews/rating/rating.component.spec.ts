@@ -5,8 +5,8 @@ describe('RatingComponent', () => {
   let fixture: ComponentFixture<RatingComponent>;
   let ratings: number[];
 
-  const query = <T extends HTMLElement>(selector: string) =>
-    fixture.nativeElement.querySelector(selector) as T;
+  const query = <T extends HTMLElement>(selector: string): T =>
+    fixture.nativeElement.querySelector(selector);
   const stars = () =>
     Array.from(query('.stars').children, (star) =>
       star.className.replace(/^bi bi-star-?/, '')

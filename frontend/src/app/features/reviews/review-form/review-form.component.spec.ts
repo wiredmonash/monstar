@@ -11,14 +11,13 @@ import { IUser } from '@features/users/user.schema';
 import { UserService } from '@features/users/user.service';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
-import { IReviewFullyPopulated } from '../review.schema';
 import { ReviewService } from '../review.service';
 import { ReviewFormComponent } from './review-form.component';
 
 @Component({ standalone: true, template: 'other page' })
 class OtherPageComponent {}
 
-const student = { _id: 'u1' } as IUser;
+const student = { _id: 'u1' };
 
 const saved = {
   _id: 'r1',
@@ -32,25 +31,35 @@ const saved = {
   facultyRating: 3,
   relevancyRating: 0,
   unit: { unitCode: 'fit1045' },
-} as IReviewFullyPopulated;
+};
 
 const fail = (status: number) =>
   throwError(() => new HttpErrorResponse({ status }));
 
 describe('ReviewFormComponent', () => {
   let harness: RouterTestingHarness;
-  let user$: BehaviorSubject<IUser | null>;
-  let reviews: jasmine.SpyObj<ReviewService>;
+  let user$: BehaviorSubject<Pick<IUser, '_id'> | null>;
+  let reviews: {
+    getReviewsByUser: jasmine.Spy;
+    createReview: jasmine.Spy;
+    editReview: jasmine.Spy;
+    savedId?: string;
+  };
   let getUnit: jasmine.Spy;
   let addReview: jasmine.Spy;
   let validateSession: jasmine.Spy;
-  let toasts: string[];
-  let details: string[];
+  let toasts: (string | undefined)[];
+  let details: (string | undefined)[];
 
-  const page = () => harness.fixture.nativeElement as HTMLElement;
+  const page = (): HTMLElement => harness.fixture.nativeElement;
   const path = () => TestBed.inject(Location).path();
+  const find = <T extends HTMLElement>(selector: string) => {
+    const element = page().querySelector<T>(selector);
+    if (!element) throw new Error(`There is no ${selector}`);
+    return element;
+  };
   const field = (id: string) =>
-    page().querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
+    find<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
 
   const settle = async () => {
     harness.detectChanges();
@@ -70,23 +79,21 @@ describe('ReviewFormComponent', () => {
   };
 
   const pick = async (what: string, option: string) => {
-    page()
-      .querySelector<HTMLElement>(`app-dropdown[name="${what}"] button`)!
-      .click();
+    find(`app-dropdown[name="${what}"] button`).click();
     await settle();
     Array.from(page().querySelectorAll<HTMLElement>('[role="option"]'))
-      .find((o) => o.textContent?.trim() === option)!
-      .click();
+      .find((o) => o.textContent?.trim() === option)
+      ?.click();
     await settle();
   };
 
   const submit = async () => {
-    page().querySelector<HTMLElement>('.submit')!.click();
+    find('.submit').click();
     await settle();
   };
 
   const errors = () =>
-    Array.from(page().querySelectorAll('.error'), (e) => e.textContent!.trim());
+    Array.from(page().querySelectorAll('.error'), (e) => e.textContent?.trim());
 
   const thisYear = new Date().getFullYear();
 
@@ -107,15 +114,12 @@ describe('ReviewFormComponent', () => {
 
   beforeEach(async () => {
     clearDrafts();
-    user$ = new BehaviorSubject<IUser | null>(student);
-    reviews = jasmine.createSpyObj<ReviewService>([
-      'getReviewsByUser',
-      'createReview',
-      'editReview',
-    ]);
-    reviews.getReviewsByUser.and.returnValue(of([]));
-    reviews.createReview.and.returnValue(of({ ...saved, _id: 'new' }));
-    reviews.editReview.and.returnValue(of({}));
+    user$ = new BehaviorSubject<Pick<IUser, '_id'> | null>(student);
+    reviews = {
+      getReviewsByUser: jasmine.createSpy().and.returnValue(of([])),
+      createReview: jasmine.createSpy().and.returnValue(of({ _id: 'new' })),
+      editReview: jasmine.createSpy().and.returnValue(of({})),
+    };
     getUnit = jasmine
       .createSpy()
       .and.callFake((unitCode: string) => of({ unitCode }));
@@ -147,8 +151,8 @@ describe('ReviewFormComponent', () => {
     });
     TestBed.inject(MessageService).messageObserver.subscribe((message) => {
       const { summary, detail } = [message].flat()[0];
-      toasts.push(summary!);
-      details.push(detail!);
+      toasts.push(summary);
+      details.push(detail);
     });
     harness = await RouterTestingHarness.create('/start');
   });
@@ -188,7 +192,7 @@ describe('ReviewFormComponent', () => {
 
       user$.next(student);
       await settle();
-      expect(field('reviewTitle')).not.toBeNull();
+      expect(field('reviewTitle').value).toBe('');
     });
 
     it('starts empty, with the focus on the heading', async () => {
@@ -199,7 +203,7 @@ describe('ReviewFormComponent', () => {
       expect(field('reviewDescription').value).toBe('');
       expect(page().textContent).toContain('Select a semester');
       expect(page().textContent).toContain('Select a year');
-      expect(page().querySelector('.submit')!.textContent).toContain('Post');
+      expect(find('.submit').textContent).toContain('Post');
     });
 
     it('shows the 404 page for a unit that does not exist', async () => {
@@ -242,7 +246,7 @@ describe('ReviewFormComponent', () => {
       expect(field('contentRating').value).toBe('4');
       expect(field('facultyRating').value).toBe('3');
       expect(field('relevancyRating').value).toBe('0');
-      expect(page().querySelector('.submit')!.textContent).toContain('Edit');
+      expect(find('.submit').textContent).toContain('Edit');
     });
 
     for (const [what, url] of [
@@ -259,7 +263,7 @@ describe('ReviewFormComponent', () => {
     it('starts over when the address changes to the form of another unit', async () => {
       await open('/unit/fit2004/review');
       const reload = jasmine.createSpy();
-      Object.assign(harness.routeDebugElement!.componentInstance, {
+      Object.assign(harness.routeDebugElement?.componentInstance, {
         document: { location: { reload } },
       });
 
@@ -333,7 +337,7 @@ describe('ReviewFormComponent', () => {
 
   describe('saving', () => {
     it('posts the answers once and returns to the unit page', async () => {
-      const answer = new Subject<never>();
+      const answer = new Subject<{ _id: string }>();
       reviews.createReview.and.returnValue(answer);
       await open('/unit/fit1045/review');
       await fillIn();
@@ -358,7 +362,7 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/unit/fit1045/review');
       expect(field('reviewTitle').closest('[inert]')).not.toBeNull();
 
-      answer.next({ _id: 'new' } as never);
+      answer.next({ _id: 'new' });
       await settle();
       expect(path()).toBe('/unit/fit1045');
       expect(toasts).toEqual(['Review submitted!']);
@@ -403,7 +407,7 @@ describe('ReviewFormComponent', () => {
 
       const cleared = jasmine.createSpy();
       TestBed.inject(MessageService).clearObserver.subscribe(cleared);
-      reviews.createReview.and.returnValue(of({ ...saved, _id: 'new' }));
+      reviews.createReview.and.returnValue(of({ _id: 'new' }));
       await submit();
       expect(cleared).toHaveBeenCalledTimes(1);
       expect(reviews.createReview).toHaveBeenCalledTimes(2);
@@ -419,13 +423,13 @@ describe('ReviewFormComponent', () => {
     });
 
     it('finishes after the student leaves, and stays where they went', async () => {
-      const answer = new Subject<never>();
+      const answer = new Subject<{ _id: string }>();
       reviews.createReview.and.returnValue(answer);
       await open('/unit/fit1045/review');
       await fillIn();
       await submit();
       await open('/list');
-      answer.next({ _id: 'new' } as never);
+      answer.next({ _id: 'new' });
       await settle();
 
       expect(path()).toBe('/list');
@@ -447,7 +451,7 @@ describe('ReviewFormComponent', () => {
       expect(draft()).not.toBeNull();
       expect(field('reviewDescription').value).toBe('Half a review');
 
-      draft()!.querySelector('button')!.click();
+      find('.draft button').click();
       await settle();
       expect(field('reviewDescription').value).toBe('');
       expect(draft()).toBeNull();
@@ -529,7 +533,7 @@ describe('ReviewFormComponent', () => {
       await open('/unit/fit2004/review');
       expect(draft()).toBeNull();
 
-      user$.next({ _id: 'u2' } as IUser);
+      user$.next({ _id: 'u2' });
       await open('/start');
       await open('/unit/fit1045/review');
       expect(draft()).toBeNull();

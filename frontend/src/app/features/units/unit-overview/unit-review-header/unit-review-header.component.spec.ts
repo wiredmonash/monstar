@@ -66,8 +66,8 @@ describe('UnitReviewHeaderComponent', () => {
   it('lets a visitor open the review form, which returns here', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate');
     Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Review')!
-      .click();
+      .find((button) => button.textContent?.trim() === 'Review')
+      ?.click();
 
     expect(navigate).toHaveBeenCalledOnceWith(['/unit', 'fit1045', 'review'], {
       state: { back: true },

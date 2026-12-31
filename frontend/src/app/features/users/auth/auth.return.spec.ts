@@ -36,7 +36,7 @@ describe('AuthComponent after signing in', () => {
     const harness = await RouterTestingHarness.create('/start');
     await TestBed.inject(Router).navigateByUrl('/auth', { state });
     harness.detectChanges();
-    harness.routeDebugElement!.componentInstance.onGoogleCredential('token');
+    harness.routeDebugElement?.componentInstance.onGoogleCredential('token');
     await harness.fixture.whenStable();
     return TestBed.inject(Location);
   };
