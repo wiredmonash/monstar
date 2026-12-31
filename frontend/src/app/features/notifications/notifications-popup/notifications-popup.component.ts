@@ -1,4 +1,9 @@
-import { Component, ElementRef, HostListener } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
 import {
@@ -34,7 +39,8 @@ export class NotificationsPopupComponent {
     private notificationService: NotificationService,
     private userService: UserService,
     private messageService: MessageService,
-    private host: ElementRef<HTMLElement>
+    private host: ElementRef<HTMLElement>,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
   // A click outside the bell and panel, or Escape, closes the panel
@@ -45,7 +51,21 @@ export class NotificationsPopupComponent {
 
   @HostListener('document:keydown.escape')
   onEscape() {
+    if (this.open && this.find('.panel')?.contains(document.activeElement))
+      this.find('.bell')?.focus();
     this.open = false;
+  }
+
+  private find(selector: string) {
+    return this.host.nativeElement.querySelector<HTMLElement>(selector);
+  }
+
+  private keepFocus(index = 0) {
+    this.changeDetector.detectChanges();
+    const left =
+      this.host.nativeElement.querySelectorAll<HTMLElement>('.dismiss');
+    const next = left[Math.min(index, left.length - 1)];
+    (next ?? this.find('.panel'))?.focus();
   }
 
   ngOnInit(): void {
@@ -86,9 +106,11 @@ export class NotificationsPopupComponent {
   removeNotification(notification: Notification) {
     this.deleteById(notification._id).subscribe({
       next: () => {
+        const index = this.notifications.indexOf(notification);
         this.notifications = this.notifications.filter(
           (n) => n._id !== notification._id
         );
+        this.keepFocus(index);
       },
       error: () => this.onRemoveFailed(),
     });
@@ -96,7 +118,10 @@ export class NotificationsPopupComponent {
 
   clearAll() {
     forkJoin(this.notifications.map((n) => this.deleteById(n._id))).subscribe({
-      next: () => (this.notifications = []),
+      next: () => {
+        this.notifications = [];
+        this.keepFocus();
+      },
       error: () => this.onRemoveFailed(),
     });
   }

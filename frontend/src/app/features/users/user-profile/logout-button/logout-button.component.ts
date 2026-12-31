@@ -10,8 +10,4 @@ import { Component, input } from '@angular/core';
 })
 export class LogoutButtonComponent {
   readonly step = input<string | null>(null);
-
-  protected ignoreHeldEnter(event: KeyboardEvent) {
-    if (event.key === 'Enter' && event.repeat) event.preventDefault();
-  }
 }
