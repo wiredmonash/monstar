@@ -20,30 +20,29 @@ describe('NavbarComponent, by keyboard', () => {
     const page = TestBed.createComponent(NavbarComponent);
     page.autoDetectChanges();
     const host: HTMLElement = page.nativeElement;
-    // What Tab can reach, by its text or label
-    const stops = () =>
+    const tabStops = () =>
       Array.from(host.querySelectorAll<HTMLElement>('a[href], button'))
         .filter((el) => el.checkVisibility({ visibilityProperty: true }))
         .map((el) => el.getAttribute('aria-label') ?? el.innerText.trim());
-    return { page, host, stops };
+    return { page, host, tabStops };
   };
 
   it('reaches the profile and every page of the rail', () => {
-    const { page, host, stops } = draw('1280px');
+    const { page, host, tabStops } = draw('1280px');
 
     expect(host.querySelector('.profile')?.localName).toBe('button');
     for (const { label } of page.componentInstance.railLinks)
-      expect(stops()).toContain(label);
+      expect(tabStops()).toContain(label);
   });
 
   it('opens and closes the rail on a phone, and focus goes along', async () => {
-    const { page, host, stops } = draw('390px');
-    expect(stops()).toContain('Menu');
-    expect(stops()).not.toContain('Units');
+    const { page, host, tabStops } = draw('390px');
+    expect(tabStops()).toContain('Menu');
+    expect(tabStops()).not.toContain('Units');
 
     host.querySelector<HTMLElement>('.hamburger-menu')!.click();
     await page.whenStable();
-    expect(stops()).toContain('Units');
+    expect(tabStops()).toContain('Units');
     expect(document.activeElement?.className).toContain('rail-toggle');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -51,7 +50,6 @@ describe('NavbarComponent, by keyboard', () => {
     expect(host.querySelector('.sidebar-rail.expanded')).toBeNull();
     expect(document.activeElement?.className).toContain('hamburger-menu');
 
-    // The link to the page that is already open changes nothing else
     host.querySelector<HTMLElement>('.hamburger-menu')!.click();
     await page.whenStable();
     const home = host.querySelector<HTMLElement>('.rail-links a')!;

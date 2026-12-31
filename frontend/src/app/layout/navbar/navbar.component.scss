@@ -151,7 +151,6 @@ $rail-expanded-width: 260px;
   // slides it in expanded
   @media (max-width: 768px) {
     transform: translateX(-100%);
-    // Keeps the keyboard out of the closed rail, once it has slid away
     visibility: hidden;
     transition:
       transform 0.2s ease,

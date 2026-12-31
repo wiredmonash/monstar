@@ -31,9 +31,9 @@ describe('AppComponent focus', () => {
     const router = TestBed.inject(Router);
     const focused = () => document.activeElement?.localName;
 
-    (document.activeElement as HTMLElement).blur(); // Left by another spec
+    (document.activeElement as HTMLElement).blur();
     await router.navigateByUrl('/a');
-    expect(focused()).toBe('body'); // The browser's own start of the page
+    expect(focused()).toBe('body');
 
     const input: HTMLElement = page.nativeElement.querySelector('input');
     input.focus();

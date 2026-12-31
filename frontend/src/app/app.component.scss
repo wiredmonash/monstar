@@ -22,12 +22,11 @@ body {
   }
 }
 
-// Off screen until it has focus
 .skip-link {
   position: fixed;
   top: 0.5rem;
   left: 0.5rem;
-  z-index: 1001; // Above the sidebar rail
+  z-index: 1001;
   padding: 0.5rem 1rem;
   border: 0;
   border-radius: 8px;
@@ -45,5 +44,5 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  outline: none; // Gets focus on each new page, not from the Tab key
+  outline: none;
 }

@@ -45,7 +45,7 @@ export class AppComponent implements OnInit {
     private primengConfig: PrimeNGConfig,
     private router: Router,
     private route: ActivatedRoute,
-    _seo: SeoService // Reads the default title before a route sets its own
+    _seo: SeoService
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
   }
@@ -58,8 +58,6 @@ export class AppComponent implements OnInit {
         this.showFooter = !this.route.firstChild?.snapshot.data['hideFooter'];
       });
 
-    // The link that was followed is gone with its page. Without this the focus
-    // falls back to the top, and a screen reader says nothing
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),

@@ -128,18 +128,16 @@ export class NavbarComponent implements OnInit {
   handleKeyboardEvent(event: Event) {
     event.preventDefault();
     if (this.sidebarExpanded()) this.closeSidebar();
-    else this.sidebarExpanded.set(true); // Leaves the focus where someone types
+    else this.sidebarExpanded.set(true);
   }
 
   @HostListener('document:keydown.escape')
   closeSidebar(): void {
     if (!this.sidebarExpanded()) return;
     this.sidebarExpanded.set(false);
-    // Phones hide the closed rail, and the focus with it
     this.afterRender(() => {
       const focused = document.activeElement;
       if (focused === document.body || focused?.closest('.sidebar-rail'))
-        // Does nothing on desktop, where the hamburger is hidden
         this.hamburger().nativeElement.focus();
     });
   }
