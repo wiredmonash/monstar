@@ -6,8 +6,15 @@
   padding: 0.35rem;
   position: relative;
 
-  // ! Shimmer effect
-  &::before {
+  // ! Shimmer effect, clipped here as it slides far past the right edge and
+  // ! would make the page wider than the screen
+  .shimmer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .shimmer::before {
     content: '';
     position: absolute;
     top: 0;

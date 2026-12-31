@@ -1,10 +1,26 @@
-<p-button
-  [loading]="isLoading"
-  (click)="trigger()"
-  styleClass="google-custom-btn"
->
-  <img src="logos/google.svg" class="google-logo" />
-  <span>Sign in with Google</span>
-</p-button>
+@let showOurButton = !showGoogleButton() || signingIn();
 
-<div #hiddenGoogleBtn class="hidden-google-btn"></div>
+@if (showOurButton) {
+  <p-button
+    aria-live="polite"
+    [loading]="isLoading || signingIn()"
+    [disabled]="hasError"
+    (onClick)="trigger()"
+    styleClass="google-custom-btn"
+  >
+    <img src="logos/google.svg" alt="" class="google-logo" />
+    <span [class.mr-3]="signingIn()">{{
+      hasError
+        ? 'Google sign-in unavailable'
+        : signingIn()
+          ? 'Signing you in…'
+          : 'Sign in with Google'
+    }}</span>
+  </p-button>
+}
+
+<div
+  #hiddenGoogleBtn
+  class="google-btn"
+  [class.hidden-google-btn]="showOurButton"
+></div>

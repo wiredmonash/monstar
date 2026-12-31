@@ -1,6 +1,12 @@
 // Stub multer so the upload middleware injects a fake "uploaded" file instead
 // of streaming to Cloudinary. This keeps the test offline while still
 // exercising the real handler + service (find user, persist profileImg).
+import { generateKeyPairSync } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { OAuth2Client } from 'google-auth-library';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 
@@ -22,8 +28,6 @@ vi.mock('multer', () => {
         next();
       },
   });
-  multer.memoryStorage = () => ({});
-  multer.diskStorage = () => ({});
   return { default: multer };
 });
 
@@ -65,10 +69,14 @@ describe('GET /api/v2/users/:username', () => {
 });
 
 describe('POST /api/v2/users/google/authenticate', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   it('sets Secure session cookies on login (200)', async () => {
-    vi.spyOn(UserService, 'googleAuthenticate').mockResolvedValue({
+    const signIn = vi.spyOn(UserService, 'googleAuthenticate');
+    signIn.mockResolvedValue({
       accessToken: 'access',
       refreshToken: 'refresh',
       user: {},
@@ -79,10 +87,78 @@ describe('POST /api/v2/users/google/authenticate', () => {
       .post('/api/v2/users/google/authenticate')
       .set('Cookie', cookies.join('; '))
       .set('x-csrf-token', token)
-      .send({ idToken: 'fake-id-token' });
+      .send({ idToken: 'fake-id-token', secret: 'fake-secret' });
 
     expect(res.status).toBe(200);
+    expect(signIn).toHaveBeenCalledWith('fake-id-token', 'fake-secret');
     expectSecureAuthCookies(res);
+  });
+
+  const google = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const stranger = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const student = {
+    sub: '109876543210987654321',
+    email: 'jdoe1234@student.monash.edu',
+    name: 'Jane Doe',
+    picture: 'https://example.com/jane.jpg',
+  };
+
+  const signIn = async ({
+    aud = 'test-client-id',
+    expiresIn = 60,
+    key = google.privateKey,
+  } = {}) => {
+    const idToken = jwt.sign(
+      { ...student, aud, iss: 'accounts.google.com' },
+      key,
+      { algorithm: 'RS256', keyid: 'google', expiresIn }
+    );
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { token, cookies } = await getCsrf(global.app);
+    const { status } = await request(global.app)
+      .post('/api/v2/users/google/authenticate')
+      .set('Cookie', cookies.join('; '))
+      .set('x-csrf-token', token)
+      .send({ idToken });
+    return { status, idToken, logged: log.mock.calls.flat().join('\n') };
+  };
+
+  it.each([
+    [200, 'in order', {}],
+    [401, 'expired', { expiresIn: -3600 }],
+    [401, 'made for another site', { aud: 'another-site' }],
+    [401, 'signed by someone else', { key: stranger.privateKey }],
+  ])(
+    'returns %d for a Google token that is %s, and logs nothing from it',
+    async (expected, _, changes) => {
+      vi.spyOn(
+        OAuth2Client.prototype,
+        'getFederatedSignonCertsAsync'
+      ).mockResolvedValue({ certs: { google: google.publicKey } } as never);
+
+      const { status, idToken, logged } = await signIn(changes);
+
+      expect(status).toBe(expected);
+      for (const part of [...Object.values(student), ...idToken.split('.')])
+        expect(logged).not.toContain(part);
+    }
+  );
+
+  it.each([
+    ['no answer', ''],
+    ['an error', 'HTTP/1.1 403 Forbidden\r\n\r\n'],
+  ])('returns 500 and logs why when Google gives %s', async (_, reply) => {
+    const proxy = createServer()
+      .on('connect', (_req, socket) => socket.end(reply))
+      .listen();
+    const { port } = proxy.address() as AddressInfo;
+    vi.stubEnv('HTTPS_PROXY', `http://localhost:${port}`);
+
+    const { status, logged } = await signIn();
+    proxy.close();
+
+    expect(status).toBe(500);
+    expect(logged).toContain('Failed to retrieve verification certificates');
   });
 });
 
@@ -152,6 +228,19 @@ describe('GET /api/v2/users/me', () => {
 
     expect(res.status).toBe(401);
   });
+
+  it.each([
+    ['expired', { expiresIn: -1 }, 'test-secret'],
+    ['signed with an old secret', { expiresIn: 60 }, 'old-secret'],
+  ])('returns 401 for a token that is %s', async (_, options, secret) => {
+    const token = jwt.sign({ id: 'someone' }, secret, options);
+
+    const res = await request(global.app)
+      .get('/api/v2/users/me')
+      .set('Cookie', `access_token=${token}`);
+
+    expect(res.status).toBe(401);
+  });
 });
 
 describe('GET /api/v2/users/validate', () => {
@@ -173,8 +262,47 @@ describe('GET /api/v2/users/validate', () => {
     expect(res.body.data).toHaveProperty('username', 'v2validuser');
   });
 
-  it('returns 401 without an access token', async () => {
+  it('returns no user when signed out, so the client does not refresh', async () => {
     const res = await request(global.app).get('/api/v2/users/validate');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toBeNull();
+  });
+
+  it('returns 404 for a deleted user whose access token still works', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', accessTokenCookie(new mongoose.Types.ObjectId()));
+
+    expect(res.status).toBe(404);
+    expect(res.body).not.toHaveProperty('data');
+  });
+
+  it.each([
+    ['malformed', () => 'not-a-token'],
+    ['wrongly signed', () => jwt.sign({ id: 'x' }, 'another-secret')],
+    [
+      'expired',
+      () =>
+        jwt.sign({ id: 'x' }, process.env.JWT_SECRET as string, {
+          expiresIn: -1,
+        }),
+    ],
+  ])(
+    'returns 401 for a token that is %s, so the client refreshes',
+    async (_, token) => {
+      const res = await request(global.app)
+        .get('/api/v2/users/validate')
+        .set('Cookie', `access_token=${token()}`);
+
+      expect(res.status).toBe(401);
+    }
+  );
+
+  it('returns 401 when only the refresh token is left', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/validate')
+      .set('Cookie', 'refresh_token=some-token');
 
     expect(res.status).toBe(401);
   });
@@ -192,6 +320,63 @@ describe('POST /api/v2/users/logout', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('message', 'Logged out successfully');
+  });
+
+  it('after a refresh, clears the cookies and only the caller token hash', async () => {
+    const callerId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+    const users = mongoose.connection.collection('users');
+    const session = (plain: string) => ({
+      refreshToken: TokenProvider.hashRefreshToken(plain),
+      refreshTokenExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    await users.insertMany([
+      {
+        _id: callerId,
+        username: 'leaver',
+        email: 'l@example.com',
+        ...session('caller-token'),
+      },
+      {
+        _id: otherId,
+        username: 'stayer',
+        email: 's@example.com',
+        ...session('other-token'),
+      },
+    ]);
+    const { token, cookies } = await getCsrf(global.app);
+    const post = (path: string, sessionCookies: string[]) =>
+      request(global.app)
+        .post(`/api/v2/users/${path}`)
+        .set('Cookie', [...cookies, ...sessionCookies].join('; '))
+        .set('x-csrf-token', token);
+
+    const expired = await post('logout', ['refresh_token=caller-token']);
+    expect(expired.status).toBe(401);
+    expect(
+      await users.countDocuments({ refreshToken: { $exists: true } })
+    ).toBe(2);
+
+    const refreshed = await post('refresh', ['refresh_token=caller-token']);
+    const rotated = (
+      refreshed.headers['set-cookie'] as unknown as string[]
+    ).map((c) => c.split(';')[0]);
+    const res = await post('logout', rotated);
+
+    expect(res.status).toBe(200);
+    const cleared = res.headers['set-cookie'] as unknown as string[];
+    for (const name of ['access_token', 'refresh_token']) {
+      expect(cleared.find((c) => c.startsWith(`${name}=;`))).toMatch(
+        /Expires=Thu, 01 Jan 1970/
+      );
+    }
+    const caller = await users.findOne({ _id: callerId });
+    expect(caller).not.toHaveProperty('refreshToken');
+    const other = await users.findOne({ _id: otherId });
+    expect(other).toHaveProperty(
+      'refreshToken',
+      TokenProvider.hashRefreshToken('other-token')
+    );
   });
 });
 
@@ -293,7 +478,13 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
     expect(stored?.username).toBe('newname');
   });
 
-  it('returns 400 when no username is provided', async () => {
+  it.each([
+    {},
+    { username: '' },
+    { username: 5 },
+    { username: ['anika'] },
+    { username: { name: 'anika' } },
+  ])('returns 400 when the username is no text: %j', async (body) => {
     const userId = new mongoose.Types.ObjectId();
     await mongoose.connection.collection('users').insertOne({
       _id: userId,
@@ -310,7 +501,7 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
         [...cookies, accessTokenCookie(userId.toString())].join('; ')
       )
       .set('x-csrf-token', token)
-      .send({});
+      .send(body);
 
     expect(res.status).toBe(400);
   });
@@ -403,6 +594,77 @@ describe('PUT /api/v2/users/update/:userId (username, self or admin)', () => {
       .send({ username: 'a'.repeat(21) });
 
     expect(res.status).toBe(400);
+  });
+
+  describe('with characters that show nothing', () => {
+    const rename = async (username: string) => {
+      const userId = new mongoose.Types.ObjectId();
+      await mongoose.connection.collection('users').insertOne({
+        _id: userId,
+        username: 'oldname',
+        email: 'invisible@example.com',
+        admin: false,
+      });
+      const { token, cookies } = await getCsrf(global.app);
+      return request(global.app)
+        .put(`/api/v2/users/update/${userId}`)
+        .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+        .set('x-csrf-token', token)
+        .send({ username });
+    };
+
+    it.each([
+      ['zero width spaces', '\u200b\u200b\u200b'],
+      ['joiners alone', '\u200d\u200d\u200d'],
+      ['a zero width space between Latin letters', 'ani\u200bka'],
+      ['a joiner between Latin letters', 'ani\u200dka'],
+      ['a selector after a digit', 'anika1\ufe0f'],
+      ['a text direction override', 'anika\u202e'],
+      ['a control character', 'ani\u0000ka'],
+      ['Hangul fillers', '\u3164\u3164\u3164'],
+      ['Braille blanks', '\u2800\u2800\u2800'],
+      ['blank musical notes', '\u{1d159}\u{1d159}'],
+    ])('refuses %s (400)', async (_name, username) => {
+      const res = await rename(username);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(
+        'Username cannot contain invisible characters'
+      );
+    });
+
+    it.each([
+      ['spaces and signs', "Mary-Jane O'Neil_2"],
+      ['accents', 'Zoë Núñez'],
+      ['accents as separate marks', 'Zoe\u0308 Nu\u0301n'],
+      ['Chinese', '王小明'],
+      ['Japanese with a variant form', '葛\u{e0100}城さん'],
+      ['Korean', '김민준'],
+      ['Arabic', 'محمد'],
+      ['Persian with a non-joiner', 'علی\u200cرضا'],
+      ['Persian with a vowel mark', 'علی\u0650\u200cرضا'],
+      ['Persian with a number', '۱۲\u200cام'],
+      ['Arabic with a direction mark', 'محمد\u200f 12'],
+      ['Khmer with a zero width space', 'សុខ\u200bសុភា'],
+      ['Mongolian with a vowel separator', 'ᠠᠬ\u180eᠠ'],
+      ['Hindi with a joiner', 'क्\u200dषमा'],
+      ['a heart', 'ana \u2764\ufe0f'],
+      ['a family', '👨\u200d👩\u200d👧'],
+      ['a profession with a skin tone', 'dev 👩🏽\u200d💻'],
+      ['a burning heart', 'ana \u2764\ufe0f\u200d🔥'],
+      ['a rainbow flag', 'ana 🏳\ufe0f\u200d🌈'],
+      ['a country flag', 'ana 🇦🇺'],
+      ['a keycap', 'ana 1\ufe0f\u20e3'],
+      [
+        'the flag of Scotland',
+        'ana 🏴\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}',
+      ],
+    ])('accepts %s (200)', async (_name, username) => {
+      const res = await rename(username);
+
+      expect(res.status).toBe(200);
+      expect(res.body.username).toBe(username);
+    });
   });
 });
 

@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { SkeletonModule } from 'primeng/skeleton';
 import { GitHubContributor, GitHubService } from './github.service';
+import { useCanonical } from '@shared/seo.service';
 
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SkeletonModule],
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
 })
@@ -15,7 +17,9 @@ export class AboutComponent implements OnInit {
   error: string = '';
   totalContributions: number = 0;
 
-  constructor(private githubService: GitHubService) {}
+  constructor(private githubService: GitHubService) {
+    useCanonical('/about');
+  }
 
   ngOnInit(): void {
     this.loadContributors();
@@ -41,11 +45,11 @@ export class AboutComponent implements OnInit {
 
   calculateTotalContributions(): void {
     this.totalContributions = this.contributors.reduce((total, contributor) => {
-      return total + contributor.contributions;
+      return total + (contributor.contributions ?? 0);
     }, 0);
   }
 
-  getContributionPercentage(contributions: number): number {
+  getContributionPercentage(contributions = 0): number {
     if (this.totalContributions === 0) return 0;
     return (contributions / this.totalContributions) * 100;
   }
