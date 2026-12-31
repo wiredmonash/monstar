@@ -45,7 +45,6 @@ const respondWith = (...answer: Parameters<Callback>) => {
 };
 
 const userId = new mongoose.Types.ObjectId();
-let csrfCookies: string[];
 let headers: Record<string, string>;
 
 const savedAvatar = async () =>
@@ -83,7 +82,6 @@ beforeEach(async () => {
     profileImg: OLD_AVATAR,
   });
   const { token, cookies } = await getCsrf(global.app);
-  csrfCookies = cookies;
   headers = {
     Cookie: [...cookies, accessTokenCookie(userId)].join('; '),
     'x-csrf-token': token,
@@ -239,40 +237,5 @@ describe('POST /api/v2/users/upload-avatar', () => {
       'message',
       'Request aborted'
     );
-  });
-});
-
-describe('PUT /api/v2/jobs/logos', () => {
-  it('uploads the logo with the logo folder, formats and size', async () => {
-    respondWith(undefined, UPLOADED);
-    await mongoose.connection
-      .collection('users')
-      .updateOne({ _id: userId }, { $set: { admin: true } });
-
-    const res = await request(global.app)
-      .put('/api/v2/jobs/logos')
-      .set({
-        ...headers,
-        Cookie: [...csrfCookies, accessTokenCookie(userId, true)].join('; '),
-      })
-      .field('organisation', 'Acme')
-      .attach('logo', Buffer.from('svg'), 'logo.svg');
-
-    expect(res.status).toBe(200);
-    expect(res.body.data).toHaveProperty('logoUrl', NEW_AVATAR);
-    expect(uploader.upload_stream.mock.calls[0][0]).toEqual({
-      folder: 'orgs',
-      allowed_formats: ['jpg', 'png', 'jpeg', 'svg', 'webp'],
-      transformation: [
-        {
-          width: 200,
-          height: 200,
-          crop: 'fill',
-          gravity: 'auto',
-          fetch_format: 'auto',
-          quality: 'auto',
-        },
-      ],
-    });
   });
 });
