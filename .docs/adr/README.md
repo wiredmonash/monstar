@@ -5,7 +5,7 @@ MonSTAR's architectural decisions, reconstructed from git history (September 202
 | ADR | Date | Decision | Status |
 |-----|------|----------|--------|
 | [0001](0001-angular-express-mongodb-stack.md) | 2024-09 | Angular + Express + MongoDB stack | accepted |
-| [0002](0002-primeng-ui-library.md) | 2024-10 | PrimeNG UI library, Bootstrap to be phased out | accepted (phase-out unfinished) |
+| [0002](0002-primeng-ui-library.md) | 2024-10 | PrimeNG UI library, Bootstrap to be phased out | accepted (phase-out unfinished, dropdowns moved by 0018) |
 | [0003](0003-wiredmonash-org-ownership.md) | 2024-12 | Repo owned by wiredmonash org, Jira workflow | accepted |
 | [0004](0004-linode-vps-hosting.md) | 2024-12 | Host on WIRED Linode VPS (monstar.wired.org.au) | superseded by 0010 |
 | [0005](0005-google-only-auth.md) | 2025-02 | Google OAuth as the only sign-in | accepted |
@@ -20,5 +20,6 @@ MonSTAR's architectural decisions, reconstructed from git history (September 202
 | [0014](0014-backend-typescript-conversion.md) | 2026-07 | Backend TypeScript conversion | accepted |
 | [0015](0015-ddd-bounded-contexts.md) | 2026-07 | DDD bounded-context restructure | accepted |
 | [0016](0016-frontend-feature-folders.md) | 2026-12 | Organise the frontend by feature | accepted |
+| [0018](0018-own-dropdown.md) | 2026-12 | Own dropdown on the Angular CDK | accepted |
 
 Adding a new ADR: copy the frontmatter of any file here, take the next number, and when a decision reverses an old one set `supersedes`/`superseded-by` on both files.
