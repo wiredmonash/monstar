@@ -65,10 +65,6 @@ class UserRepository {
 
   /* ----------------------------- Authentication ----------------------------- */
 
-  /**
-   * Add a session for a device that signed in, keeping the 10 used most recently.
-   * As before sessions existed, it replaces a sign-in from that time.
-   */
   static async addSession(
     userId: Id,
     sessionId: string,
@@ -90,10 +86,6 @@ class UserRepository {
     );
   }
 
-  /**
-   * Swap a session's token for the next one. One atomic update, so of two
-   * overlapping calls only one swaps. Returns null if the token is not current.
-   */
   static async rotateSession(
     session: SessionKey,
     tokenHash: string,
@@ -114,10 +106,6 @@ class UserRepository {
     );
   }
 
-  /**
-   * Move a sign-in from before `sessions` existed into a session, with its
-   * next token. Returns null if no account holds the token.
-   */
   static async moveOldSession(
     sessionId: string,
     tokenHash: string,
@@ -148,9 +136,6 @@ class UserRepository {
     );
   }
 
-  /**
-   * Find the user if this session replaced the token after the given time
-   */
   static async findByReplacedToken(
     session: SessionKey,
     tokenHash: string,
@@ -164,18 +149,12 @@ class UserRepository {
     );
   }
 
-  /**
-   * End one session, whichever of its tokens the caller holds
-   */
   static async endSession(session: SessionKey) {
     return await User.updateOne(this.withSession(session), {
       $pull: { sessions: { sessionId: session.sessionId } },
     });
   }
 
-  /**
-   * End a sign-in from before `sessions` existed
-   */
   static async endOldSession(tokenHash: string) {
     return await User.updateOne(
       { refreshToken: tokenHash },
@@ -183,9 +162,6 @@ class UserRepository {
     );
   }
 
-  /**
-   * End every session of a user
-   */
   static async endAllSessions(userId: Id) {
     return await User.updateOne(
       { _id: userId },

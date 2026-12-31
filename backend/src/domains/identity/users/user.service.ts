@@ -97,11 +97,7 @@ class UserService {
   };
 
   /**
-   * Swap a refresh token for the next one, with a new access token.
-   *
-   * Two tabs can send the same token at once, and a reload can lose the answer.
-   * For a minute after the swap the old token therefore still gets the same new
-   * one. After that it can only be a copy, so it ends the session.
+   * Swap a refresh token for the next one, with a new access token
    */
   static refreshUserToken = async (refreshToken: string) => {
     const session = TokenProvider.parseRefreshToken(refreshToken);

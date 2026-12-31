@@ -41,16 +41,13 @@ const userSchema = new Schema({
   resetPasswordEmailsSent: { type: Number, default: 0 },
   lastResetPasswordEmail: { type: Date, required: false },
 
-  // Signed-in devices, each with its own refresh token (hashes only)
   sessions: {
     type: [
       {
         _id: false,
-        // Part of every token of the session, so an old copy is recognised
         sessionId: { type: String, required: true },
         tokenHash: { type: String, required: true },
         expires: { type: Date, required: true },
-        // The token this one replaced, and when
         previousHash: { type: String },
         rotatedAt: { type: Date },
       },
@@ -59,7 +56,6 @@ const userSchema = new Schema({
     select: false,
   },
 
-  // Older sign-ins, one per account. The next refresh moves them to `sessions`
   refreshToken: { type: String, required: false, select: false },
   refreshTokenExpires: { type: Date, required: false, select: false },
 

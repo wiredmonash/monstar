@@ -10,7 +10,7 @@ class TokenProvider {
 
   static ACCESS_TOKEN_EXPIRY = 15 * 60 * 1000; // 15 minutes
   static REFRESH_TOKEN_EXPIRY = 180 * 24 * 60 * 60 * 1000; // 180 days
-  static REFRESH_TOKEN_OVERLAP = 60 * 1000; // 1 minute
+  static REFRESH_TOKEN_OVERLAP = 60 * 1000;
 
   static generateAccessToken(
     userId: string | Types.ObjectId,
@@ -27,10 +27,6 @@ class TokenProvider {
     );
   }
 
-  /**
-   * A refresh token is `userId.sessionId.secret`. The first two stay the same
-   * for the whole session. Only a hash of the secret is stored.
-   */
   static generateRefreshToken(userId: Id) {
     const sessionId = crypto.randomBytes(16).toString('hex');
     const secret = crypto
@@ -47,10 +43,6 @@ class TokenProvider {
     return `${userId}.${sessionId}.${secret}`;
   }
 
-  /**
-   * Split a refresh token. One from before sessions existed is only a secret:
-   * it has no user, and gets a session id that is always the same.
-   */
   static parseRefreshToken(token: string) {
     const parts = /^([0-9a-f]{24})\.([0-9a-f]{32})\.([0-9a-f]+)$/.exec(token);
     if (parts)
@@ -62,10 +54,6 @@ class TokenProvider {
     };
   }
 
-  /**
-   * The secret that replaces the given one. The same input gives the same
-   * output, so requests that overlap a refresh all get the same new cookie.
-   */
   static nextSecret(secret: string) {
     return this.derive('next-refresh-token', secret);
   }

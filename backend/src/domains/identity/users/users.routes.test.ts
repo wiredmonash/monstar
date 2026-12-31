@@ -310,7 +310,6 @@ describe('sessions on several devices', () => {
     let copy = laptop;
     for (let i = 0; i < 3; i++) copy = (await refresh(copy)).token;
 
-    // The owner still holds the first token
     expect((await refresh(laptop)).status).toBe(403);
 
     expect((await refresh(copy)).status).toBe(403);
@@ -358,7 +357,6 @@ describe('sessions on several devices', () => {
     const next = await refresh(tabs[1].token);
     expect((await refresh(next.token)).status).toBe(200);
 
-    // The old token now counts as a copy, like any other replaced token
     expect((await refresh('old')).status).toBe(403);
     expect(await tokenHashes()).toEqual([]);
   });
