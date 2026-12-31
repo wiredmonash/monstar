@@ -1,306 +1,147 @@
-<input
-  #logoFileInput
-  type="file"
-  accept="image/*"
-  style="display: none"
-  (change)="onFileSelected($event)"
-/>
-
-<div #jobsBoardContainer class="jobs-board-container">
-  <!-- Toolbar -->
-  <p-toolbar styleClass="jobs-toolbar">
-    <div class="p-toolbar-group-start">
-      <div>
-        <h2 class="jobs-title">Monash University Student Roles</h2>
-        <span class="jobs-attribution"
-          >Special thanks to
-          <a
-            href="https://www.instagram.com/openuniroles"
-            target="_blank"
-            rel="noopener noreferrer"
-            >&commat;openuniroles</a
-          >
-          for providing the data.</span
-        >
-      </div>
-    </div>
-    <div class="p-toolbar-group-end filters">
-      <p-dropdown
-        [options]="statusOptions"
-        [(ngModel)]="statusFilter"
-        optionLabel="label"
-        optionValue="value"
-        (onChange)="applyFilters()"
-        styleClass="filter-dropdown"
-      ></p-dropdown>
-      <p-dropdown
-        [options]="roleTypeOptions"
-        [(ngModel)]="roleTypeFilter"
-        optionLabel="label"
-        optionValue="value"
-        (onChange)="applyFilters()"
-        styleClass="filter-dropdown"
-      ></p-dropdown>
-    </div>
-  </p-toolbar>
-
-  <div class="jobs-content">
-    <!-- Left Panel: Job List -->
-    @if (!mobileDetailOpen) {
-      <div class="left-panel">
-        <p-scrollPanel
-          styleClass="job-list-scroll"
-          [style]="{ width: '100%', height: '100%' }"
-        >
-          @if (loading) {
-            @for (i of [1, 2, 3, 4, 5]; track $index) {
-              <div class="job-card skeleton-card">
-                <p-skeleton
-                  width="70%"
-                  height="1.2rem"
-                  borderRadius="8px"
-                ></p-skeleton>
-                <p-skeleton
-                  width="50%"
-                  height="1rem"
-                  borderRadius="8px"
-                  styleClass="mt-2"
-                ></p-skeleton>
-                <div class="skeleton-chips mt-2">
-                  <p-skeleton
-                    width="60px"
-                    height="1.5rem"
-                    borderRadius="12px"
-                  ></p-skeleton>
-                  <p-skeleton
-                    width="80px"
-                    height="1.5rem"
-                    borderRadius="12px"
-                  ></p-skeleton>
-                </div>
-              </div>
-            }
-          } @else if (filteredJobs.length === 0) {
-            <div class="empty-state">
-              <i class="pi pi-briefcase"></i>
-              <p>No jobs match your filters.</p>
-            </div>
-          } @else {
-            @for (job of filteredJobs; track job.notionId) {
-              <div
-                class="job-card"
-                [class.active]="selectedJob === job"
-                (click)="selectJob(job)"
-              >
-                <div
-                  class="job-card-icon"
-                  [class.admin-clickable]="isAdmin"
-                  (click)="onIconClick($event, job)"
-                >
-                  @if (getLogoUrl(job)) {
-                    <img
-                      [src]="getLogoUrl(job)"
-                      [alt]="job.organisation + ' logo'"
-                    />
-                  } @else if (isAdmin) {
-                    <i class="pi pi-building"></i>
-                    <span class="upload-hint">+</span>
-                  } @else {
-                    <i class="pi pi-building"></i>
-                  }
-                </div>
-                <div class="job-card-body">
-                  <div class="job-card-header">
-                    <span class="job-card-title">{{ job.organisation }}</span>
-                    <p-tag
-                      [value]="job.status"
-                      [severity]="getStatusSeverity(job.status)"
-                    ></p-tag>
-                  </div>
-                  <div class="job-card-chips">
-                    @for (role of job.roleType; track role) {
-                      <p-chip [label]="role" styleClass="role-chip"></p-chip>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          }
-        </p-scrollPanel>
-      </div>
+<h1>
+  @for (option of pages; track option.kind) {
+    @if ($last) {
+      <span>or</span>
     }
+    <a
+      [class]="option.kind"
+      [class.picked]="page() === option"
+      [class.other]="page() && page() !== option"
+      [routerLink]="page() === option ? '/jobs' : '/jobs/' + option.kind"
+    >
+      {{ option.phrase }}
+      <sup>
+        {{ count(option.kind) }}<span class="visually-hidden"> places</span>
+      </sup>
+      @if (page() === option) {
+        <i class="pi pi-times" aria-hidden="true"></i>
+        <span class="visually-hidden">, show everything</span>
+      }
+    </a>
+  }
+</h1>
+<p class="intro">{{ intro() }}</p>
 
-    <!-- Right Panel: Job Detail (desktop side-by-side) -->
-    <div class="right-panel desktop-only">
-      <p-scrollPanel
-        styleClass="job-detail-scroll"
-        [style]="{ width: '100%', height: '100%' }"
-      >
-        @if (loading) {
-          <div class="job-detail">
-            <p-skeleton
-              width="80%"
-              height="2rem"
-              borderRadius="8px"
-            ></p-skeleton>
-            <p-skeleton
-              width="50%"
-              height="1.2rem"
-              borderRadius="8px"
-              styleClass="mt-3"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              borderRadius="8px"
-              styleClass="mt-4"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              borderRadius="8px"
-              styleClass="mt-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="100%"
-              height="1rem"
-              borderRadius="8px"
-              styleClass="mt-2"
-            ></p-skeleton>
-            <p-skeleton
-              width="60%"
-              height="1rem"
-              borderRadius="8px"
-              styleClass="mt-2"
-            ></p-skeleton>
-          </div>
-        } @else if (!selectedJob) {
-          <div class="empty-state">
-            <i class="pi pi-briefcase"></i>
-            <p>Select a job to view details.</p>
-          </div>
-        } @else {
-          <ng-container *ngTemplateOutlet="jobDetailTpl"></ng-container>
-        }
-      </p-scrollPanel>
-    </div>
-  </div>
-
-  <!-- Mobile Full-Screen Detail Overlay -->
-  @if (mobileDetailOpen && selectedJob) {
-    <div class="mobile-detail-overlay">
-      <button class="mobile-close-btn" (click)="closeDetail()">
-        <i class="pi pi-times"></i>
-      </button>
-      <ng-container *ngTemplateOutlet="jobDetailTpl"></ng-container>
-    </div>
+<div class="skills" role="group" aria-label="Skill">
+  <button
+    type="button"
+    [attr.aria-pressed]="!skill()"
+    (click)="skill.set(null)"
+  >
+    Any skill
+  </button>
+  @for (option of skills(); track option) {
+    <button
+      type="button"
+      [attr.aria-pressed]="skill() === option"
+      (click)="skill.set(option)"
+    >
+      {{ option }}
+    </button>
   }
 </div>
 
-<!-- Shared detail template -->
-<ng-template #jobDetailTpl>
-  <div class="job-detail">
-    <h2 class="detail-title">{{ selectedJob!.organisation }}</h2>
-    <span class="detail-org">{{ selectedJob!.opportunityTitle }}</span>
-
-    <div class="detail-badges">
-      <p-tag
-        [value]="selectedJob!.status"
-        [severity]="getStatusSeverity(selectedJob!.status)"
-      ></p-tag>
-      @for (role of selectedJob!.roleType; track role) {
-        <p-chip [label]="role" styleClass="role-chip"></p-chip>
+@for (section of sections(); track section.title) {
+  <section>
+    <header>
+      <h2>{{ section.title }}</h2>
+      <p>{{ section.note }}</p>
+    </header>
+    <div class="board">
+      @for (flyer of section.flyers; track flyer.place.name) {
+        @let place = flyer.place;
+        <article class="flyer" [class]="place.kind">
+          <span class="pin"></span>
+          <div class="paper">
+            <div class="heading">
+              <h3>
+                <a [href]="place.link" target="_blank">{{ place.name }}</a>
+              </h3>
+              <span class="logo" aria-hidden="true">
+                @if (place.logo) {
+                  <img [src]="place.logo" alt="" />
+                } @else {
+                  {{ place.initials }}
+                }
+              </span>
+            </div>
+            <p>{{ place.about }}</p>
+            <ul class="facts">
+              @if (place.hours) {
+                <li>
+                  <i class="pi pi-clock" aria-hidden="true"></i>
+                  {{ place.hours }}
+                </li>
+              }
+              <li>
+                <i class="pi pi-map-marker" aria-hidden="true"></i>
+                {{ place.campus }}
+              </li>
+              @if (place.onlyFor) {
+                <li>
+                  <i class="pi pi-user" aria-hidden="true"></i>
+                  {{ place.onlyFor }}
+                </li>
+              }
+              <li>
+                <i class="pi pi-external-link" aria-hidden="true"></i>
+                <span class="host">{{ host(place.link) }}</span>
+              </li>
+            </ul>
+            <p class="opening">
+              @if (flyer.closes) {
+                Next closing date
+                <strong>{{ flyer.closes | date: 'd MMM' }}</strong>
+              } @else if (place.opens === 'any time') {
+                Apply
+                <strong>Any time</strong>
+              } @else if (flyer.taking) {
+                No closing date
+                <strong>Now</strong>
+              } @else if (place.opens === 'no set time') {
+                No set time
+                <strong>Check back</strong>
+              } @else {
+                Usually opens
+                <strong>{{ place.opens }}</strong>
+              }
+            </p>
+          </div>
+          <ul class="tabs" [class.level]="place.roles.length < 3">
+            @for (role of place.roles; track role.name) {
+              @let faded =
+                flyer.openRoles.length && !flyer.openRoles.includes(role);
+              <li [class.faded]="faded" [class.wanted]="role.skill === skill()">
+                <span>{{ role.name }}</span>
+                @if (faded) {
+                  <span class="visually-hidden">, closed</span>
+                }
+              </li>
+            }
+          </ul>
+        </article>
+      }
+      @if ($first) {
+        <div class="spot">
+          <span class="pin"></span>
+          <strong>This spot is free</strong>
+          <p>
+            Run a club or a team?
+            <a href="mailto:monstarapp@gmail.com">Tell us</a> when you take
+            people and we'll pin it up here.
+          </p>
+        </div>
       }
     </div>
+  </section>
+} @empty {
+  <p class="nothing">
+    No flyers for {{ skill() }} here yet.
+    <button type="button" (click)="skill.set(null)">Show any skill</button>
+  </p>
+}
 
-    <div class="detail-fields">
-      @if (selectedJob!.timeCommitment.length > 0) {
-        <div class="detail-field">
-          <span class="field-label"
-            ><i class="pi pi-clock"></i> Time Commitment</span
-          >
-          <span class="field-value">{{
-            selectedJob!.timeCommitment.join(', ')
-          }}</span>
-        </div>
-      }
-
-      @if (selectedJob!.closeDate) {
-        <div class="detail-field">
-          <span class="field-label"
-            ><i class="pi pi-calendar"></i> Close Date</span
-          >
-          <span class="field-value">{{
-            formatDate(selectedJob!.closeDate)
-          }}</span>
-        </div>
-      }
-
-      @if (selectedJob!.eligibility) {
-        <div class="detail-field">
-          <span class="field-label"
-            ><i class="pi pi-users"></i> Eligibility</span
-          >
-          <span class="field-value">{{ selectedJob!.eligibility }}</span>
-        </div>
-      }
-
-      @if (selectedJob!.scope) {
-        <div class="detail-field">
-          <span class="field-label"><i class="pi pi-globe"></i> Scope</span>
-          <span class="field-value">{{ selectedJob!.scope }}</span>
-        </div>
-      }
-
-      @if (selectedJob!.interviewWindow) {
-        <div class="detail-field">
-          <span class="field-label"
-            ><i class="pi pi-comments"></i> Interview Window</span
-          >
-          <span class="field-value">{{ selectedJob!.interviewWindow }}</span>
-        </div>
-      }
-
-      @if (selectedJob!.lastVerified) {
-        <div class="detail-field">
-          <span class="field-label"
-            ><i class="pi pi-check-circle"></i> Last Verified</span
-          >
-          <span class="field-value">{{
-            formatDate(selectedJob!.lastVerified)
-          }}</span>
-        </div>
-      }
-    </div>
-
-    <div class="detail-actions">
-      @if (selectedJob!.applicationLink) {
-        <a
-          [href]="selectedJob!.applicationLink"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <p-button
-            label="Apply Now"
-            icon="pi pi-external-link"
-            styleClass="apply-btn"
-          ></p-button>
-        </a>
-      }
-      @if (selectedJob!.sourceLink) {
-        <a
-          [href]="selectedJob!.sourceLink"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <p-button
-            label="View Source"
-            icon="pi pi-link"
-            styleClass="source-btn"
-            [outlined]="true"
-          ></p-button>
-        </a>
-      }
-    </div>
-  </div>
-</ng-template>
+<p class="checked">
+  Last checked on {{ lastChecked | date: 'd MMMM y' }}. Something wrong?
+  <a href="mailto:monstarapp@gmail.com">Tell us</a>
+</p>
