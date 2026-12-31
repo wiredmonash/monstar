@@ -3,11 +3,16 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { unsentKey } from '@features/auto-save/auto-save';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
+import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
+import { GRADES } from '@features/grades/grades-save.helper';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
 import { authInterceptor } from '../auth.interceptor';
+import { StudentKeyService } from '../student-key.service';
 import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { UserProfileComponent } from './user-profile.component';
@@ -22,11 +27,20 @@ describe('UserProfileComponent logout', () => {
   const unauthorized = { status: 401, statusText: 'Unauthorized' };
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        {
+          provide: StudentKeyService,
+          useValue: {
+            encrypt: async (_: string, data: unknown) => data,
+            decrypt: async (_: string, data: unknown) => data,
+            forget: async () => undefined,
+          },
+        },
       ],
     }).overrideComponent(UserProfileComponent, {
       set: { template: '', imports: [] },
@@ -44,32 +58,58 @@ describe('UserProfileComponent logout', () => {
       .flush({ message: 'Authenticated', data: { _id: 'u1' } as IUser });
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
 
-  it('refreshes and logs out when the access cookie has expired', () => {
+  it('refreshes and logs out when the access cookie has expired', fakeAsync(() => {
     component.logout();
+    tick();
     httpMock.expectOne(`${users}/logout`).flush(null, unauthorized);
     httpMock.expectOne(`${users}/refresh`).flush({});
     httpMock.expectOne(`${users}/logout`).flush({ message: 'Logged out' });
+    tick();
 
     expect(userService.currentUserValue).toBeNull();
     expect(navigate).toHaveBeenCalledOnceWith(['/']);
     expect(toast).not.toHaveBeenCalled();
-  });
+  }));
 
-  it('leaves the page signed out when the whole session has expired', () => {
+  it('leaves the page signed out when the whole session has expired', fakeAsync(() => {
     component.logout();
+    tick();
     httpMock.expectOne(`${users}/logout`).flush(null, unauthorized);
     httpMock
       .expectOne(`${users}/refresh`)
       .flush(null, { status: 403, statusText: 'Forbidden' });
+    tick();
 
     expect(userService.currentUserValue).toBeNull();
     expect(navigate).toHaveBeenCalledOnceWith(['/']);
-  });
+  }));
 
-  it('says so and stays signed in when logout fails', () => {
+  it('keeps an unsaved mark for the next sign-in when the session has expired', fakeAsync(() => {
+    const marks = TestBed.inject(AutoSaveService).open(GRADES);
+    const save = `${users}/u1/grades`;
+    httpMock.expectOne(save).flush({ version: 1, data: EMPTY_RECORD });
+    tick();
+    marks.set({ ...EMPTY_RECORD, targetWam: 80 });
+
     component.logout();
+    tick();
+    httpMock.expectOne(save).flush(null, unauthorized);
+    httpMock
+      .expectOne(`${users}/refresh`)
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    tick();
+
+    expect(localStorage.getItem(unsentKey('grades', 'u1'))).toContain('80');
+    expect(navigate).toHaveBeenCalledOnceWith(['/']);
+  }));
+
+  it('says so and stays signed in when logout fails', async () => {
+    await component.logout();
     httpMock
       .expectOne(`${users}/logout`)
       .flush(null, { status: 500, statusText: 'Server Error' });

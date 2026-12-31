@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { IUser } from '@features/users/user.schema';
@@ -48,6 +49,7 @@ export class NavbarComponent implements OnInit {
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
     { label: 'Student Roles', icon: 'pi pi-briefcase', route: '/jobs' },
+    { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
     { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
     { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
@@ -64,7 +66,11 @@ export class NavbarComponent implements OnInit {
   private userService = inject(UserService);
   private router = inject(Router);
 
-  sessionChecked = this.userService.sessionChecked;
+  protected readonly sessionChecked = toSignal(
+    this.userService.sessionAnswered$.pipe(
+      map((answered) => answered !== undefined)
+    )
+  );
 
   state$: Observable<State> = this.userService.currentUser$.pipe(
     map((user: IUser | null) => {
