@@ -102,6 +102,10 @@ contexts:
         definition: The key that encrypts one student's saved marks. It stays in their browsers and never reaches MonSTAR's backend.
         examples:
           - Signing out deletes the student key from that browser.
+      - name: session
+        definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
+        examples:
+          - Signing in on a phone leaves the session on the laptop alone.
       - name: ai overview
         definition: A generated summary of a unit's reviews and metrics shown on the unit page.
         aliases:
