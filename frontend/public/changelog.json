@@ -1,8 +1,52 @@
 {
+  "checkedUntil": "2026-12-31T04:31:23Z",
   "records": [
     {
       "year": 2026,
       "entries": [
+        {
+          "month": 12,
+          "content": {
+            "Grade Calculator": [
+              "Put in your marks and see your WAM, your GPA and what you still need for each grade.",
+              "Set a target WAM to see what you need to average in the units you have left, and try out marks with the What if slider.",
+              "Your marks save to your account, so they're there on your phone and your laptop.",
+              "Your profile shows your WAM, your GPA and a card for each unit you've finished, so you can see which ones still need your review. Only you can see this."
+            ],
+            "A New Unit List": [
+              "You can now pick a faculty, year level, semester or campus right on the page, and share the link so your friends see the same list.",
+              "Going back from a unit takes you to the page and the card you left.",
+              "The semester and campus filters now list every option, so units no longer go missing from your results.",
+              "Each faculty shows how many of its units have reviews."
+            ],
+            "2027 Handbook": [
+              "Unit details now come from the 2027 handbook, with 1,043 units we didn't have before.",
+              "Units no longer in the handbook keep their page and reviews, with a label so you can tell."
+            ],
+            "Smoother Sign-In": [
+              "Fixed MonSTAR looking signed out when you come back after a break.",
+              "Fixed the Google sign-in button, which could stop working in Chrome and Edge."
+            ],
+            "Handy Touches": [
+              "Gave the notifications panel a new look, with the newest likes on top.",
+              "Deleting a review now asks you first.",
+              "Fixed pages that got cut off on phones and tablets.",
+              "Click anywhere for a little burst of pink."
+            ]
+          }
+        },
+        {
+          "month": 9,
+          "content": {
+            "Partnered With MSA": [
+              "MonSTAR is now in an official partnership with the Monash Student Association (MSA)."
+            ],
+            "Your Data, Your Reviews": [
+              "Added a privacy page that says what we collect, who can see it and how to delete it.",
+              "The terms now spell out that the reviews you write stay yours."
+            ]
+          }
+        },
         {
           "month": 7,
           "content": {
