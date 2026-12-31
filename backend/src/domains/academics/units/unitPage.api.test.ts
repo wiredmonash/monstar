@@ -7,7 +7,6 @@ import Unit from './unit.model';
 import UnitRepository from './unit.repository';
 import type { UnitPages } from './unitPage.types';
 
-// Stands in for the renderer the frontend build produces
 const pages: UnitPages = {
   indexHtml: '<app-root></app-root>',
   renderUnitPage: (unit) => JSON.stringify(unit),
@@ -24,8 +23,8 @@ describe('GET /unit/:unitcode', () => {
   });
 
   const reviewedUnit = async () => {
-    const review = await Review.findOne();
-    return (await Unit.findById(review!.unit))!;
+    const review = await Review.findOne().orFail();
+    return await Unit.findById(review.unit).orFail();
   };
 
   it('answers with the unit and its reviews, for the CDN to keep', async () => {
@@ -37,7 +36,6 @@ describe('GET /unit/:unitcode', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/html');
     expect(res.headers['cache-control']).toBe('s-maxage=300');
-    // The CDN keeps nothing that sets a cookie
     expect(res.headers['set-cookie']).toBeUndefined();
     const sent = JSON.parse(res.text);
     expect(sent.name).toBe(unit.name);

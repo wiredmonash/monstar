@@ -1,6 +1,5 @@
-import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
+import { IPrerenderedUnit } from '@features/units/unit.schema';
 
-// build.mjs puts these in; here a small page stands in for the built one
 Object.assign(globalThis, {
   BUILT_CSS: '',
   BUILT_FOOTER: '<footer>WIRED</footer>',
@@ -13,10 +12,13 @@ Object.assign(globalThis, {
     </head><body><app-root></app-root></body></html>`,
 });
 
-const review = (fields: object = {}) => ({
+const review = (fields: Partial<IPrerenderedUnit['reviews'][number]> = {}) => ({
   _id: 'r1',
   title: 'Great',
   description: 'Loved it',
+  semester: 'First semester' as const,
+  grade: null,
+  unit: null,
   year: 2025,
   overallRating: 4.5,
   relevancyRating: 4,
@@ -24,27 +26,42 @@ const review = (fields: object = {}) => ({
   contentRating: 5,
   likes: 3,
   dislikes: 1,
-  createdAt: '2026-03-02T10:00:00.000Z',
+  createdAt: new Date('2026-03-02T10:00:00.000Z'),
+  updatedAt: new Date('2026-03-02T10:00:00.000Z'),
   ...fields,
 });
 
-const unit = (fields: object = {}) =>
-  ({
-    unitCode: 'fit1045',
-    name: 'Introduction to programming',
-    description: 'Learn Python.',
-    avgOverallRating: 4.25,
-    avgRelevancyRating: 4,
-    avgFacultyRating: 4,
-    avgContentRating: 5,
-    reviews: [review()],
-    ...fields,
-  }) as unknown as IUnitDeeplyPopulated;
+const unit = (fields: Partial<IPrerenderedUnit> = {}): IPrerenderedUnit => ({
+  _id: 'u1',
+  unitCode: 'fit1045',
+  name: 'Introduction to programming',
+  description: 'Learn Python.',
+  avgOverallRating: 4.25,
+  avgRelevancyRating: 4,
+  avgFacultyRating: 4,
+  avgContentRating: 5,
+  level: 1,
+  creditPoints: 6,
+  school: 'Faculty of Information Technology',
+  academicOrg: '',
+  scaBand: '2',
+  requisites: {
+    permission: false,
+    prohibitions: [],
+    corequisites: [],
+    prerequisites: [],
+    cpRequired: 0,
+  },
+  offerings: [],
+  tags: [],
+  reviews: [review()],
+  ...fields,
+});
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 describe('renderUnitPage', () => {
-  const render = async (fields?: object) => {
+  const render = async (fields?: Partial<IPrerenderedUnit>) => {
     const { renderUnitPage } = await import('./render');
     const html = renderUnitPage(unit(fields));
     return {
@@ -121,8 +138,8 @@ describe('renderUnitPage', () => {
   });
 
   it('ships the whole of a long review', async () => {
-    // The preview ends in the middle of the emoji
-    const description = 'a'.repeat(349) + '\u{1F600}' + ' word'.repeat(50);
+    const cutInTheEmoji = 'a'.repeat(349) + '\u{1F600}';
+    const description = cutInTheEmoji + ' word'.repeat(50);
     const { page } = await render({ reviews: [review({ description })] });
     page.querySelectorAll('.js').forEach((e) => e.remove());
 
@@ -142,7 +159,6 @@ describe('renderUnitPage', () => {
   });
 
   it('leaves out reviews that would make the page too big to send', async () => {
-    // As much as the API accepts, in the form that grows the most
     const huge = (likes: number) =>
       review({ likes, description: 'FIT1045 '.repeat(12_500) });
     const { html, page } = await render({
@@ -155,18 +171,15 @@ describe('renderUnitPage', () => {
     expect(page.querySelectorAll('app-review-card').length).toBe(1);
     expect(page.querySelector('.review')?.textContent).toBe('Loved it');
     expect(json('page-jsonld').review.length).toBe(1);
-    // Still counts them all
     expect(page.querySelector('.review-count')?.textContent).toBe('3 reviews');
     expect(json('page-jsonld').aggregateRating.reviewCount).toBe(3);
     expect(page.body.textContent).toContain('And 2 more...');
-    // Angular would count only the reviews it gets here
     expect(json('ng-state').unit).toBeUndefined();
   });
 
   describe('with many big reviews', () => {
     let rendered = 0;
     const big = (description: string) =>
-      // Only the card reads this: JSON leaves out what is not enumerable
       Object.defineProperty(review({ description, likes: 9 }), 'year', {
         enumerable: false,
         get: () => ++rendered,
@@ -182,20 +195,16 @@ describe('renderUnitPage', () => {
 
         expect(byteLength(html)).toBeLessThan(2_100_000);
         expect(page.querySelectorAll('app-review-card').length).toBe(6);
-        // The rest are plainly too big, without rendering them
         expect(rendered).toBe(6);
       });
     });
 
     it('renders only a few that turn out too big, and still the small ones', async () => {
+      const tooBig = many('FIT1045 '.repeat(12_500));
+      const tooBigOnceRendered = many('FIT1045 '.repeat(7_500));
+      const small = [review({ description: 'a'.repeat(30_000) }), review()];
       const { page } = await render({
-        reviews: [
-          ...many('FIT1045 '.repeat(12_500)),
-          // Half the size, and still too big once rendered
-          ...many('FIT1045 '.repeat(7_500)),
-          review({ description: 'a'.repeat(30_000) }),
-          review(),
-        ],
+        reviews: [...tooBig, ...tooBigOnceRendered, ...small],
       });
 
       expect(rendered).toBe(5);
