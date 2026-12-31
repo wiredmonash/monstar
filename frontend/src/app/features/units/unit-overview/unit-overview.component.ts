@@ -148,6 +148,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   );
 
   ngOnInit(): void {
+    this.seo.clear();
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
   }
 
