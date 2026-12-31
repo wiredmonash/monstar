@@ -28,6 +28,7 @@ export class ProfilePanelComponent {
   @Input() logoutStep: string | null = null;
   @Output() usernameSaved = new EventEmitter<string>();
   @Output() logoutPressed = new EventEmitter<void>();
+  @Output() logoutEverywherePressed = new EventEmitter<void>();
   @Output() deleteAccountPressed = new EventEmitter<void>();
 
   @ViewChild('usernameButton') usernameButton?: ElementRef<HTMLElement>;
@@ -41,6 +42,10 @@ export class ProfilePanelComponent {
   error = signal<string | null>(null);
   saving = signal(false);
   editWidth = signal(0);
+
+  protected ignoreHeldEnter(event: KeyboardEvent) {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  }
 
   startEdit() {
     if (!this.state.isCurrentUser || this.saving()) return;

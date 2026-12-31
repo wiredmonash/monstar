@@ -208,7 +208,7 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  async logout() {
+  async logout(everywhere = false) {
     if (this.logoutStep()) return;
     this.logoutStep.set('Saving your marks…');
     const userId = this.userService.getId();
@@ -234,7 +234,7 @@ export class UserProfileComponent {
       if (userId) await this.saves.forget(userId);
       await this.router.navigate(['/']);
     };
-    this.userService.logout().subscribe({
+    this.userService.logout(everywhere).subscribe({
       next: forget,
       error: () => {
         if (!this.userService.currentUserValue) {

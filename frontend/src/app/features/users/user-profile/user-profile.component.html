@@ -10,6 +10,7 @@
       [logoutStep]="logoutStep()"
       (usernameSaved)="onUsernameSaved($event)"
       (logoutPressed)="logout()"
+      (logoutEverywherePressed)="logout(true)"
       (deleteAccountPressed)="deleteAccount()"
     />
   } @else {

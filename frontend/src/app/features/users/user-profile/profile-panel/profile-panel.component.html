@@ -60,10 +60,22 @@
   </div> -->
 
   @if (state.isCurrentUser) {
-    <app-logout-button
-      [step]="logoutStep"
-      (click)="logoutPressed.emit()"
-    ></app-logout-button>
+    <div class="logout-row" (keydown)="ignoreHeldEnter($event)">
+      <app-logout-button
+        [step]="logoutStep"
+        (click)="logoutPressed.emit()"
+      ></app-logout-button>
+      <button
+        type="button"
+        class="logout-everywhere"
+        aria-label="Logout on all devices"
+        (click)="logoutEverywherePressed.emit()"
+      >
+        <i class="pi pi-desktop"></i>
+        <i class="pi pi-mobile"></i>
+        All devices
+      </button>
+    </div>
     <app-delete-account-button
       (confirmed)="deleteAccountPressed.emit()"
     ></app-delete-account-button>
