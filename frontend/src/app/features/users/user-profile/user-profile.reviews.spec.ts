@@ -11,7 +11,7 @@ import { UserService } from '../user.service';
 import { ProfilePanelComponent } from './profile-panel/profile-panel.component';
 import { UserProfileComponent } from './user-profile.component';
 
-describe('UserProfileComponent review actions that fail', () => {
+describe('UserProfileComponent review actions', () => {
   let fixture: ComponentFixture<UserProfileComponent>;
 
   const toast = () => {
@@ -29,7 +29,10 @@ describe('UserProfileComponent review actions that fail', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({})) },
         },
-        { provide: UserService, useValue: { currentUser$: of(null) } },
+        {
+          provide: UserService,
+          useValue: { currentUser$: of(null), removeReview: () => {} },
+        },
         { provide: AutoSaveService, useValue: {} },
         {
           provide: ReviewService,
@@ -53,5 +56,13 @@ describe('UserProfileComponent review actions that fail', () => {
   it('says a review was not deleted', () => {
     fixture.componentInstance.onDeleteReview('r1');
     expect(toast()).toContain('Review not deleted');
+  });
+
+  it('keeps the focus on the page when a deleted review goes away', () => {
+    const reviews = TestBed.inject(ReviewService);
+    spyOn(reviews, 'deleteById').and.returnValue(of({}));
+
+    fixture.componentInstance.onDeleteReview('r1');
+    expect(document.activeElement?.className).toBe('right');
   });
 });
