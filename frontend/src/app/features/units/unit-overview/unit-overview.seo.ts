@@ -75,6 +75,10 @@ export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
       unitName,
       averageRating
     ),
+    ...(reviewCount === 0 && {
+      'og:description': 'No reviews yet.',
+      'twitter:description': 'No reviews yet.',
+    }),
   };
 
   return { title: getMetaUnitOverviewTitle(unitCode, unitName), tags, url };

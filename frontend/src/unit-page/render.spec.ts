@@ -5,6 +5,8 @@ Object.assign(globalThis, {
     <title>MonSTAR | Browse &amp; Review</title>
     <meta name="description" content="Site description"/>
     <meta property="og:title" content="Site"/>
+    <meta property="og:description" content="Site description"/>
+    <meta name="twitter:description" content="Site description"/>
     </head><body><app-root></app-root></body></html>`,
 });
 
@@ -91,9 +93,16 @@ describe('renderUnitPage', () => {
   it('gives a unit without reviews no rating', async () => {
     const { page } = await render({ reviews: [], avgOverallRating: 0 });
     const text = page.querySelector('app-root main')?.textContent ?? '';
+    const previews = Array.from(
+      page.querySelectorAll(
+        '[property="og:description"], [name="twitter:description"]'
+      ),
+      (tag) => tag.getAttribute('content')
+    );
 
     expect(text).toContain('No reviews yet.');
     expect(text).not.toContain('out of 5');
+    expect(previews).toEqual(['No reviews yet.', 'No reviews yet.']);
   });
 
   it('replaces the site-wide title and tags, and adds a canonical link', async () => {
