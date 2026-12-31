@@ -67,7 +67,8 @@ describe('POST /api/v2/users/google/authenticate', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('sets Secure session cookies on login (200)', async () => {
-    vi.spyOn(UserService, 'googleAuthenticate').mockResolvedValue({
+    const signIn = vi.spyOn(UserService, 'googleAuthenticate');
+    signIn.mockResolvedValue({
       accessToken: 'access',
       refreshToken: 'refresh',
       user: {},
@@ -78,9 +79,10 @@ describe('POST /api/v2/users/google/authenticate', () => {
       .post('/api/v2/users/google/authenticate')
       .set('Cookie', cookies.join('; '))
       .set('x-csrf-token', token)
-      .send({ idToken: 'fake-id-token' });
+      .send({ idToken: 'fake-id-token', secret: 'fake-secret' });
 
     expect(res.status).toBe(200);
+    expect(signIn).toHaveBeenCalledWith('fake-id-token', 'fake-secret');
     expectSecureAuthCookies(res);
   });
 });

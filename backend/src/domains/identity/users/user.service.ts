@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 
@@ -25,7 +27,7 @@ class UserService {
   /**
    * Authenticates a new or existing user with Google OAuth
    */
-  static googleAuthenticate = async (idToken: string) => {
+  static googleAuthenticate = async (idToken: string, secret = '') => {
     const ticket = await googleClient.verifyIdToken({
       idToken: idToken,
       audience: process.env.GOOGLE_CLIENT_ID,
@@ -36,7 +38,15 @@ class UserService {
         'Only students with a valid Monash email can log in.'
       );
     }
-    const { email, picture, sub } = payload;
+    const { email, picture, sub, nonce } = payload;
+
+    const fingerprint = crypto
+      .createHash('sha256')
+      .update(secret)
+      .digest('base64url');
+    if (nonce && nonce.split('.')[1] !== fingerprint) {
+      throw new Error403Forbidden('This sign-in belongs to another browser.');
+    }
 
     const isStudentEmail = this.STUDENT_EMAIL_REGEX.test(email);
     const isStaffEmail = this.STAFF_EMAIL_REGEX.test(email);
