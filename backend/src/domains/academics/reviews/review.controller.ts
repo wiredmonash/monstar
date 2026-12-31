@@ -1,4 +1,6 @@
+import { Error401NotAuthorized } from '@shared/errors/errors';
 import asyncHandler from '@shared/utilities/asyncHandler';
+import ReviewRepository from './review.repository';
 import ReviewService from './review.service';
 
 class ReviewController {
@@ -38,7 +40,8 @@ class ReviewController {
   });
 
   static getOwn = asyncHandler(async (req, res) => {
-    const reviews = await ReviewService.fetchOwn(req.user!.id);
+    if (!req.user) throw new Error401NotAuthorized('You are not authenticated');
+    const reviews = await ReviewRepository.findOwn(req.user.id);
     res.set('Cache-Control', 'private, no-store');
     return res.status(200).json(reviews);
   });

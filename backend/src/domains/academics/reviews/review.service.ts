@@ -59,10 +59,6 @@ class ReviewService {
     return await ReviewRepository.findByUserId(userId);
   };
 
-  static fetchOwn = async (userId: Id) => {
-    return await ReviewRepository.findOwn(userId);
-  };
-
   /**
    * Create a new review for a unit
    */

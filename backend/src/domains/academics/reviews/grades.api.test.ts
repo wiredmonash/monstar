@@ -7,7 +7,7 @@ import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 type Grade = 'HD' | 'D' | 'C' | 'P' | 'N' | null;
 
 const seedGrades = async (...grades: Grade[]) => {
-  const unit = (await Unit.findOne({ unitCode: 'acb2420' }))!;
+  const unit = await Unit.findOne({ unitCode: 'acb2420' }).orFail();
   const authors = grades.map((_, i) => ({
     _id: new mongoose.Types.ObjectId(),
     username: `student${i}`,
@@ -52,10 +52,12 @@ const seedGrades = async (...grades: Grade[]) => {
 const getUnit = async (query = 'populateReviews=true') =>
   (await request(global.app).get(`/api/v2/units/acb2420?${query}`)).body;
 
-const storedGrade = async (id: string) =>
-  (await mongoose.connection
+const storedGrade = async (id: string) => {
+  const review = await mongoose.connection
     .collection('reviews')
-    .findOne({ _id: new mongoose.Types.ObjectId(id) }))!.grade;
+    .findOne({ _id: new mongoose.Types.ObjectId(id) });
+  return review?.grade;
+};
 
 const sendAs = async (
   userId: string,

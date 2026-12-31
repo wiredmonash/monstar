@@ -114,7 +114,9 @@ describe(ReviewService.name, () => {
         author: '678e359d39d199c3f6b3b44f' as unknown as Types.ObjectId,
       });
 
-      const stored = (await Review.findById(newReview._id).select('+grade'))!;
+      const stored = await Review.findById(newReview._id)
+        .select('+grade')
+        .orFail();
       expect(stored.grade).toBeNull();
     });
   });
