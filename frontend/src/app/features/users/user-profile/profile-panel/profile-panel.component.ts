@@ -66,7 +66,6 @@ export class ProfilePanelComponent {
   }
 
   private stopEditing() {
-    // After a click elsewhere the focus is already gone from the field
     const hadFocus =
       document.activeElement === this.usernameInput?.nativeElement;
     this.editing.set(false);

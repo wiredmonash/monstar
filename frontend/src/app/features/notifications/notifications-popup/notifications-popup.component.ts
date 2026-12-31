@@ -64,7 +64,6 @@ export class NotificationsPopupComponent {
     return this.host.nativeElement.querySelector<HTMLElement>(selector);
   }
 
-  /** Moves the focus on, as the pressed button goes away with its notification */
   private keepFocus(index = 0) {
     this.changeDetector.detectChanges();
     const left =

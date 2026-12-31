@@ -175,7 +175,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
       this.mobileDetailOpen = true;
       document.body.style.overflow = 'hidden';
     }
-    // On to the job itself, past the rest of the list
     this.focusAfterRender(
       this.isSplitView
         ? '.right-panel .detail-title'
