@@ -50,6 +50,7 @@ interface RailLink {
   providers: [MessageService],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
+  host: { '(document:keydown.escape)': 'closeSidebar()' },
 })
 export class NavbarComponent implements OnInit {
   sidebarExpanded = signal(false);
@@ -131,7 +132,6 @@ export class NavbarComponent implements OnInit {
     else this.sidebarExpanded.set(true);
   }
 
-  @HostListener('document:keydown.escape')
   closeSidebar(): void {
     if (!this.sidebarExpanded()) return;
     this.sidebarExpanded.set(false);
