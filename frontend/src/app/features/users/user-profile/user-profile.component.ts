@@ -1,8 +1,9 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, Injector, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
+import { GRADES } from '@features/grades/grades-save.helper';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
@@ -17,21 +18,28 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  first,
+  forkJoin,
   map,
   Observable,
   of,
   shareReplay,
   switchMap,
   tap,
+  timeout,
 } from 'rxjs';
+import { FinishedUnitsComponent } from './finished-units/finished-units.component';
 import { ProfilePanelComponent } from './profile-panel/profile-panel.component';
 import { State } from './user-profile.state';
+
+const MARKS_WAIT = 3000;
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
   imports: [
     AsyncPipe,
+    FinishedUnitsComponent,
     GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
@@ -46,6 +54,7 @@ export class UserProfileComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
 
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
@@ -85,19 +94,24 @@ export class UserProfileComponent {
         switchMap((user) => {
           if (!user) return of({ user: null, currUser, reviews: [] });
 
-          return this.reviewService.getReviewsByUser(user._id).pipe(
-            map((reviews) => ({
+          return forkJoin([
+            this.reviewService.getReviewsByUser(user._id),
+            isSameUser ? this.marksInTime() : of(false),
+          ]).pipe(
+            map(([reviews, showFinishedUnits]) => ({
               user,
               currUser,
               // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
+              showFinishedUnits,
             })),
             catchError(() => of({ user, currUser, reviews: [] }))
           );
         })
       );
     }),
-    map(({ user, currUser, reviews }) => ({
+    map(({ user, currUser, reviews, ...rest }) => ({
+      ...rest,
       username: user?.username ?? null,
       authcate: user?.email?.slice(0, 8) ?? null,
       user: user ?? null,
@@ -115,6 +129,15 @@ export class UserProfileComponent {
     })),
     shareReplay(1)
   );
+
+  private marksInTime() {
+    const { status } = this.saves.open(GRADES);
+    return toObservable(status, { injector: this.injector }).pipe(
+      first((now) => now !== 'checking'),
+      map((now) => now !== 'unreached'),
+      timeout({ first: MARKS_WAIT, with: () => of(false) })
+    );
+  }
 
   onEditReview(review: IUpdateReview) {
     this.reviewService

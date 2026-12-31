@@ -35,6 +35,9 @@
       }}
     </h2>
     @if (state) {
+      @if (state.showFinishedUnits) {
+        <app-finished-units [reviews]="state.reviews" />
+      }
       @for (review of state.reviews; track review._id) {
         <div class="review-group">
           <div class="unit-title-header">

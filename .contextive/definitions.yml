@@ -90,6 +90,10 @@ contexts:
         definition: A student's subjective, star-rated evaluation of a unit posted on MonSTAR.
         examples:
           - A review belongs to exactly one unit and one verified student.
+      - name: finished unit
+        definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
+        examples:
+          - A student's own profile has a card for each finished unit, to write a review of it.
       - name: key service
         definition: A small service outside MonSTAR's backend that gives a student's browser their student key. It makes every student key from one master key.
         examples:
