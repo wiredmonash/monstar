@@ -85,6 +85,29 @@ describe('UnitReviewHeaderComponent sort list', () => {
     expect(selected()).toEqual(['Recent']);
   });
 
+  it('moves the focus to the list, and back after Escape', async () => {
+    await openSortList();
+    expect(document.activeElement?.getAttribute('role')).toBe('listbox');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(options()).toEqual([]);
+    expect(document.activeElement?.textContent?.trim()).toBe('Sort');
+  });
+
+  it('links to the handbook and names every rating', () => {
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector('h1 a')?.getAttribute('href')).toBe(
+      'https://handbook.monash.edu/current/units/fit1045'
+    );
+    expect(
+      Array.from(page.querySelectorAll('[role="slider"]'), (knob) =>
+        knob.getAttribute('aria-label')
+      )
+    ).toEqual(['Enjoyment', 'Simplicity', 'Usefulness']);
+  });
+
   it('keeps the order when the selected option is picked again', async () => {
     await openSortList();
     await pick('Recent');

@@ -36,7 +36,7 @@
       <!-- Show all the reviews  -->
       @if (unit) {
         <!-- Review cards -->
-        <div class="reviews-container">
+        <div #reviews class="reviews-container" tabindex="-1">
           @for (review of unit.reviews; track review._id) {
             <app-review-card
               [unit]="unit"

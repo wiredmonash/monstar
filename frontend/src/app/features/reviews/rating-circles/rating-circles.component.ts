@@ -5,6 +5,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-rating-circles',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { role: 'img', '[attr.aria-label]': "rating() + ' out of 5'" },
   templateUrl: './rating-circles.component.html',
   styleUrl: './rating-circles.component.scss',
 })

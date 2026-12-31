@@ -66,6 +66,7 @@ import { unitJsonLd } from './unit-json-ld';
 export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
+  @ViewChild('reviews') reviews?: ElementRef<HTMLElement>;
 
   isSplitView: boolean = false;
   splitViewMinWidth: number = 1414;
@@ -211,6 +212,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
@@ -240,6 +242,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Review submitted!',
             detail: 'Review has been published publicly',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.addReview(newReview._id);
           this.refreshReviews$.next();
         })
