@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
+import { DEFAULT_TITLE } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { AppComponent } from './app.component';
 
@@ -28,7 +29,6 @@ describe('AppComponent focus', () => {
       ],
     });
     const title = TestBed.inject(Title);
-    const defaultTitle = title.getTitle();
     const page = TestBed.createComponent(AppComponent);
     page.autoDetectChanges();
     const router = TestBed.inject(Router);
@@ -49,6 +49,6 @@ describe('AppComponent focus', () => {
     expect(title.getTitle()).toBe('B');
 
     TestBed.inject(SeoService).clear();
-    expect(title.getTitle()).toBe(defaultTitle);
+    expect(title.getTitle()).toBe(DEFAULT_TITLE);
   });
 });

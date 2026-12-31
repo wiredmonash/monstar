@@ -200,7 +200,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
    *
    * - CTRL + K: Focuses on search bar
    * - CTRL + F: Focuses on sort by dropdown
-   * - Escape: Unfocuses all elements
+   * - Escape: Leaves the search bar
    * - Enter: Searches if focused on search bar
    *
    * @HostListener
@@ -222,10 +222,9 @@ export class UnitListComponent implements OnInit, OnDestroy {
       event.preventDefault();
       this.sortByDropdown.toggle();
     }
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && document.activeElement === searchInput) {
       event.preventDefault();
-      const activeElement = document.activeElement as HTMLElement;
-      if (activeElement) activeElement.blur();
+      searchInput.blur();
     }
     if (event.key == 'Enter') {
       if (this.isSearchFocused && this.filterData.search) {

@@ -1,12 +1,5 @@
 @import 'variables';
 
-// Ensure the html and body elements occupy full height
-html,
-body {
-  height: 100%;
-  margin: 0;
-}
-
 // Make the wrapper a flex container
 .wrapper {
   display: flex;

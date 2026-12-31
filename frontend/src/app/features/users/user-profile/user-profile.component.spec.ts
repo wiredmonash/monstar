@@ -76,6 +76,17 @@ describe('UserProfileComponent logout', () => {
     expect(toast).not.toHaveBeenCalled();
   }));
 
+  it('asks the server to log out every device', fakeAsync(() => {
+    component.logout(true);
+    tick();
+    const req = httpMock.expectOne(`${users}/logout`);
+    expect(req.request.body).toEqual({ everywhere: true });
+    req.flush({ message: 'Logged out' });
+    tick();
+
+    expect(userService.currentUserValue).toBeNull();
+  }));
+
   it('leaves the page signed out when the whole session has expired', fakeAsync(() => {
     component.logout();
     tick();

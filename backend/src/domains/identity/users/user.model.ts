@@ -41,6 +41,21 @@ const userSchema = new Schema({
   resetPasswordEmailsSent: { type: Number, default: 0 },
   lastResetPasswordEmail: { type: Date, required: false },
 
+  sessions: {
+    type: [
+      {
+        _id: false,
+        sessionId: { type: String, required: true },
+        tokenHash: { type: String, required: true },
+        expires: { type: Date, required: true },
+        previousHash: { type: String },
+        rotatedAt: { type: Date },
+      },
+    ],
+    default: undefined,
+    select: false,
+  },
+
   refreshToken: { type: String, required: false, select: false },
   refreshTokenExpires: { type: Date, required: false, select: false },
 

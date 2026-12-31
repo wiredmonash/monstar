@@ -198,16 +198,23 @@ describe('UserProfileComponent logout button', () => {
 
   it('takes a held Enter for one press', () => {
     const { button } = setUp();
+    const buttons = button().closest('.logout-row').querySelectorAll('button');
+    expect(buttons.length).toBe(2);
     for (const { key, repeat, ignored } of [
       { key: 'Enter', repeat: false, ignored: false },
       { key: 'Enter', repeat: true, ignored: true },
       { key: 'Tab', repeat: true, ignored: false },
-    ]) {
-      const cancelable = true;
-      const press = new KeyboardEvent('keydown', { key, repeat, cancelable });
-      button().dispatchEvent(press);
-      expect(press.defaultPrevented).toBe(ignored);
-    }
+    ])
+      for (const pressed of buttons) {
+        const press = new KeyboardEvent('keydown', {
+          key,
+          repeat,
+          cancelable: true,
+          bubbles: true,
+        });
+        pressed.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(ignored);
+      }
   });
 
   it('can be pressed again when the server fails', fakeAsync(() => {

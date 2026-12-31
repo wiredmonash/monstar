@@ -1,9 +1,4 @@
-<button
-  type="button"
-  class="logout-button-container"
-  [class.busy]="step()"
-  (keydown)="ignoreHeldEnter($event)"
->
+<button type="button" class="logout-button-container" [class.busy]="step()">
   @if (step()) {
     <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
   }
