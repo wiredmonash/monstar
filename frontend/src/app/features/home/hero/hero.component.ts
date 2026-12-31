@@ -29,43 +29,25 @@ import { ShinyMonstarTitleComponent } from '../shiny-monstar-title/shiny-monstar
 export class HeroComponent implements OnInit, OnDestroy {
   // Subheader variables
   subheaders: string[] = [
-    'Best reviews for Monash Uni',
-    'Login with your Monash Google account',
-    'Find the best units for you!',
-    "Don't be afraid, just write a review! 💪",
-    "Don't be afraid, just write a review! 💪",
-    "Don't be afraid, just write a review! 💪",
-    "Don't be afraid, just write a review! 💪",
-    'What units should I take next semester?',
-    'Rate and review your favourite units!',
-    "What's a WAM booster?",
+    'Unit reviews by Monash students',
     'What unit should I do bro?',
-    'Yes, we have all the units you need!',
-    'Also check out our unit map!',
-    'Made by students for students!',
-    'Discover units with highest satisfaction',
-    'Find units that align with your interests',
-    'Your one-stop shop for unit reviews',
-    "Learn from others' experiences",
-    'Honest reviews from real students',
-    'Plan your degree path with confidence',
-    'Stay ahead with student recommendations',
-    'Helping you choose better units since 2025',
     'Did someone say HD? 🎓',
-    'Maximise your learning potential',
-    'Units rated by students like you',
-    'Easy units? Hard units? We got you covered!',
-    'Find the units everyone is raving about',
-    'By WIRED, for Monash students everywhere',
-    'Procrastinating unit selection? We can help!',
-    'Unlock the secrets of unit selection',
-    'Pro tip: check reviews before enrolling',
-    'Make informed choices for your degree',
-    'Time to level up your unit game!',
-    'The units students actually recommend',
-    'Find your next favorite unit here',
+    'WAM booster or WAM tanker?',
+    'Saving WAMs since 2025',
+    '6,000 units. Pick four.',
+    'Find out now, not in week 3',
+    "We sat through it so you don't have to",
+    "It's easy, says your mate with a 94 WAM",
+    'By students who should be studying',
+    "What the handbook won't tell you",
+    'Has anyone done this unit?',
+    'Is it worth the 8am?',
+    'One elective left. Any ideas?',
+    'Can I still get an HD?',
+    "Still reading? The button's right there.",
   ];
   subheaderCurrentIndex: number = 0;
+  private unseenIndices: number[] = [];
   subheaderState: 'in' | 'out' = 'in';
   subheaderChangeSeconds: number = 4;
   subheaderChangeSecondsBuffer: number = 0.5;
@@ -118,15 +100,14 @@ export class HeroComponent implements OnInit, OnDestroy {
 
       // Update text and fade in after animation
       setTimeout(() => {
-        const prevIndex = this.subheaderCurrentIndex;
+        if (this.unseenIndices.length === 0) {
+          this.unseenIndices = [...this.subheaders.keys()].filter(
+            (i) => i !== this.subheaderCurrentIndex
+          );
+        }
 
-        const availableIndices = Array.from(
-          { length: this.subheaders.length },
-          (_, i) => i
-        ).filter((i) => i !== prevIndex);
-
-        const randomIndex = Math.floor(Math.random() * availableIndices.length);
-        this.subheaderCurrentIndex = availableIndices[randomIndex];
+        const pick = Math.floor(Math.random() * this.unseenIndices.length);
+        [this.subheaderCurrentIndex] = this.unseenIndices.splice(pick, 1);
 
         this.subheaderState = 'in';
       }, this.subheaderChangeSecondsBuffer * 1000);
