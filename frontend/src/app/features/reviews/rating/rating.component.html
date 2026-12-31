@@ -10,10 +10,11 @@
   (input)="rate(range.valueAsNumber)"
 />
 <span
+  #stars
   class="stars"
   aria-hidden="true"
-  (click)="onClick($event); range.focus({ preventScroll: true })"
-  (pointermove)="onHover($event)"
+  (click)="onClick($event, stars); range.focus({ preventScroll: true })"
+  (pointermove)="onHover($event, stars)"
   (pointerleave)="hovered = 0"
 >
   @for (star of [1, 2, 3, 4, 5]; track star) {

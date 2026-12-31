@@ -1,12 +1,10 @@
-@let errors = findErrors();
-
 <form (ngSubmit)="submit()">
   <header>
     <button type="button" class="back" aria-label="Back" (click)="leave()">
       <i class="pi pi-arrow-left" aria-hidden="true"></i>
     </button>
     <h1 #heading tabindex="-1">Review for {{ unitCode | uppercase }}</h1>
-    @if (draftRestored) {
+    @if (draftRestored()) {
       <p class="draft">
         <i class="pi pi-pencil" aria-hidden="true"></i>
         Draft
@@ -15,9 +13,9 @@
     }
   </header>
 
-  @if (answers) {
-    <div [attr.inert]="saving ? '' : null">
-      <div class="block" [class.invalid]="errors.title">
+  @if (answers(); as answers) {
+    <div [attr.inert]="saving() ? '' : null">
+      <div class="block" [class.invalid]="errors().title">
         <label for="reviewTitle">Give your review a title</label>
         <div class="hint">
           <span id="titleHint">Sum it up</span>
@@ -34,20 +32,20 @@
           autocomplete="off"
           enterkeyhint="next"
           aria-describedby="titleHint titleError"
-          [attr.aria-invalid]="!!errors.title"
-          [(ngModel)]="answers.title"
-          (ngModelChange)="keepDraft()"
+          [attr.aria-invalid]="!!errors().title"
+          [ngModel]="answers.title"
+          (ngModelChange)="answer({ title: $event })"
           (keydown.enter)="$event.preventDefault(); description.focus()"
         />
         <ng-container
           *ngTemplateOutlet="
             error;
-            context: { id: 'titleError', text: errors.title }
+            context: { id: 'titleError', text: errors().title }
           "
         />
       </div>
 
-      <div class="block" [class.invalid]="errors.description">
+      <div class="block" [class.invalid]="errors().description">
         <label for="reviewDescription"
           >Describe your experience with this unit</label
         >
@@ -69,55 +67,55 @@
             name="description"
             autocomplete="off"
             aria-describedby="descriptionError"
-            [attr.aria-invalid]="!!errors.description"
-            [(ngModel)]="answers.description"
-            (ngModelChange)="keepDraft()"
+            [attr.aria-invalid]="!!errors().description"
+            [ngModel]="answers.description"
+            (ngModelChange)="answer({ description: $event })"
           ></textarea>
         </div>
         <ng-container
           *ngTemplateOutlet="
             error;
-            context: { id: 'descriptionError', text: errors.description }
+            context: { id: 'descriptionError', text: errors().description }
           "
         />
       </div>
 
-      <div class="block" [class.invalid]="errors.semester">
+      <div class="block" [class.invalid]="errors().semester">
         <p class="question">What semester did you take this unit?</p>
         <app-dropdown
           name="semester"
           label="What semester did you take this unit?"
           placeholder="Select a semester"
           describedBy="semesterError"
-          [class.invalid]="errors.semester"
+          [class.invalid]="errors().semester"
           [options]="semesters"
-          [(ngModel)]="answers.semester"
-          (ngModelChange)="keepDraft()"
+          [ngModel]="answers.semester"
+          (ngModelChange)="answer({ semester: $event })"
         />
         <ng-container
           *ngTemplateOutlet="
             error;
-            context: { id: 'semesterError', text: errors.semester }
+            context: { id: 'semesterError', text: errors().semester }
           "
         />
       </div>
 
-      <div class="block" [class.invalid]="errors.year">
+      <div class="block" [class.invalid]="errors().year">
         <p class="question">What year did you take this unit?</p>
         <app-dropdown
           name="year"
           label="What year did you take this unit?"
           placeholder="Select a year"
           describedBy="yearError"
-          [class.invalid]="errors.year"
+          [class.invalid]="errors().year"
           [options]="years"
-          [(ngModel)]="answers.year"
-          (ngModelChange)="keepDraft()"
+          [ngModel]="answers.year"
+          (ngModelChange)="answer({ year: $event })"
         />
         <ng-container
           *ngTemplateOutlet="
             error;
-            context: { id: 'yearError', text: errors.year }
+            context: { id: 'yearError', text: errors().year }
           "
         />
       </div>
@@ -126,8 +124,8 @@
         <label for="contentRating">How much did you enjoy this unit?</label>
         <app-rating
           inputId="contentRating"
-          [(rating)]="answers.contentRating"
-          (ratingChange)="keepDraft()"
+          [rating]="answers.contentRating"
+          (ratingChange)="answer({ contentRating: $event })"
         />
       </div>
 
@@ -135,8 +133,8 @@
         <label for="facultyRating">How manageable was the unit content?</label>
         <app-rating
           inputId="facultyRating"
-          [(rating)]="answers.facultyRating"
-          (ratingChange)="keepDraft()"
+          [rating]="answers.facultyRating"
+          (ratingChange)="answer({ facultyRating: $event })"
         />
       </div>
 
@@ -146,22 +144,22 @@
         >
         <app-rating
           inputId="relevancyRating"
-          [(rating)]="answers.relevancyRating"
-          (ratingChange)="keepDraft()"
+          [rating]="answers.relevancyRating"
+          (ratingChange)="answer({ relevancyRating: $event })"
         />
       </div>
     </div>
 
-    <button type="submit" class="submit" [attr.aria-disabled]="saving">
+    <button type="submit" class="submit" [attr.aria-disabled]="saving()">
       <i
         class="pi"
-        [class.pi-check]="!saving"
-        [class.pi-spinner]="saving"
+        [class.pi-check]="!saving()"
+        [class.pi-spinner]="saving()"
         aria-hidden="true"
       ></i>
       {{ reviewId ? 'Edit' : 'Post' }}
     </button>
-  } @else if (loadFailed) {
+  } @else if (loadFailed()) {
     <p>This page could not be loaded. Please try again later.</p>
   } @else {
     @for (height of ['3rem', '12rem', '3rem', '3rem']; track $index) {

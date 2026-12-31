@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { dropDraftsOf } from '@features/reviews/review-form/review-draft';
+import { dropDraftsOf } from '@features/reviews/review-form/review-draft.helper';
 import { StudentKeyService } from './student-key.service';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';

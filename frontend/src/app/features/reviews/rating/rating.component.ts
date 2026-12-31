@@ -19,14 +19,15 @@ export class RatingComponent {
     return rating >= star - 0.5 ? 'bi-star-half' : 'bi-star';
   }
 
-  onClick(event: MouseEvent) {
-    const rating = this.ratingAt(event);
+  onClick(event: MouseEvent, stars: HTMLElement) {
+    const rating = this.ratingAt(event, stars);
     this.hovered = 0;
     this.rate(rating === this.rating ? 0 : rating);
   }
 
-  onHover(event: PointerEvent) {
-    if (event.pointerType === 'mouse') this.hovered = this.ratingAt(event);
+  onHover(event: PointerEvent, stars: HTMLElement) {
+    if (event.pointerType === 'mouse')
+      this.hovered = this.ratingAt(event, stars);
   }
 
   rate(rating: number) {
@@ -34,8 +35,8 @@ export class RatingComponent {
     this.ratingChange.emit(rating);
   }
 
-  private ratingAt({ currentTarget, clientX }: MouseEvent) {
-    const { left, width } = (currentTarget as Element).getBoundingClientRect();
+  private ratingAt({ clientX }: MouseEvent, stars: HTMLElement) {
+    const { left, width } = stars.getBoundingClientRect();
     const halves = Math.ceil(((clientX - left) / width) * 10);
     return Math.min(Math.max(halves, 1), 10) / 2;
   }
