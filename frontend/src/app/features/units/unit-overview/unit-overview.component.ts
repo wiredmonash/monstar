@@ -96,9 +96,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private router = inject(Router);
   private transferState = inject(TransferState);
 
-  // Whether this page arrived with the unit already in its HTML
   private isPrerendered = false;
-  // Its reviews in the order of the HTML, until the visitor sorts or changes them
   private sentReviews: IReviewAuthorPopulated[] = [];
   private hasAnswer = false;
 
@@ -132,8 +130,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       const unit$ = this.getUnitService
         .getByUnitcode(code, populateReviews, populateReviewsAuthor)
         .pipe(
-          // Review cards need an author, so do not count a review without one.
-          // The server leaves them out of the HTML too (findForPage)
           map((unit) => ({
             ...unit,
             reviews: unit.reviews.filter((review) => review.author),
@@ -141,7 +137,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           tap((unit) => {
             this.hasAnswer = true;
             this.updateMetaTags(unit);
-            // The visitor may have started reading the prerendered page
             if (!prerendered) {
               this.sentReviews = [];
               this.resetScrollPosition();
@@ -155,7 +150,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
                 skipLocationChange: true,
               });
             } else {
-              if (prerendered) return EMPTY; // Keeps what is on the page
+              if (prerendered) return EMPTY;
               this.loadFailed = true;
             }
             return of(null);
@@ -195,7 +190,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   setSort(criteria: string): void {
-    // Before the API answers, its reviews still have to fit the order chosen
     this.sentReviews = this.hasAnswer
       ? []
       : this.sortReviews(this.sentReviews, criteria);
@@ -337,7 +331,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /** Whether the reviews can change without anything on the screen moving. */
   private isListBelowScreen(): boolean {
     const page: HTMLElement = this.unitOverviewContainer.nativeElement;
     const list = page.querySelector('.reviews-container');
@@ -374,9 +367,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   updateMetaTags(unit: IUnitDeeplyPopulated): void {
     const { title, tags, url } = getUnitPageMeta(unit);
-
-    // The canonical URL points at this unit (overrides the homepage default in
-    // index.html) so Google indexes each unit page as its own page.
     this.seo.set(title, tags, url);
     this.seo.setJsonLd(unitJsonLd(unit, url));
   }

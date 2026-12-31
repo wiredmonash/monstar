@@ -49,8 +49,6 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(cookieParser());
 
-/* ------------------------------- Unit pages ------------------------------- */
-// Before CSRF, whose cookie would stop the CDN from caching the page
 app.get('/unit/:unitcode', getUnitPage);
 
 /* ---------------------------------- CSRF ---------------------------------- */

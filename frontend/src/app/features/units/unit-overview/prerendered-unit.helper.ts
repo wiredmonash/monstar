@@ -5,17 +5,31 @@ import { asapScheduler, first, observeOn } from 'rxjs';
 import { IPrerenderedUnit, IUnitDeeplyPopulated } from '../unit.schema';
 import { PlacedReview } from './prerendered-unit.types';
 
-// The key and value come from src/unit-page/render.ts
 export const UNIT_KEY = makeStateKey<IPrerenderedUnit | null | undefined>(
   'unit'
 );
 const ZERO_WIDTH_SPACE = '\u200b';
+const COLUMNS = ['.left-column-scroll', '.reviews-scroll'].map(
+  (column) => `${column} .p-scrollpanel-content`
+);
 
-/**
- * The unit the server put in the HTML of this page. Undefined on any other
- * page, and after the first call. Its reviews carry no authors: those come with
- * the API's answer.
- */
+let lastWindowTop = 0;
+let lastColumnTops: number[] = [];
+
+if (document.getElementById('ng-state')) {
+  const rememberScroll = () => {
+    lastWindowTop = window.scrollY;
+    lastColumnTops = COLUMNS.map(
+      (column) => document.querySelector(column)?.scrollTop ?? 0
+    );
+  };
+  rememberScroll();
+  window.addEventListener('scroll', rememberScroll, {
+    capture: true,
+    passive: true,
+  });
+}
+
 export function takePrerenderedUnit(
   state: TransferState,
   unitCode: string
@@ -24,7 +38,6 @@ export function takePrerenderedUnit(
   state.remove(UNIT_KEY);
   if (unit?.unitCode !== unitCode.toLowerCase()) return undefined;
 
-  // An invisible name holds the line open, where an empty one reads "Anonymous"
   const author = { _id: '', username: ZERO_WIDTH_SPACE };
   return {
     ...unit,
@@ -32,35 +45,12 @@ export function takePrerenderedUnit(
   };
 }
 
-// On wide screens the columns scroll instead of the window
-const COLUMNS = ['.left-column-scroll', '.reviews-scroll'].map(
-  (column) => `${column} .p-scrollpanel-content`
-);
-let windowTop = 0;
-let columnTops: number[] = [];
-
-// Drawing the page again resets the scroll positions, so follow them until then
-if (document.getElementById('ng-state')) {
-  const follow = () => {
-    windowTop = window.scrollY;
-    columnTops = COLUMNS.map(
-      (column) => document.querySelector(column)?.scrollTop ?? 0
-    );
-  };
-  follow();
-  window.addEventListener('scroll', follow, { capture: true, passive: true });
-}
-
-/**
- * Keeps a visitor who scrolled the server's HTML at the same place when Angular
- * draws over it. The router scrolls to the top once as well, right after.
- */
 export function keepScrollPosition(router: Router) {
-  const top = windowTop;
+  const top = lastWindowTop;
   const restore = () => window.scrollTo({ top, behavior: 'instant' });
 
   restore();
-  columnTops.forEach((columnTop, i) =>
+  lastColumnTops.forEach((columnTop, i) =>
     document
       .querySelector(COLUMNS[i])
       ?.scrollTo({ top: columnTop, behavior: 'instant' })
@@ -73,10 +63,6 @@ export function keepScrollPosition(router: Router) {
     .subscribe(restore);
 }
 
-/**
- * The API's reviews in the places they had in the HTML, so that nothing moves
- * under someone reading. New ones go last, and a deleted one leaves a gap.
- */
 export function keepPlaces(
   sent: IReviewAuthorPopulated[],
   reviews: IReviewAuthorPopulated[]

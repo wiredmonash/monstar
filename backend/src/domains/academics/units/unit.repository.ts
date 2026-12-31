@@ -58,10 +58,6 @@ class UnitRepository {
       : await query;
   }
 
-  /**
-   * Find what a unit page shows. Its reviews come without their authors, and
-   * like on the page, without the ones whose author is gone.
-   */
   static async findForPage(unitcode: string) {
     const unit = await Unit.findOne({ unitCode: unitcode.toLowerCase() })
       .select(

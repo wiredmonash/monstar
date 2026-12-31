@@ -46,7 +46,6 @@ const getMetaUnitOverviewTwitterDescription = (
 ): string =>
   `See what Monash students think about ${unitCode} (${unitName}). Average rating: ${averageRating}/5.`;
 
-/** The title, meta tags and canonical URL of a unit page. */
 export function getUnitPageMeta(unit: IPrerenderedUnit) {
   const reviewCount = unit.reviews.length;
   const averageRating = +unit.avgOverallRating.toFixed(1);

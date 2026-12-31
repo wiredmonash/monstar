@@ -1,11 +1,7 @@
-// Runs after `ng build`. Bundles render.ts, with the built index.html and the
-// page's styles inside it, into the one file the backend needs.
 import { readFileSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 import { compile } from 'sass';
 
-// The components on the page and their marks in render.ts, in the order Angular
-// adds their styles
 const COMPONENTS = {
   _r: ['app-root', 'app.component'],
   _n: ['app-navbar', 'layout/navbar/navbar.component'],
@@ -34,17 +30,15 @@ const compileSass = (path) =>
   compile(path, {
     loadPaths: ['src/app/styles'],
     style: 'compressed',
-    logger: { warn() {} }, // ng build already reports these stylesheets
+    logger: { warn() {} },
   }).css;
 
-/** Adds the component's mark to each part of a selector, up to ::ng-deep. */
 function scopeSelector(selector, mark, host) {
   const [own, ...deep] = selector.split('::ng-deep');
   const scoped = own.replace(
     /([^\s>+~:()]*)((?:::?[\w-]+(?:\([^()]*\))?)*)/g,
     (part, name, pseudo) => {
       if (!part) return '';
-      // :is() gives the element the weight of the attribute Angular uses
       if (pseudo.startsWith(':host'))
         return `:is(${host},._)${pseudo.slice(':host'.length)}`;
       return `${name}[${mark}]${pseudo}`;
@@ -53,7 +47,6 @@ function scopeSelector(selector, mark, host) {
   return [scoped, ...deep].join('');
 }
 
-/** Does what Angular does to a component's styles, with a shorter attribute. */
 function scope(css, mark, host) {
   const blocks = [];
   return css.replace(/([^{};]*)\{|\}/g, (match, prelude) => {
@@ -78,7 +71,6 @@ const css =
     .replace(/(["']?)Poppins\1,/g, '$&"Poppins Fallback",') +
   compileSass('src/unit-page/unit-page.scss');
 
-/** Reads a component's template, without comments and space between tags. */
 const template = (path) =>
   readFileSync(`src/app/${path}.component.html`, 'utf8')
     .replace(/<!--[^]*?-->/g, '')

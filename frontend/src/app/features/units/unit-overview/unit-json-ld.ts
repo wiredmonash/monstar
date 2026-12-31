@@ -2,8 +2,7 @@ import { IPrerenderedUnit } from '../unit.schema';
 
 /**
  * schema.org Course markup for a unit page, with its rating and reviews, so
- * search engines can show star ratings in results. A page that shows only some
- * of the reviews passes those.
+ * search engines can show star ratings in results.
  */
 export function unitJsonLd(
   unit: IPrerenderedUnit,
@@ -41,8 +40,6 @@ export function unitJsonLd(
         name: review.title,
         reviewBody: review.description,
         datePublished: new Date(review.createdAt).toISOString().split('T')[0],
-        // Google requires an author. Usernames stay out: they default to a
-        // student's authcate, and search engines keep what they read.
         author: { '@type': 'Person', name: 'Anonymous' },
         reviewRating: rating(review.overallRating),
       })),

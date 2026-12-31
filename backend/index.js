@@ -12,7 +12,6 @@
  * Docs: https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration#custom-build-step-for-node.js
  */
 import app from './dist/server.js';
-// Built by the frontend, copied here by `vercel-build`
 import * as unitPages from './dist/unit-page.js';
 
 app.set('unitPages', unitPages);

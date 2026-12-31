@@ -94,6 +94,10 @@ contexts:
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:
           - A student's own profile has a card for each finished unit, to write a review of it.
+      - name: prerendered unit
+        definition: A unit that arrives inside the HTML of its page, so it shows before MonSTAR's app has started. Its reviews have no authors.
+        examples:
+          - A search engine reads the prerendered unit without running JavaScript.
       - name: key service
         definition: A small service outside MonSTAR's backend that gives a student's browser their student key. It makes every student key from one master key.
         examples:

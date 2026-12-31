@@ -1,5 +1,3 @@
-// What the plain HTML unit page (render.ts) needs besides the components' own
-// stylesheets, which build.mjs puts in front of this.
 @use 'sass:math';
 @use 'sass:meta';
 
@@ -7,9 +5,6 @@
   @include meta.load-css('primeng');
 }
 
-// Arial (Roboto on Android) at about the size of the web font it stands in for
-// until that arrives, so the lines keep their width. Rather a little too wide:
-// text that grows later counts as a new largest paint.
 @mixin fallback($name, $weights, $size, $ascent, $descent, $fonts...) {
   $sources: ();
   @each $font in $fonts {
@@ -38,8 +33,6 @@ $bold: 'Arial Bold', 'Liberation Sans Bold', 'Roboto Bold';
   font-family: var(--font-family);
 }
 
-// The width and baseline icons have once their font arrives. An icon that moves
-// takes the page along when the browser holds the scroll position by it.
 @include fallback(
   'PrimeIcons Fallback',
   100 900,
@@ -54,7 +47,6 @@ $bold: 'Arial Bold', 'Liberation Sans Bold', 'Roboto Bold';
   font-family: 'primeicons', 'PrimeIcons Fallback';
 }
 
-// In the layer of the !important rule it replaces, which beats any outside it
 @layer bootstrap {
   .bi::before {
     font-family: 'bootstrap-icons', 'Bootstrap Icons Fallback' !important;
@@ -67,12 +59,10 @@ $bold: 'Arial Bold', 'Liberation Sans Bold', 'Roboto Bold';
   width: 1em;
 }
 
-// In Angular's page an empty dialog keeps these margins from collapsing
 app-review-card {
   display: flow-root;
 }
 
-// Angular's copy starts the animation, from the frame this one shows
 .ai-overview-highlight {
   animation-play-state: paused !important;
 }
@@ -81,7 +71,6 @@ app-review-card {
   display: none;
 }
 
-// The Map button is off on phones. PrimeNG dims both the button and its host.
 @media (max-width: 400px) {
   .map p-button,
   .map .p-button {
@@ -89,8 +78,6 @@ app-review-card {
   }
 }
 
-// What the components choose from the window width, at the same widths
-// (ViewportService and ai-overview.component.html)
 @media (max-width: 768px) {
   .only-wide {
     display: none;

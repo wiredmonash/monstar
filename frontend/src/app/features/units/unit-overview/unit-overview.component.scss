@@ -232,7 +232,6 @@
   padding: 0 !important;
 }
 
-// Deleted since the server sent the page
 app-review-card.is-gone {
   display: block;
   position: relative;
@@ -243,7 +242,7 @@ app-review-card.is-gone {
     visibility: visible;
     position: absolute;
     inset: 0;
-    max-width: 1100px; // As wide as a card
+    max-width: 1100px;
     margin-inline: auto;
     display: grid;
     place-content: center;

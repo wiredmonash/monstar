@@ -18,8 +18,7 @@ export class SeoService {
   private title = inject(Title);
   private keys: string[] = [];
 
-  // What index.html ships with, read before any page writes its own. A page
-  // that arrives with its own tags keeps the defaults in data-default.
+  // What index.html ships with, read before any page writes its own
   private defaultTitle =
     document.querySelector('title')?.dataset['default'] ??
     this.title.getTitle();

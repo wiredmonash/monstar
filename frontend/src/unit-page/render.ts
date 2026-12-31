@@ -1,9 +1,3 @@
-/**
- * The unit page as plain HTML, for search engines, link previews and the first
- * paint. The backend fills it in per request (backend/index.js), and Angular
- * replaces it once it starts. The markup and classes follow the components, and
- * unit-page.scss reuses their stylesheets, so the switch does not move anything.
- */
 import { byMostLikes } from '@features/reviews/review-order.helper';
 import { highlightUnitCodes } from '@features/reviews/highlight-unit-codes.helper';
 import { IPrerenderedUnit } from '@features/units/unit.schema';
@@ -13,23 +7,20 @@ import { PAGE_LINKS, RAIL_LINKS } from '@layout/navbar/navbar-links';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { component, markup, Markup, scriptJson } from './markup';
 
-// Filled in by build.mjs
 declare const BUILT_INDEX_HTML: string;
 declare const BUILT_CSS: string;
 declare const BUILT_FOOTER: string;
 declare const BUILT_SKULL: string;
 
-/** The page index.html ships with, for when a unit cannot be read. */
 export const indexHtml = BUILT_INDEX_HTML;
 
 export function renderUnitPage(unit: IPrerenderedUnit): string {
   const { reviews, cards } = reviewsThatFit(unit);
+  const hasEveryReview = cards.length === unit.reviews.length;
   return page(
     withMeta(indexHtml, unit, reviews),
     unitContent(unit, cards),
-    // From a part of the reviews Angular would show the wrong numbers, so then
-    // it waits for the API, as it does on every other page
-    cards.length === unit.reviews.length ? unit : undefined
+    hasEveryReview ? unit : undefined
   );
 }
 
@@ -58,12 +49,6 @@ export function renderNotFoundPage(): string {
   return page(indexHtml, content, null, footer);
 }
 
-/* ---------------------------------- Page ---------------------------------- */
-
-/**
- * Puts the content inside app-root, which Angular empties when it starts, and
- * the unit next to it, which Angular's TransferState reads.
- */
 function page(
   html: string,
   content: Markup,
@@ -88,10 +73,6 @@ function page(
   return html.replace('<app-root></app-root>', () => root.html);
 }
 
-/**
- * Swaps the site-wide title, meta tags and canonical link for the unit's, near
- * the top of the head because link previews read only the first few kilobytes.
- */
 function withMeta(
   html: string,
   unit: IPrerenderedUnit,
@@ -110,7 +91,6 @@ function withMeta(
   const defaultCanonical = canonical.exec(html)?.[1];
   head = head.replace(canonical, '');
 
-  // Leaving the page puts the defaults back (see SeoService)
   return head.replace(
     /<title>([^<]*)<\/title>/,
     (_, defaultTitle: string) =>
@@ -172,8 +152,6 @@ const navbar = markup`<app-navbar>${component(
     </aside>`
 )}</app-navbar>`;
 
-/* ---------------------------------- Unit ---------------------------------- */
-
 const unitContent = (unit: IPrerenderedUnit, cards: Markup[]) =>
   markup`<app-unit-overview>${component(
     '_o',
@@ -214,7 +192,6 @@ const scrollPanel = (styleClass: string, content: Markup) => markup`
     </div>
   </p-scrollpanel>`;
 
-// Rounds halves up, like Angular's number pipe
 const oneDecimal = (value: number) =>
   (Math.round((value + Number.EPSILON) * 10) / 10).toFixed(1);
 
@@ -259,7 +236,6 @@ const unitHeader = (unit: IPrerenderedUnit) => markup`
     </div>
   </div>`;
 
-// The arc p-knob draws at its default radius
 const KNOB_ARC = 'M 30 84.64 A 40 40 0 1 1 70 84.64';
 
 const ratingKnob = (label: string, rating: number) => markup`
@@ -276,7 +252,6 @@ const ratingKnob = (label: string, rating: number) => markup`
     </p-knob>
   </div>`;
 
-// Nothing for these to do until Angular starts, so they stay out of tab order
 const button = (label: string, icon: string, primary = false) => markup`
   <p-button class="p-element${primary && ' p-disabled'}">
     <button type="button" tabindex="-1" class="p-button p-component p-button-rounded" ${
@@ -352,33 +327,20 @@ const endOfReviews = (count: number, shown: number) =>
       Have you done this unit? You should write a review!
     </h4>`;
 
-/* --------------------------------- Reviews -------------------------------- */
-
-// Vercel answers 500 instead of a function response over 4.5 MB. A review can be
-// 100 KB, and a unit code in it grows 34 times when it becomes a link.
-// https://vercel.com/docs/functions/limitations#response-body-size
 const MAX_REVIEW_BYTES = 2_000_000;
 
-// Rendering a card only to find it too big is slow. After a few of those, a page
-// renders only reviews that fit however much they grow.
 const MAX_REJECTED_CARDS = 5;
 const MAX_GROWTH = 35;
-const EMPTY_CARD_BYTES = 3_500; // A little over what it is
+const EMPTY_CARD_BYTES = 3_500;
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
-/**
- * The reviews to put in the page and their cards, most liked first. Skips those
- * there is no room for.
- */
 function reviewsThatFit(unit: IPrerenderedUnit) {
   const reviews: IPrerenderedUnit['reviews'] = [];
   const cards: Markup[] = [];
   let room = MAX_REVIEW_BYTES;
   let rejected = 0;
   for (const review of [...unit.reviews].sort(byMostLikes)) {
-    // The text is in the structured data, Angular's state and the card, where it
-    // only gets longer
     const json = 2 * byteLength(scriptJson(review).html);
     const text = byteLength(review.title + review.description);
     const cardEstimate =
@@ -400,7 +362,6 @@ function reviewsThatFit(unit: IPrerenderedUnit) {
   return { reviews, cards };
 }
 
-// The review card shows this much of a review until "Show More" is pressed
 const PREVIEW_LENGTH = 350;
 
 const circles = (rating: number) => markup`
@@ -411,10 +372,8 @@ const circles = (rating: number) => markup`
   })}</app-rating-circles>`;
 
 function reviewText(text: string): Markup {
-  // Not in the middle of an emoji
-  const end = /[\uD800-\uDBFF]/.test(text.charAt(PREVIEW_LENGTH - 1))
-    ? PREVIEW_LENGTH - 1
-    : PREVIEW_LENGTH;
+  const splitsAnEmoji = /[\uD800-\uDBFF]/.test(text.charAt(PREVIEW_LENGTH - 1));
+  const end = splitsAnEmoji ? PREVIEW_LENGTH - 1 : PREVIEW_LENGTH;
   const rest = text.slice(end);
   return markup`
     <p class="review">${new Markup(highlightUnitCodes(text.slice(0, end)))}${
@@ -432,7 +391,6 @@ function reviewText(text: string): Markup {
     }`;
 }
 
-/** A review without its author: names stay out of the HTML that crawlers keep. */
 const reviewCard = (review: IPrerenderedUnit['reviews'][number]) =>
   markup`<app-review-card>${component(
     '_c',
