@@ -8,7 +8,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [users/](features/users/): the sign-in and profile pages, the signed-in user, the key to their marks and the auth interceptor.
   - [auto-save/](features/auto-save/): encrypts marks and keeps them in the account. It has no page of its own.
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
-  - [jobs/](features/jobs/): the student roles board.
+  - [jobs/](features/jobs/): the noticeboard of paid jobs, volunteering and student teams. The list is in [places.ts](features/jobs/places.ts), and [ADR 0022](../../../.docs/adr/0022-noticeboard-in-the-repo.md) says how to keep it current.
   - [grades/](features/grades/): the grade calculator. [auto-save/](features/auto-save/) keeps the marks; the maths is in [grade-math.ts](features/grades/engine/grade-math.ts).
   - [home/](features/home/): the landing page.
   - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
