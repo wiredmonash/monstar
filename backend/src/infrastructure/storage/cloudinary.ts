@@ -57,29 +57,13 @@ const storage = createStorage({
   ],
 });
 
-// Create a Cloudinary storage instance for organisation logos
-const orgStorage = createStorage({
-  folder: 'orgs',
-  allowed_formats: ['jpg', 'png', 'jpeg', 'svg', 'webp'],
-  transformation: [
-    {
-      width: 200,
-      height: 200,
-      crop: 'fill',
-      gravity: 'auto',
-      fetch_format: 'auto',
-      quality: 'auto',
-    },
-  ],
-});
-
 /**
  * Delete an uploaded image given its delivery URL and upload folder. The public
  * id is the folder plus the URL's filename without its extension.
  */
-const destroyByUrl = (url: string, folder: 'user_avatars' | 'orgs') =>
+const destroyByUrl = (url: string, folder: 'user_avatars') =>
   cloudinary.uploader.destroy(
     `${folder}/${url.split('/').pop()!.split('.')[0]}`
   );
 
-export { storage, orgStorage, destroyByUrl };
+export { storage, destroyByUrl };

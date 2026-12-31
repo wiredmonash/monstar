@@ -32,15 +32,8 @@ describe('Canonical links of the pages', () => {
       .querySelectorAll('link[rel="canonical"]')
       .forEach((l) => l.remove());
 
-  beforeEach(() => {
-    // Specs of other pages can leave theirs behind
-    removeCanonicals();
-    // What index.html ships with
-    const link = document.createElement('link');
-    link.rel = 'canonical';
-    link.setAttribute('href', 'https://site/');
-    document.head.appendChild(link);
-  });
+  // Specs of other pages can leave theirs behind
+  beforeEach(removeCanonicals);
 
   afterEach(removeCanonicals);
 
@@ -77,7 +70,7 @@ describe('Canonical links of the pages', () => {
     }
 
     await harness.navigateByUrl('/elsewhere');
-    expect(canonicals()).toEqual(['https://site/']);
+    expect(canonicals()).toEqual([BASE_URL + '/']);
   });
 });
 

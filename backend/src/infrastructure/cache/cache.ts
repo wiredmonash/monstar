@@ -12,8 +12,6 @@ const redis =
 class CacheProvider {
   static CLIENT = redis;
   static POPULAR_UNITS_TTL = 604800; // 1 week
-  /** Return this from fetchFn to skip caching the result. */
-  static readonly SKIP_CACHE: unique symbol = Symbol('SKIP_CACHE');
 
   /**
    * Get cached data or fetch from source
@@ -23,15 +21,14 @@ class CacheProvider {
    */
   static async getOrSet<T>(
     key: string,
-    fetchFn: () => Promise<T | typeof CacheProvider.SKIP_CACHE>,
+    fetchFn: () => Promise<T>,
     ttl = 3600
-  ): Promise<T | never[]> {
+  ): Promise<T> {
     const client = this.CLIENT;
     if (!client) {
       if (process.env.NODE_ENV !== 'test')
         console.warn('Redis not configured, fetching directly');
-      const result = await fetchFn();
-      return result === this.SKIP_CACHE ? [] : result;
+      return await fetchFn();
     }
 
     // Only Redis errors are caught, so a failed fetch is not run a second time
@@ -42,7 +39,6 @@ class CacheProvider {
     if (cached !== null && cached !== undefined) return cached;
 
     const data = await fetchFn();
-    if (data === this.SKIP_CACHE) return [];
 
     if (cached === null)
       await client.setex(key, ttl, JSON.stringify(data)).catch(logError);
