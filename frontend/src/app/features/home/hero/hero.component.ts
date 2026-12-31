@@ -47,6 +47,7 @@ export class HeroComponent implements OnInit, OnDestroy {
     "Still reading? The button's right there.",
   ];
   subheaderCurrentIndex: number = 0;
+  private unseenIndices: number[] = [];
   subheaderState: 'in' | 'out' = 'in';
   subheaderChangeSeconds: number = 4;
   subheaderChangeSecondsBuffer: number = 0.5;
@@ -99,15 +100,14 @@ export class HeroComponent implements OnInit, OnDestroy {
 
       // Update text and fade in after animation
       setTimeout(() => {
-        const prevIndex = this.subheaderCurrentIndex;
+        if (this.unseenIndices.length === 0) {
+          this.unseenIndices = [...this.subheaders.keys()].filter(
+            (i) => i !== this.subheaderCurrentIndex
+          );
+        }
 
-        const availableIndices = Array.from(
-          { length: this.subheaders.length },
-          (_, i) => i
-        ).filter((i) => i !== prevIndex);
-
-        const randomIndex = Math.floor(Math.random() * availableIndices.length);
-        this.subheaderCurrentIndex = availableIndices[randomIndex];
+        const pick = Math.floor(Math.random() * this.unseenIndices.length);
+        [this.subheaderCurrentIndex] = this.unseenIndices.splice(pick, 1);
 
         this.subheaderState = 'in';
       }, this.subheaderChangeSecondsBuffer * 1000);
