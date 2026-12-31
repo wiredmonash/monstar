@@ -1,5 +1,5 @@
 <!-- === Bottom Toolbar === -->
-@if (!isLoading) {
+@if (unit) {
   <div class="toolbar-container">
     <p-toolbar
       class="toolbar"
@@ -10,6 +10,7 @@
       <div class="p-toolbar-group-start">
         <p-button
           pTooltip="Reset Graph"
+          ariaLabel="Reset Graph"
           tooltipPosition="top"
           tooltipZIndex="9999"
           icon="pi pi-replay"
@@ -22,6 +23,7 @@
       <div class="p-toolbar-group-center">
         <p-button
           pTooltip="Center Graph"
+          ariaLabel="Center Graph"
           tooltipPosition="top"
           tooltipZIndex="9999"
           icon="pi pi-arrow-down-left-and-arrow-up-right-to-center"
@@ -32,6 +34,7 @@
         <p-button
           class="ml-2"
           pTooltip="Zoom to Fit"
+          ariaLabel="Zoom to Fit"
           tooltipPosition="top"
           tooltipZIndex="9999"
           icon="pi pi-expand"
@@ -44,6 +47,7 @@
       <div class="p-toolbar-group-end">
         <p-button
           pTooltip="Toggle Layout"
+          ariaLabel="Toggle Layout"
           tooltipPosition="top"
           tooltipZIndex="9999"
           icon="pi pi-wave-pulse"
@@ -72,6 +76,7 @@
           (click)="navigateBack()"
           styleClass="p-button-secondary"
           pTooltip="Go back"
+          ariaLabel="Go back"
           tooltipPosition="right"
           tooltipZIndex="9999"
         />
@@ -146,9 +151,9 @@
             </dt>
             <dd
               class="unit-info-value"
-              [style]="{ color: 'rgba(249, 115, 22, 0.75)' }"
+              [style]="{ color: 'rgba(249, 115, 22, 0.9)' }"
             >
-              {{ parentUnitCodes }}
+              {{ parentUnitCodes.length ? parentUnitCodes : 'None' }}
             </dd>
           </div>
         </dl>
@@ -248,11 +253,15 @@
   </ngx-graph>
 
   <!-- ! The loading overlay screen (this must be put here) -->
-  @if (isLoading) {
+  @if (!unit) {
     <div class="loading-overlay">
       <div class="loader">
-        <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-        <span>Loading Unit Map...</span>
+        @if (loadFailed) {
+          <span>This map could not be loaded. Please try again later.</span>
+        } @else {
+          <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+          <span>Loading Unit Map...</span>
+        }
       </div>
     </div>
   }

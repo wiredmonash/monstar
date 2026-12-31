@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 @Injectable({
@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 export class GoogleAuthButtonService {
   private _isLoaded = new BehaviorSubject<boolean>(false);
   isLoaded$: Observable<boolean> = this._isLoaded.asObservable();
+  readonly signingIn = signal(false);
 
   constructor() {
     this.loadScript();
@@ -28,7 +29,7 @@ export class GoogleAuthButtonService {
     };
 
     script.onerror = () => {
-      console.error('Could not load google script for sign in button');
+      this._isLoaded.error('Could not load google script for sign in button');
     };
 
     document.head.appendChild(script);

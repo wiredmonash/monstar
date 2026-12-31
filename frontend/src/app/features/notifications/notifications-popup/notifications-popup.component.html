@@ -2,7 +2,6 @@
   <button
     type="button"
     class="bell"
-    [style.color]="profileColor"
     [attr.aria-expanded]="open"
     aria-haspopup="dialog"
     [attr.aria-label]="
@@ -32,7 +31,7 @@
   </button>
 
   @if (open) {
-    <div class="panel" role="dialog" aria-label="Notifications">
+    <div class="panel" role="dialog" aria-label="Notifications" tabindex="-1">
       <header>
         <h2>Notifications</h2>
         @if (notifications.length > 0) {
@@ -44,7 +43,13 @@
       </header>
 
       @if (notifications.length === 0) {
-        <p class="empty">Nothing new. Likes on your reviews show up here.</p>
+        <p class="empty">
+          {{
+            loadFailed
+              ? 'Notifications could not be loaded.'
+              : 'Nothing new. Likes on your reviews show up here.'
+          }}
+        </p>
       } @else {
         <ul>
           @for (notification of notifications; track notification._id) {

@@ -6,8 +6,8 @@
 
 echo "Checking if deployment should proceed..."
 
-# Always skip Dependabot branches. Previews get production secrets, and
-# nobody has reviewed the dependency code these branches bring in.
+# Always skip Dependabot branches. Previews can write to the development
+# database, and nobody has reviewed the dependency code these branches bring in.
 if [[ "$VERCEL_GIT_COMMIT_REF" == dependabot/* ]]; then
   echo "Dependabot branch. Skipping deployment."
   exit 0
@@ -21,28 +21,27 @@ fi
 
 echo "Comparing $VERCEL_GIT_PREVIOUS_SHA (previous) with $VERCEL_GIT_COMMIT_SHA (current)..."
 
-# Check if any files other than documentation/config files were changed
+# Check if anything that Vercel builds was changed.
+# A plain name matches only at the repo root; glob and **/ match any folder.
 if git diff "$VERCEL_GIT_PREVIOUS_SHA" "$VERCEL_GIT_COMMIT_SHA" --quiet -- . \
   ':(exclude)*.md' \
   ':(exclude)*.drawio' \
   ':(exclude)*.dio' \
-  ':(exclude)LICENSE' \
-  ':(exclude).gitignore' \
+  ':(exclude,glob)**/LICENSE' \
+  ':(exclude,glob)**/.gitignore' \
   ':(exclude).gitattributes' \
   ':(exclude).prettierrc*' \
-  ':(exclude).prettierignore' \
-  ':(exclude).eslintrc*' \
-  ':(exclude).eslintignore' \
+  ':(exclude,glob)**/.prettierignore' \
   ':(exclude).editorconfig' \
-  ':(exclude)processed_units.json' \
-  ':(exclude).env.template' \
+  ':(exclude,glob)**/processed_units.json' \
+  ':(exclude,glob)**/.env.template' \
   ':(exclude).mcp.json' \
   ':(exclude).claude/**' \
-  ':(exclude).vscode/**' \
+  ':(exclude,glob)**/.vscode/**' \
   ':(exclude).idea/**' \
-  ':(exclude)bruno/**' \
-  ':(exclude).docs/**'; then
-  echo "Only documentation/config files changed. Skipping deployment."
+  ':(exclude).docs/**' \
+  ':(exclude)key-service/**'; then
+  echo "Nothing that Vercel builds has changed. Skipping deployment."
   exit 0
 else
   echo "Code changes detected. Proceeding with deployment."

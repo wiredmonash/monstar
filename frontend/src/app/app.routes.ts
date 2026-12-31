@@ -1,13 +1,25 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlMatcher } from '@angular/router';
 
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
+import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
+import { authGuard } from '@features/users/auth.guard';
+
+const jobsPages: UrlMatcher = (segments) => {
+  const [page, kind] = segments;
+  if (page?.path !== 'jobs' || segments.length > 2) return null;
+  if (!kind) return { consumed: segments };
+  return KIND_PAGES.some((option) => option.kind === kind.path)
+    ? { consumed: segments, posParams: { kind } }
+    : null;
+};
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   {
     path: 'auth',
+    title: 'Sign in | MonSTAR',
     loadComponent: () =>
       import('@features/users/auth/auth.component').then(
         (m) => m.AuthComponent
@@ -22,6 +34,7 @@ export const routes: Routes = [
   },
   {
     path: 'user/:username',
+    title: 'Profile | MonSTAR',
     loadComponent: () =>
       import('@features/users/user-profile/user-profile.component').then(
         (m) => m.UserProfileComponent
@@ -37,6 +50,7 @@ export const routes: Routes = [
   },
   {
     path: 'map/:unitcode',
+    title: 'Unit map | MonSTAR',
     loadComponent: () =>
       import('@features/units/unit-map/unit-map.component').then(
         (m) => m.UnitMapComponent
@@ -44,6 +58,7 @@ export const routes: Routes = [
   },
   {
     path: 'terms-and-conditions',
+    title: 'Terms and Conditions | MonSTAR',
     loadComponent: () =>
       import('@features/info/terms-and-conds/terms-and-conds.component').then(
         (m) => m.TermsAndCondsComponent
@@ -51,21 +66,30 @@ export const routes: Routes = [
   },
   {
     path: 'privacy',
+    title: 'Privacy | MonSTAR',
     loadComponent: () =>
       import('@features/info/privacy/privacy.component').then(
         (m) => m.PrivacyComponent
       ),
   },
   {
-    path: 'jobs',
+    matcher: jobsPages,
     loadComponent: () =>
       import('@features/jobs/jobs-board.component').then(
         (m) => m.JobsBoardComponent
       ),
-    data: { hideFooter: true },
+  },
+  {
+    path: 'grades',
+    loadChildren: () =>
+      import('@features/grades/grades.component').then((m) => [
+        { path: '', component: m.GradesComponent },
+      ]),
+    canActivate: [authGuard],
   },
   {
     path: 'about',
+    title: 'Contributions | MonSTAR',
     loadComponent: () =>
       import('@features/info/about/about.component').then(
         (m) => m.AboutComponent
@@ -73,12 +97,19 @@ export const routes: Routes = [
   },
   {
     path: 'changelog',
+    title: 'Changelog | MonSTAR',
     loadComponent: () =>
       import('@features/info/changelog/changelog.component').then(
         (m) => m.ChangelogComponent
       ),
   },
 
+  { path: 'unit/:unitcode/review', redirectTo: 'unit/:unitcode' },
+
   // 404 Not Found for all other routes
-  { path: '**', component: NotFoundComponent },
+  {
+    path: '**',
+    title: 'Page not found | MonSTAR',
+    component: NotFoundComponent,
+  },
 ];

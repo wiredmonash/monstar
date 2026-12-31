@@ -65,10 +65,10 @@ class UserController {
    * Login/sign up with google oauth
    */
   static authenticateWithGoogle = asyncHandler(async (req, res) => {
-    const { idToken } = req.body;
+    const { idToken, secret } = req.body;
 
     const { accessToken, refreshToken, user } =
-      await UserService.googleAuthenticate(idToken);
+      await UserService.googleAuthenticate(idToken, secret);
 
     return res
       .cookie('access_token', accessToken, {
@@ -117,13 +117,17 @@ class UserController {
   });
 
   /**
-   * Logs out a user
+   * Logs out this device, or every device with `everywhere: true`
    */
   static logout = asyncHandler(async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: 'You are not authenticated' });
     }
-    await UserService.invalidateRefreshToken(req.user.id);
+    await UserService.logout(
+      req.user.id,
+      req.cookies.refresh_token,
+      req.body.everywhere === true
+    );
 
     res.clearCookie('access_token', {
       httpOnly: true,
@@ -143,7 +147,11 @@ class UserController {
    * Validates user session
    */
   static validate = asyncHandler(async (req, res) => {
-    const accessToken = req.cookies.access_token;
+    const { access_token: accessToken, refresh_token: refreshToken } =
+      req.cookies;
+    // Signed out, not expired. A 401 would make the client try to refresh.
+    if (!accessToken && !refreshToken)
+      return res.status(200).json({ message: 'Not authenticated', data: null });
     if (!accessToken)
       return res.status(401).json({ message: 'Not authenticated' });
 

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -74,7 +75,7 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
 
   isUnitMapButtonEnabled: boolean = true;
 
-  selectedSort: string = 'highest-rating';
+  selectedSort: string = 'most-likes';
   sortOptions = [
     { name: 'Recent', value: 'recent' },
     { name: 'Oldest', value: 'oldest' },
@@ -84,6 +85,8 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     { name: 'Most Dislikes', value: 'most-dislikes' },
   ];
   @ViewChild('sortMenu') sortMenu!: OverlayPanel;
+  @ViewChild('sortButton', { read: ElementRef })
+  sortButton?: ElementRef<HTMLElement>;
 
   get viewportType() {
     return this.viewportService.type();
@@ -218,8 +221,26 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     this.sortMenu.toggle(event);
   }
 
-  onSort(event: any) {
-    this.sortBy.emit(event.value);
+  focusSortList() {
+    this.sortMenu.container
+      ?.querySelector<HTMLElement>('[role="listbox"]')
+      ?.focus();
+  }
+
+  focusSortButton() {
+    const focused = document.activeElement;
+    if (focused === document.body || focused?.closest('.p-overlaypanel'))
+      this.sortButton?.nativeElement
+        .querySelector('button')
+        ?.focus({ preventScroll: true });
+  }
+
+  onSort(sort: string | null) {
+    // The list sends null when the selected option is picked again
+    if (sort) {
+      this.selectedSort = sort;
+      this.sortBy.emit(sort);
+    }
 
     // Closes the dropdown menu after selection
     this.sortMenu.hide();
@@ -247,17 +268,12 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   /**
-   * * Opens the unit handbook for this unit in a new tab
-   *
    * Uses the handbook the unit's data came from, which for a discontinued
    * unit is the last one that still has its page.
    */
-  openHandbookNewTab() {
-    return window.open(
-      `https://handbook.monash.edu/${
-        this.unit?.handbookYear ?? 'current'
-      }/units/${this.unit?.unitCode}`,
-      '_blank'
-    );
+  get handbookUrl() {
+    return `https://handbook.monash.edu/${
+      this.unit?.handbookYear ?? 'current'
+    }/units/${this.unit?.unitCode}`;
   }
 }

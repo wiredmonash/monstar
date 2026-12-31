@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
+
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
 import { Notification } from '@domains/identity/notifications';
-import { User, UserService } from '@domains/identity/users';
+import { TokenProvider, User, UserService } from '@domains/identity/users';
 import {
   Error403Forbidden,
   Error404NotFound,
@@ -25,10 +27,6 @@ vi.mock('google-auth-library', () => {
 });
 
 describe(UserService.name, () => {
-  beforeEach(() => {
-    mockVerifyIdToken.mockClear();
-  });
-
   afterEach(() => vi.clearAllMocks());
 
   // Authentication
@@ -42,13 +40,15 @@ describe(UserService.name, () => {
     const setupGoogleMock = (
       email: string,
       name = 'Test User',
-      sub = '123456789'
+      sub = '123456789',
+      nonce?: string
     ) => {
       mockVerifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email,
           name,
           sub,
+          nonce,
           picture: 'http://example.com/pic.jpg',
         }),
       });
@@ -102,7 +102,24 @@ describe(UserService.name, () => {
       ).rejects.toThrow(Error403Forbidden);
     });
 
-    it('should login an existing Google user and update refresh token', async () => {
+    it('takes a sign-in only from the browser that asked Google for it', async () => {
+      const email = 'nonc1234@student.monash.edu';
+      const secret = 'only-this-browser-has-it';
+      const fingerprint = createHash('sha256').update(secret);
+      const nonce = `key.${fingerprint.digest('base64url')}`;
+      setupGoogleMock(email, 'Test User', 'google-nonce', nonce);
+
+      for (const wrong of [undefined, '', 'another-secret'])
+        await expect(
+          UserService.googleAuthenticate(fakeIdTokenString, wrong)
+        ).rejects.toThrow(Error403Forbidden);
+      expect(await User.countDocuments({ email })).toBe(0);
+
+      await UserService.googleAuthenticate(fakeIdTokenString, secret);
+      expect(await User.countDocuments({ email })).toBe(1);
+    });
+
+    it('should login an existing Google user and keep their other sessions', async () => {
       // arrange
       const email = 'jdoe6969@student.monash.edu';
       const googleID = 'google-123';
@@ -112,19 +129,26 @@ describe(UserService.name, () => {
         googleID,
         isGoogleUser: true,
         verified: true,
-        refreshToken: 'old-token',
+        refreshToken: 'from-before-sessions',
+        sessions: [
+          { sessionId: 'l', tokenHash: 'laptop', expires: new Date() },
+        ],
       });
       setupGoogleMock(email, 'Existing User', googleID);
 
       // act
       const result = await UserService.googleAuthenticate(fakeIdTokenString);
       const updatedUser = (await User.findById(existingUser._id).select(
-        '+refreshToken'
+        '+sessions +refreshToken'
       ))!;
 
       // assert
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
-      expect(updatedUser.refreshToken).not.toBe('old-token');
+      expect(updatedUser.refreshToken).toBeUndefined();
+      expect(updatedUser.sessions?.map((s) => s.tokenHash)).toEqual([
+        'laptop',
+        TokenProvider.hashRefreshToken(result.refreshToken.split('.')[2]),
+      ]);
     });
 
     it('should match an existing Google user by Google ID when the email differs', async () => {

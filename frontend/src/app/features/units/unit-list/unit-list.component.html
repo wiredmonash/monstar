@@ -47,7 +47,20 @@
         [style.--tone]="faculty.tone"
         (click)="discovery.togglePick('selectedFaculties', faculty.value)"
       >
-        <i aria-hidden="true"></i>{{ faculty.label }}
+        <i aria-hidden="true"></i>
+        <span class="name">{{ faculty.label }}</span>
+        <span
+          class="code"
+          [attr.aria-hidden]="faculty.code === faculty.label || null"
+          >{{ faculty.code }}</span
+        >
+        @if (discovery.reviewedPerFaculty(); as reviewed) {
+          @let units = reviewed[faculty.value] ?? 0;
+          <span class="reviewed" title="Units with reviews">{{ units }}</span>
+          <span class="p-hidden-accessible"
+            >{{ units === 1 ? 'unit' : 'units' }} with reviews</span
+          >
+        }
       </button>
     }
   </div>
@@ -77,36 +90,22 @@
       </div>
     </div>
 
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedSemesters.length"
-      [options]="allSemesters"
+    <app-dropdown
+      multiple
+      label="Semester"
+      placeholder="Any semester"
+      [options]="semesterGroups"
       [(ngModel)]="filterData.selectedSemesters"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Semester"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any semester')
-      }}</ng-template>
-    </p-multiSelect>
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedCampuses.length"
+      (ngModelChange)="discovery.filterUnits()"
+    />
+    <app-dropdown
+      multiple
+      label="Campus"
+      placeholder="Any campus"
       [options]="allCampuses"
       [(ngModel)]="filterData.selectedCampuses"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Campus"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any campus')
-      }}</ng-template>
-    </p-multiSelect>
+      (ngModelChange)="discovery.filterUnits()"
+    />
 
     <div class="toggles">
       <div class="field">
@@ -140,7 +139,11 @@
 
   <div class="results">
     <h2 aria-live="polite">
-      {{ discovery.loading ? '…' : (discovery.totalRecords | number) }}
+      {{
+        discovery.loading || discovery.loadFailed
+          ? '…'
+          : (discovery.totalRecords | number)
+      }}
       {{
         discovery.totalRecords === 1 && !discovery.loading ? 'unit' : 'units'
       }}
@@ -155,22 +158,17 @@
     <div class="field sort">
       Sort by
       <div class="dropdown-container">
-        <p-dropdown
+        <app-dropdown
           #sortByDropdown
           id="sortByDropdown"
+          label="Sort units by"
           [options]="sortOptions"
           [(ngModel)]="filterData.sort"
-          [editable]="true"
-          placeholder="Sort By"
-          ariaLabel="Sort units by"
-          variant="filled"
-          (onChange)="discovery.onSortByChange()"
-          (onFocus)="isSortByFocused = true"
-          (onBlur)="isSortByFocused = false"
+          (ngModelChange)="discovery.onSortByChange()"
         />
         <!-- Badge to show keyboard shortcut -->
         @if (
-          !isSortByFocused &&
+          !sortByDropdown.isOpen() &&
           viewportType !== 'mobile' &&
           viewportType !== 'tablet'
         ) {
@@ -203,6 +201,21 @@
         <app-unit-card [unit]="unit"></app-unit-card>
       </div>
     }
+  </div>
+} @else if (discovery.loadFailed) {
+  <div class="no-results-container">
+    <i
+      class="pi pi-exclamation-circle text-6xl text-color-secondary mt-8"
+      aria-hidden="true"
+    ></i>
+    <p role="alert" class="h4 mt-3 mb-4 text-white">
+      Could not load the units.
+    </p>
+    <p-button
+      label="Try again"
+      [rounded]="true"
+      (onClick)="discovery.fetchPaginatedUnits()"
+    />
   </div>
 }
 <!-- === No units match search query === -->
@@ -249,4 +262,4 @@
   </div>
 </div>
 
-<p-scrollTop />
+<p-scrollTop buttonAriaLabel="Back to top" />

@@ -1,111 +1,171 @@
 @import 'variables';
 
-// * Top Navigation Bar
-.navbar {
-  //background-color: $primary-color; // Background color of the navbar
-  padding: 0.35rem;
-  position: relative;
+$ink: #1b1b1b;
 
-  // ! Shimmer effect
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -150%;
-    width: 200%;
-    height: 100%;
-    background: linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.2) 10%,
-      rgba(255, 255, 255, 0) 20%
-    );
-    animation: shimmer 4s infinite;
+.navbar {
+  --count-background: #{$primary-color};
+  --count-color: #{$ink};
+  --count-ring: #{$fg-dark-color};
+
+  position: relative;
+  z-index: 998;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: $navbar-height;
+  padding: 0 20px;
+  background-color: $fg-dark-color;
+  color: white;
+  font-family: $poppins;
+
+  @media (max-width: 768px) {
+    padding: 0 14px;
   }
 
-  // * Hamburger Menu Button
-  .hamburger-menu {
-    border: none; // Removes the default border of the button
-    padding: 0rem; // Minimal padding for the button
-    display: none; // Hidden on desktop; the sidebar rail has its own toggle
-    transform: scale(1.5);
-    user-select: none;
+  a,
+  button {
+    color: inherit;
+    text-decoration: none;
+  }
 
-    // Shown on mobile, where the collapsed rail is hidden
+  .start,
+  .end {
+    display: flex;
+    align-items: center;
+  }
+
+  .end {
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .hamburger-menu {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+
     @media (max-width: 768px) {
-      display: block;
+      display: grid;
     }
 
     i {
-      transition: transform 0.3s ease-in-out;
+      font-size: 1.5rem;
+    }
+  }
 
-      &:focus {
-        outline: none;
-        box-shadow: none;
-      }
+  .page-links {
+    display: none;
+    gap: 4px;
+    margin-left: -4px;
+    font-size: 0.95rem;
+    font-weight: 500;
+
+    @media (min-width: 57.5em) {
+      display: flex;
+    }
+
+    a {
+      position: relative;
+      z-index: 0;
+      padding: 0 18px;
+      line-height: $navbar-height;
+      white-space: nowrap;
 
       &:hover {
-        transform: scale(1.05);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      &:focus-visible {
+        outline-offset: -4px;
+      }
+    }
+
+    [aria-current] {
+      color: $ink;
+      font-weight: 700;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -8px;
+        z-index: -1;
+        border-radius: 0 0 28px 12px;
+        background-color: $primary-color;
       }
     }
   }
 
-  // * Website Title (MonSTAR) in the Center of the Navbar
-  .navbar-brand {
-    font-size: 1.5rem;
-    font-family: $poppins;
-    font-weight: 500;
-    text-align: center;
-    margin-left: auto;
-    margin-right: auto;
+  .name {
+    padding: 4px 6px;
+    font-family: $ryzes;
+    font-size: 46px;
+    line-height: 1;
+    white-space: nowrap;
     transition: transform 0.3s ease-in-out;
+
+    @media (max-width: 768px) {
+      font-size: min(38px, 9.4vw);
+    }
 
     &:hover {
       transform: scale(1.05);
     }
+
+    span {
+      display: inline-block;
+      margin-left: -0.7em;
+      color: $primary-color;
+    }
   }
 
-  // * Profile Button
-  .profile {
-    border: none;
-    padding: 0rem;
+  .profile,
+  .profile img {
     display: block;
-    transform: scale(1.5);
-    user-select: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
 
-    // ! Hover effect for pi-user-plus
-    i {
-      transition: transform 0.3s ease-in-out;
+  .sign-in {
+    padding: 0 20px;
+    border-radius: 99px;
+    background-color: white;
+    color: $ink;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 40px;
+    white-space: nowrap;
 
-      &:hover {
-        transform: scale(1.05);
-      }
-    }
-
-    // * Badge for online status
-    .online-badge {
-      position: absolute;
-      bottom: 5px;
-      right: 0;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background-color: rgb(58, 181, 58);
-      border: 1px solid white;
+    @media (max-width: 768px) {
+      padding: 0 16px;
+      font-size: 0.9rem;
     }
   }
-}
 
-// Shimmer keyframes
-@keyframes shimmer {
-  0% {
-    transform: translateX(-150%);
-  }
-  50% {
-    transform: translateX(-50%);
-  }
-  100% {
-    transform: translateX(150%);
+  &.home {
+    --count-background: #{$ink};
+    --count-color: white;
+    --count-ring: #{$primary-color};
+
+    margin-bottom: -$navbar-height;
+    background: none;
+    color: $ink;
+
+    .name {
+      visibility: hidden;
+    }
+
+    .sign-in {
+      background-color: $ink;
+      color: white;
+    }
   }
 }
 
@@ -142,9 +202,15 @@ $rail-expanded-width: 260px;
   // slides it in expanded
   @media (max-width: 768px) {
     transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
 
     &.expanded {
       transform: translateX(0);
+      visibility: visible;
+      transition: transform 0.2s ease;
     }
   }
 
@@ -155,6 +221,10 @@ $rail-expanded-width: 260px;
     flex-shrink: 0;
     height: 48px;
     margin: 2px 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: start;
     border-radius: 8px;
     cursor: pointer;
     text-decoration: none;
@@ -210,17 +280,4 @@ $rail-expanded-width: 260px;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.4);
   z-index: 999;
-}
-
-// * Prevents user selection
-.prevent-select {
-  -webkit-user-select: none; // Safari
-  -ms-user-select: none; // IE 10 and IE 11
-  user-select: none; // Standard syntax
-}
-
-// Makes the element disabled
-.disabled {
-  pointer-events: none;
-  opacity: 0.5;
 }

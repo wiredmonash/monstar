@@ -1,5 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { BASE_URL, DEFAULT_TITLE } from './constants';
 
 const selector = (key: string) =>
   key.startsWith('og:') ? `property='${key}'` : `name='${key}'`;
@@ -31,13 +32,15 @@ export class SeoService {
       );
     }
 
-    if (canonical) {
-      document.querySelector('link[rel="canonical"]')?.remove();
-      const link = document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      link.setAttribute('href', canonical);
-      document.head.appendChild(link);
-    }
+    if (canonical) this.setCanonical(canonical);
+  }
+
+  setCanonical(href: string) {
+    document.querySelector('link[rel="canonical"]')?.remove();
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
   }
 
   /**
@@ -53,12 +56,25 @@ export class SeoService {
   }
 
   /**
-   * Remove the meta tags and structured data this service wrote. Call when
+   * Remove the meta tags and structured data this service wrote, and put the
+   * default title back and the canonical link on the home page. Call when
    * leaving the page.
    */
   clear() {
+    this.title.setTitle(DEFAULT_TITLE);
+    this.setCanonical(BASE_URL + '/');
     document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];
   }
+}
+
+/**
+ * Point the canonical link at `path` until the page is left. Call it from the
+ * page's constructor.
+ */
+export function useCanonical(path: string) {
+  const seo = inject(SeoService);
+  seo.setCanonical(BASE_URL + path);
+  inject(DestroyRef).onDestroy(() => seo.clear());
 }

@@ -38,9 +38,10 @@
         ></p-skeleton>
       </ng-template>
     </p-carousel>
-  } @else {
+  } @else if (popularUnits.length > 0) {
     <!-- Show popular units if loaded -->
     <p-carousel
+      appVisibleSlides
       [value]="popularUnits"
       [numVisible]="3"
       [numScroll]="1"
@@ -56,6 +57,10 @@
         </div>
       </ng-template>
     </p-carousel>
+  } @else {
+    <p class="text-center text-white mb-5">
+      No popular units to show right now.
+    </p>
   }
 
   <!-- Another button to go to unit list -->
@@ -70,6 +75,10 @@
   </div>
 
   <!-- Divider -->
+  <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
+
+  <app-grade-stairs></app-grade-stairs>
+
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
 
   <app-faq></app-faq>

@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   AfterViewInit,
   Component,
@@ -10,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
@@ -43,16 +44,7 @@ import {
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
-import { BASE_URL } from '@shared/constants';
-import {
-  getMetaUnitOverviewDescription,
-  getMetaUnitOverviewKeywords,
-  getMetaUnitOverviewOpenGraphDescription,
-  getMetaUnitOverviewOpenGraphTitle,
-  getMetaUnitOverviewTitle,
-  getMetaUnitOverviewTwitterDescription,
-  getMetaUnitOverviewTwitterTitle,
-} from './unit-overview.seo';
+import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
 
 @Component({
@@ -74,6 +66,7 @@ import { unitJsonLd } from './unit-json-ld';
 export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
+  @ViewChild('reviews') reviews?: ElementRef<HTMLElement>;
 
   isSplitView: boolean = false;
   splitViewMinWidth: number = 1414;
@@ -91,6 +84,9 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private userService = inject(UserService);
   private seo = inject(SeoService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  loadFailed = false;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');
@@ -105,6 +101,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   ]).pipe(
     map(([code, _]) => code),
     switchMap((code) => {
+      this.loadFailed = false;
       if (!code) return of(null);
 
       const populateReviews = true;
@@ -117,9 +114,21 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             this.resetScrollPosition();
             this.updateContainerHeight();
           }),
-          catchError(() => of(null))
+          catchError((error: HttpErrorResponse) => {
+            if (error.status === 404) {
+              // Shows the 404 page without changing the address
+              this.router.navigate(['/not-found'], {
+                skipLocationChange: true,
+              });
+            } else {
+              this.loadFailed = true;
+            }
+            return of(null);
+          })
         );
     }),
+    // A late 404 must not replace the page the visitor has moved on to
+    takeUntilDestroyed(this.destroyRef),
     shareReplay(1)
   );
 
@@ -135,6 +144,10 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       };
     })
   );
+
+  constructor() {
+    if (this.router.navigated) this.seo.clear();
+  }
 
   ngOnInit(): void {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
@@ -199,11 +212,19 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not deleted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onAddReview(review: ICreateReview) {
@@ -221,11 +242,19 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Review submitted!',
             detail: 'Review has been published publicly',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.addReview(newReview._id);
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not posted',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   onEditReview(review: IUpdateReview) {
@@ -242,7 +271,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
           this.refreshReviews$.next();
         })
       )
-      .subscribe();
+      .subscribe({
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Review not saved',
+            detail: 'Something went wrong. Please try again',
+          }),
+      });
   }
 
   /* ------------------------------- UI updates ------------------------------- */
@@ -299,41 +335,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   /* -------------------------------- Meta tags ------------------------------- */
 
   updateMetaTags(unit: IUnitDeeplyPopulated): void {
-    const unitReviewsCount: number = unit.reviews.length;
-    const unitAverageRating: number = +unit.avgOverallRating.toFixed(1);
-    const unitCode: string = unit.unitCode.toUpperCase();
-    const unitName: string = unit.name;
-    const pageUrl: string = `${BASE_URL}/unit/${unit.unitCode}`;
-
-    this.seo.set(
-      getMetaUnitOverviewTitle(unitCode, unitName),
-      {
-        description: getMetaUnitOverviewDescription(
-          unitReviewsCount,
-          unitCode,
-          unitName
-        ),
-        keywords: getMetaUnitOverviewKeywords(unitCode, unitName),
-        'og:title': getMetaUnitOverviewOpenGraphTitle(unitCode, unitName),
-        'og:description': getMetaUnitOverviewOpenGraphDescription(
-          unitCode,
-          unitAverageRating,
-          unitReviewsCount
-        ),
-        'og:url': pageUrl,
-        'og:type': 'website',
-        'twitter:card': 'summary',
-        'twitter:title': getMetaUnitOverviewTwitterTitle(unitCode),
-        'twitter:description': getMetaUnitOverviewTwitterDescription(
-          unitCode,
-          unitName,
-          unitAverageRating
-        ),
-      },
-      // Canonical URL pointing at this unit (overrides the homepage default in
-      // index.html) so Google indexes each unit page as its own page.
-      pageUrl
-    );
-    this.seo.setJsonLd(unitJsonLd(unit, pageUrl));
+    const { title, tags, url } = getUnitPageMeta(unit);
+    this.seo.set(title, tags, url);
+    this.seo.setJsonLd(unitJsonLd(unit, url));
   }
 }
