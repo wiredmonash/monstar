@@ -1,0 +1,24 @@
+# Opens an issue twice a year, before O-Week and before Semester 2, to check
+# the places on the jobs page.
+name: Check the noticeboard
+
+on:
+  schedule:
+    - cron: '0 0 1 2,7 *' # 1 Feb and 1 Jul (UTC)
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    if: github.repository == 'wiredmonash/monstar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh issue create --title "Check the places on the jobs page" --label frontend --body "$BODY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BODY: |
+            Teams are about to take new people, so check the list behind the [jobs page](https://monstar.wired.org.au/jobs). [ADR 0022](https://github.com/wiredmonash/monstar/blob/main/.docs/adr/0022-noticeboard-in-the-repo.md#decision) has the four steps.
