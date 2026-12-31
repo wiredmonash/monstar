@@ -15,14 +15,10 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
+import { DropdownGroup } from './dropdown.types';
 
 const GAP = 8;
 const MARGIN = 20;
-
-export interface DropdownGroup {
-  label?: string;
-  items: readonly string[];
-}
 
 @Component({
   selector: 'app-dropdown',
@@ -55,9 +51,9 @@ export class DropdownComponent implements ControlValueAccessor {
 
   groups = computed<readonly DropdownGroup[]>(() => {
     const options = this.options();
-    return typeof options[0] === 'string'
-      ? [{ items: options as readonly string[] }]
-      : (options as readonly DropdownGroup[]);
+    return options.every((option) => typeof option === 'string')
+      ? [{ items: options }]
+      : options;
   });
   private items = computed(() => this.groups().flatMap(({ items }) => items));
   offered = computed(() =>
@@ -166,8 +162,9 @@ export class DropdownComponent implements ControlValueAccessor {
   }
 
   onPointerdown({ target }: Event) {
-    if (this.isOpen() && !this.host.nativeElement.contains(target as Node))
-      this.close();
+    const inside =
+      target instanceof Node && this.host.nativeElement.contains(target);
+    if (this.isOpen() && !inside) this.close();
   }
 
   onTriggerKeydown(event: KeyboardEvent) {
@@ -191,9 +188,10 @@ export class DropdownComponent implements ControlValueAccessor {
     this.onChange(this.multiple() ? [...this.value()] : this.value()[0]);
   }
 
-  onPanelClick(event: MouseEvent) {
-    const option = (event.target as Element).closest('[role="option"]');
-    if (option && !this.multiple()) this.close();
+  onPanelClick({ target }: MouseEvent) {
+    const onOption =
+      target instanceof Element && target.closest('[role="option"]');
+    if (onOption && !this.multiple()) this.close();
   }
 
   onPanelKeydown(event: KeyboardEvent) {
@@ -206,10 +204,9 @@ export class DropdownComponent implements ControlValueAccessor {
     if (event.key === 'Tab' || (picks && !this.multiple())) this.close();
   }
 
-  onPanelFocusout({ relatedTarget }: FocusEvent) {
-    const next = relatedTarget as Node | null;
+  onPanelFocusout({ relatedTarget: next }: FocusEvent) {
     if (
-      next &&
+      next instanceof Node &&
       !this.panel()?.nativeElement.contains(next) &&
       !next.contains(this.trigger().nativeElement)
     )

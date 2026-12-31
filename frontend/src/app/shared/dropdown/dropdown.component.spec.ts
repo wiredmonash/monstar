@@ -46,14 +46,14 @@ class HostComponent {
   ];
   fruit = 'Banana';
   picked: string[] | null = null;
-  changes: unknown[] = [];
+  changes: (string | string[])[] = [];
 }
 
 describe('DropdownComponent', () => {
   let page: ComponentFixture<HostComponent>;
 
-  const pill = (name: string) =>
-    page.nativeElement.querySelector(`.${name} button`) as HTMLButtonElement;
+  const pill = (name: string): HTMLButtonElement =>
+    page.nativeElement.querySelector(`.${name} button`);
   const list = () => document.querySelector('[role="listbox"]');
   const options = () =>
     Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -198,8 +198,9 @@ describe('DropdownComponent', () => {
     const host: HTMLElement = page.nativeElement;
     host.style.cssText =
       'position: fixed; top: 0; height: 60px; overflow: auto';
-    host.append(document.createElement('hr'));
-    (host.lastChild as HTMLElement).style.height = '500px';
+    const filler = document.createElement('hr');
+    filler.style.height = '500px';
+    host.append(filler);
     await click(pill('towns'));
     const gap = () =>
       document.querySelector<HTMLElement>('.panel')!.offsetTop -
