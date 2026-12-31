@@ -69,13 +69,11 @@ export class HeroComponent implements OnInit, OnDestroy {
   subheaderState: 'in' | 'out' = 'in';
   subheaderChangeSeconds: number = 4;
   subheaderChangeSecondsBuffer: number = 0.5;
-  private intervalId: any; // The ID of the interval used for deletion
+  private intervalId?: ReturnType<typeof setInterval>;
 
   // Emotes
   emotes: string[] = [];
-  emoteLoadingComplete: boolean = false;
   loadedEmotes: number = 0;
-  totalEmotes: number = 0;
 
   constructor(private router: Router) {}
 
@@ -97,16 +95,13 @@ export class HeroComponent implements OnInit, OnDestroy {
       'emotes/emote-study.webp',
     ];
 
-    this.totalEmotes = emoteList.length;
-
     // Only populate emotes array after all images are loaded
     emoteList.forEach((emotePath) => {
       const img = new Image();
       img.onload = () => {
         this.loadedEmotes++;
-        if (this.loadedEmotes === this.totalEmotes) {
+        if (this.loadedEmotes === emoteList.length) {
           this.emotes = emoteList;
-          this.emoteLoadingComplete = true;
         }
       };
       img.onerror = () => {
@@ -117,9 +112,6 @@ export class HeroComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Starts the subheader rotation animation
-   */
   private startSubheaderRotation() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.intervalId = setInterval(() => {
@@ -127,20 +119,16 @@ export class HeroComponent implements OnInit, OnDestroy {
 
       // Update text and fade in after animation
       setTimeout(() => {
-        // Store previous index
         const prevIndex = this.subheaderCurrentIndex;
 
-        // Generate array of all possible indices except current
         const availableIndices = Array.from(
           { length: this.subheaders.length },
           (_, i) => i
         ).filter((i) => i !== prevIndex);
 
-        // Get a random index
         const randomIndex = Math.floor(Math.random() * availableIndices.length);
         this.subheaderCurrentIndex = availableIndices[randomIndex];
 
-        // Fade in the new subheader
         this.subheaderState = 'in';
       }, this.subheaderChangeSecondsBuffer * 1000);
     }, this.subheaderChangeSeconds * 1000);

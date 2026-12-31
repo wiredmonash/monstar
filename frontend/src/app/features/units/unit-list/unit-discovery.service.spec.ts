@@ -71,6 +71,9 @@ describe('UnitDiscoveryService', () => {
       discovery.start();
     });
     tick();
+    http
+      .expectOne((req) => req.url.endsWith('/units/reviewed-per-faculty'))
+      .flush({});
   }
 
   /** Answers the one request waiting and returns the query it carried. */
@@ -325,6 +328,7 @@ describe('UnitDiscoveryService', () => {
     expect(shown()).toEqual([]);
     expect(discovery.totalRecords).toBe(0);
     expect(discovery.loading).toBeFalse();
+    expect(discovery.loadFailed).toBeFalse();
   }));
 
   it('drops a search still waiting when the page closes', fakeAsync(() => {
