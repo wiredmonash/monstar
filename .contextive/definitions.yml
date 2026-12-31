@@ -94,6 +94,10 @@ contexts:
         definition: The answers of a review a student has started but not posted, or changed but not saved. The browser keeps them until the review is saved, the draft is discarded, or the student logs out.
         examples:
           - Open the review form again and it shows your draft.
+      - name: grade counts
+        definition: How many reviews of a unit have each grade (HD, D, C, P or N). The unit page shows them as bars once at least five reviews have a grade and those are not all the same, so nobody can read off one student's grade.
+        examples:
+          - 4 HD, 8 D, 2 C, 0 P, 1 N
       - name: finished unit
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:
