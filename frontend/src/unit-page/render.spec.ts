@@ -8,7 +8,6 @@ Object.assign(globalThis, {
     <title>MonSTAR | Browse &amp; Review</title>
     <meta name="description" content="Site description">
     <meta property="og:title" content="Site">
-    <link rel="canonical" href="https://monstar.wired.org.au/">
     </head><body><app-root></app-root></body></html>`,
 });
 
@@ -81,7 +80,7 @@ describe('renderUnitPage', () => {
     expect(text).toContain('Loved it');
   });
 
-  it('replaces the site-wide title, tags and canonical link', async () => {
+  it('replaces the site-wide title and tags, and adds a canonical link', async () => {
     const { page } = await render();
     const attribute = (selector: string, name: string) =>
       Array.from(page.querySelectorAll(selector), (e) => e.getAttribute(name));
@@ -100,17 +99,12 @@ describe('renderUnitPage', () => {
     ]);
   });
 
-  it('keeps the site-wide title and canonical link for SeoService', async () => {
+  it('keeps the site-wide title for SeoService', async () => {
     const { page } = await render();
 
     expect(page.querySelector('title')?.dataset['default']).toBe(
       'MonSTAR | Browse & Review'
     );
-    expect(
-      page.querySelector<HTMLElement>('link[rel="canonical"]')?.dataset[
-        'default'
-      ]
-    ).toBe('https://monstar.wired.org.au/');
   });
 
   it('shows markup in names, reviews and overviews as text', async () => {

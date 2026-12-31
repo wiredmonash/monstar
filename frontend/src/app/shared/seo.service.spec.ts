@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { BASE_URL } from './constants';
 import { SeoService } from './seo.service';
 
 describe('SeoService', () => {
   const originalTitle = document.title;
-  let link: HTMLLinkElement;
 
   const canonicals = () =>
     Array.from(document.querySelectorAll('link[rel="canonical"]'), (l) =>
@@ -20,10 +20,6 @@ describe('SeoService', () => {
     removeCanonicals();
     // What index.html ships with
     document.title = 'Default title';
-    link = document.createElement('link');
-    link.rel = 'canonical';
-    link.setAttribute('href', 'https://site/');
-    document.head.appendChild(link);
   });
 
   afterEach(() => {
@@ -40,20 +36,17 @@ describe('SeoService', () => {
 
     seo.clear();
     expect(document.title).toBe('Default title');
-    expect(canonicals()).toEqual(['https://site/']);
+    expect(canonicals()).toEqual([BASE_URL + '/']);
   });
 
-  it('reads the defaults of a page that arrives with its own tags', () => {
+  it('reads the default title of a page that arrives with its own', () => {
     document.title = 'FIT1045 reviews';
     const title = document.querySelector('title');
     title?.setAttribute('data-default', 'Default title');
-    link.setAttribute('href', 'https://site/unit/fit1045');
-    link.dataset['default'] = 'https://site/';
     const seo = TestBed.inject(SeoService);
     title?.removeAttribute('data-default');
 
     seo.clear();
     expect(document.title).toBe('Default title');
-    expect(canonicals()).toEqual(['https://site/']);
   });
 });

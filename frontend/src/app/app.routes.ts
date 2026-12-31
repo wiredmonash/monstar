@@ -1,10 +1,20 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlMatcher } from '@angular/router';
 
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
+import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { unitExistsGuard } from '@features/units/unit-overview/unit-exists.guard';
 import { authGuard } from '@features/users/auth.guard';
+
+const jobsPages: UrlMatcher = (segments) => {
+  const [page, kind] = segments;
+  if (page?.path !== 'jobs' || segments.length > 2) return null;
+  if (!kind) return { consumed: segments };
+  return KIND_PAGES.some((option) => option.kind === kind.path)
+    ? { consumed: segments, posParams: { kind } }
+    : null;
+};
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -65,12 +75,11 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'jobs',
+    matcher: jobsPages,
     loadComponent: () =>
       import('@features/jobs/jobs-board.component').then(
         (m) => m.JobsBoardComponent
       ),
-    data: { hideFooter: true },
   },
   {
     path: 'grades',

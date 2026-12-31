@@ -87,9 +87,6 @@ function withMeta(
       ''
     );
   }
-  const canonical = /<link rel="canonical" href="([^"]*)"[^>]*>/;
-  const defaultCanonical = canonical.exec(html)?.[1];
-  head = head.replace(canonical, '');
 
   return head.replace(
     /<title>([^<]*)<\/title>/,
@@ -101,7 +98,7 @@ function withMeta(
             ? markup`<meta property="${key}" content="${content}">`
             : markup`<meta name="${key}" content="${content}">`
         )}
-        <link rel="canonical" href="${url}" data-default="${defaultCanonical}">
+        <link rel="canonical" href="${url}">
         <script type="application/ld+json" id="page-jsonld">${scriptJson(
           unitJsonLd(unit, url, reviews)
         )}</script>`.html

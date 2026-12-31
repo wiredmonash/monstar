@@ -7,9 +7,6 @@ const selector = (key: string) =>
 
 const JSON_LD_ID = 'page-jsonld';
 
-const defaultHref = (link: HTMLLinkElement | null) =>
-  link?.dataset['default'] ?? link?.getAttribute('href');
-
 @Injectable({
   providedIn: 'root',
 })
@@ -22,9 +19,6 @@ export class SeoService {
   private defaultTitle =
     document.querySelector('title')?.dataset['default'] ??
     this.title.getTitle();
-  private defaultCanonical = defaultHref(
-    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-  );
 
   /**
    * Set the page title and its meta tags. Keys starting with `og:` are written
@@ -68,11 +62,12 @@ export class SeoService {
 
   /**
    * Remove the meta tags and structured data this service wrote, and put the
-   * default title and canonical link back. Call when leaving the page.
+   * default title back and the canonical link on the home page. Call when
+   * leaving the page.
    */
   clear() {
     this.title.setTitle(this.defaultTitle);
-    if (this.defaultCanonical) this.setCanonical(this.defaultCanonical);
+    this.setCanonical(BASE_URL + '/');
     document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];

@@ -106,6 +106,10 @@ contexts:
         definition: The key that encrypts one student's saved marks. It stays in their browsers and never reaches MonSTAR's backend.
         examples:
           - Signing out deletes the student key from that browser.
+      - name: place
+        definition: Somewhere a Monash student can work, volunteer or join, such as a student team or a campus employer. The jobs page has one flyer for each place, with its roles as tear-off tabs.
+        examples:
+          - Monash Nova Rover is a place with nine roles.
       - name: ai overview
         definition: A generated summary of a unit's reviews and metrics shown on the unit page.
         aliases:
