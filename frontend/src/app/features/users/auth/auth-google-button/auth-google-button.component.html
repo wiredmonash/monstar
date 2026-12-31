@@ -1,13 +1,20 @@
-@if (!showGoogleButton()) {
+@let showOurButton = !showGoogleButton() || signingIn();
+
+@if (showOurButton) {
   <p-button
-    [loading]="isLoading"
+    aria-live="polite"
+    [loading]="isLoading || signingIn()"
     [disabled]="hasError"
-    (click)="trigger()"
+    (onClick)="trigger()"
     styleClass="google-custom-btn"
   >
     <img src="logos/google.svg" alt="" class="google-logo" />
-    <span>{{
-      hasError ? 'Google sign-in unavailable' : 'Sign in with Google'
+    <span [class.mr-3]="signingIn()">{{
+      hasError
+        ? 'Google sign-in unavailable'
+        : signingIn()
+          ? 'Signing you in…'
+          : 'Sign in with Google'
     }}</span>
   </p-button>
 }
@@ -15,5 +22,5 @@
 <div
   #hiddenGoogleBtn
   class="google-btn"
-  [class.hidden-google-btn]="!showGoogleButton()"
+  [class.hidden-google-btn]="showOurButton"
 ></div>
