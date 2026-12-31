@@ -28,6 +28,10 @@
       rgba(255, 255, 255, 0) 20%
     );
     animation: shimmer 4s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   // * Hamburger Menu Button

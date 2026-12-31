@@ -113,6 +113,7 @@ export class HeroComponent implements OnInit, OnDestroy {
   }
 
   private startSubheaderRotation() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.intervalId = setInterval(() => {
       this.subheaderState = 'out';
 
