@@ -36,10 +36,7 @@ export function unitJsonLd(unit: IUnitDeeplyPopulated, url: string) {
         name: review.title,
         reviewBody: review.description,
         datePublished: new Date(review.createdAt).toISOString().split('T')[0],
-        author: {
-          '@type': 'Person',
-          name: review.author?.username || 'Anonymous',
-        },
+        author: { '@type': 'Person', name: 'Anonymous' },
         reviewRating: rating(review.overallRating),
       })),
     }),

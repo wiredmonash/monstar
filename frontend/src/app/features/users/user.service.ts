@@ -271,12 +271,12 @@ export class UserService {
       );
   }
 
-  logout(): Observable<{ message: string }> {
+  logout(everywhere = false): Observable<{ message: string }> {
     const userId = this.getId();
     return this.http
       .post<{
         message: string;
-      }>(`${this.url}/logout`, {}, { withCredentials: true })
+      }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
       .pipe(
         tap({
           next: () => this._currentUser.next(null),

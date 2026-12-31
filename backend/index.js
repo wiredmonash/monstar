@@ -11,4 +11,9 @@
  *
  * Docs: https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration#custom-build-step-for-node.js
  */
-export { default } from './dist/server.js';
+import app from './dist/server.js';
+import * as unitPages from './dist/unit-page.js';
+
+app.set('unitPages', unitPages);
+
+export default app;

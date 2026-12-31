@@ -120,8 +120,4 @@ export class AuthComponent implements OnInit, OnDestroy {
       },
     });
   }
-
-  onGuestLinkClick() {
-    return this.router.navigate(['/list']);
-  }
 }
