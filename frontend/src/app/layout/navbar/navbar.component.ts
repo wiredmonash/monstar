@@ -21,7 +21,7 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter, map, startWith } from 'rxjs/operators';
 import { NotificationsPopupComponent } from '@features/notifications/notifications-popup/notifications-popup.component';
-import { RAIL_LINKS } from './rail-links';
+import { PAGE_LINKS, RAIL_LINKS } from './navbar-links';
 
 @Component({
   selector: 'app-navbar',
@@ -46,12 +46,7 @@ export class NavbarComponent {
     viewChild.required<ElementRef<HTMLElement>>('railToggle');
 
   readonly railLinks = RAIL_LINKS;
-
-  readonly pageLinks = [
-    { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
-    { label: 'Grades', route: '/grades', pages: ['grades'] },
-    { label: 'Student roles', route: '/jobs', pages: ['jobs'] },
-  ];
+  readonly pageLinks = PAGE_LINKS;
 
   username: string | undefined = '';
 

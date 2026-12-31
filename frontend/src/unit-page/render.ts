@@ -10,7 +10,7 @@ import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
-import { RAIL_LINKS } from '@layout/navbar/rail-links';
+import { PAGE_LINKS, RAIL_LINKS } from '@layout/navbar/navbar-links';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { component, markup, Markup, scriptJson } from './markup';
 
@@ -42,7 +42,7 @@ export function renderNotFoundPage(): string {
         <div class="card-container">
           ${new Markup(BUILT_SKULL)}
           <p-card>
-            <div class="p-card p-component" style="width:25rem;overflow:hidden">
+            <div class="p-card p-component" style="width:25rem;max-width:calc(100vw - 2rem);overflow:hidden">
               <div class="p-card-body">
                 <div class="p-card-title">404 Not Found</div>
                 <div class="p-card-content">
@@ -139,14 +139,20 @@ const railItem = 'rail-item text-700';
 const navbar = markup`<app-navbar>${component(
   '_n',
   markup`
-    <nav class="navbar navbar-expand-lg" style="background-color:var(--fg-dark-color)">
-      <span class="shimmer" aria-hidden="true"></span>
-      <div class="container-fluid d-flex justify-content-center position-relative">
-        <div class="hamburger-menu position-absolute start-0 ml-2 js" style="color:white">
-          <i class="pi pi-bars"></i>
+    <nav class="navbar" aria-label="Main">
+      <div class="start">
+        <span class="hamburger-menu js"><i class="pi pi-bars"></i></span>
+        <div class="page-links">
+          ${PAGE_LINKS.map(
+            ({ label, route, pages }) => markup`
+              <a href="${route}" ${
+                pages.includes('unit') && markup`aria-current="true"`
+              }>${label}</a>`
+          )}
         </div>
-        <a class="navbar-brand mx-auto text-center prevent-select" href="/" style="color:var(--primary-color)">MonSTAR</a>
       </div>
+      <a class="name prevent-select" href="/" aria-label="MonSTAR, home">Mon<span>STAR</span></a>
+      <div class="end"></div>
     </nav>
     <aside class="sidebar-rail">
       <span class="${railItem} rail-toggle">
@@ -155,7 +161,7 @@ const navbar = markup`<app-navbar>${component(
       <hr class="mx-2 border-top-1 border-none surface-border">
       <span class="${railItem}"></span>
       <hr class="mx-2 border-top-1 border-none surface-border">
-      <nav class="rail-links">
+      <nav class="rail-links" aria-label="Pages">
         ${RAIL_LINKS.map(
           (link) => markup`
             <a class="${railItem}" href="${link.route}">

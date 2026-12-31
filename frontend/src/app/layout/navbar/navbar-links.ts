@@ -7,3 +7,9 @@ export const RAIL_LINKS = [
   { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
   { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
 ];
+
+export const PAGE_LINKS = [
+  { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
+  { label: 'Grades', route: '/grades', pages: ['grades'] },
+  { label: 'Student roles', route: '/jobs', pages: ['jobs'] },
+];
