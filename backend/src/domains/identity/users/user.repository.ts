@@ -1,10 +1,7 @@
 import type { Id } from '@shared/types';
 
 import User from './user.model';
-import type { IUser } from './user.types';
-
-/** Tokens from before sessions existed do not name their user */
-type SessionKey = { userId?: string; sessionId: string };
+import type { IUser, SessionKey } from './user.types';
 
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
@@ -198,7 +195,7 @@ class UserRepository {
 
   private static withSession(
     { userId, sessionId }: SessionKey,
-    conditions: object = {}
+    conditions: Record<string, string | { $gt: Date }> = {}
   ) {
     return {
       ...(userId && { _id: userId }),

@@ -71,8 +71,10 @@ class TokenProvider {
   }
 
   private static derive(purpose: string, secret: string) {
+    const { JWT_SECRET } = process.env;
+    if (!JWT_SECRET) throw new Error('JWT_SECRET is not set');
     return crypto
-      .createHmac('sha256', process.env.JWT_SECRET as string)
+      .createHmac('sha256', JWT_SECRET)
       .update(`${purpose}:${secret}`)
       .digest('hex');
   }

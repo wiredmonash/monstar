@@ -145,7 +145,7 @@ describe(UserService.name, () => {
       // assert
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
       expect(updatedUser.refreshToken).toBeUndefined();
-      expect(updatedUser.sessions!.map((s) => s.tokenHash)).toEqual([
+      expect(updatedUser.sessions?.map((s) => s.tokenHash)).toEqual([
         'laptop',
         TokenProvider.hashRefreshToken(result.refreshToken.split('.')[2]),
       ]);

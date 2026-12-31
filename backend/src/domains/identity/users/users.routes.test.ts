@@ -218,7 +218,7 @@ describe('POST /api/v2/users/refresh', () => {
 describe('sessions on several devices', () => {
   const userId = new mongoose.Types.ObjectId();
   const hash = (token: string) =>
-    TokenProvider.hashRefreshToken(token.split('.').pop()!);
+    TokenProvider.hashRefreshToken(token.slice(token.lastIndexOf('.') + 1));
   const [laptop, phone, tablet] = ['a', 'b', 'c'].map(
     (char) => `${userId}.${char.repeat(32)}.${char.repeat(80)}`
   );
@@ -244,7 +244,7 @@ describe('sessions on several devices', () => {
     });
 
   const tokenHashes = async () =>
-    (await users().findOne({ _id: userId }))!.sessions?.map(
+    (await users().findOne({ _id: userId }))?.sessions?.map(
       (session: { tokenHash: string }) => session.tokenHash
     );
 
@@ -259,10 +259,10 @@ describe('sessions on several devices', () => {
 
   const refresh = async (token: string) => {
     const res = await post('refresh', [`refresh_token=${token}`]);
-    const cookie = ((res.headers['set-cookie'] as unknown as string[]) || [])
-      .map((c) => c.split(';')[0])
-      .find((c) => c.startsWith('refresh_token='));
-    return { status: res.status, token: cookie?.split('=')[1] ?? '' };
+    const cookie = [res.headers['set-cookie'] ?? []]
+      .flat()
+      .find((text) => text.startsWith('refresh_token='));
+    return { status: res.status, token: cookie?.split(/[=;]/)[1] ?? '' };
   };
 
   const logout = (token: string, body = {}) =>
@@ -594,7 +594,7 @@ describe('POST /api/v2/users/logout', () => {
     }
     const caller = await users.findOne({ _id: callerId });
     expect(caller).not.toHaveProperty('refreshToken');
-    expect(caller!.sessions).toEqual([]);
+    expect(caller?.sessions).toEqual([]);
     const other = await users.findOne({ _id: otherId });
     expect(other).toHaveProperty(
       'refreshToken',
