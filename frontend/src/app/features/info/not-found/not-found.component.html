@@ -25,7 +25,11 @@
   <!-- Card -->
   <p-card
     header="404 Not Found"
-    [style]="{ width: '25rem', overflow: 'hidden' }"
+    [style]="{
+      width: '25rem',
+      'max-width': 'calc(100vw - 2rem)',
+      overflow: 'hidden',
+    }"
   >
     <!-- Card body text -->
     <p class="m-0">Where did you end up?</p>

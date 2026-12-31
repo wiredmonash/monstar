@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input } from '@angular/core';
+import { Component, ElementRef, HostListener } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
 import {
@@ -23,25 +23,13 @@ import { NotificationCardComponent } from '../notification-card/notification-car
   styleUrl: './notifications-popup.component.scss',
 })
 export class NotificationsPopupComponent {
-  @Input()
-  profileColor!: string;
-
-  // & |==== User Data ====|
   user: IUser | null = null;
   notifications: Notification[] = [];
   open = false;
   loadFailed = false;
 
-  // & |==== Subscriptions ====|
   private userSubscription: Subscription = new Subscription();
 
-  /**
-   * ! Constructor
-   *
-   * @param notificationService The Notification service
-   * @param userService The User service
-   * @param messageService The navbar's toasts
-   */
   constructor(
     private notificationService: NotificationService,
     private userService: UserService,
@@ -60,11 +48,6 @@ export class NotificationsPopupComponent {
     this.open = false;
   }
 
-  /**
-   * * Runs on Init
-   *
-   * Subscribes to the current user observable to get user notifications
-   */
   ngOnInit(): void {
     this.userSubscription = this.userService.currentUser$
       .pipe(
@@ -84,30 +67,13 @@ export class NotificationsPopupComponent {
       });
   }
 
-  /**
-   * * Runs on destroy
-   */
   ngOnDestroy(): void {
     if (this.userSubscription) {
       this.userSubscription.unsubscribe();
     }
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | NOTIFICATION HANDLERS                                                     |
-   *  ! |======================================================================|
-   */
-
-  /**
-   * * Gets the user's notifications
-   *
-   * Called to get the user's notifications. Will call the backend API to get the user's
-   * notifications and store them in the notifications array.
-   *
-   * @subscribes notificationService.getByUser(userID)
-   */
-  getUserNotifications(userID: any) {
+  getUserNotifications(userID: string) {
     this.notificationService.getByUser(userID).subscribe(
       (notifications: Notification[]) => {
         this.notifications = notifications;
@@ -118,7 +84,6 @@ export class NotificationsPopupComponent {
   }
 
   removeNotification(notification: Notification) {
-    // call the api service to mark the notification as read, and then remove it from notifications[]
     this.deleteById(notification._id).subscribe({
       next: () => {
         this.notifications = this.notifications.filter(

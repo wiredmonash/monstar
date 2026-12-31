@@ -41,6 +41,7 @@
   } @else if (popularUnits.length > 0) {
     <!-- Show popular units if loaded -->
     <p-carousel
+      appVisibleSlides
       [value]="popularUnits"
       [numVisible]="3"
       [numScroll]="1"
@@ -74,6 +75,10 @@
   </div>
 
   <!-- Divider -->
+  <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
+
+  <app-grade-stairs></app-grade-stairs>
+
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
 
   <app-faq></app-faq>
