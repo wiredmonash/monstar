@@ -1,0 +1,120 @@
+import { ICatalogueResponse } from './catalogue.schema';
+import { Catalogue, Group, Unit } from './catalogue.types';
+import { periodByName } from './periods';
+
+export const ELECTIVE = 'ELECTIVE';
+
+export const ELECTIVE_UNIT: Unit = {
+  code: ELECTIVE,
+  name: 'Elective',
+  creditPoints: 6,
+  offerings: new Map(),
+  prerequisites: [],
+  corequisites: [],
+  prohibitions: new Set(),
+  cpRequired: 0,
+  permission: false,
+  gone: false,
+};
+
+const UNIT_CODE = /^[A-Z]{3}\d{4}$/;
+const CODE_PREFIX = /^[A-Z]{3}\d{0,3}$/;
+
+const readCode = (text: string) => {
+  const code = text.replace(/…/g, '').trim().toUpperCase();
+  return UNIT_CODE.test(code) ? code : undefined;
+};
+
+const readGroup = (
+  { need, units }: { need: number; units: string[] },
+  owner: string
+): Group => {
+  const codes = new Set<string>();
+  const prefixes = new Set<string>();
+  let unclear = false;
+  for (const text of units) {
+    const code = readCode(text);
+    const prefix = text.replace(/…/g, '').trim();
+    if (code) codes.add(code);
+    else if (CODE_PREFIX.test(prefix)) prefixes.add(prefix);
+    else unclear = true;
+  }
+  const own = codes.delete(owner) ? 1 : 0;
+  return { owner, need: need - own, codes, prefixes: [...prefixes], unclear };
+};
+
+export const readCatalogue = (
+  response: ICatalogueResponse,
+  fallbackYear = new Date().getFullYear()
+): Catalogue => {
+  const campuses = new Set<string>();
+  const units = new Map<string, Unit>([[ELECTIVE, ELECTIVE_UNIT]]);
+
+  for (const raw of response.units) {
+    const offerings = new Map<string, string[]>();
+    for (const [name, places] of Object.entries(raw.offerings ?? {})) {
+      const period = periodByName(name);
+      if (!period) continue;
+      const known = offerings.get(period.id) ?? [];
+      offerings.set(period.id, [...new Set([...known, ...places])]);
+      for (const place of places) campuses.add(place);
+    }
+    units.set(raw.code, {
+      code: raw.code,
+      name: raw.name,
+      creditPoints: raw.creditPoints,
+      offerings,
+      prerequisites: (raw.prerequisites ?? [])
+        .map((group) => readGroup(group, raw.code))
+        .filter((group) => group.need > 0),
+      corequisites: (raw.corequisites ?? [])
+        .map((group) => readGroup(group, raw.code))
+        .filter((group) => group.need > 0),
+      prohibitions: new Set(
+        (raw.prohibitions ?? [])
+          .map(readCode)
+          .filter((code): code is string => !!code && code !== raw.code)
+      ),
+      cpRequired: raw.cpRequired ?? 0,
+      permission: !!raw.permission,
+      gone: !!raw.discontinued,
+    });
+  }
+
+  return {
+    year: response.year ?? fallbackYear,
+    units,
+    campuses: [...campuses].sort(),
+  };
+};
+
+export const countsTowards = (code: string, group: Group) =>
+  code !== group.owner &&
+  (group.codes.has(code) ||
+    group.prefixes.some((prefix) => code.startsWith(prefix)));
+
+const unitsByGroup = new WeakMap<Group, readonly Unit[]>();
+
+export const unitsFor = (
+  group: Group,
+  catalogue: Catalogue
+): readonly Unit[] => {
+  const known = unitsByGroup.get(group);
+  if (known) return known;
+  const units: Unit[] = [];
+  for (const code of group.codes) {
+    const unit = catalogue.units.get(code);
+    if (unit && !unit.gone) units.push(unit);
+  }
+  if (group.prefixes.length)
+    for (const unit of catalogue.units.values())
+      if (
+        !unit.gone &&
+        unit.code !== ELECTIVE &&
+        !group.codes.has(unit.code) &&
+        countsTowards(unit.code, group)
+      )
+        units.push(unit);
+  unitsByGroup.set(group, units);
+  return units;
+};
