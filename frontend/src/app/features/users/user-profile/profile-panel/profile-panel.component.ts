@@ -25,6 +25,7 @@ import { State } from '../user-profile.state';
 })
 export class ProfilePanelComponent {
   @Input({ required: true }) state!: State;
+  @Input() logoutStep: string | null = null;
   @Output() usernameSaved = new EventEmitter<string>();
   @Output() logoutPressed = new EventEmitter<void>();
   @Output() deleteAccountPressed = new EventEmitter<void>();

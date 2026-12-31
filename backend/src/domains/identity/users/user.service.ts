@@ -1,9 +1,13 @@
-import { OAuth2Client } from 'google-auth-library';
+import crypto from 'node:crypto';
+
+import { gaxios, OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 
+import TagManager from '@domains/academics/units/tag.service';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
 import {
   Error400BadRequest,
+  Error401NotAuthorized,
   Error403Forbidden,
   Error404NotFound,
   Error409Conflict,
@@ -23,18 +27,31 @@ class UserService {
   /**
    * Authenticates a new or existing user with Google OAuth
    */
-  static googleAuthenticate = async (idToken: string) => {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: idToken,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+  static googleAuthenticate = async (idToken: string, secret = '') => {
+    const ticket = await googleClient
+      .verifyIdToken({
+        idToken: idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof gaxios.GaxiosError) throw new Error(error.message);
+        throw new Error401NotAuthorized('Invalid or expired Google token');
+      });
     const payload = ticket.getPayload();
     if (!payload?.email) {
       throw new Error403Forbidden(
         'Only students with a valid Monash email can log in.'
       );
     }
-    const { email, name, picture, sub } = payload; // eslint-disable-line
+    const { email, picture, sub, nonce } = payload;
+
+    const fingerprint = crypto
+      .createHash('sha256')
+      .update(secret)
+      .digest('base64url');
+    if (nonce && nonce.split('.')[1] !== fingerprint) {
+      throw new Error403Forbidden('This sign-in belongs to another browser.');
+    }
 
     const isStudentEmail = this.STUDENT_EMAIL_REGEX.test(email);
     const isStaffEmail = this.STAFF_EMAIL_REGEX.test(email);
@@ -123,10 +140,16 @@ class UserService {
    * Validates user using access token
    */
   static validate = async (accessToken: string) => {
-    const decoded = jwt.verify(
-      accessToken,
-      process.env.JWT_SECRET as string
-    ) as TokenPayload;
+    let decoded: TokenPayload;
+    try {
+      decoded = jwt.verify(
+        accessToken,
+        process.env.JWT_SECRET as string
+      ) as TokenPayload;
+    } catch {
+      // A 401 makes the client refresh the session
+      throw new Error401NotAuthorized('Token is not valid');
+    }
     const user = await UserRepository.findById(decoded.id);
     if (!user) throw new Error404NotFound('User not found');
     return user;
@@ -172,6 +195,9 @@ class UserService {
     // Deletion goes through findOneAndDelete so the user model's cascade hook
     // fires (removes reviews, notifications, avatar and reaction counts).
     await UserRepository.deleteById(targetUser._id);
+
+    // The account's reviews went with it, so another unit may lead now
+    await TagManager.updateMostReviewsTag(1);
   };
 
   /**
@@ -180,7 +206,7 @@ class UserService {
   static updateUser = async (
     requestingUserId: string,
     targetUserId: string,
-    username?: string
+    username?: unknown
   ) => {
     const requestingUser = await UserRepository.findById(requestingUserId);
     if (!requestingUser)
@@ -196,7 +222,7 @@ class UserService {
         'You are not authorised to update user details'
       );
 
-    if (!username)
+    if (typeof username !== 'string' || !username)
       throw new Error400BadRequest('Username is required to update');
 
     const trimmed = username.trim();

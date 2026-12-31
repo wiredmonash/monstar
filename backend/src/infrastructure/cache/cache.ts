@@ -34,43 +34,36 @@ class CacheProvider {
       return result === this.SKIP_CACHE ? [] : result;
     }
 
-    try {
-      const cached = await client.get<T>(key);
-      if (cached !== null) {
-        return cached;
-      }
+    // Only Redis errors are caught, so a failed fetch is not run a second time
+    const logError = (err: unknown) => console.error('Redis error:', err);
 
-      const data = await fetchFn();
+    // null is a miss, undefined means Redis failed
+    const cached = await client.get<T>(key).catch(logError);
+    if (cached !== null && cached !== undefined) return cached;
 
-      if (data === this.SKIP_CACHE) return [];
+    const data = await fetchFn();
+    if (data === this.SKIP_CACHE) return [];
 
-      await client.setex(key, ttl, JSON.stringify(data));
+    if (cached === null)
+      await client.setex(key, ttl, JSON.stringify(data)).catch(logError);
 
-      return data;
-    } catch (err) {
-      console.error('Redis error:', err);
-      const result = await fetchFn();
-      return result === this.SKIP_CACHE ? [] : result;
-    }
+    return data;
   }
 
   /**
    * Invalidate cache by key or pattern
    */
   static async invalidate(keyOrPattern: string) {
-    if (!redis) return;
+    const client = this.CLIENT;
+    if (!client) return;
 
-    try {
-      if (keyOrPattern.includes('*')) {
-        const keys = await redis.keys(keyOrPattern);
-        if (keys.length > 0) {
-          await redis.del(...keys);
-        }
-      } else {
-        await redis.del(keyOrPattern);
+    if (keyOrPattern.includes('*')) {
+      const keys = await client.keys(keyOrPattern);
+      if (keys.length > 0) {
+        await client.del(...keys);
       }
-    } catch (err) {
-      console.error('Cache invalidation error', err);
+    } else {
+      await client.del(keyOrPattern);
     }
   }
 }

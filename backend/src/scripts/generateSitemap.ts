@@ -31,12 +31,13 @@ const STATIC_URLS: SitemapUrl[] = [
   { url: `${BASE_URL}/list`, changefreq: 'daily', priority: 0.8 },
   { url: `${BASE_URL}/jobs`, changefreq: 'daily', priority: 0.8 },
   { url: `${BASE_URL}/about`, changefreq: 'monthly', priority: 0.6 },
+  { url: `${BASE_URL}/changelog`, changefreq: 'monthly', priority: 0.5 },
+  { url: `${BASE_URL}/privacy`, changefreq: 'monthly', priority: 0.5 },
   {
     url: `${BASE_URL}/terms-and-conditions`,
     changefreq: 'monthly',
     priority: 0.5,
   },
-  { url: `${BASE_URL}/map`, changefreq: 'weekly', priority: 0.7 },
 ];
 
 // Unit pages are split across sitemaps by the first letter of the unit code
@@ -111,6 +112,7 @@ async function generateSitemaps() {
     console.log('All sitemaps generated successfully');
   } catch (error) {
     console.error('Error generating sitemap:', error);
+    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
   }
