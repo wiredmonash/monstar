@@ -13,8 +13,9 @@
     rgba(0, 0, 0, 0)
   );
   // At least the height of the content on phones, with a two-line subheader
-  min-height: max(50vh, 20rem);
+  min-height: calc(max(50vh, 20rem) + #{$navbar-height});
   width: 100%;
+  padding: $navbar-height 0 0;
   overflow: hidden; // Ensures stars outside the hero are hidden
   display: flex;
   justify-content: center;
