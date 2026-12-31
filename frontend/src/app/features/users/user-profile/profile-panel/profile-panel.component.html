@@ -1,6 +1,6 @@
 <div class="profile-panel">
   <div class="user-header">
-    <img class="profile-img" [src]="state.profileImg" />
+    <img class="profile-img" [src]="state.profileImg" alt="" />
     <div class="name-block">
       @if (editing()) {
         <input
@@ -13,7 +13,7 @@
           autocomplete="off"
           data-bwignore
           readonly
-          (input)="draft.set($any($event.target).value)"
+          (input)="draft.set(usernameInput.value)"
           (keydown.enter)="save()"
           (keydown.escape)="cancel()"
           (blur)="save()"
@@ -52,8 +52,11 @@
   </div> -->
 
   @if (state.isCurrentUser) {
-    <div class="logout-row">
-      <app-logout-button (click)="logoutPressed.emit()"></app-logout-button>
+    <div class="logout-row" (keydown)="ignoreHeldEnter($event)">
+      <app-logout-button
+        [step]="logoutStep"
+        (click)="logoutPressed.emit()"
+      ></app-logout-button>
       <button
         type="button"
         class="logout-everywhere"

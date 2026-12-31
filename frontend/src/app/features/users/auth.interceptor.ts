@@ -7,23 +7,21 @@ import {
   Observable,
   shareReplay,
   switchMap,
+  tap,
   throwError,
 } from 'rxjs';
 
-// The refresh in flight, if any
 let refresh$: Observable<unknown> | null = null;
+let refreshCount = 0;
 
 /**
- * Starts a refresh, or joins the one in flight. Refresh tokens rotate, so a
- * second refresh with the same cookie would be rejected.
- *
- * The refresh runs to the end even if every caller unsubscribes: aborting it
- * could lose the new cookies after the backend has dropped the old token.
+ * Refresh tokens rotate, so a second refresh with the same cookie is rejected.
+ * Unsubscribing must not abort it: that could lose the new cookies.
  */
 function refreshOnce(userService: UserService): Observable<unknown> {
   refresh$ ??= userService.refreshToken().pipe(
+    tap(() => refreshCount++),
     catchError((error: HttpErrorResponse) => {
-      // Only a rejected token ends the session, not a network or server error
       if (error.status === 401 || error.status === 403) {
         userService.clearSession();
       }
@@ -65,6 +63,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  const countWhenSent = refreshCount;
+
   // Process the request and handle authentication errors
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
@@ -73,15 +73,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        * Attempt to refresh the token and retry the request once.
        */
       if (error.status === 401) {
+        // Cookies are already new: a second refresh could undo a logout
+        if (refreshCount !== countWhenSent) return next(req);
         return refreshOnce(userService).pipe(switchMap(() => next(req)));
-      }
-
-      /**
-       * Handle 403 Forbidden from /users/refresh - Refresh token expired
-       * Clear the session immediately as the user needs to re-authenticate.
-       */
-      if (error.status === 403 && req.url.includes('/users/refresh')) {
-        userService.clearSession();
       }
 
       // Re-throw all other errors for normal error handling

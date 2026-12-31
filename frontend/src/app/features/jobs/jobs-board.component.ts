@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -54,6 +56,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   @ViewChild('logoFileInput') logoFileInput!: ElementRef<HTMLInputElement>;
 
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
   private jobService = inject(JobService);
   private userService = inject(UserService);
   private seo = inject(SeoService);
@@ -62,6 +65,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   filteredJobs: IJob[] = [];
   selectedJob: IJob | null = null;
   mobileDetailOpen = false;
+  private listScrollY = 0;
   loading = true;
 
   isAdmin = false;
@@ -107,9 +111,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
     window.removeEventListener('resize', this.resizeHandler);
     document.body.style.overflow = '';
     this.seo.clear();
-
-    // Remove JSON-LD structured data
-    this.removeJsonLd();
   }
 
   private loadJobs(): void {
@@ -169,6 +170,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   selectJob(job: IJob): void {
     this.selectedJob = job;
     if (!this.isSplitView) {
+      this.listScrollY = window.scrollY;
       this.mobileDetailOpen = true;
       document.body.style.overflow = 'hidden';
     }
@@ -177,6 +179,12 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   closeDetail(): void {
     this.mobileDetailOpen = false;
     document.body.style.overflow = '';
+    if (this.isSplitView) return;
+    // The list is back on the page only after the next render
+    afterNextRender(
+      () => window.scrollTo({ top: this.listScrollY, behavior: 'instant' }),
+      { injector: this.injector }
+    );
   }
 
   getStatusSeverity(status: string): 'success' | 'danger' {
@@ -231,25 +239,27 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
   }
 
   private updateMetaTags(): void {
-    this.seo.set(META_JOBS_TITLE, {
-      description: META_JOBS_DESCRIPTION,
-      keywords: META_JOBS_KEYWORDS,
-      author: META_AUTHOR,
-      'og:site_name': META_SITENAME,
-      'og:title': META_JOBS_TITLE,
-      'og:description': META_JOBS_OPEN_GRAPH_DESCRIPTION,
-      'og:url': BASE_URL + '/jobs',
-      'og:type': 'website',
-      'og:locale': 'en_AU',
-      'twitter:card': 'summary_large_image',
-      'twitter:title': META_JOBS_TITLE,
-      'twitter:description': META_JOBS_TWITTER_DESCRIPTION,
-    });
+    this.seo.set(
+      META_JOBS_TITLE,
+      {
+        description: META_JOBS_DESCRIPTION,
+        keywords: META_JOBS_KEYWORDS,
+        author: META_AUTHOR,
+        'og:site_name': META_SITENAME,
+        'og:title': META_JOBS_TITLE,
+        'og:description': META_JOBS_OPEN_GRAPH_DESCRIPTION,
+        'og:url': BASE_URL + '/jobs',
+        'og:type': 'website',
+        'og:locale': 'en_AU',
+        'twitter:card': 'summary_large_image',
+        'twitter:title': META_JOBS_TITLE,
+        'twitter:description': META_JOBS_TWITTER_DESCRIPTION,
+      },
+      BASE_URL + '/jobs'
+    );
   }
 
   private injectJsonLd(jobs: IJob[]): void {
-    this.removeJsonLd();
-
     const openJobs = jobs.filter((job) => job.status === 'OPEN');
     const itemListElements = openJobs.map((job, index) => ({
       '@type': 'JobPosting',
@@ -269,7 +279,7 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
         : undefined,
     }));
 
-    const jsonLd = {
+    this.seo.setJsonLd({
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Monash University Student Roles',
@@ -279,19 +289,6 @@ export class JobsBoardComponent implements OnInit, OnDestroy {
         '@type': 'ItemList',
         itemListElement: itemListElements,
       },
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.id = 'jobs-board-jsonld';
-    script.textContent = JSON.stringify(jsonLd);
-    document.head.appendChild(script);
-  }
-
-  private removeJsonLd(): void {
-    const existing = document.getElementById('jobs-board-jsonld');
-    if (existing) {
-      existing.remove();
-    }
+    });
   }
 }

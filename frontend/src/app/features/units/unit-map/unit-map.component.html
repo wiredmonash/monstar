@@ -1,5 +1,5 @@
 <!-- === Bottom Toolbar === -->
-@if (!isLoading) {
+@if (unit) {
   <div class="toolbar-container">
     <p-toolbar
       class="toolbar"
@@ -148,7 +148,7 @@
               class="unit-info-value"
               [style]="{ color: 'rgba(249, 115, 22, 0.75)' }"
             >
-              {{ parentUnitCodes }}
+              {{ parentUnitCodes.length ? parentUnitCodes : 'None' }}
             </dd>
           </div>
         </dl>
@@ -248,11 +248,15 @@
   </ngx-graph>
 
   <!-- ! The loading overlay screen (this must be put here) -->
-  @if (isLoading) {
+  @if (!unit) {
     <div class="loading-overlay">
       <div class="loader">
-        <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-        <span>Loading Unit Map...</span>
+        @if (loadFailed) {
+          <span>This map could not be loaded. Please try again later.</span>
+        } @else {
+          <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+          <span>Loading Unit Map...</span>
+        }
       </div>
     </div>
   }
