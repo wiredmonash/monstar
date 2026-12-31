@@ -41,6 +41,11 @@
           you can see them.
         </li>
         <li class="list-item">
+          <b>The marks you save</b>, so you have them on every device you sign
+          in on. Your browser encrypts them before it sends them, and no page or
+          API shows them to anyone else, not even to admins (section 4).
+        </li>
+        <li class="list-item">
           <b>A hash of your session token</b>, which keeps you signed in. No one
           can see it.
         </li>
@@ -80,11 +85,19 @@
         figures.
       </p>
       <p>
-        <b>Cookies and browser storage.</b> The site sets two cookies, both for
-        sign-in (section 4). It keeps your unit list preferences, such as sort
-        order and filters, and a review you have not posted yet, in your
+        <b>Cookies and browser storage.</b> The site sets three cookies: two for
+        sign-in (section 4), and one that lets our server reject requests that
+        other sites fake in your name. It keeps your unit list preferences, such
+        as sort order and filters, and a review you have not posted yet, in your
         browser's local storage, not on our servers. Signing out or deleting
         your account deletes the unposted review.
+      </p>
+      <p>
+        While you are signed in, local storage also holds your account's ID, so
+        that your other tabs notice when you sign out. When you change a mark,
+        it holds a readable copy of your marks until your account has saved the
+        change or you sign out. Your browser also keeps the key that opens your
+        marks until you sign out.
       </p>
     </div>
 
@@ -93,7 +106,7 @@
       <ul class="list-items">
         <li class="list-item">
           <b>MongoDB Atlas</b> (AWS Sydney) is our main database and holds
-          everything above.
+          everything above. It gets your marks only in encrypted form.
         </li>
         <li class="list-item">
           <b>Vercel</b> (Sydney) serves the site, runs our API and counts page
@@ -107,6 +120,11 @@
         <li class="list-item">
           <b>Google Sign-In</b> confirms who is signing in. It sends us your
           email address, account ID, name and photo when you sign in.
+        </li>
+        <li class="list-item">
+          <b>Cloudflare</b> runs our key service, which gives your browser the
+          key to your marks. When you sign in, it gets the same details from
+          Google as we do. It checks them and stores nothing.
         </li>
         <li class="list-item">
           <b>Google Gemini</b> writes the AI overview on each unit page. It gets
@@ -146,10 +164,10 @@
           API show no account data beyond usernames and profile pictures.
         </li>
         <li class="list-item">
-          <b>You</b>, when signed in, can see your own email address, votes and
-          notifications. You can change your username and profile picture, edit
-          or delete your reviews, and delete your account. You can't change
-          anyone else's data.
+          <b>You</b>, when signed in, can see your own email address, votes,
+          notifications and marks. You can change your username and profile
+          picture, edit or delete your reviews, and delete your account. You
+          can't change anyone else's data.
         </li>
         <li class="list-item">
           <b>Admins</b> moderate the site. They can list every user, including
@@ -158,8 +176,9 @@
         </li>
         <li class="list-item">
           <b>People who manage MonSTAR's service accounts</b> on Atlas, Vercel,
-          Cloudinary, Upstash and Google Cloud can reach the data those services
-          hold.
+          Cloudinary, Upstash and Google Cloud, or can change the live site's
+          code, can reach the data those services hold. Your marks are encrypted
+          there, and those services don't have the key.
         </li>
       </ul>
     </div>
@@ -190,6 +209,15 @@
           your account.
         </li>
         <li class="list-item">
+          <b>Marks.</b> Your browser encrypts your marks with AES-256. The key
+          comes from our key service, which makes it when you sign in with
+          Google and gives it only to your browser. Someone who breaks into our
+          database can't read your marks, and no page or tool shows them to our
+          team. The people who run the key service, or can change its code or
+          this website, could still see your marks, but only on purpose. That
+          code is public on GitHub.
+        </li>
+        <li class="list-item">
           <b>Secrets.</b> API keys and the token-signing secret live in Vercel's
           environment settings. Our public code holds only placeholders.
         </li>
@@ -205,9 +233,9 @@
     <div class="content-section">
       <h2 class="subsection-heading">5. How Long We Keep It</h2>
       <p>
-        We keep your account, reviews, votes and notifications until you delete
-        them or your account. Only sessions expire on their own: access tokens
-        after 15 minutes and refresh tokens after 180 days.
+        We keep your account, reviews, votes, notifications and marks until you
+        delete them or your account. Only sessions expire on their own: access
+        tokens after 15 minutes and refresh tokens after 180 days.
       </p>
       <p>Some copies outlast the original:</p>
       <ul class="list-items">
@@ -249,7 +277,7 @@
         <li class="list-item">
           deletes your uploaded profile picture, if you uploaded one;
         </li>
-        <li class="list-item">deletes your account record.</li>
+        <li class="list-item">deletes your account record, with your marks.</li>
       </ol>
       <p>
         Steps 1 to 3 run in one database transaction, so if any of them fails,
@@ -265,11 +293,12 @@
       </h2>
       <ul class="list-items">
         <li class="list-item">
-          <b>See it.</b> When signed in, you can see your profile, reviews and
-          notifications on the site. For a full copy, email
+          <b>See it.</b> When signed in, you can see your profile, reviews,
+          notifications and marks on the site. For a full copy, email
           <a href="mailto:monstarapp@gmail.com">monstarapp&commat;gmail.com</a>
           from your Monash address. We reply within 30 days with your account
-          record, reviews and notifications.
+          record, reviews and notifications. We only have your marks in
+          encrypted form, so the copy leaves them out.
         </li>
         <li class="list-item">
           <b>Correct it.</b> Change your username and picture on your profile

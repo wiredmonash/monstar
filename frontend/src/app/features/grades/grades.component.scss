@@ -1,0 +1,769 @@
+@import 'variables';
+@import './grades.mixins';
+
+$muted: rgba(255, 255, 255, 0.7);
+$hairline: rgba(255, 255, 255, 0.15);
+
+@each $name in wam, target, at, from, to {
+  @property --#{$name} {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+  }
+}
+
+@each $grade in p, c, d, hd {
+  @property --from-#{$grade} {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+}
+
+:host {
+  @include grade-colours;
+  @include grade-chip;
+  @include by-width;
+  --row: #{$fg-dark-color};
+  --t: 0.3s;
+  --fade: 0.3s;
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+  display: block;
+  font-family: $poppins;
+  color: white;
+
+  @media (prefers-reduced-motion: reduce) {
+    --t: 0s;
+    --fade: 0s;
+  }
+}
+
+:host(.sliding) {
+  --t: 0s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+:is(
+  app-start-card,
+  app-unit-search,
+  .score > *,
+  .units,
+  .axis,
+  .gpa,
+  .wam dd > app-counting-number
+) {
+  animation: appear var(--fade) ease-out;
+}
+
+.loading :is(app-unit-search, .score, .units, .foot, .rules) {
+  animation: appear var(--fade) 0.4s backwards;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 6rem;
+
+  @media (max-width: 40em) {
+    gap: 1rem;
+    padding-top: 1.25rem;
+  }
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+:is(button, input, summary, a):focus-visible {
+  outline: 2px solid $primary-color;
+  outline-offset: 2px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 1rem 2.5rem;
+
+  app-unit-search {
+    flex: 1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3.1rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+
+  @media (max-width: 40em) {
+    flex-direction: column;
+    align-items: stretch;
+
+    h1 {
+      font-size: 2.4rem;
+    }
+  }
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &:empty {
+    margin-top: -1rem;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.75rem 1.1rem;
+    border-radius: 16px;
+    background: $fg-dark-color;
+  }
+
+  span {
+    flex: 1 1 16rem;
+  }
+
+  a {
+    color: $primary-color;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: $primary-color;
+    color: black;
+    font-weight: 500;
+  }
+
+  .quiet {
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+  }
+
+  .problem {
+    background: #4a2a2c;
+  }
+}
+
+.score {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(27rem, auto) minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem 3rem;
+  box-sizing: border-box;
+  padding: 2rem 2.5rem;
+  border-radius: 24px 24px 120px 24px;
+  background: $lilac;
+  color: $ink;
+  overflow: hidden;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -4%;
+    width: 24rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: $lilac-deep;
+  }
+
+  > * {
+    position: relative;
+  }
+
+  :is(button, input):focus-visible {
+    outline-color: $ink;
+  }
+
+  @media (max-width: 62.5em) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem 1.25rem;
+    border-bottom-right-radius: 80px;
+
+    &::before {
+      top: -20%;
+      right: -20%;
+    }
+  }
+
+  @media (max-width: 40em) {
+    row-gap: 0.6rem;
+    padding: 1rem 1.1rem;
+    border-bottom-right-radius: 56px;
+  }
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 2.75rem;
+  margin: 0;
+
+  @media (max-width: 62.5em) {
+    justify-content: space-between;
+  }
+
+  @media (max-width: 40em) {
+    column-gap: 1rem;
+  }
+}
+
+dt {
+  font-weight: 500;
+}
+
+dd {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.wam dd {
+  font-size: 5rem;
+
+  @media (max-width: 40em) {
+    font-size: min(3rem, 22vw);
+  }
+}
+
+.wam .later {
+  display: grid;
+  align-content: center;
+  max-width: 18rem;
+  min-height: 5.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: normal;
+
+  @media (max-width: 40em) {
+    min-height: 3.3rem;
+    font-size: min(1.35rem, 6vw);
+  }
+}
+
+.gpa dd {
+  min-width: 2.8em;
+  font-size: 2.6rem;
+
+  @media (max-width: 40em) {
+    font-size: 1.6rem;
+  }
+}
+
+.score .about {
+  margin: 0;
+  color: rgba($ink, 0.75);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
+.score .then {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.95rem;
+
+  b {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.target {
+  grid-area: 1 / 2 / span 2;
+  align-self: start;
+  padding-left: 3rem;
+  border-left: 2px solid rgba($ink, 0.18);
+
+  @media (max-width: 62.5em) {
+    grid-area: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+
+.sentence {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 2;
+
+  b {
+    font-size: 1.15em;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  app-number-box {
+    width: 3.9rem;
+    margin: 0 0.15rem;
+    vertical-align: baseline;
+    letter-spacing: normal;
+    line-height: 1;
+  }
+
+  ::ng-deep app-number-box {
+    input {
+      height: 2.4rem;
+      border-color: transparent;
+      border-radius: 12px;
+      background: $ink;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+  }
+
+  @media (max-width: 40em) {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 2.1rem;
+  }
+}
+
+.units {
+  padding: 1.75rem 2rem 1.25rem;
+  border-radius: 24px;
+  background: $fg-dark-color;
+
+  @media (max-width: 40em) {
+    padding: 0.75rem 0 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  h3 {
+    margin: 1.5rem 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    small {
+      margin-left: 0.5rem;
+      color: $muted;
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    @media (max-width: 40em) {
+      margin-top: 1.1rem;
+    }
+  }
+}
+
+.units p-skeleton {
+  display: block;
+  margin: 1rem 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: $muted;
+    font-size: 0.9rem;
+  }
+}
+
+.axis {
+  @include scale-row;
+
+  @media (max-width: 40em) {
+    display: block;
+    margin-top: 0.6rem;
+    padding: 0.7rem 1.1rem;
+    border-radius: 22px;
+    background: var(--row);
+  }
+}
+
+.ruler {
+  @include glide(--wam, --target);
+  container-type: inline-size;
+  position: relative;
+  grid-column: 2;
+  height: 4.4rem;
+
+  > * {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+
+  .from {
+    bottom: 0.3rem;
+    color: $muted;
+    font-size: 0.75rem;
+
+    @container (max-width: 19.5rem) {
+      display: none;
+    }
+  }
+
+  .chip {
+    @container (max-width: 13.5rem) {
+      @include small-chip;
+    }
+  }
+
+  @media (max-width: 40em) {
+    height: auto;
+    padding: 1.55rem 0 1.65rem;
+
+    .chip {
+      @include small-chip;
+    }
+
+    .from {
+      display: none;
+    }
+
+    > .dots {
+      position: relative;
+      transform: none;
+    }
+  }
+}
+
+.dots {
+  @include scale-lines(rgba(255, 255, 255, 0.16));
+  --apart: min(1.4rem, 9.5rem / var(--levels));
+  height: max(5rem, var(--levels) * var(--apart) + 1.5rem);
+}
+
+.dot {
+  @include grade-dot;
+  @include glide(--at, top, background-color, border-color);
+  top: calc(50% + ((var(--levels) - 1) / 2 - var(--level)) * var(--apart));
+
+  &.guess {
+    border: 2px dashed $primary-color;
+    background: var(--row);
+  }
+}
+
+.tag {
+  @include glide(transform, border-radius);
+
+  .ruler > & {
+    bottom: 2.15rem;
+  }
+
+  padding: 0.1rem 0.5rem;
+  border: 1px solid white;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.now {
+    z-index: 1;
+    left: var(--wam);
+    border-bottom-right-radius: 0;
+    background: white;
+    color: black;
+    transform: translateX(-100%);
+  }
+
+  &.goal {
+    left: var(--target);
+    border-style: dashed;
+    border-bottom-left-radius: 0;
+    transform: none;
+  }
+
+  .swapped > &.now {
+    border-radius: 8px 8px 8px 0;
+    transform: none;
+  }
+
+  .swapped > &.goal {
+    border-radius: 8px 8px 0;
+    transform: translateX(-100%);
+  }
+
+  @media (max-width: 40em) {
+    .ruler > & {
+      top: 0;
+      bottom: auto;
+    }
+
+    &.now {
+      left: clamp(4.4rem, var(--wam), 100% - 4.4rem);
+    }
+
+    &.goal {
+      left: clamp(4.4rem, var(--target), 100% - 4.4rem);
+    }
+  }
+}
+
+.another {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-weight: 500;
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  color: $muted;
+  font-size: 0.9rem;
+}
+
+.status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+
+  i {
+    font-size: 0.85rem;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $primary-color;
+    text-decoration: underline;
+  }
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid $hairline;
+    border-radius: 999px;
+    background: none;
+
+    &:hover:not(:disabled) {
+      background: $fg-dark-color;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  i {
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  .danger {
+    border-color: transparent;
+    background: #d9605b;
+    color: black;
+    font-weight: 500;
+  }
+}
+
+.malaysia {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  margin-left: auto;
+  cursor: pointer;
+
+  input {
+    position: relative;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    appearance: none;
+    cursor: inherit;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0.2rem;
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      transform: translateY(-50%);
+    }
+
+    &:checked {
+      border-color: $primary-color;
+      background: $primary-color;
+
+      &::before {
+        left: auto;
+        right: 0.2rem;
+        background: black;
+      }
+    }
+  }
+
+  @media (max-width: 40em) {
+    margin-left: 0;
+  }
+}
+
+.rules {
+  color: $muted;
+  font-size: 0.9rem;
+
+  summary {
+    padding: 0.5rem 0;
+    cursor: pointer;
+  }
+
+  div {
+    overflow-x: auto;
+  }
+
+  table {
+    margin: 0.75rem 0;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 1.5rem 0.25rem 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: $primary-color;
+  }
+}
+
+.floating {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0.5rem max(0.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+.dock,
+.undo {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid $hairline;
+  border-radius: 999px;
+  background: $bg-dark-color;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  animation: rise var(--fade) var(--ease);
+}
+
+.undo {
+  margin: 0;
+  padding: 0 0.5rem 0 1.4rem;
+  pointer-events: auto;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 0;
+    background: none;
+    color: $primary-color;
+    font-weight: 600;
+  }
+}
+
+.dock {
+  flex-wrap: wrap;
+  justify-content: center;
+
+  span {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+
+  b {
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  .then {
+    color: $primary-color;
+  }
+}

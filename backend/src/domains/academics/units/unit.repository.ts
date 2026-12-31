@@ -23,6 +23,7 @@ const NOT_ON_CARDS = {
   'offerings._id': 0,
   'offerings.mode': 0,
   'offerings.name': 0,
+  startsWithSearch: 0,
 } as const;
 
 class UnitRepository {
@@ -70,7 +71,8 @@ class UnitRepository {
     query: Record<string, unknown>,
     sortCriteria: Record<string, 1 | -1>,
     skip: number,
-    limit: number
+    limit: number,
+    search: string
   ) {
     const countPipeline: PipelineStage[] = [
       { $match: query },
@@ -83,6 +85,16 @@ class UnitRepository {
         $addFields: {
           reviewCount: { $size: '$reviews' },
           hasReviews: { $cond: [{ $gt: [{ $size: '$reviews' }, 0] }, 1, 0] },
+          ...(search && {
+            startsWithSearch: {
+              $eq: [
+                {
+                  $indexOfCP: ['$unitCode', { $literal: search.toLowerCase() }],
+                },
+                0,
+              ],
+            },
+          }),
         },
       },
       { $sort: { ...sortCriteria, _id: 1 } },

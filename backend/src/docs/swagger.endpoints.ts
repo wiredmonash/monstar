@@ -5,6 +5,7 @@ import express from 'express';
 // in sync with server.ts.
 import reviewsV2Router from '../domains/academics/reviews/reviews.v2.routes';
 import unitsV2Router from '../domains/academics/units/units.v2.routes';
+import gradesRouter from '../domains/grades/grades.routes';
 import notificationsRouter from '../domains/identity/notifications/notifications.routes';
 import usersRouter from '../domains/identity/users/users.routes';
 import adminV1Router from '../domains/platform/admin/admin.v1.routes';
@@ -22,6 +23,7 @@ app.get(
 app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);
+app.use('/api/v2/users', gradesRouter);
 app.use('/api/v2/notifications', notificationsRouter);
 app.use('/api/v2/jobs', jobsV2Router);
 app.use('/api/admin', adminV1Router);

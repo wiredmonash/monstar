@@ -22,7 +22,10 @@ describe('AuthComponent after signing in', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { googleAuthenticate: () => of({}) },
+          useValue: {
+            getId: () => undefined,
+            googleAuthenticate: () => of({}),
+          },
         },
       ],
     });
