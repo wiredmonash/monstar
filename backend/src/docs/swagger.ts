@@ -46,10 +46,6 @@ const setupSwagger = async (app: Express) => {
         description: 'User notifications',
       },
       {
-        name: 'Jobs',
-        description: 'Student jobs board listings and management',
-      },
-      {
         name: 'CSRF',
         description: 'Cross-Site Request Forgery',
       },

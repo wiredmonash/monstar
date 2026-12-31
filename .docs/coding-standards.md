@@ -61,7 +61,7 @@ Run `npx ng generate component features/units/unit-tag` in `frontend/` to get a 
 | `.repository.ts`                                      | Database queries                                        |
 | `.model.ts`                                           | A Mongoose schema, with the limits on what it stores    |
 | `.types.ts`                                           | Types, taken from the model if there is one             |
-| `.gateway.ts`                                         | Calls to another site's API, such as Notion's           |
+| `.gateway.ts`                                         | Calls to another site's API                             |
 | `.middleware.ts`                                      | Express middleware                                      |
 | no ending                                             | Plain functions, such as `asyncHandler.ts`              |
 | `.service.test.ts`, `.api.test.ts`, `.routes.test.ts` | Tests. Vitest skips a test file with any other ending   |
