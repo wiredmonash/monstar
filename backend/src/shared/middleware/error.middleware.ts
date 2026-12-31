@@ -11,11 +11,17 @@ const errorMiddleware: ErrorRequestHandler = (err, req, res, _next) => {
   console.error(`[Error] ${err.message}`);
   if (process.env.DEVELOPMENT === 'true') console.error(err.stack);
 
+  const message =
+    err instanceof mongoose.Error.ValidationError
+      ? Object.values(err.errors)
+          .map((e) => e.message)
+          .join(' ')
+      : err.message;
+
   res.status(statusCode).json({
     success: false,
     // Details of an unexpected error stay in the log above
-    message:
-      statusCode < 500 && err.message ? err.message : 'Internal Server Error',
+    message: statusCode < 500 && message ? message : 'Internal Server Error',
   });
 };
 
