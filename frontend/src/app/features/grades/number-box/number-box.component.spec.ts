@@ -4,12 +4,14 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
+import { GradesService } from '../grades.service';
 import { NumberBoxComponent } from './number-box.component';
 
 describe('NumberBoxComponent', () => {
   let fixture: ComponentFixture<NumberBoxComponent>;
   let box: HTMLInputElement;
   let saved: (number | null)[];
+  let save: jasmine.SpyObj<GradesService['save']>;
 
   const slip = () => {
     fixture.detectChanges();
@@ -30,6 +32,10 @@ describe('NumberBoxComponent', () => {
   };
 
   beforeEach(() => {
+    save = jasmine.createSpyObj<GradesService['save']>(['flush', 'sendNow']);
+    TestBed.configureTestingModule({
+      providers: [{ provide: GradesService, useValue: { save } }],
+    });
     fixture = TestBed.createComponent(NumberBoxComponent);
     saved = [];
     fixture.componentInstance.changed.subscribe((value) => {
@@ -71,6 +77,21 @@ describe('NumberBoxComponent', () => {
     expect(saved).toEqual([10, null, 7]);
     tick(350);
     expect(saved).toEqual([10, null, 7]);
+  }));
+
+  it('sends a number at once when it is finished', fakeAsync(() => {
+    type('8');
+    expect(save.flush).not.toHaveBeenCalled();
+    type('83');
+    expect(save.flush).toHaveBeenCalledTimes(1);
+    type('7');
+    tick(350);
+    expect(saved).toEqual([83, 7]);
+    expect(save.flush).toHaveBeenCalledTimes(1);
+    expect(save.sendNow).not.toHaveBeenCalled();
+    leave();
+    expect(save.sendNow).toHaveBeenCalledTimes(1);
+    tick(350);
   }));
 
   it('stops waiting when the next digit does not fit', fakeAsync(() => {

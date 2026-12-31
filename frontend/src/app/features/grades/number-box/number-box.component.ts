@@ -3,6 +3,7 @@ import {
   Component,
   effect,
   ElementRef,
+  inject,
   input,
   OnDestroy,
   output,
@@ -10,6 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { GradesService } from '../grades.service';
 
 const WAIT_FOR_MORE = 350;
 const TOO_LOW_AFTER = 1000;
@@ -68,6 +70,7 @@ export class NumberBoxComponent implements OnDestroy {
   readonly placeholder = input('');
   readonly changed = output<number | null>();
 
+  private readonly store = inject(GradesService);
   protected readonly id = `number-box-${++boxes}`;
   protected readonly slip = signal<string | null>(null);
   protected entered = false;
@@ -129,6 +132,7 @@ export class NumberBoxComponent implements OnDestroy {
     if (this.tooLow()) this.refuseLow();
     else this.save();
     this.showKept();
+    this.store.save.sendNow();
   }
 
   protected isFull(text = this.text) {
@@ -163,6 +167,7 @@ export class NumberBoxComponent implements OnDestroy {
     if (value === this.kept || (value === null && this.required())) return;
     this.kept = value;
     this.changed.emit(value);
+    if (this.isFull()) void this.store.save.flush();
   }
 
   private showKept() {

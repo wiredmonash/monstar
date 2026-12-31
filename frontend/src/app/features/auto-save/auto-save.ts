@@ -91,6 +91,7 @@ export class AutoSave<T> {
 
   set(data: T) {
     if (!this.ready()) return;
+    this.failures = 0;
     this.edit(data, allEdits([newEdit()], this.edits));
     this.sendIn(SEND_AFTER);
   }

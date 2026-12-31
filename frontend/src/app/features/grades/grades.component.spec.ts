@@ -311,6 +311,26 @@ describe('GradesComponent', () => {
     expect(text('.wam dd')).toBe('8.000');
   });
 
+  it('sends a finished mark at once, but not every letter of a name', async () => {
+    show([unit('FIT2004', { tasks: [task({ name: 'Quiz', weight: 20 })] })]);
+    click('.summary');
+    openTile('Quiz');
+    enter('.editor .score input', '7', 'input');
+    await settle(400);
+    http().expectNone(forSaves);
+    enter('.editor .score input', '75', 'input');
+    await settle();
+    const save = http().expectOne(forSaves);
+    expect(save.request.body.data.data.units[0].tasks[0].marks).toEqual([75]);
+    save.flush({ version: 1 });
+    await settle(20);
+    expect(text('.status')).toContain('Saved to your account.');
+    enter('.task-name', 'Exam', 'input');
+    await settle(20);
+    http().expectNone(forSaves);
+    expect(text('.status')).toBe('Saving…');
+  });
+
   it('follows a name and a maximum while the student types', async () => {
     show([
       unit('FIT2004', {

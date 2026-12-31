@@ -92,6 +92,24 @@ describe('AutoSave', () => {
     await signIn('ann', tab);
     return tab;
   };
+  const openSlowly = () => {
+    const held: (() => void)[] = [];
+    const hold = async <R>(answer: Promise<R>) => {
+      const release = new Promise<void>((resolve) => held.push(resolve));
+      await Promise.allSettled([answer, release]);
+      return answer;
+    };
+    const slow = new AutoSave(kind, {
+      get: (userId) => hold(server.get(userId)),
+      put: (userId, name, edit) => hold(server.put(userId, name, edit)),
+    });
+    slow.switchTo('ann');
+    const nextAnswer = async () => {
+      held.shift()?.();
+      await wait();
+    };
+    return { slow, nextAnswer };
+  };
   const inTab = async (act: () => unknown, other: AutoSave<Marks>) => {
     const before = { ...localStorage };
     await act();
@@ -227,6 +245,69 @@ describe('AutoSave', () => {
       save.set({ FIT1: 71 });
       await wait(1000);
       expect(save.status()).toBe('account');
+    });
+  });
+
+  describe('flushed after a finished number', () => {
+    it('sends the next number right after the save on its way', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await nextAnswer();
+      slow.set({ FIT1: 72 });
+      void slow.flush();
+      await answers();
+      expect(server.of().data).toEqual({ FIT1: 72 });
+      slow.set({ FIT1: 72.5 });
+      void slow.flush();
+      await answers();
+      expect(server.puts).toBe(1);
+      await nextAnswer();
+      expect(server.of().data).toEqual({ FIT1: 72.5 });
+      await nextAnswer();
+      expect(slow.status()).toBe('account');
+      expect(server.puts).toBe(2);
+    });
+
+    it('sends the next number right after a save that failed', async () => {
+      await signIn();
+      server.losesAnswers = true;
+      save.set({ FIT1: 60 });
+      await save.flush();
+      expect(save.status()).toBe('waiting');
+      server.losesAnswers = false;
+      save.set({ FIT1: 75 });
+      expect(await save.flush()).toBeTrue();
+      expect(server.of().data).toEqual({ FIT1: 75 });
+    });
+
+    it('does not send every letter that is typed after a number', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await nextAnswer();
+      slow.set({ FIT1: 75 });
+      void slow.flush();
+      for (let letters = 1; letters <= 12; letters++) {
+        await answers();
+        slow.set({ FIT1: 75, FIT2: letters });
+        await nextAnswer();
+      }
+      expect(server.puts).toBe(3);
+      await wait(1000);
+      expect(server.puts).toBe(4);
+      expect(server.of().data).toEqual({ FIT1: 75, FIT2: 12 });
+    });
+
+    it('tries again soon, however many numbers failed', async () => {
+      await signIn();
+      server.online = false;
+      for (const mark of [61, 72, 83, 94]) {
+        save.set({ FIT1: mark });
+        await save.flush();
+      }
+      expect(save.status()).toBe('waiting');
+      server.online = true;
+      await wait(5000);
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.of().data).toEqual({ FIT1: 94 });
     });
   });
 
@@ -371,24 +452,6 @@ describe('AutoSave', () => {
       jasmine.clock().tick(31_000);
       tabs.forEach((tab) => tab.wake());
       await answers();
-    };
-    const openSlowly = () => {
-      const held: (() => void)[] = [];
-      const hold = async <R>(answer: Promise<R>) => {
-        const release = new Promise<void>((resolve) => held.push(resolve));
-        await Promise.allSettled([answer, release]);
-        return answer;
-      };
-      const slow = new AutoSave(kind, {
-        get: (userId) => hold(server.get(userId)),
-        put: (userId, name, edit) => hold(server.put(userId, name, edit)),
-      });
-      slow.switchTo('ann');
-      const nextAnswer = async () => {
-        held.shift()?.();
-        await wait();
-      };
-      return { slow, nextAnswer };
     };
 
     it('shows its edits at once, and does not clash with them', async () => {
