@@ -18,7 +18,7 @@ import { MessageService } from 'primeng/api';
 import { DividerModule } from 'primeng/divider';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
-import { map } from 'rxjs';
+import { filter, firstValueFrom, map } from 'rxjs';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
 import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 
@@ -52,8 +52,7 @@ export class AuthComponent implements OnInit, OnDestroy {
   private readonly studentKey = inject(StudentKeyService);
 
   showLeftPanel = window.innerWidth >= 1130;
-  private readonly userId = this.userService.getId();
-  protected readonly locked = signal(!!this.userId);
+  protected readonly locked = signal(!!this.userService.getId());
   private readonly signingIn = inject(GoogleAuthButtonService).signingIn;
 
   private get from(): { returnTo?: unknown } {
@@ -66,8 +65,13 @@ export class AuthComponent implements OnInit, OnDestroy {
 
   async ngOnInit() {
     this.renderer.addClass(this.document.body, 'no-scroll');
-    if (this.userId && (await this.studentKey.has(this.userId)))
-      this.locked.set(false);
+    await firstValueFrom(
+      this.userService.sessionAnswered$.pipe(
+        filter((answered) => answered !== undefined)
+      )
+    );
+    const userId = this.userService.getId();
+    this.locked.set(!!userId && !(await this.studentKey.has(userId)));
   }
 
   ngOnDestroy(): void {
