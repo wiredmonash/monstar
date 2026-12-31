@@ -1,13 +1,25 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { StudentKeyService } from './student-key.service';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, map, Observable, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  filter,
+  map,
+  Observable,
+  skip,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 interface UserResponse {
   message: string;
   data: IUser;
 }
+
+export const ACCOUNT_KEY = 'signedInAccount';
 
 @Injectable({
   providedIn: 'root',
@@ -15,6 +27,7 @@ interface UserResponse {
 export class UserService {
   private url = environment.apiV2Url + '/users';
   private http = inject(HttpClient);
+  private studentKey = inject(StudentKeyService);
 
   private _currentUser = new BehaviorSubject<IUser | null>(null);
   public currentUser$: Observable<IUser | null> =
@@ -27,6 +40,34 @@ export class UserService {
   authState$: Observable<AuthState> = this._authState.asObservable();
   get currentAuthStateValue(): AuthState {
     return this._authState.getValue();
+  }
+
+  private _sessionAnswered = new BehaviorSubject<boolean | undefined>(
+    undefined
+  );
+  sessionAnswered$ = this._sessionAnswered.asObservable();
+
+  private sessionLost = false;
+
+  constructor() {
+    this._currentUser
+      .pipe(
+        map((user) => user?._id ?? ''),
+        distinctUntilChanged(),
+        skip(1),
+        filter(() => !this.sessionLost)
+      )
+      .subscribe((id) => {
+        try {
+          localStorage.setItem(ACCOUNT_KEY, id);
+        } catch {
+          try {
+            localStorage.removeItem(ACCOUNT_KEY);
+          } catch {
+            return;
+          }
+        }
+      });
   }
 
   /* -------------------------- Auth state management ------------------------- */
@@ -43,8 +84,16 @@ export class UserService {
    * just drop the in-memory user so every caller observes a logged-out state.
    */
   clearSession(): void {
+    this.sessionLost = true;
     this._currentUser.next(null);
+    this.sessionLost = false;
     this._authState.next('logged out');
+    this._sessionAnswered.next(true);
+  }
+
+  accountDeleted(): void {
+    this._currentUser.next(null);
+    this._sessionAnswered.next(true);
   }
 
   /* --------------------- Business logic state management -------------------- */
@@ -53,6 +102,14 @@ export class UserService {
     const currentUser = this._currentUser.value;
     if (!currentUser) return;
     return currentUser._id;
+  }
+
+  get lastAccount(): string | null {
+    try {
+      return localStorage.getItem(ACCOUNT_KEY);
+    } catch {
+      return null;
+    }
   }
 
   addReview(reviewId: string) {
@@ -156,12 +213,17 @@ export class UserService {
     return this.http
       .post<UserResponse>(
         `${this.url}/google/authenticate`,
-        { idToken },
+        { idToken, secret: this.studentKey.secret },
         { withCredentials: true }
       )
       .pipe(
         map((response) => response.data),
+        switchMap(async (user) => {
+          await this.studentKey.signedIn({ userId: user._id, idToken });
+          return user;
+        }),
         tap((user) => {
+          this.clearSession();
           this._currentUser.next(user);
         })
       );
@@ -173,6 +235,7 @@ export class UserService {
 
   /** Emits null for a visitor who is signed out. */
   validateSession(): Observable<IUser | null> {
+    const before = this.currentUserValue;
     return this.http
       .get<{
         message: string;
@@ -180,8 +243,16 @@ export class UserService {
       }>(`${this.url}/validate`, { withCredentials: true })
       .pipe(
         map((response) => response.data),
-        tap((user) => {
-          this._currentUser.next(user);
+        tap({
+          next: (user) => {
+            if (this.currentUserValue !== before) return;
+            this._currentUser.next(user);
+            this._sessionAnswered.next(true);
+          },
+          error: ({ status }: HttpErrorResponse) => {
+            if (!this._sessionAnswered.value)
+              this._sessionAnswered.next([401, 403].includes(status));
+          },
         })
       );
   }

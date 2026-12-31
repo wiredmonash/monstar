@@ -15,16 +15,10 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
+import { DropdownGroup, DropdownOption } from './dropdown.types';
 
 const GAP = 8;
 const MARGIN = 20;
-
-export type DropdownOption = string | { label: string; value: string };
-
-export interface DropdownGroup {
-  label?: string;
-  items: readonly DropdownOption[];
-}
 
 @Component({
   selector: 'app-dropdown',
@@ -60,11 +54,11 @@ export class DropdownComponent implements ControlValueAccessor {
 
   groups = computed(() => {
     const options = this.options();
-    const groups: readonly DropdownGroup[] = options.some(
-      (o) => typeof o === 'object' && 'items' in o
+    const groups: readonly DropdownGroup[] = options.every(
+      (option) => typeof option === 'string' || 'value' in option
     )
-      ? (options as readonly DropdownGroup[])
-      : [{ items: options as readonly DropdownOption[] }];
+      ? [{ items: options }]
+      : options;
     return groups.map(({ label, items }) => ({
       label,
       items: items.map((o) =>
@@ -190,8 +184,9 @@ export class DropdownComponent implements ControlValueAccessor {
   }
 
   onPointerdown({ target }: Event) {
-    if (this.isOpen() && !this.host.nativeElement.contains(target as Node))
-      this.close();
+    const inside =
+      target instanceof Node && this.host.nativeElement.contains(target);
+    if (this.isOpen() && !inside) this.close();
   }
 
   onTriggerKeydown(event: KeyboardEvent) {
@@ -215,9 +210,10 @@ export class DropdownComponent implements ControlValueAccessor {
     this.onChange(this.multiple() ? [...this.value()] : this.value()[0]);
   }
 
-  onPanelClick(event: MouseEvent) {
-    const option = (event.target as Element).closest('[role="option"]');
-    if (option && !this.multiple()) this.close();
+  onPanelClick({ target }: MouseEvent) {
+    const onOption =
+      target instanceof Element && target.closest('[role="option"]');
+    if (onOption && !this.multiple()) this.close();
   }
 
   onPanelKeydown(event: KeyboardEvent) {
@@ -230,10 +226,9 @@ export class DropdownComponent implements ControlValueAccessor {
     if (event.key === 'Tab' || (picks && !this.multiple())) this.close();
   }
 
-  onPanelFocusout({ relatedTarget }: FocusEvent) {
-    const next = relatedTarget as Node | null;
+  onPanelFocusout({ relatedTarget: next }: FocusEvent) {
     if (
-      next &&
+      next instanceof Node &&
       !this.panel()?.nativeElement.contains(next) &&
       !next.contains(this.trigger().nativeElement)
     )
