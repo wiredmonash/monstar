@@ -36,6 +36,7 @@
 
     .name-block {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 0.5rem;
     }
@@ -68,7 +69,7 @@
     }
 
     .authcate {
-      color: grey;
+      color: #959595;
       font-size: 0.9rem;
       flex-shrink: 0;
       user-select: none;
@@ -85,7 +86,7 @@
   }
 
   .edit-hint {
-    color: grey;
+    color: #959595;
   }
 
   .logout-row {
