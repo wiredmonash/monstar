@@ -3,7 +3,6 @@
 :host {
   position: relative;
   display: block;
-  margin-right: 1rem;
   font-family: $poppins;
 }
 
@@ -11,12 +10,13 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1.5px solid color-mix(in srgb, currentColor 40%, transparent);
   border-radius: 50%;
   background: none;
+  color: inherit;
   transition: border-color 0.2s;
 
   &:hover,
@@ -31,19 +31,18 @@
 
   .count {
     position: absolute;
-    top: -6px;
-    right: -8px;
-    min-width: 1.2rem;
-    height: 1.2rem;
+    top: -5px;
+    right: -5px;
+    min-width: 1.7em;
+    height: 1.7em;
     padding: 0 5px;
     border-radius: 999px;
-    background: $primary-color;
-    color: #1b1b1b;
-    // Dark ring keeps the pink count readable on the home page's pink navbar
-    box-shadow: 0 0 0 2px #1b1b1b;
-    font-size: 0.7rem;
+    background: var(--count-background);
+    color: var(--count-color);
+    box-shadow: 0 0 0 2.5px var(--count-ring);
+    font-size: min(0.7rem, 14px);
     font-weight: 700;
-    line-height: 1.2rem;
+    line-height: 1.7;
     text-align: center;
   }
 }
