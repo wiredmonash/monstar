@@ -13,7 +13,7 @@
           autocomplete="off"
           data-bwignore
           readonly
-          (input)="draft.set($any($event.target).value)"
+          (input)="draft.set(usernameInput.value)"
           (keydown.enter)="save()"
           (keydown.escape)="cancel()"
           (blur)="save()"
@@ -52,7 +52,10 @@
   </div> -->
 
   @if (state.isCurrentUser) {
-    <app-logout-button (click)="logoutPressed.emit()"></app-logout-button>
+    <app-logout-button
+      [step]="logoutStep"
+      (click)="logoutPressed.emit()"
+    ></app-logout-button>
     <app-delete-account-button
       (confirmed)="deleteAccountPressed.emit()"
     ></app-delete-account-button>

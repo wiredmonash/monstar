@@ -10,7 +10,8 @@ class OrgLogoController {
 
   static upload = asyncHandler(async (req, res) => {
     const { organisation } = req.body;
-    if (!organisation) {
+    if (typeof organisation !== 'string' || !organisation.trim()) {
+      if (req.file) await OrgLogoService.deleteImage(req.file.path);
       return res.status(400).json({ error: 'Organisation name is required' });
     }
 

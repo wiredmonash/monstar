@@ -70,6 +70,7 @@ class JobService {
       cacheKey,
       async () => {
         const jobs = await this.fetchAll();
+        if (jobs.length === 0) return CacheProvider.SKIP_CACHE;
         return jobs.filter(
           (job) => job.Status?.toUpperCase() === status.toUpperCase()
         );
@@ -102,6 +103,7 @@ class JobService {
       cacheKey,
       async () => {
         const jobs = await this.fetchAll();
+        if (jobs.length === 0) return CacheProvider.SKIP_CACHE;
         const target = roleType.toLowerCase();
         return jobs.filter((job) =>
           (job['Role Type'] || []).some(
@@ -114,8 +116,8 @@ class JobService {
   };
 
   static invalidateCache = async () => {
-    await CacheProvider.invalidate(`${this.CACHE_PREFIX}:*`);
     NotionProvider.clearMetaCache();
+    await CacheProvider.invalidate(`${this.CACHE_PREFIX}:*`);
   };
 }
 

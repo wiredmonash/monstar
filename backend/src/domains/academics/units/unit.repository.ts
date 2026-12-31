@@ -3,11 +3,12 @@ import type { PipelineStage, UpdateQuery } from 'mongoose';
 import type { Id } from '@shared/types';
 
 import Unit from './unit.model';
-import type { IUnit } from './unit.types';
+import type { IUnit, UnitQuery } from './unit.types';
 
 /**
  * Most of a unit's size, and nothing a unit card shows. Listed by what to leave
  * out, because naming the fields to keep made the list query 2 ms slower.
+ * A field added here must also leave `ListedUnit` in the frontend's unit.schema.ts.
  */
 const NOT_ON_CARDS = {
   description: 0,
@@ -16,13 +17,13 @@ const NOT_ON_CARDS = {
   school: 0,
   academicOrg: 0,
   scaBand: 0,
-  creditPoints: 0,
   avgContentRating: 0,
   avgFacultyRating: 0,
   avgRelevancyRating: 0,
   'offerings._id': 0,
   'offerings.mode': 0,
   'offerings.name': 0,
+  startsWithSearch: 0,
 } as const;
 
 class UnitRepository {
@@ -70,7 +71,8 @@ class UnitRepository {
     query: Record<string, unknown>,
     sortCriteria: Record<string, 1 | -1>,
     skip: number,
-    limit: number
+    limit: number,
+    search: string
   ) {
     const countPipeline: PipelineStage[] = [
       { $match: query },
@@ -83,6 +85,16 @@ class UnitRepository {
         $addFields: {
           reviewCount: { $size: '$reviews' },
           hasReviews: { $cond: [{ $gt: [{ $size: '$reviews' }, 0] }, 1, 0] },
+          ...(search && {
+            startsWithSearch: {
+              $eq: [
+                {
+                  $indexOfCP: ['$unitCode', { $literal: search.toLowerCase() }],
+                },
+                0,
+              ],
+            },
+          }),
         },
       },
       { $sort: { ...sortCriteria, _id: 1 } },
@@ -110,6 +122,13 @@ class UnitRepository {
       { $sort: { reviewCount: -1 } },
       { $limit: n },
       { $project: NOT_ON_CARDS },
+    ]);
+  }
+
+  static async countBySchool(query: UnitQuery) {
+    return await Unit.aggregate<{ _id: string; units: number }>([
+      { $match: query },
+      { $group: { _id: '$school', units: { $sum: 1 } } },
     ]);
   }
 

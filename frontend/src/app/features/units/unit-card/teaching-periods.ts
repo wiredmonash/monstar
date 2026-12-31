@@ -81,7 +81,9 @@ const LIST_ORDER = new Map(
  * The short names of the periods a unit is offered in, without duplicates.
  * Shortest first, then in the order listed above.
  */
-export function shortPeriodNames(offerings: IOffering[]): string[] {
+export function shortPeriodNames(
+  offerings: Pick<IOffering, 'period'>[]
+): string[] {
   return [...new Set(offerings.map((offering) => offering.period))]
     .map((period) => SHORT_NAMES[period] ?? period)
     .sort(

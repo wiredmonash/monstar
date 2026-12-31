@@ -47,7 +47,6 @@ export class AppComponent implements OnInit {
     private route: ActivatedRoute,
     _seo: SeoService // Reads the default title before a route sets its own
   ) {
-    // Inject Vercel Analytics
     injectAnalytics({ beforeSend: maskProfileUrl });
   }
 

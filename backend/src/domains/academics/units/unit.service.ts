@@ -6,7 +6,7 @@ import { Error404NotFound, Error422Unprocessable } from '@shared/errors/errors';
 import { getSortCriteria } from './unit.sortOptions';
 import { buildFilterQuery } from './unit.filterHelpers';
 import UnitRepository from './unit.repository';
-import type { IUnit } from './unit.types';
+import type { IUnit, UnitFilters } from './unit.types';
 
 class UnitService {
   /**
@@ -19,7 +19,13 @@ class UnitService {
   /**
    * Get units filtered
    */
-  static fetchPaginated = async (filterOptions: Record<string, any>) => {
+  static fetchPaginated = async (
+    filterOptions: UnitFilters & {
+      offset?: number;
+      limit?: number;
+      sort?: string;
+    }
+  ) => {
     const { offset = 0, limit = 10, sort = 'Alphabetic' } = filterOptions;
 
     const query = buildFilterQuery(filterOptions);
@@ -29,7 +35,8 @@ class UnitService {
       query,
       sortCriteria,
       offset,
-      limit
+      limit,
+      String(filterOptions.search ?? '')
     );
   };
 
@@ -43,6 +50,15 @@ class UnitService {
         return await UnitRepository.findMostReviewedUnits(n);
       },
       CacheProvider.POPULAR_UNITS_TTL
+    );
+  };
+
+  static fetchReviewedPerFaculty = async () => {
+    const schools = await UnitRepository.countBySchool(
+      buildFilterQuery({ showReviewed: 'true' })
+    );
+    return Object.fromEntries(
+      schools.map(({ _id, units }) => [_id.replace('Faculty of ', ''), units])
     );
   };
 

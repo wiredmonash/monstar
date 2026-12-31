@@ -61,6 +61,7 @@ export class NavbarComponent implements OnInit {
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
     { label: 'Student Roles', icon: 'pi pi-briefcase', route: '/jobs' },
+    { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
     { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
     { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
@@ -104,9 +105,6 @@ export class NavbarComponent implements OnInit {
     this.updateNavbarColor();
   }
 
-  /**
-   * Updates the navbar color based n the current route
-   */
   private updateNavbarColor(): void {
     this.navbarColor =
       this.router.url === '/' ? 'var(--primary-color)' : 'var(--fg-dark-color)';
