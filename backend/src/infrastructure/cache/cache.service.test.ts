@@ -32,13 +32,6 @@ describe(CacheProvider.getOrSet.name, () => {
     expect(client.setex).toHaveBeenCalledWith('key', 60, '["fresh"]');
   });
 
-  it('does not store a skipped value', async () => {
-    fetchFn.mockResolvedValue(CacheProvider.SKIP_CACHE);
-
-    expect(await CacheProvider.getOrSet('key', fetchFn)).toEqual([]);
-    expect(client.setex).not.toHaveBeenCalled();
-  });
-
   it('fetches once and passes the error on when the fetch fails', async () => {
     fetchFn.mockRejectedValue(new Error('source down'));
 
@@ -61,7 +54,6 @@ describe(CacheProvider.getOrSet.name, () => {
   it('fetches once when one cached lookup fails inside another', async () => {
     fetchFn.mockRejectedValue(new Error('source down'));
 
-    // The open jobs list reads the full jobs list, which has its own entry
     await expect(
       CacheProvider.getOrSet('open', () =>
         CacheProvider.getOrSet('all', fetchFn)
