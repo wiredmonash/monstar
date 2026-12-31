@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   HostListener,
-  Input,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
@@ -29,9 +28,6 @@ import { NotificationCardComponent } from '../notification-card/notification-car
   styleUrl: './notifications-popup.component.scss',
 })
 export class NotificationsPopupComponent {
-  @Input()
-  profileColor!: string;
-
   user: IUser | null = null;
   notifications: Notification[] = [];
   open = false;

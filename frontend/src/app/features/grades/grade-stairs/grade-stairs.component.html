@@ -1,0 +1,36 @@
+<section>
+  <div class="words">
+    <h2>What do I need in the exam?</h2>
+    <p>The grade calculator tells you, and it does your WAM too.</p>
+    <a
+      pButton
+      routerLink="/grades"
+      label="Work out yours"
+      icon="pi pi-calculator"
+      [rounded]="true"
+      [raised]="true"
+    ></a>
+    <small>
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      @if (!user()) {
+        Needs a Monash sign-in.<br />
+      }
+      Only you can see your marks.
+    </small>
+  </div>
+
+  <small class="example">Example: 78 and 17/20 so far, exam worth 50%</small>
+
+  <ol #stairs [class.in-view]="inView()">
+    <li class="p" [style.--need]="18.2">
+      <img src="emotes/emote-fine-256.webp" alt="" />
+      <b>18.2%</b> for a P
+    </li>
+    <li class="c" [style.--need]="38.2"><b>38.2%</b> for a C</li>
+    <li class="d" [style.--need]="58.2"><b>58.2%</b> for a D</li>
+    <li class="hd" [style.--need]="78.2">
+      <img src="emotes/emote-cool-256.webp" alt="" />
+      <b>78.2%</b> for an HD
+    </li>
+  </ol>
+</section>
