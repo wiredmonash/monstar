@@ -120,10 +120,11 @@ describe('sessionLockInterceptor', () => {
   });
 
   it('goes ahead when a frozen tab never frees the lock', async () => {
-    spyOn(window, 'setTimeout').and.callFake(((run: () => void, ms: number) =>
-      realSetTimeout(run, ms === MAX_SESSION_WAIT ? 1 : ms)) as never);
     await otherTabHoldsLock();
+    jasmine.clock().install();
     http.post(`${users}/google/authenticate`, {}).subscribe();
+    jasmine.clock().tick(MAX_SESSION_WAIT);
+    jasmine.clock().uninstall();
     (await sent(`${users}/google/authenticate`)).flush({});
   });
 
@@ -134,11 +135,12 @@ describe('sessionLockInterceptor', () => {
   });
 
   it('sends requests straight away without the Web Locks API', () => {
-    const locks = spyOnProperty(navigator, 'locks').and.returnValue(
-      undefined as never
-    );
+    Object.defineProperty(navigator, 'locks', {
+      value: undefined,
+      configurable: true,
+    });
     http.post(`${users}/refresh`, {}).subscribe();
+    Reflect.deleteProperty(navigator, 'locks');
     httpMock.expectOne(`${users}/refresh`).flush({});
-    locks.and.callThrough();
   });
 });

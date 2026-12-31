@@ -3,7 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { gpa, wam } from '../engine/grade-math';
 import { splitUnits } from '../engine/grade-record';
-import { GradeStore } from '../grade.store';
+import { GradesService } from '../grades.service';
 
 @Component({
   selector: 'app-grades-summary',
@@ -32,7 +32,7 @@ import { GradeStore } from '../grade.store';
   styleUrl: './grades-summary.component.scss',
 })
 export class GradesSummaryComponent {
-  private readonly record = inject(GradeStore).record;
+  private readonly record = inject(GradesService).record;
   private readonly done = computed(() => splitUnits(this.record().units).done);
 
   protected readonly malaysia = computed(() => this.record().malaysia);

@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 import { IUnit } from '@features/units/unit.schema';
@@ -27,6 +28,7 @@ describe('HomeComponent popular units', () => {
       remove: {
         imports: [
           FaqComponent,
+          GradeStairsComponent,
           HeroComponent,
           SponsorsComponent,
           UnitCardComponent,

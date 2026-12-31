@@ -4,13 +4,13 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { finalize } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { StudentKeyService } from './student-key.service';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { ACCOUNT_KEY, UserService } from './user.service';
 
 const user = { _id: 'u1', email: 'a@student.monash.edu' } as IUser;
-const other = { _id: 'u2', email: 'b@student.monash.edu' } as IUser;
 
 describe('UserService session state', () => {
   let service: UserService;
@@ -108,100 +108,65 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
-  it('has the user by the time the startup check counts as done', () => {
-    let checkedBeforeUser = true;
-    service.currentUser$.subscribe((current) => {
-      if (current) checkedBeforeUser = service.sessionChecked();
+  it('gets the key to the marks before it says who signed in', async () => {
+    const studentKey = TestBed.inject(StudentKeyService);
+    const signedIn = spyOn(studentKey, 'signedIn').and.callFake(async () =>
+      expect(service.currentUserValue).toBeNull()
+    );
+
+    const done = firstValueFrom(service.googleAuthenticate('token'));
+    const signIn = httpMock.expectOne(`${v2}/users/google/authenticate`);
+    expect(signIn.request.body).toEqual({
+      idToken: 'token',
+      secret: studentKey.secret,
     });
-    service.checkSession();
-    httpMock
-      .expectOne(`${v2}/users/validate`)
-      .flush({ message: 'Authenticated', data: user });
+    signIn.flush({ message: 'Login successful', data: user });
+    await done;
 
-    expect(checkedBeforeUser).toBeFalse();
-    expect(service.sessionChecked()).toBeTrue();
-  });
-
-  it('counts a failed startup check as done', () => {
-    service.checkSession();
-    httpMock
-      .expectOne(`${v2}/users/validate`)
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-
-    expect(service.sessionChecked()).toBeTrue();
-    expect(service.currentUserValue).toBeNull();
+    expect(signedIn).toHaveBeenCalledOnceWith({
+      userId: 'u1',
+      idToken: 'token',
+    });
+    expect(service.currentUserValue).toEqual(user);
   });
 
   describe('when someone signs in or out while a check is running', () => {
     const validate = `${v2}/users/validate`;
     const signIn = `${v2}/users/google/authenticate`;
+    const other = { ...user, _id: 'u2' };
 
-    it('signs in only after the startup check found another account', () => {
+    beforeEach(() =>
+      spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo()
+    );
+
+    it('signs in only after the startup check found another account', async () => {
       service.checkSession();
-      service.googleAuthenticate('token').subscribe();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
       httpMock.expectNone(signIn);
 
       httpMock.expectOne(validate).flush({ message: '', data: other });
       httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
 
       expect(service.currentUserValue).toEqual(user);
     });
 
-    it('signs in only after the startup check failed', () => {
+    it('signs in only after the startup check failed', async () => {
       service.checkSession();
-      service.googleAuthenticate('token').subscribe();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
       httpMock.expectNone(signIn);
 
       httpMock
         .expectOne(validate)
         .flush(null, { status: 401, statusText: 'Unauthorized' });
       httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
 
-      expect(service.currentUserValue).toEqual(user);
-    });
-
-    it('ignores an answer that arrives after a sign-in', () => {
-      service.validateSession().subscribe();
-      service.googleAuthenticate('token').subscribe();
-      httpMock.expectOne(signIn).flush({ message: '', data: user });
-      httpMock.expectOne(validate).flush({ message: '', data: other });
-
-      expect(service.currentUserValue).toEqual(user);
-    });
-
-    // Pages wait for the end of a check before they show anything of the user's
-    it('still ends a check whose late answer it ignores', () => {
-      let ended = false;
-      service
-        .validateSession()
-        .pipe(finalize(() => (ended = true)))
-        .subscribe();
-      service.googleAuthenticate('token').subscribe();
-      httpMock.expectOne(signIn).flush({ message: '', data: user });
-      expect(ended).toBeFalse();
-      httpMock.expectOne(validate).flush({ message: '', data: other });
-
-      expect(ended).toBeTrue();
-      expect(service.currentUserValue).toEqual(user);
-    });
-
-    it('still ends a check that fails after a sign-in', () => {
-      let ended = false;
-      service
-        .validateSession()
-        .pipe(finalize(() => (ended = true)))
-        .subscribe({ error: () => undefined });
-      service.googleAuthenticate('token').subscribe();
-      httpMock.expectOne(signIn).flush({ message: '', data: user });
-      httpMock
-        .expectOne(validate)
-        .flush(null, { status: 401, statusText: 'Unauthorized' });
-
-      expect(ended).toBeTrue();
       expect(service.currentUserValue).toEqual(user);
     });
 
     it('ignores an answer that arrives after a logout', () => {
+      validateAs(user._id);
       service.validateSession().subscribe();
       service.logout().subscribe();
       httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
@@ -211,6 +176,7 @@ describe('UserService session state', () => {
     });
 
     it('ignores an answer that arrives after the account is deleted', () => {
+      validateAs(user._id);
       service.validateSession().subscribe();
       service.deleteAccount(user._id).subscribe();
       httpMock
@@ -221,10 +187,11 @@ describe('UserService session state', () => {
       expect(service.currentUserValue).toBeNull();
     });
 
-    it('does not give a new username to another account', () => {
+    it('does not give a new username to another account', async () => {
       service.updateUsername(user._id, 'renamed').subscribe();
-      service.googleAuthenticate('token').subscribe();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
       httpMock.expectOne(signIn).flush({ message: '', data: other });
+      await signedIn;
       httpMock
         .expectOne(`${v2}/users/update/${user._id}`)
         .flush({ message: '', username: 'renamed' });
@@ -261,6 +228,18 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('sends credentials on authed reads and updates', () => {
+    service.me().subscribe();
+    const meReq = httpMock.expectOne(`${v2}/users/me`);
+    expect(meReq.request.withCredentials).toBeTrue();
+    meReq.flush(user);
+
+    service.updateUsername('u1', 'newname').subscribe();
+    const updateReq = httpMock.expectOne(`${v2}/users/update/u1`);
+    expect(updateReq.request.withCredentials).toBeTrue();
+    updateReq.flush({ message: 'ok', username: 'newname' });
+  });
+
   it('clearSession drops the user without a backend call', () => {
     service.validateSession().subscribe();
     httpMock
@@ -275,25 +254,50 @@ describe('UserService session state', () => {
   });
 
   it('says when the first session check has ended, after setting the user', () => {
-    const seen: [boolean, string | undefined][] = [];
+    const seen: [boolean | undefined, string | undefined][] = [];
     service.sessionAnswered$.subscribe((answered) =>
       seen.push([answered, service.getId()])
     );
     validateAs('u1');
     expect(seen).toEqual([
-      [false, undefined],
+      [undefined, undefined],
       [true, 'u1'],
     ]);
   });
 
-  it('counts a failed session check as an answer', () => {
-    let answered = false;
+  it('tells a server that fails from one that says nobody is signed in', () => {
+    let answered: boolean | undefined;
     service.sessionAnswered$.subscribe((value) => (answered = value));
-    service.validateSession().subscribe({ error: () => undefined });
-    expect(answered).toBeFalse();
+    const checked = (status: number) => {
+      service.validateSession().subscribe({ error: () => undefined });
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .error(new ProgressEvent('error'), { status });
+      return answered;
+    };
+    expect(answered).toBeUndefined();
+    expect(checked(0)).toBeFalse();
+    expect(checked(500)).toBeFalse();
+    expect(checked(403)).toBeTrue();
+  });
+
+  it('ignores a session check that ends after somebody signed in', async () => {
+    let answered: boolean | undefined;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
+    spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo();
+    const checks = [1, 2].map(() => {
+      service.validateSession().subscribe({ error: () => undefined });
+      return httpMock.match(`${v2}/users/validate`)[0];
+    });
+    const done = firstValueFrom(service.googleAuthenticate('token'));
     httpMock
-      .expectOne(`${v2}/users/validate`)
-      .error(new ProgressEvent('error'));
+      .expectOne(`${v2}/users/google/authenticate`)
+      .flush({ message: 'Login successful', data: user });
+    await done;
+    expect(answered).toBeTrue();
+    checks[0].flush({ message: 'Not authenticated', data: null });
+    checks[1].error(new ProgressEvent('error'), { status: 500 });
+    expect(service.currentUserValue).toEqual(user);
     expect(answered).toBeTrue();
   });
 

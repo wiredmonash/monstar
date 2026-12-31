@@ -21,7 +21,6 @@ import { navigationErrorHandler } from '@shared/navigation-error.handler';
 import { UserService } from '@features/users/user.service';
 
 function initializeAuth(userService: UserService) {
-  // Returns nothing to wait for, so the page shows while the check runs
   return () => userService.checkSession();
 }
 

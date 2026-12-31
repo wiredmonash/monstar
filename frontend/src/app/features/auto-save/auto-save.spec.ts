@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { mergeLists } from './merge';
-import { Known, SaveKind, unsentKey } from './save-kind';
-import { SaveApi, AutoSave } from './auto-save';
+import { AutoSave, unsentKey } from './auto-save';
+import { Known, SaveApi, SaveKind } from './auto-save.types';
+import { mergeLists } from './merge.helper';
 
 type Marks = Record<string, number>;
 
 const kind: SaveKind<Marks> = {
   name: 'grades',
-  read: (raw) => {
-    const marks = raw as Marks;
-    if (Object.values(marks).some((mark) => typeof mark !== 'number'))
-      throw new Error('Not marks');
-    return marks;
-  },
+  read: (raw) =>
+    Object.fromEntries(
+      Object.entries(raw ?? {}).map(([code, mark]) => {
+        if (typeof mark !== 'number') throw new Error('Not marks');
+        return [code, mark];
+      })
+    ),
   merge: (base, mine, theirs, prefer) => {
     const list = (marks: Marks | null) => Object.entries(marks ?? {});
     const { items, clashes } = mergeLists({
@@ -38,7 +39,12 @@ class Server implements SaveApi {
   }
 
   saveElsewhere(data: Marks, userId = 'ann') {
-    this.saves.set(userId, { version: this.of(userId).version + 1, data });
+    const { version, edits = [] } = this.of(userId);
+    this.saves.set(userId, {
+      version: version + 1,
+      data,
+      edits: [`elsewhere ${version}`, ...edits],
+    });
   }
 
   async get(userId: string) {
@@ -46,7 +52,7 @@ class Server implements SaveApi {
     return this.of(userId);
   }
 
-  async put(userId: string, _: string, { version, data }: Known) {
+  async put(userId: string, _: string, { version, data, edits }: Known) {
     this.puts++;
     const fail = (status: number, error?: unknown) => {
       throw new HttpErrorResponse({ status, error });
@@ -55,7 +61,7 @@ class Server implements SaveApi {
     if (this.refuses) fail(this.refuses);
     const now = this.of(userId);
     if (now.version !== version) fail(409, now);
-    this.saves.set(userId, { version: version + 1, data });
+    this.saves.set(userId, { version: version + 1, data, edits });
     if (this.losesAnswers) fail(504);
     return { version: version + 1, data: null };
   }
@@ -85,6 +91,24 @@ describe('AutoSave', () => {
     const tab = new AutoSave(kind, server);
     await signIn('ann', tab);
     return tab;
+  };
+  const openSlowly = () => {
+    const held: (() => void)[] = [];
+    const hold = async <R>(answer: Promise<R>) => {
+      const release = new Promise<void>((resolve) => held.push(resolve));
+      await Promise.allSettled([answer, release]);
+      return answer;
+    };
+    const slow = new AutoSave(kind, {
+      get: (userId) => hold(server.get(userId)),
+      put: (userId, name, edit) => hold(server.put(userId, name, edit)),
+    });
+    slow.switchTo('ann');
+    const nextAnswer = async () => {
+      held.shift()?.();
+      await wait();
+    };
+    return { slow, nextAnswer };
   };
   const inTab = async (act: () => unknown, other: AutoSave<Marks>) => {
     const before = { ...localStorage };
@@ -224,6 +248,69 @@ describe('AutoSave', () => {
     });
   });
 
+  describe('flushed after a finished number', () => {
+    it('sends the next number right after the save on its way', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await nextAnswer();
+      slow.set({ FIT1: 72 });
+      void slow.flush();
+      await answers();
+      expect(server.of().data).toEqual({ FIT1: 72 });
+      slow.set({ FIT1: 72.5 });
+      void slow.flush();
+      await answers();
+      expect(server.puts).toBe(1);
+      await nextAnswer();
+      expect(server.of().data).toEqual({ FIT1: 72.5 });
+      await nextAnswer();
+      expect(slow.status()).toBe('account');
+      expect(server.puts).toBe(2);
+    });
+
+    it('sends the next number right after a save that failed', async () => {
+      await signIn();
+      server.losesAnswers = true;
+      save.set({ FIT1: 60 });
+      await save.flush();
+      expect(save.status()).toBe('waiting');
+      server.losesAnswers = false;
+      save.set({ FIT1: 75 });
+      expect(await save.flush()).toBeTrue();
+      expect(server.of().data).toEqual({ FIT1: 75 });
+    });
+
+    it('does not send every letter that is typed after a number', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await nextAnswer();
+      slow.set({ FIT1: 75 });
+      void slow.flush();
+      for (let letters = 1; letters <= 12; letters++) {
+        await answers();
+        slow.set({ FIT1: 75, FIT2: letters });
+        await nextAnswer();
+      }
+      expect(server.puts).toBe(3);
+      await wait(1000);
+      expect(server.puts).toBe(4);
+      expect(server.of().data).toEqual({ FIT1: 75, FIT2: 12 });
+    });
+
+    it('tries again soon, however many numbers failed', async () => {
+      await signIn();
+      server.online = false;
+      for (const mark of [61, 72, 83, 94]) {
+        save.set({ FIT1: mark });
+        await save.flush();
+      }
+      expect(save.status()).toBe('waiting');
+      server.online = true;
+      await wait(5000);
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.of().data).toEqual({ FIT1: 94 });
+    });
+  });
+
   describe('with another device', () => {
     beforeEach(async () => {
       server.saveElsewhere({ FIT1: 70, FIT2: 60 });
@@ -270,6 +357,75 @@ describe('AutoSave', () => {
       await wait(1000);
       expect(save.status()).toBe('account');
       expect(server.of().data).toEqual({ FIT1: 77, FIT2: 60 });
+    });
+
+    describe('when the page closed before the answer came', () => {
+      beforeEach(async () => {
+        server.losesAnswers = true;
+        save.set({ FIT1: 75, FIT2: 60, FIT3: 50 });
+        await wait(1000);
+        server.losesAnswers = false;
+      });
+
+      const comeBack = async () => {
+        const later = await open();
+        await wait(1000);
+        expect(later.status()).toBe('account');
+        expect(server.of().data).toEqual(later.data());
+        return later.data();
+      };
+
+      it('does not ask about a mark that changed twice', async () => {
+        save.set({ FIT1: 77, FIT2: 60, FIT3: 50 });
+        expect(await comeBack()).toEqual({ FIT1: 77, FIT2: 60, FIT3: 50 });
+      });
+
+      it('leaves out a unit that was added and removed', async () => {
+        save.set({ FIT1: 75, FIT2: 60 });
+        expect(await comeBack()).toEqual({ FIT1: 75, FIT2: 60 });
+      });
+
+      it('takes what another device made of it since', async () => {
+        server.saveElsewhere({ FIT1: 80, FIT2: 60 });
+        expect(await comeBack()).toEqual({ FIT1: 80, FIT2: 60 });
+      });
+
+      it('still asks when both changed it since', async () => {
+        save.set({ FIT1: 77, FIT2: 60, FIT3: 50 });
+        server.saveElsewhere({ FIT1: 80, FIT2: 60, FIT3: 50 });
+        expect((await open()).clashes()).toEqual(['FIT1']);
+      });
+    });
+
+    it('undoes a save that arrives after its edit was taken back', async () => {
+      const arrivals: (() => void)[] = [];
+      const slow = new AutoSave(kind, {
+        get: (userId) => server.get(userId),
+        put: async (...save) => {
+          await new Promise<void>((resolve) => arrivals.push(resolve));
+          return server.put(...save);
+        },
+      });
+      await signIn('ann', slow);
+      slow.set({ FIT1: 75, FIT2: 60 });
+      await wait(1000);
+      slow.set({ FIT1: 70, FIT2: 60 });
+      const later = await open();
+      arrivals.forEach((arrive) => arrive());
+      await wait(1000);
+      expect(later.status()).toBe('account');
+      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
+    });
+
+    it('puts its marks back when the server was restored', async () => {
+      const backup = server.of();
+      save.set({ FIT1: 75, FIT2: 60 });
+      await wait(1000);
+      server.saves.set('ann', backup);
+      save.set({ FIT1: 75, FIT2: 65 });
+      await wait(1000);
+      expect(save.status()).toBe('account');
+      expect(server.of().data).toEqual({ FIT1: 75, FIT2: 65 });
     });
 
     it('looks for news when the student comes back', async () => {
@@ -323,8 +479,8 @@ describe('AutoSave', () => {
       server.saveElsewhere({ FIT1: 80 });
       await lookAgain(save);
       await inTab(() => other.set({ FIT1: 75 }), save);
-      expect(save.status()).toBe('clash');
       await wait(10_000);
+      expect(save.status()).toBe('clash');
       expect(server.of().data).toEqual({ FIT1: 80 });
     });
 
@@ -361,39 +517,68 @@ describe('AutoSave', () => {
       save.set({ FIT1: 70, FIT2: 50 });
       await wait(1000);
       expect(save.status()).toBe('account');
-      expect(server.of()).toEqual({
-        version: 2,
-        data: { FIT1: 70, FIT2: 50 },
-      });
+      expect(server.of().version).toBe(2);
+      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 50 });
     });
 
-    it('sends nothing for an edit taken back after the other tab saved', async () => {
-      await inTab(() => other.set({ FIT1: 70 }), save);
-      await inTab(() => other.flush(), save);
-      const { puts } = server;
+    it('does not ask again what was answered while it slept', async () => {
+      server.saveElsewhere({ FIT1: 80 });
+      await inTab(() => other.set({ FIT1: 75 }), save);
+      await other.flush();
+      expect(other.status()).toBe('clash');
+      other.settle('theirs');
+      await other.flush();
+      save.wake();
+      await wait();
+      expect(save.status()).toBe('account');
+      expect(save.data()).toEqual({ FIT1: 80 });
+    });
+
+    it('checks with the account before it takes an edit as saved', async () => {
       save.set({ FIT1: 75 });
-      save.set({ FIT1: 70 });
+      await inTab(() => localStorage.clear(), save);
       await wait(1000);
       expect(save.status()).toBe('account');
-      expect(server.puts).toBe(puts);
+      expect(server.of().data).toEqual({ FIT1: 75 });
+    });
+
+    it('keeps its newer edit here when a slow tab stores an older one', async () => {
+      await inTab(() => other.set({ FIT1: 70 }), save);
+      const older = { ...localStorage };
+      save.set({ FIT1: 75 });
+      await inTab(() => Object.assign(localStorage, older), save);
+      save.switchTo(null);
+      expect((await open()).data()).toEqual({ FIT1: 75 });
+    });
+
+    it('does not forget what it sent when older news comes late', async () => {
+      const key = unsentKey('grades', 'ann');
+      other.set({ FIT1: 70 });
+      const newValue = localStorage.getItem(key);
+      server.saveElsewhere({ FIT2: 60 });
+      server.losesAnswers = true;
+      const tab = await open();
+      server.losesAnswers = false;
+      tab.followTab(new StorageEvent('storage', { key, newValue }));
+      server.saveElsewhere({ FIT2: 60 });
+      tab.set({ ...tab.data(), FIT3: 50 });
+      await tab.flush();
+      expect(server.of().data).toEqual({ FIT2: 60, FIT3: 50 });
+    });
+
+    it('does not overwrite what a closed tab left here', async () => {
+      server.online = false;
+      await inTab(() => other.set({ FIT1: 70 }), save);
+      other.set({ FIT1: 75 });
+      other.switchTo(null);
+      save.wake();
+      await wait();
+      server.online = true;
+      expect((await open()).data()).toEqual({ FIT1: 75 });
     });
 
     it('keeps the newest edit when a late answer finds it saved', async () => {
-      const held: (() => void)[] = [];
-      const hold = async <R>(answer: Promise<R>) => {
-        const release = new Promise<void>((resolve) => held.push(resolve));
-        await Promise.allSettled([answer, release]);
-        return answer;
-      };
-      const nextAnswer = async () => {
-        held.shift()?.();
-        await wait();
-      };
-      const slow = new AutoSave(kind, {
-        get: (userId) => hold(server.get(userId)),
-        put: (userId, name, edit) => hold(server.put(userId, name, edit)),
-      });
-      slow.switchTo('ann');
+      const { slow, nextAnswer } = openSlowly();
       await nextAnswer();
       await inTab(() => other.set({ FIT1: 70 }), slow);
       await inTab(() => other.flush(), slow);
@@ -407,6 +592,43 @@ describe('AutoSave', () => {
       expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
       expect(slow.data()).toEqual({ FIT1: 70, FIT2: 60 });
       expect(slow.status()).toBe('account');
+    });
+
+    it('looks again when the other tab saves while it loads', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await inTab(() => other.set({ FIT1: 70 }), slow);
+      await inTab(() => other.flush(), slow);
+      for (let i = 0; i < 2; i++) await nextAnswer();
+      expect(slow.data()).toEqual({ FIT1: 70 });
+    });
+
+    it('does not go back to a first answer older than what it saved', async () => {
+      server.saveElsewhere({ FIT1: 50 });
+      await lookAgain(other);
+      const { slow, nextAnswer } = openSlowly();
+      other.set({ FIT1: 70 });
+      await other.flush();
+      other.set({ FIT1: 70, FIT2: 60 });
+      for (let i = 0; i < 5; i++) await nextAnswer();
+      expect(slow.data()).toEqual({ FIT1: 70, FIT2: 60 });
+      expect(server.of().data).toEqual({ FIT1: 70, FIT2: 60 });
+    });
+
+    it('does not ask about a refusal older than what it saved', async () => {
+      const { slow, nextAnswer } = openSlowly();
+      await nextAnswer();
+      await inTab(() => other.set({ FIT1: 70 }), slow);
+      await inTab(async () => {
+        other.sendNow();
+        slow.sendNow();
+        await answers();
+      }, slow);
+      await inTab(() => other.set({ FIT1: 75 }), slow);
+      await inTab(() => other.flush(), slow);
+      await inTab(() => other.set({ FIT1: 80 }), slow);
+      await nextAnswer();
+      expect(slow.status()).toBe('saving');
+      expect(slow.data()).toEqual({ FIT1: 80 });
     });
   });
 
@@ -423,14 +645,13 @@ describe('AutoSave', () => {
       expect(server.of('bob').data).toBeNull();
     });
 
-    it('keeps unsent edits for her alone, and says they are there', async () => {
+    it('keeps unsent edits for her alone', async () => {
       await signIn();
       server.online = false;
       save.set({ FIT1: 70 });
       expect(await save.flush()).toBeFalse();
       save.switchTo(null);
       expect(save.data()).toBeNull();
-      expect(save.signInToSave()).toBeTrue();
 
       server.online = true;
       await signIn('bob');
@@ -448,7 +669,6 @@ describe('AutoSave', () => {
       const sent = save.flush();
       save.switchTo(null);
       expect(await sent).toBeFalse();
-      expect(save.signInToSave()).toBeTrue();
     });
 
     it('forgets unsent edits when told to', async () => {
@@ -458,7 +678,6 @@ describe('AutoSave', () => {
       save.switchTo(null);
       save.forget('ann');
       expect(localStorage.getItem(unsentKey('grades', 'ann'))).toBeNull();
-      expect(save.signInToSave()).toBeFalse();
     });
 
     it('ignores an answer for the account before', async () => {

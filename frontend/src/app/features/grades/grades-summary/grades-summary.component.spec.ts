@@ -2,13 +2,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD, GradeRecord, parseRecord } from '../engine/grade-record';
+import { EMPTY_RECORD } from '../engine/grade-record';
+import { GradeRecord, RecordUnit } from '../engine/grade-record.types';
 import { GradesSummaryComponent } from './grades-summary.component';
 
 describe('GradesSummaryComponent', () => {
   const data = signal<GradeRecord | null>(null);
 
-  const unit = {
+  const unit: RecordUnit = {
     id: crypto.randomUUID(),
     code: 'FIT2004',
     name: '',
@@ -19,16 +20,16 @@ describe('GradesSummaryComponent', () => {
     outcome: null,
     guess: null,
   };
-  const save = (units: object[]) =>
-    data.set(parseRecord(JSON.stringify({ ...EMPTY_RECORD, units })));
+  const save = (units: RecordUnit[]) => data.set({ ...EMPTY_RECORD, units });
 
   function render() {
     const fixture = TestBed.createComponent(GradesSummaryComponent);
     fixture.detectChanges();
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+    const page: HTMLElement = fixture.nativeElement;
+    const link = page.querySelector('a');
     return {
-      href: link.getAttribute('href'),
-      text: link.textContent!.replace(/\s+/g, ' ').trim(),
+      href: link?.getAttribute('href'),
+      text: link?.textContent?.replace(/\s+/g, ' ').trim(),
     };
   }
 

@@ -10,6 +10,7 @@ import {
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { environment } from 'environments/environment';
 import { authInterceptor } from './auth.interceptor';
+import { StudentKeyService } from './student-key.service';
 import { IUser } from './user.schema';
 import { UserService } from './user.service';
 
@@ -47,6 +48,10 @@ describe('UserService with other tabs', () => {
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        {
+          provide: StudentKeyService,
+          useValue: { signedIn: () => Promise.resolve() },
+        },
       ],
     });
     service = TestBed.inject(UserService);
@@ -122,7 +127,7 @@ describe('UserService with other tabs', () => {
     expect(service.currentUserValue).toEqual(second);
   });
 
-  it('confirms no account until the server has said whose cookies it has', () => {
+  it('confirms no account until the server has said whose cookies it has', fakeAsync(() => {
     const confirmed: (string | null)[] = [];
     service.confirmedAccount$.subscribe((id) => confirmed.push(id));
     const news = () => confirmed.splice(0);
@@ -146,7 +151,13 @@ describe('UserService with other tabs', () => {
     otherTab('');
     service.googleAuthenticate('token').subscribe();
     httpMock.expectOne(signIn).flush({ message: '', data: second });
+    tick();
     answer(first);
+    expect(news()).toEqual([null, 'u2']);
+
+    service.googleAuthenticate('token').subscribe();
+    httpMock.expectOne(signIn).flush({ message: '', data: second });
+    tick();
     expect(news()).toEqual([null, 'u2']);
 
     otherTab('');
@@ -154,6 +165,22 @@ describe('UserService with other tabs', () => {
       .expectOne(validate)
       .flush(null, { status: 403, statusText: 'Forbidden' });
     expect(news()).toEqual([null]);
+    tick(30_000);
+  }));
+
+  it('asks again on the next visit if the startup check had no answer', () => {
+    const confirmed: (string | null)[] = [];
+    service.confirmedAccount$.subscribe((id) => confirmed.push(id));
+    const comeBack = () =>
+      document.dispatchEvent(new Event('visibilitychange'));
+    localStorage.setItem(KEY, 'u1');
+    httpMock.expectOne(validate).error(new ProgressEvent('error'));
+    comeBack();
+    httpMock.expectOne(validate).error(new ProgressEvent('error'));
+    expect(confirmed).toEqual([]);
+    comeBack();
+    answer(first);
+    expect(confirmed).toEqual(['u1']);
   });
 
   it('does not keep asking about a session that has expired', () => {
@@ -183,6 +210,28 @@ describe('UserService with other tabs', () => {
     tick(60_000);
     httpMock.expectNone(validate);
   }));
+
+  it('shows nobody and stops asking once the account is deleted', fakeAsync(() => {
+    answer(first);
+    otherTab('');
+    httpMock
+      .expectOne(validate)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    expect(service.currentUserValue).toBeNull();
+    tick(60_000);
+    httpMock.expectNone(validate);
+  }));
+
+  it('waits for the new answer when an older question fails', () => {
+    let answered: boolean | undefined;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
+    const startup = httpMock.expectOne(validate);
+    otherTab('u2');
+    startup.error(new ProgressEvent('error'));
+    expect(answered).toBeUndefined();
+    answer(second);
+    expect(answered).toBeTrue();
+  });
 
   it('does not hide a sign-in elsewhere behind a startup answer of nobody', () => {
     const startup = httpMock.expectOne(validate);
@@ -308,27 +357,31 @@ describe('UserService with other tabs', () => {
     expect(service.getId()).toBe('u3');
   });
 
-  it('keeps a sign-in here over an older question about another tab', () => {
+  it('keeps a sign-in here over an older question about another tab', fakeAsync(() => {
     answer(first);
     otherTab('');
     const question = httpMock.expectOne(validate);
     service.googleAuthenticate('token').subscribe();
     httpMock.expectOne(signIn).flush({ message: '', data: second });
+    tick();
     question.flush(null, unauthorized);
     httpMock.expectOne(refresh).flush({});
     answer(second);
     expect(service.currentUserValue).toEqual(second);
     expect(localStorage.getItem(KEY)).toBe('u2');
-  });
+  }));
 
   it('signs in after a while even if the startup check never ends', fakeAsync(() => {
+    let answered: boolean | undefined;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
     const startup = httpMock.expectOne(validate);
     service.googleAuthenticate('token').subscribe();
     tick(9_000);
     httpMock.expectNone(signIn);
     tick(2_000);
     httpMock.expectOne(signIn).flush({ message: '', data: second });
-    expect(service.sessionChecked()).toBeTrue();
+    tick();
+    expect(answered).toBeTrue();
     startup.flush({ message: '', data: first });
     expect(service.currentUserValue).toEqual(second);
   }));

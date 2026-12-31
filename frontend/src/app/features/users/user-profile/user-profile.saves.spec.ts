@@ -1,9 +1,13 @@
-import { TestBed } from '@angular/core/testing';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { MessageService } from 'primeng/api';
-import { of, throwError } from 'rxjs';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { IUser } from '../user.schema';
 import { UserService } from '../user.service';
 import { UserProfileComponent } from './user-profile.component';
 
@@ -20,16 +24,21 @@ describe('UserProfileComponent and unsaved marks', () => {
         logout: of({ message: '' }),
         deleteAccount: of({ message: '' }),
       },
-      { currentUser$: of(null), currentUserValue: null }
+      {
+        currentUser$: of(null),
+        currentUserValue: null,
+        sessionAnswered$: of(true),
+      }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
+    const navigate = jasmine.createSpy('navigate');
     TestBed.configureTestingModule({
       providers: [
         { provide: AutoSaveService, useValue: saves },
         { provide: UserService, useValue: users },
         { provide: MessageService, useValue: messages },
         { provide: ReviewService, useValue: {} },
-        { provide: Router, useValue: { navigate: () => undefined } },
+        { provide: Router, useValue: { navigate } },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({})) },
@@ -39,7 +48,7 @@ describe('UserProfileComponent and unsaved marks', () => {
     const profile = TestBed.runInInjectionContext(
       () => new UserProfileComponent()
     );
-    return { saves, users, messages, profile };
+    return { saves, users, messages, navigate, profile };
   };
 
   it('saves first, then signs out and clears this browser', async () => {
@@ -55,6 +64,26 @@ describe('UserProfileComponent and unsaved marks', () => {
     await profile.logout();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
+
+  it('goes home only once this browser has forgotten the student', fakeAsync(() => {
+    const { saves, navigate, profile } = setUp();
+    for (const leave of [
+      () => void profile.logout(),
+      () => profile.deleteAccount(),
+    ]) {
+      const forgotten = new Subject<void>();
+      saves.forget.and.returnValue(firstValueFrom(forgotten));
+      navigate.calls.reset();
+
+      leave();
+      tick();
+      expect(navigate).not.toHaveBeenCalled();
+
+      forgotten.next();
+      tick();
+      expect(navigate).toHaveBeenCalledOnceWith(['/']);
+    }
+  }));
 
   it('asks before it signs out with unsaved changes', async () => {
     jasmine.clock().install();
@@ -112,4 +141,115 @@ describe('UserProfileComponent and unsaved marks', () => {
     profile.deleteAccount();
     expect(saves.forget).toHaveBeenCalledOnceWith('ann');
   });
+});
+
+describe('UserProfileComponent logout button', () => {
+  const ann = { _id: 'ann', username: 'ann', profileImg: '' } as IUser;
+
+  const setUp = () => {
+    const saved = new Subject<boolean>();
+    const loggedOut = new Subject<{ message: string }>();
+    TestBed.configureTestingModule({
+      imports: [UserProfileComponent, NoopAnimationsModule],
+      providers: [
+        {
+          provide: AutoSaveService,
+          useValue: {
+            open: () => ({ status: signal('unreached') }),
+            flush: () => firstValueFrom(saved),
+            forget: () => undefined,
+          },
+        },
+        {
+          provide: UserService,
+          useValue: {
+            currentUser$: of(ann),
+            currentUserValue: ann,
+            sessionAnswered$: of(true),
+            getId: () => ann._id,
+            logout: () => loggedOut,
+          },
+        },
+        {
+          provide: ReviewService,
+          useValue: { getReviewsByUser: () => of([]) },
+        },
+        { provide: Router, useValue: { navigate: () => undefined } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ username: ann.username })),
+          },
+        },
+      ],
+    }).overrideComponent(UserProfileComponent, {
+      remove: { imports: [GradesSummaryComponent] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
+    const fixture = TestBed.createComponent(UserProfileComponent);
+    const says = () => {
+      tick();
+      fixture.detectChanges();
+      return button().textContent.trim();
+    };
+    const button = () =>
+      fixture.nativeElement.querySelector('app-logout-button button');
+    fixture.detectChanges();
+    fixture.detectChanges();
+    return { saved, loggedOut, button, says };
+  };
+
+  it('says what it is doing until the page is gone', fakeAsync(() => {
+    const { saved, loggedOut, button, says } = setUp();
+    expect(says()).toBe('Logout');
+    button().click();
+    expect(says()).toBe('Saving your marks…');
+    saved.next(true);
+    expect(says()).toBe('Logging out…');
+    loggedOut.next({ message: '' });
+    loggedOut.complete();
+    expect(says()).toBe('Logging out…');
+  }));
+
+  it('can be pressed again when the marks are not saved', fakeAsync(() => {
+    const { saved, button, says } = setUp();
+    button().click();
+    saved.next(false);
+    tick(1000);
+    expect(says()).toBe('Logout');
+    button().click();
+    saved.next(false);
+    expect(says()).toBe('Logging out…');
+  }));
+
+  it('takes a held Enter for one press', () => {
+    const { button } = setUp();
+    const buttons = button().closest('.logout-row').querySelectorAll('button');
+    expect(buttons.length).toBe(2);
+    for (const { key, repeat, ignored } of [
+      { key: 'Enter', repeat: false, ignored: false },
+      { key: 'Enter', repeat: true, ignored: true },
+      { key: 'Tab', repeat: true, ignored: false },
+    ])
+      for (const pressed of buttons) {
+        const press = new KeyboardEvent('keydown', {
+          key,
+          repeat,
+          cancelable: true,
+          bubbles: true,
+        });
+        pressed.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(ignored);
+      }
+  });
+
+  it('can be pressed again when the server fails', fakeAsync(() => {
+    const { saved, loggedOut, button, says } = setUp();
+    button().click();
+    saved.next(true);
+    tick();
+    loggedOut.error(new Error('500'));
+    expect(says()).toBe('Logout');
+    flush();
+  }));
 });
