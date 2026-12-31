@@ -2,8 +2,6 @@ import { Grade, Semester } from '@features/units/enums';
 import { IUnit } from '@features/units/unit.schema';
 import { IUser } from '@features/users/user.schema';
 
-type IReviewAuthor = Pick<IUser, '_id' | 'username' | 'profileImg'>;
-
 interface BaseReview {
   _id: string;
   title: string;
@@ -20,7 +18,7 @@ interface BaseReview {
   likes: number;
   dislikes: number;
 
-  author: string | IReviewAuthor;
+  author: string | IUser;
 
   createdAt: Date;
   updatedAt: Date;
@@ -31,7 +29,7 @@ export interface IReview extends BaseReview {
 }
 
 export interface IReviewAuthorPopulated extends BaseReview {
-  author: IReviewAuthor;
+  author: IUser;
   unit: string | IUnit | null;
 }
 

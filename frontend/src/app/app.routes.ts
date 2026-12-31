@@ -4,7 +4,6 @@ import { Routes, UrlMatcher } from '@angular/router';
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
-import { unitExistsGuard } from '@features/units/unit-overview/unit-exists.guard';
 import { authGuard } from '@features/users/auth.guard';
 
 const jobsPages: UrlMatcher = (segments) => {
@@ -43,7 +42,6 @@ export const routes: Routes = [
   },
   {
     path: 'unit/:unitcode',
-    canMatch: [unitExistsGuard],
     loadComponent: () =>
       import('@features/units/unit-overview/unit-overview.component').then(
         (m) => m.UnitOverviewComponent

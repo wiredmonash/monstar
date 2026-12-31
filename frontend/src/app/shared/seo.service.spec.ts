@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { BASE_URL } from './constants';
+import { BASE_URL, DEFAULT_TITLE } from './constants';
 import { SeoService } from './seo.service';
 
 describe('SeoService', () => {
@@ -18,8 +18,6 @@ describe('SeoService', () => {
   beforeEach(() => {
     // Specs of other pages can leave theirs behind
     removeCanonicals();
-    // What index.html ships with
-    document.title = 'Default title';
   });
 
   afterEach(() => {
@@ -35,18 +33,7 @@ describe('SeoService', () => {
     expect(canonicals()).toEqual(['https://site/unit/fit1045']);
 
     seo.clear();
-    expect(document.title).toBe('Default title');
+    expect(document.title).toBe(DEFAULT_TITLE);
     expect(canonicals()).toEqual([BASE_URL + '/']);
-  });
-
-  it('reads the default title of a page that arrives with its own', () => {
-    document.title = 'FIT1045 reviews';
-    const title = document.querySelector('title');
-    title?.setAttribute('data-default', 'Default title');
-    const seo = TestBed.inject(SeoService);
-    title?.removeAttribute('data-default');
-
-    seo.clear();
-    expect(document.title).toBe('Default title');
   });
 });

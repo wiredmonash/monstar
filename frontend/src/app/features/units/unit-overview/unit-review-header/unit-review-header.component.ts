@@ -122,9 +122,9 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
       if (!user) return state;
       if (!unit) return state;
 
-      state.hasReviewed = unit.reviews.some(
-        (r) => r.author?._id === user._id || user.reviews?.includes(r._id)
-      );
+      state.hasReviewed = user
+        ? !!unit.reviews.find((r) => r.author?._id === user._id)
+        : false;
       state.user = user;
       state.isLoading = false;
 

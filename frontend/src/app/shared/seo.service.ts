@@ -1,6 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { BASE_URL } from './constants';
+import { BASE_URL, DEFAULT_TITLE } from './constants';
 
 const selector = (key: string) =>
   key.startsWith('og:') ? `property='${key}'` : `name='${key}'`;
@@ -14,11 +14,6 @@ export class SeoService {
   private meta = inject(Meta);
   private title = inject(Title);
   private keys: string[] = [];
-
-  // What index.html ships with, read before any page writes its own
-  private defaultTitle =
-    document.querySelector('title')?.dataset['default'] ??
-    this.title.getTitle();
 
   /**
    * Set the page title and its meta tags. Keys starting with `og:` are written
@@ -66,7 +61,7 @@ export class SeoService {
    * leaving the page.
    */
   clear() {
-    this.title.setTitle(this.defaultTitle);
+    this.title.setTitle(DEFAULT_TITLE);
     this.setCanonical(BASE_URL + '/');
     document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));

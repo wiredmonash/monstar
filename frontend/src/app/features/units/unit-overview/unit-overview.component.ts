@@ -8,7 +8,6 @@ import {
   inject,
   OnDestroy,
   OnInit,
-  TransferState,
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,30 +31,21 @@ import {
   BehaviorSubject,
   catchError,
   combineLatest,
-  EMPTY,
   exhaustMap,
   filter,
   map,
   Observable,
   of,
   shareReplay,
-  startWith,
   switchMap,
   take,
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
-import { byMostLikes } from '@features/reviews/review-order.helper';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
-import {
-  keepPlaces,
-  keepScrollPosition,
-  takePrerenderedUnit,
-} from './prerendered-unit.helper';
-import { PlacedReview } from './prerendered-unit.types';
 
 @Component({
   selector: 'app-unit-overview',
@@ -94,11 +84,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private seo = inject(SeoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private transferState = inject(TransferState);
-
-  private isPrerendered = false;
-  private sentReviews: IReviewAuthorPopulated[] = [];
-  private hasAnswer = false;
 
   loadFailed = false;
 
@@ -118,29 +103,14 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadFailed = false;
       if (!code) return of(null);
 
-      const prerendered = takePrerenderedUnit(this.transferState, code);
-      if (prerendered) {
-        this.isPrerendered = true;
-        this.sentReviews = [...prerendered.reviews].sort(byMostLikes);
-        this.updateMetaTags(prerendered);
-      }
-
       const populateReviews = true;
       const populateReviewsAuthor = true;
-      const unit$ = this.getUnitService
+      return this.getUnitService
         .getByUnitcode(code, populateReviews, populateReviewsAuthor)
         .pipe(
-          map((unit) => ({
-            ...unit,
-            reviews: unit.reviews.filter((review) => review.author),
-          })),
           tap((unit) => {
-            this.hasAnswer = true;
             this.updateMetaTags(unit);
-            if (!prerendered) {
-              this.sentReviews = [];
-              this.resetScrollPosition();
-            } else if (this.isListBelowScreen()) this.sentReviews = [];
+            this.resetScrollPosition();
             this.updateContainerHeight();
           }),
           catchError((error: HttpErrorResponse) => {
@@ -150,37 +120,40 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
                 skipLocationChange: true,
               });
             } else {
-              if (prerendered) return EMPTY;
               this.loadFailed = true;
             }
             return of(null);
           })
         );
-      return prerendered ? unit$.pipe(startWith(prerendered)) : unit$;
     }),
     // A late 404 must not replace the page the visitor has moved on to
     takeUntilDestroyed(this.destroyRef),
     shareReplay(1)
   );
 
-  unitData$: Observable<
-    (IUnitDeeplyPopulated & { cards: PlacedReview[] }) | null
-  > = combineLatest([this.rawUnit$, this.sortCriteria$]).pipe(
+  unitData$: Observable<IUnitDeeplyPopulated | null> = combineLatest([
+    this.rawUnit$,
+    this.sortCriteria$,
+  ]).pipe(
     map(([unit, criteria]) => {
       if (!unit) return null;
-      const reviews = this.sortReviews(unit.reviews, criteria);
-      return { ...unit, reviews, cards: keepPlaces(this.sentReviews, reviews) };
+      return {
+        ...unit,
+        reviews: this.sortReviews(unit.reviews, criteria),
+      };
     })
   );
 
+  constructor() {
+    if (this.router.navigated) this.seo.clear();
+  }
+
   ngOnInit(): void {
-    this.seo.clear();
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
   }
 
   ngAfterViewInit(): void {
     window.addEventListener('resize', this.resizeHandler);
-    if (this.isPrerendered) keepScrollPosition(this.router);
   }
 
   ngOnDestroy(): void {
@@ -190,9 +163,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   setSort(criteria: string): void {
-    this.sentReviews = this.hasAnswer
-      ? []
-      : this.sortReviews(this.sentReviews, criteria);
     this.sortCriteria$.next(criteria);
   }
 
@@ -218,7 +188,9 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'highest-rating':
         return reviewsClone.sort((a, b) => b.overallRating - a.overallRating);
       case 'most-likes':
-        return reviewsClone.sort(byMostLikes);
+        return reviewsClone.sort(
+          (a, b) => b.likes - b.dislikes - (a.likes - a.dislikes)
+        );
       case 'most-dislikes':
         return reviewsClone.sort(
           (a, b) => a.likes - a.dislikes - (b.likes - b.dislikes)
@@ -329,12 +301,6 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.unitOverviewContainer.nativeElement.style.height = '100%';
       this.unitOverviewContainer.nativeElement.style.overflow = '';
     }
-  }
-
-  private isListBelowScreen(): boolean {
-    const page: HTMLElement = this.unitOverviewContainer.nativeElement;
-    const list = page.querySelector('.reviews-container');
-    return !!list && list.getBoundingClientRect().top >= window.innerHeight;
   }
 
   /**

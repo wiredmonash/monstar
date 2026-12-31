@@ -1,14 +1,10 @@
-import { IPrerenderedUnit } from '../unit.schema';
+import { IUnitDeeplyPopulated } from '../unit.schema';
 
 /**
  * schema.org Course markup for a unit page, with its rating and reviews, so
  * search engines can show star ratings in results.
  */
-export function unitJsonLd(
-  unit: IPrerenderedUnit,
-  url: string,
-  reviews = unit.reviews
-) {
+export function unitJsonLd(unit: IUnitDeeplyPopulated, url: string) {
   const rating = (ratingValue: number) => ({
     '@type': 'Rating',
     ratingValue,
@@ -35,7 +31,7 @@ export function unitJsonLd(
         '@type': 'AggregateRating',
         reviewCount: unit.reviews.length,
       },
-      review: reviews.map((review) => ({
+      review: unit.reviews.map((review) => ({
         '@type': 'Review',
         name: review.title,
         reviewBody: review.description,

@@ -1,5 +1,5 @@
 import { BASE_URL } from '@shared/constants';
-import { IPrerenderedUnit } from '../unit.schema';
+import { IUnitDeeplyPopulated } from '../unit.schema';
 
 // Title
 const getMetaUnitOverviewTitle = (unitCode: string, unitName: string): string =>
@@ -46,7 +46,7 @@ const getMetaUnitOverviewTwitterDescription = (
 ): string =>
   `See what Monash students think about ${unitCode} (${unitName}). Average rating: ${averageRating}/5.`;
 
-export function getUnitPageMeta(unit: IPrerenderedUnit) {
+export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
   const reviewCount = unit.reviews.length;
   const averageRating = +unit.avgOverallRating.toFixed(1);
   const unitCode = unit.unitCode.toUpperCase();

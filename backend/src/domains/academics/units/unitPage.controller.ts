@@ -12,25 +12,17 @@ export const getUnitPage: RequestHandler = async (req, res, next) => {
   if (!pages) return next();
 
   try {
-    const code = req.params.unitcode;
-    let unit = null;
-    if (/^[a-z]{3,4}\d{4}$/i.test(code)) {
-      await dbConnect();
-      unit = await UnitRepository.findForPage(code);
-    }
-
-    if (!unit) {
-      res
-        .status(404)
-        .set('Cache-Control', FIVE_MINUTES_IN_THE_CDN)
-        .send(pages.renderNotFoundPage());
-      return;
-    }
+    await dbConnect();
+    const unit = await UnitRepository.findOneByUnitcode(
+      req.params.unitcode,
+      true
+    );
     res
+      .status(unit ? 200 : 404)
       .set('Cache-Control', FIVE_MINUTES_IN_THE_CDN)
-      .send(pages.renderUnitPage(unit));
+      .send(unit ? pages.renderUnitPage(unit) : pages.indexHtml);
   } catch (error) {
-    console.error('Could not render the unit page:', error);
+    console.error('Could not fill in the unit page:', error);
     res.status(503).set('Cache-Control', 'no-store').send(pages.indexHtml);
   }
 };

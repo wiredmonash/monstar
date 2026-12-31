@@ -79,10 +79,6 @@ export interface IUnitDeeplyPopulated extends BaseUnit {
   reviews: IReviewAuthorPopulated[];
 }
 
-export interface IPrerenderedUnit extends BaseUnit {
-  reviews: Omit<IReviewAuthorPopulated, 'author'>[];
-}
-
 /**
  * A unit in the filtered or the popular list. The backend leaves the other
  * fields out (`NOT_ON_CARDS` in its unit.repository.ts).

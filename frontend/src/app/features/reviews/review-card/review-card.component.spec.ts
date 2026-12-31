@@ -21,8 +21,6 @@ const review = {
   title: 'Good unit',
   description: 'Saved text',
   semester: 'First semester',
-  grade: null,
-  unit: null,
   year: 2026,
   overallRating: 4,
   relevancyRating: 4,
@@ -31,7 +29,6 @@ const review = {
   likes: 0,
   dislikes: 0,
   author,
-  createdAt: new Date('2026-01-01'),
   updatedAt: '2026-01-01T00:00:00.000Z' as unknown as Date,
 } as IReviewAuthorPopulated;
 

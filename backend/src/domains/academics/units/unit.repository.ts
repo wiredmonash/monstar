@@ -1,6 +1,5 @@
 import type { PipelineStage, UpdateQuery } from 'mongoose';
 
-import type { IReview } from '@domains/academics/reviews';
 import type { Id } from '@shared/types';
 
 import Unit from './unit.model';
@@ -56,27 +55,6 @@ class UnitRepository {
             : undefined,
         })
       : await query;
-  }
-
-  static async findForPage(unitcode: string) {
-    const unit = await Unit.findOne({ unitCode: unitcode.toLowerCase() })
-      .select(
-        'unitCode name description avgOverallRating avgRelevancyRating avgFacultyRating avgContentRating handbookYear discontinued requisites.prerequisites aiOverview.summary aiOverview.generatedAt aiOverview.model reviews'
-      )
-      .populate<{ reviews: IReview[] }>({
-        path: 'reviews',
-        select:
-          'title description year overallRating relevancyRating facultyRating contentRating likes dislikes createdAt author',
-        populate: { path: 'author', select: '_id' },
-      });
-    if (!unit) return null;
-
-    return {
-      ...unit.toObject(),
-      reviews: unit.reviews
-        .filter((review) => review.author)
-        .map((review) => ({ ...review.toObject(), author: undefined })),
-    };
   }
 
   /**
