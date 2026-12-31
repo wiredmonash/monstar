@@ -17,9 +17,6 @@ export class SeoService {
 
   // What index.html ships with, read before any page writes its own
   private defaultTitle = this.title.getTitle();
-  private defaultCanonical = document
-    .querySelector('link[rel="canonical"]')
-    ?.getAttribute('href');
 
   /**
    * Set the page title and its meta tags. Keys starting with `og:` are written
@@ -63,11 +60,12 @@ export class SeoService {
 
   /**
    * Remove the meta tags and structured data this service wrote, and put the
-   * default title and canonical link back. Call when leaving the page.
+   * default title back and the canonical link on the home page. Call when
+   * leaving the page.
    */
   clear() {
     this.title.setTitle(this.defaultTitle);
-    if (this.defaultCanonical) this.setCanonical(this.defaultCanonical);
+    this.setCanonical(BASE_URL + '/');
     document.getElementById(JSON_LD_ID)?.remove();
     for (const key of this.keys) this.meta.removeTag(selector(key));
     this.keys = [];

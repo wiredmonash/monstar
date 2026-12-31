@@ -49,7 +49,7 @@ describe('NavbarComponent', () => {
     expect(await visit('/unit/FIT2004')).toEqual(['Units', false]);
     expect(await visit('/map/FIT2004')).toEqual(['Units', false]);
     expect(await visit('/grades')).toEqual(['Grades', false]);
-    expect(await visit('/jobs')).toEqual(['Student roles', false]);
+    expect(await visit('/jobs')).toEqual(['Jobs & teams', false]);
     expect(await visit('/about')).toEqual([undefined, false]);
     expect(await visit('/?from=instagram')).toEqual([undefined, true]);
   });
