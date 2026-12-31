@@ -29,9 +29,9 @@ describe('NavbarComponent, by keyboard', () => {
   };
 
   it('reaches the profile and every page of the rail', () => {
-    const { page, host, tabStops } = draw('1280px');
+    const { page, tabStops } = draw('1280px');
 
-    expect(host.querySelector('.profile')?.localName).toBe('button');
+    expect(tabStops()).toContain('Sign in');
     for (const { label } of page.componentInstance.railLinks)
       expect(tabStops()).toContain(label);
   });

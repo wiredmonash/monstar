@@ -1,19 +1,14 @@
 <p-toast position="bottom-right"></p-toast>
 
-@let state = state$ | async;
-
-<nav class="navbar navbar-expand-lg" [style.backgroundColor]="navbarColor">
-  <span class="shimmer" aria-hidden="true"></span>
-  <div class="container-fluid d-flex justify-content-center position-relative">
-    <!-- Sidebar button (mobile only; the rail has its own toggle on desktop) -->
+<nav class="navbar" [class.home]="isHome()" aria-label="Main">
+  <div class="start">
     <button
       #hamburger
       type="button"
-      class="hamburger-menu position-absolute start-0 ml-2"
+      class="hamburger-menu"
       aria-label="Menu"
       [attr.aria-expanded]="sidebarExpanded()"
       (click)="toggleSidebar()"
-      [style.color]="hamburgColor"
     >
       <i
         class="pi pi-bars"
@@ -23,58 +18,40 @@
       ></i>
     </button>
 
-    <!-- Website Name, also redirects to the home page -->
-    <a
-      class="navbar-brand mx-auto text-center prevent-select"
-      routerLink="/"
-      pTooltip="Back to homepage"
-      tooltipPosition="bottom"
-      [style.color]="titleColor"
-      >MonSTAR</a
-    >
-
-    <div class="d-flex align-items-center position-absolute end-0">
-      <!-- Notifications -->
-      <app-notifications-popup
-        [profileColor]="profileColor"
-      ></app-notifications-popup>
-
-      <!-- Profile -->
-      @if (state) {
-        <button
-          type="button"
-          class="profile mr-2"
-          [attr.aria-label]="state.user ? 'Profile' : 'Sign in'"
-          (click)="clickedProfileIcon()"
+    <div class="page-links">
+      @for (link of pageLinks; track link.route) {
+        <a
+          [routerLink]="link.route"
+          [attr.aria-current]="link === currentLink() || null"
+          >{{ link.label }}</a
         >
-          @if (state.isAuthenticated && state.user) {
-            <!-- Avatar shown if logged in -->
-            <div
-              class="profile-pic pt-1"
-              style="transform: scale(0.9)"
-              pTooltip="Profile"
-              tooltipStyleClass="mt-1"
-            >
-              <p-avatar
-                [image]="state.user.profileImg"
-                shape="circle"
-                ariaLabel="Profile"
-              ></p-avatar>
-              <span class="online-badge"></span>
-            </div>
-          } @else {
-            <!-- Icon shown if not logged in -->
-            <i
-              class="pi pi-user-plus mr-1 mb-2"
-              pTooltip="Sign In"
-              tooltipStyleClass="mt-2"
-              [style]="{ transform: 'scale(1.2)' }"
-              [style.color]="profileColor"
-            ></i>
-          }
-        </button>
       }
     </div>
+  </div>
+
+  <a
+    class="name prevent-select"
+    routerLink="/"
+    aria-label="MonSTAR, home"
+    pTooltip="Back to homepage"
+    tooltipPosition="bottom"
+    >Mon<span>STAR</span></a
+  >
+
+  <div class="end">
+    @if (user(); as user) {
+      <app-notifications-popup></app-notifications-popup>
+      <a
+        class="profile"
+        [routerLink]="'/user/' + user.username"
+        aria-label="Profile"
+        pTooltip="Profile"
+      >
+        <img [src]="user.profileImg || defaultProfileImg" alt="" />
+      </a>
+    } @else {
+      <a class="sign-in" routerLink="/auth">Sign in</a>
+    }
   </div>
 </nav>
 
@@ -114,22 +91,19 @@
     type="button"
     (click)="closeSidebar(); clickedProfileIcon()"
     class="rail-item text-700 hover:surface-100 transition-duration-150 transition-colors p-ripple"
-    [pTooltip]="state?.user?.username || 'Login (Guest)'"
+    [pTooltip]="user()?.username || 'Login (Guest)'"
     tooltipPosition="right"
     [tooltipDisabled]="sidebarExpanded()"
   >
     <span class="rail-icon">
       <img
-        [src]="
-          state?.user?.profileImg ||
-          'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWwfGUCDwrZZK12xVpCOqngxSpn0BDpq6ewQ&s'
-        "
+        [src]="user()?.profileImg || defaultProfileImg"
         alt=""
         class="avatar"
       />
     </span>
     <span class="rail-label font-bold">{{
-      state?.user?.username || 'Login (Guest)'
+      user()?.username || 'Login (Guest)'
     }}</span>
   </button>
   <hr class="mx-2 border-top-1 border-none surface-border" />
