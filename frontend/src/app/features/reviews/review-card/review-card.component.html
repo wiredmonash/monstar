@@ -76,7 +76,6 @@
                 [routerLink]="['/user', review.author.username]"
                 [attr.tabindex]="variant === 'compact' ? -1 : null"
               >
-                <!-- Profile picture -->
                 <img
                   [src]="review.author.profileImg || defaultProfileImg"
                   alt=""
@@ -85,9 +84,7 @@
                   crossOrigin="anonymous"
                   referrerpolicy="no-referrer"
                 />
-                <!-- Username -->
                 <span>{{ review.author.username || 'Anonymous' }}</span>
-                <!-- A primeng badge for the year taken -->
                 <p-badge
                   [value]="review.year"
                   [style]="{ 'background-color': 'white' }"
