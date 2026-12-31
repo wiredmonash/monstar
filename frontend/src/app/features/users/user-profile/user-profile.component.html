@@ -25,7 +25,7 @@
   }
 
   <!-- Contributions panel RHS -->
-  <div class="right">
+  <div #contributions class="right" tabindex="-1">
     @if (state?.isCurrentUser) {
       <app-grades-summary />
     }

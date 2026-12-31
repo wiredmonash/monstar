@@ -20,6 +20,7 @@
             <!-- Duplicate for seamless looping -->
             @for (review of state.reviews; track 'second-' + $index) {
               <app-review-card
+                aria-hidden="true"
                 [variant]="'compact'"
                 [review]="review"
                 [unit]="review.unit"

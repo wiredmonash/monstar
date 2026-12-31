@@ -1,5 +1,13 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject, Injector, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
@@ -51,6 +59,8 @@ const MARKS_WAIT = 3000;
   styleUrl: './user-profile.component.scss',
 })
 export class UserProfileComponent {
+  private contributions = viewChild<ElementRef<HTMLElement>>('contributions');
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -174,6 +184,7 @@ export class UserProfileComponent {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.contributions()?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
