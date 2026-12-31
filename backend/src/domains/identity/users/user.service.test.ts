@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
@@ -38,13 +40,15 @@ describe(UserService.name, () => {
     const setupGoogleMock = (
       email: string,
       name = 'Test User',
-      sub = '123456789'
+      sub = '123456789',
+      nonce?: string
     ) => {
       mockVerifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email,
           name,
           sub,
+          nonce,
           picture: 'http://example.com/pic.jpg',
         }),
       });
@@ -96,6 +100,23 @@ describe(UserService.name, () => {
       await expect(
         UserService.googleAuthenticate(fakeIdTokenString)
       ).rejects.toThrow(Error403Forbidden);
+    });
+
+    it('takes a sign-in only from the browser that asked Google for it', async () => {
+      const email = 'nonc1234@student.monash.edu';
+      const secret = 'only-this-browser-has-it';
+      const fingerprint = createHash('sha256').update(secret);
+      const nonce = `key.${fingerprint.digest('base64url')}`;
+      setupGoogleMock(email, 'Test User', 'google-nonce', nonce);
+
+      for (const wrong of [undefined, '', 'another-secret'])
+        await expect(
+          UserService.googleAuthenticate(fakeIdTokenString, wrong)
+        ).rejects.toThrow(Error403Forbidden);
+      expect(await User.countDocuments({ email })).toBe(0);
+
+      await UserService.googleAuthenticate(fakeIdTokenString, secret);
+      expect(await User.countDocuments({ email })).toBe(1);
     });
 
     it('should login an existing Google user and update refresh token', async () => {
