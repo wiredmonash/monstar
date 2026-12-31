@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
+import { SeoService } from '@shared/seo.service';
 import { AppComponent } from './app.component';
 
 @Component({ standalone: true, template: '<input />' })
@@ -26,12 +27,15 @@ describe('AppComponent focus', () => {
         ]),
       ],
     });
+    const title = TestBed.inject(Title);
+    const defaultTitle = title.getTitle();
     const page = TestBed.createComponent(AppComponent);
     page.autoDetectChanges();
     const router = TestBed.inject(Router);
     const focused = () => document.activeElement?.localName;
 
-    (document.activeElement as HTMLElement).blur();
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
     await router.navigateByUrl('/a');
     expect(focused()).toBe('body');
 
@@ -42,6 +46,9 @@ describe('AppComponent focus', () => {
 
     await router.navigateByUrl('/b');
     expect(focused()).toBe('main');
-    expect(TestBed.inject(Title).getTitle()).toBe('B');
+    expect(title.getTitle()).toBe('B');
+
+    TestBed.inject(SeoService).clear();
+    expect(title.getTitle()).toBe(defaultTitle);
   });
 });

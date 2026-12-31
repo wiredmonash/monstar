@@ -5,11 +5,12 @@ import { provideRouter } from '@angular/router';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent, by keyboard', () => {
-  const frame = window.frameElement as HTMLElement;
-  afterEach(() => (frame.style.width = ''));
+  const resize = (style: string) =>
+    window.frameElement?.setAttribute('style', style);
+  afterEach(() => resize(''));
 
   const draw = (width: string) => {
-    frame.style.width = width;
+    resize(`width: ${width}`);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -40,7 +41,7 @@ describe('NavbarComponent, by keyboard', () => {
     expect(tabStops()).toContain('Menu');
     expect(tabStops()).not.toContain('Units');
 
-    host.querySelector<HTMLElement>('.hamburger-menu')!.click();
+    host.querySelector<HTMLElement>('.hamburger-menu')?.click();
     await page.whenStable();
     expect(tabStops()).toContain('Units');
     expect(document.activeElement?.className).toContain('rail-toggle');
@@ -50,11 +51,11 @@ describe('NavbarComponent, by keyboard', () => {
     expect(host.querySelector('.sidebar-rail.expanded')).toBeNull();
     expect(document.activeElement?.className).toContain('hamburger-menu');
 
-    host.querySelector<HTMLElement>('.hamburger-menu')!.click();
+    host.querySelector<HTMLElement>('.hamburger-menu')?.click();
     await page.whenStable();
-    const home = host.querySelector<HTMLElement>('.rail-links a')!;
-    home.focus();
-    home.click();
+    const home = host.querySelector<HTMLElement>('.rail-links a');
+    home?.focus();
+    home?.click();
     await page.whenStable();
     expect(document.activeElement?.className).toContain('hamburger-menu');
   });
