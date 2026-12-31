@@ -1,39 +1,111 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { NavbarComponent } from './navbar.component';
 
+@Component({ standalone: true, template: '' })
+class PageComponent {}
+
 describe('NavbarComponent', () => {
-  it('shows the profile icon once it knows who is signed in', () => {
+  const setUp = () =>
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', component: PageComponent }]),
         provideNoopAnimations(),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
-    TestBed.inject(UserService).checkSession();
+  const draw = () => {
     const fixture = TestBed.createComponent(NavbarComponent);
-    const page: HTMLElement = fixture.nativeElement;
-    const isShown = () =>
-      page
-        .querySelector('.profile')
-        ?.checkVisibility({ visibilityProperty: true });
+    fixture.autoDetectChanges();
+    const bar: HTMLElement = fixture.nativeElement.querySelector('.navbar');
+    return {
+      fixture,
+      bar,
+      current: () => bar.querySelector('[aria-current]')?.textContent,
+      isHome: () => bar.classList.contains('home'),
+    };
+  };
+
+  it('marks the page you are on, and counts a unit as Units', async () => {
+    setUp();
+    const { fixture, current, isHome } = draw();
+    const visit = async (url: string) => {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+      return [current(), isHome()];
+    };
+
+    expect(await visit('/list?search=fit')).toEqual(['Units', false]);
+    expect(await visit('/unit/FIT2004')).toEqual(['Units', false]);
+    expect(await visit('/map/FIT2004')).toEqual(['Units', false]);
+    expect(await visit('/grades')).toEqual(['Grades', false]);
+    expect(await visit('/jobs')).toEqual(['Student roles', false]);
+    expect(await visit('/about')).toEqual([undefined, false]);
+    expect(await visit('/?from=instagram')).toEqual([undefined, true]);
+  });
+
+  for (const [url, page, home] of [
+    ['/unit/FIT2004', 'Units', false],
+    ['', undefined, true],
+    ['?from=instagram', undefined, true],
+  ] as const)
+    it(`is right before the first page has loaded, at "${url}"`, () => {
+      setUp();
+      spyOn(TestBed.inject(Location), 'path').and.returnValue(url);
+      const { current, isHome } = draw();
+      expect([current(), isHome()]).toEqual([page, home]);
+    });
+
+  it('offers a sign-in to guests, and the bell and profile to students', () => {
+    setUp();
+    TestBed.inject(UserService).clearSession();
+    const { fixture, bar } = draw();
+    const links = () =>
+      Array.from(bar.querySelectorAll('.end a')).map((a) =>
+        a.getAttribute('href')
+      );
+    expect(links()).toEqual(['/auth']);
+    expect(bar.querySelector('.bell')).toBeNull();
+
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(UserService).validateSession().subscribe();
+    http
+      .expectOne((req) => req.url.endsWith('/users/validate'))
+      .flush({ message: 'ok', data: { _id: 'u1', username: 'anika' } });
     fixture.detectChanges();
-    expect(isShown()).toBeFalse();
+    expect(links()).toEqual(['/user/anika']);
+    expect(bar.querySelector('.bell')).not.toBeNull();
+  });
+
+  it('offers nothing until it knows who is signed in', () => {
+    setUp();
+    TestBed.inject(UserService).checkSession();
+    const { fixture, bar } = draw();
+    fixture.componentInstance.sidebarExpanded.set(true);
+    fixture.detectChanges();
+    const offers = () => [
+      bar.querySelector('.end')?.textContent,
+      fixture.nativeElement
+        .querySelector('.sidebar-rail .avatar')
+        .checkVisibility({ visibilityProperty: true }),
+    ];
+    expect(offers()).toEqual(['', false]);
 
     TestBed.inject(HttpTestingController)
       .expectOne((req) => req.url.endsWith('/users/validate'))
       .flush({ message: 'Not authenticated', data: null });
     fixture.detectChanges();
-    expect(isShown()).toBeTrue();
+    expect(offers()).toEqual(['Sign in', true]);
   });
 
   it('keeps "Clear all" in reach when clearing notifications fails', () => {
