@@ -1,5 +1,5 @@
 @import 'variables';
-@import '../grade-colours';
+@import '../grades.mixins';
 
 $muted: rgba(255, 255, 255, 0.7);
 $hairline: rgba(255, 255, 255, 0.12);
@@ -9,14 +9,20 @@ $warn: #ff9b96;
 :host {
   @include grade-colours;
   @include grade-chip;
+  @include by-width;
   --thumb: 26px;
   --row: #{$fg-dark-color};
+  --size: var(--thumb);
   display: block;
 }
 
 button {
   color: inherit;
   font: inherit;
+}
+
+label {
+  margin: 0;
 }
 
 :is(button, input, select, a):focus-visible {
@@ -40,7 +46,7 @@ select {
 }
 
 article {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: clamp(5rem, 100vh - 13rem, 27rem);
 }
 
 .line {
@@ -79,6 +85,10 @@ article {
   text-align: left;
   cursor: pointer;
 
+  &:focus-visible {
+    scroll-margin: 1rem 0;
+  }
+
   &::after {
     content: '';
     position: absolute;
@@ -102,14 +112,6 @@ article {
   .open & i {
     transform: rotate(180deg);
   }
-
-  @media (max-width: 640px) {
-    font-size: 0.85rem;
-
-    i {
-      margin-left: 0.2rem;
-    }
-  }
 }
 
 .name {
@@ -118,69 +120,52 @@ article {
   font-size: 0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-
-  @media (max-width: 640px) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
 }
 
 .scale {
-  position: relative;
-  background:
-    linear-gradient($hairline, $hairline) 16.667% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 33.333% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 50% 0 / 1px 100% no-repeat,
-    linear-gradient($hairline, $hairline) 66.667% 0 / 1px 100% no-repeat;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset-block: 0;
-    pointer-events: none;
-  }
-
-  &::before {
-    left: var(--wam, 0);
-    opacity: var(--has-wam, 0);
-    border-left: 2px solid white;
-    transform: translateX(-1px);
-  }
-
-  &::after {
-    left: var(--target);
-    border-left: 1px dashed rgba(255, 255, 255, 0.75);
-  }
+  @include scale-lines($hairline);
+  @include glide(--wam, --target);
 }
 
 .dot {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: var(--at);
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--row);
-  background: var(--badge);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  @include grade-dot;
+  @include glide(--at, width, height, border-width, background-color);
+  box-sizing: border-box;
+  border: 0 solid white;
+
+  &.unset {
+    border-width: 2px;
+    background: rgba($fg-dark-color, 0.6);
+    box-shadow: none;
+  }
+
+  &.aimed {
+    border: 5px solid $primary-color;
+    background: white;
+  }
+
+  .circle:focus-visible ~ & {
+    outline: 2px solid $primary-color;
+    outline-offset: 3px;
+  }
 }
 
 .stem {
+  @include glide(--at);
   position: absolute;
   top: calc(50% - 1.5px);
-  left: min(var(--at), var(--wam, var(--at)));
-  width: max(
-    var(--at) - var(--wam, var(--at)),
-    var(--wam, var(--at)) - var(--at)
-  );
+  left: min(var(--at), var(--wam));
+  width: max(var(--at) - var(--wam), var(--wam) - var(--at));
   height: 3px;
   background: rgba(255, 255, 255, 0.4);
+  opacity: 0;
+
+  .closed ~ & {
+    opacity: var(--has-wam);
+    transition:
+      --at var(--t) var(--ease),
+      opacity calc(var(--t) * 0.4) calc(var(--t) * 0.6);
+  }
 }
 
 .pill {
@@ -206,22 +191,10 @@ article {
   &:hover {
     background: $raised;
   }
-
-  @media (max-width: 640px) {
-    padding: 0 0.6rem;
-    font-size: 0.7rem;
-
-    i {
-      margin-right: 0.2rem;
-    }
-  }
-
-  @media (max-width: 385px) {
-    padding: 0 0.45rem;
-  }
 }
 
 .band {
+  @include glide(--from, --to);
   position: absolute;
   top: calc(50% - 1rem);
   left: var(--from);
@@ -237,18 +210,22 @@ article {
   background: rgba($primary-color, 0.28);
   font-size: 0.8rem;
   font-weight: 500;
+  overflow: clip;
 
   &.short {
     padding: 0;
 
-    span {
+    > * {
       display: none;
     }
   }
 
-  @media (max-width: 640px) {
-    padding: 0 0.35rem;
-    font-size: 0.7rem;
+  &.closed {
+    opacity: 0;
+    transition:
+      --from var(--t) var(--ease),
+      --to var(--t) var(--ease),
+      opacity calc(var(--t) * 0.3) calc(var(--t) * 0.7);
   }
 }
 
@@ -256,12 +233,12 @@ article {
   position: absolute;
   z-index: 2;
   top: 50%;
-  left: calc(var(--thumb) / -2);
-  width: calc(100% + var(--thumb));
+  left: calc(var(--from) - var(--thumb) / 2);
+  width: calc(var(--to) - var(--from) + var(--thumb));
   height: 2.75rem;
   margin: 0;
-  background: none;
   appearance: none;
+  opacity: 0;
   cursor: grab;
   touch-action: pan-y;
   transform: translateY(-50%);
@@ -270,37 +247,19 @@ article {
     cursor: grabbing;
   }
 
-  @mixin circle {
+  @mixin thumb {
     box-sizing: border-box;
     width: var(--thumb);
     height: var(--thumb);
-    border: 5px solid $primary-color;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 0 0 3px $fg-dark-color;
-  }
-
-  @mixin unset {
-    border: 2px solid white;
-    background: rgba($fg-dark-color, 0.6);
-    box-shadow: none;
   }
 
   &::-webkit-slider-thumb {
-    @include circle;
+    @include thumb;
     appearance: none;
   }
 
   &::-moz-range-thumb {
-    @include circle;
-  }
-
-  &.unset::-webkit-slider-thumb {
-    @include unset;
-  }
-
-  &.unset::-moz-range-thumb {
-    @include unset;
+    @include thumb;
   }
 }
 
@@ -310,10 +269,6 @@ article {
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.25rem 0;
-
-  @media (max-width: 640px) {
-    gap: 0.35rem;
-  }
 }
 
 .final {
@@ -329,20 +284,6 @@ article {
       color: white;
       font-size: 1rem;
       font-weight: 500;
-    }
-  }
-
-  @media (max-width: 640px) {
-    width: 100%;
-
-    &.known {
-      width: 3.4rem;
-    }
-  }
-
-  @media (max-width: 385px) {
-    &:not(.known) {
-      width: 5rem;
     }
   }
 }
@@ -364,6 +305,55 @@ article {
   }
 }
 
+.back {
+  z-index: 3;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-weight: 600;
+  white-space: nowrap;
+
+  i {
+    color: $muted;
+    font-size: 0.7rem;
+  }
+
+  &:hover i {
+    color: white;
+  }
+}
+
+.entry.tried {
+  .final {
+    position: relative;
+    width: 4.75rem;
+
+    &::before {
+      content: 'What if';
+      position: absolute;
+      top: 0.4rem;
+      left: 0.65rem;
+      color: $muted;
+      font-size: 0.7rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    ::ng-deep input {
+      padding: 0.9rem 1.75rem 0 0.6rem;
+      text-align: left;
+    }
+  }
+
+  .back {
+    align-self: start;
+    width: 1.75rem;
+    margin-left: -2.25rem;
+  }
+}
+
 .fix {
   margin: 0;
   color: $warn;
@@ -380,17 +370,13 @@ article {
 
 .panel {
   margin: 0.25rem 0 0.75rem;
-  padding: 1.25rem 1.5rem;
+  padding: 1.25rem 1.5rem 0.4rem;
   border-radius: 18px;
   background: $bg-dark-color;
+}
 
-  &.ng-animating {
-    overflow: hidden;
-  }
-
-  @media (max-width: 640px) {
-    padding: 1rem 0.85rem;
-  }
+.ng-animating {
+  overflow: clip;
 }
 
 .hint {
@@ -404,169 +390,140 @@ article {
   }
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.5rem 3rem;
-
-  @media (max-width: 1000px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-h3 {
-  margin: 0 0 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.task {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.25rem 10.5rem;
-  align-items: start;
-  gap: 0 0.75rem;
-  padding-bottom: 0.25rem;
-
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) 2.9rem 6.3rem;
-    gap: 0 0.35rem;
-  }
-}
-
-.heads {
-  padding-bottom: 0.4rem;
-  color: $muted;
-  font-size: 0.8rem;
-}
-
-.task-name {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  text-overflow: ellipsis;
-
-  &:not(:placeholder-shown, :hover, :focus) {
-    border-color: transparent;
-    background: none;
-  }
-
-  @media (hover: hover) {
-    padding: 0 0.5rem;
-    margin-left: -0.5rem;
-    width: calc(100% + 0.5rem);
-  }
-}
-
-.amount {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  color: $muted;
-  font-size: 0.9rem;
-
-  app-number-box {
-    width: 3.6rem;
-  }
-
-  @media (max-width: 640px) {
-    gap: 0.2rem;
-    font-size: 0.8rem;
-
-    ::ng-deep app-number-box input {
-      padding: 0;
-    }
-  }
-}
-
-.weight {
-  position: relative;
-
-  app-number-box {
-    width: 100%;
-  }
-
-  ::ng-deep app-number-box input {
-    padding-right: 1.1rem;
-  }
-
-  > span {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.55rem;
-    pointer-events: none;
-
-    @media (max-width: 640px) {
-      top: 0.85rem;
-      right: 0.3rem;
-    }
-  }
-}
-
-.score {
-  app-number-box {
-    width: 4.1rem;
-  }
-
-  .out-of {
-    align-items: flex-end;
-    width: 3rem;
-  }
-
-  ::ng-deep .out-of input:not(:hover, :focus) {
-    border-color: transparent;
-    background: none;
-  }
-
-  @media (max-width: 640px) {
-    app-number-box {
-      width: 2.8rem;
-    }
-
-    .out-of {
-      width: 2.3rem;
-    }
-
-    ::ng-deep app-number-box input::placeholder {
-      font-size: 0.7rem;
-    }
-  }
-}
-
-.of {
-  white-space: nowrap;
-
-  @media (max-width: 640px) {
-    span {
-      display: none;
-    }
-  }
-}
-
-.met {
-  width: 100%;
-  padding: 0 0.5rem;
-}
-
-.extras {
-  grid-column: 1 / -1;
+.needs {
+  scroll-margin: 6rem 0 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 0.5rem;
-  min-height: 2.25rem;
-  color: $muted;
-  font-size: 0.8rem;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
 
-  button {
-    min-height: 2.25rem;
-    padding: 0 0.6rem;
-    border: 0;
-    border-radius: 8px;
+  h3 {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    color: $muted;
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 7.25rem);
+    width: min(100%, 29rem);
+    margin: 0 -1.25rem 0 0;
+    padding: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.5em;
+  }
+}
+
+.tiles {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: 0.75rem;
+  margin: 0.25rem 0 0.4rem;
+
+  > * {
+    margin-top: 0.75rem;
+  }
+}
+
+.assessment,
+.tiles .add {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 8.5rem;
+  padding: 0.7rem 0.8rem 0.6rem;
+  border-radius: 18px 18px 38px 18px;
+}
+
+.assessment {
+  border: 2px solid var(--badge);
+  background: var(--badge);
+  color: var(--ink, white);
+  line-height: 1.25;
+  text-align: left;
+  @include fade-colours;
+
+  b {
+    font-size: 1.95rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .start b {
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+
+  &.todo {
+    border: 2px dashed rgba(255, 255, 255, 0.34);
     background: none;
+  }
 
+  &.tried {
+    border-color: $primary-color;
+  }
+
+  @media (hover: hover) {
     &:hover {
-      background: $fg-dark-color;
+      filter: brightness(1.08);
     }
+
+    &.todo:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  &[aria-expanded='true'] {
+    outline: 3px solid white;
+    outline-offset: 2px;
+  }
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.weight {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  opacity: 0.9;
+
+  span {
+    white-space: nowrap;
   }
 
   i {
@@ -575,136 +532,293 @@ h3 {
   }
 }
 
-.hurdle[aria-pressed='true'] {
-  color: $primary-color;
-}
-
-.missed :is(.hurdle, .minimum),
-.note.missed {
-  color: $warn;
-}
-
-.add,
-.remove {
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
+.bars {
+  display: flex;
+  margin: 0.4rem 0;
 
   i {
-    margin-right: 0.25rem;
-    font-size: 0.8rem;
-  }
-
-  &:hover {
-    background: $fg-dark-color;
+    flex: 1;
+    height: 0.55rem;
+    background: var(--badge, rgba(255, 255, 255, 0.17));
+    clip-path: inset(0 20% 0 0 round 3px);
+    @include fade-colours;
   }
 }
 
-.add {
-  margin-left: -0.75rem;
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: 0.25rem;
+  margin-top: auto;
+}
+
+.start {
   color: $primary-color;
   font-weight: 500;
 }
 
-.ahead {
+.add {
   display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  font-size: 0.95rem;
-}
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 14px;
+  background: $fg-dark-color;
+  color: $primary-color;
+  font-weight: 500;
 
-.needs {
-  ol {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.6rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    @media (max-width: 640px) {
-      gap: 0.4rem;
-    }
-  }
-
-  li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.75rem 0.25rem;
-    border-radius: 12px;
-    background: $fg-dark-color;
-  }
-
-  b {
-    font-size: 1.15rem;
-    font-weight: 600;
-
-    @media (max-width: 640px) {
-      font-size: 0.95rem;
-    }
+  .tiles & {
+    gap: 0.25rem;
   }
 
   small {
     color: $muted;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 400;
   }
 
-  .impossible {
-    color: $muted;
+  &:hover {
+    background: $raised;
+  }
+}
 
-    .chip {
-      opacity: 0.45;
+.editor {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2.4fr repeat(4, 1fr) 2.9rem;
+  align-items: center;
+  column-gap: 0.6rem;
+  padding: 0.3rem 0.9rem 0.9rem;
+  border-radius: 18px;
+  background: $fg-dark-color;
+  color: $muted;
+  font-size: 0.95rem;
+
+  > * {
+    margin-top: 0.6rem;
+  }
+
+  > :is(.boxes, .under, .try, .tip) {
+    grid-column: 1 / -1;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+.field {
+  position: relative;
+  display: grid;
+  margin-bottom: 0;
+
+  small {
+    position: absolute;
+    z-index: 1;
+    top: 0.55rem;
+    left: 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  app-number-box {
+    width: 100%;
+  }
+
+  ::ng-deep input {
+    width: 100%;
+    height: 3.6rem;
+    padding: 1.3rem 0.4rem 0.2rem 0.85rem;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: left;
+
+    &::placeholder {
+      font-size: 1rem;
+    }
+  }
+
+  &.worth ::ng-deep [role='alert'] {
+    left: 0;
+    transform: none;
+  }
+}
+
+.average {
+  height: 3.6rem;
+  padding: 1.55rem 0 0 0.85rem;
+  box-sizing: border-box;
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+
+  small {
+    color: $muted;
+    font-weight: 400;
+  }
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.box {
+  position: relative;
+  color: var(--ink, white);
+
+  small {
+    position: absolute;
+    z-index: 1;
+    top: 0.45rem;
+    left: 0.6rem;
+    font-size: 0.72rem;
+    line-height: 1;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  app-number-box {
+    width: 100%;
+  }
+
+  ::ng-deep input {
+    height: 3.4rem;
+    padding: 1.1rem 0 0 0.55rem;
+    border: 1.5px solid var(--badge);
+    border-radius: 12px;
+    background: var(--badge, $bg-dark-color);
+    color: inherit;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: left;
+    @include fade-colours;
+  }
+
+  &.todo ::ng-deep input {
+    border: 1.5px dashed rgba(255, 255, 255, 0.34);
+  }
+}
+
+.editor .done {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  background: $primary-color;
+  color: black;
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+
+  app-number-box {
+    width: 3.6rem;
+  }
+
+  ::ng-deep input {
+    height: 2.25rem;
+  }
+}
+
+.minimum {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.drop {
+  margin-left: auto;
+
+  i {
+    margin-right: 0.15rem;
+    font-size: 0.75rem;
+  }
+}
+
+.hurdle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  &::before {
+    content: '';
+    width: 2.5rem;
+    height: 1.4rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at 0.7rem,
+      white 0.42rem,
+      transparent 0.45rem
+    );
+  }
+
+  &[aria-pressed='true'] {
+    color: $primary-color;
+
+    &::before {
+      border-color: $primary-color;
+      background: radial-gradient(
+        circle at calc(100% - 0.7rem),
+        black 0.42rem,
+        $primary-color 0.45rem
+      );
     }
   }
 }
 
-.note {
-  margin: 0.6rem 0 0;
-  color: $muted;
-  font-size: 0.85rem;
-}
-
-.story {
-  margin: 0;
-  color: $muted;
-
-  b {
-    color: white;
-    font-weight: 600;
-  }
+.tip {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 0;
 }
 
 .try {
   display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 3.25rem;
+  grid-template-columns: auto minmax(0, 1fr) 4rem;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.9rem;
 
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  output {
-    color: $primary-color;
-    font-weight: 600;
+  .back {
     text-align: right;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 3.1rem;
-    gap: 0.5rem;
   }
 }
 
+@function start($grade) {
+  @return calc(
+    var(--thumb) / 2 + (100% - var(--thumb)) * var(--from-#{$grade})
+  );
+}
+
 .what-if-slider {
+  @include glide(--from-p, --from-c, --from-d, --from-hd);
   --thumb: 22px;
+  --track: linear-gradient(
+    to right,
+    var(--grade-n) #{start(p)},
+    var(--grade-p) 0 #{start(c)},
+    var(--grade-c) 0 #{start(d)},
+    var(--grade-d) 0 #{start(hd)},
+    var(--grade-hd) 0
+  );
   width: 100%;
   min-width: 0;
   height: 2.75rem;
@@ -748,7 +862,7 @@ h3 {
   }
 
   &.plain {
-    --track: rgba(255, 255, 255, 0.25) !important;
+    --track: rgba(255, 255, 255, 0.25);
   }
 
   &.unset {
@@ -764,22 +878,15 @@ h3 {
   }
 }
 
-.settings {
+.settings,
+.details {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid $hairline;
+  gap: 0.25rem 1.25rem;
+  min-height: 2.75rem;
   color: $muted;
-  font-size: 0.85rem;
-
-  &:first-child {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
+  font-size: 0.9rem;
 
   label,
   .setting {
@@ -805,9 +912,34 @@ h3 {
     color: $primary-color;
   }
 
-  .remove {
-    margin-left: auto;
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
   }
+
+  i {
+    margin: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.more {
+  margin-left: auto;
+
+  &[aria-expanded='true'] i {
+    transform: rotate(180deg);
+  }
+}
+
+.remove {
+  margin-left: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

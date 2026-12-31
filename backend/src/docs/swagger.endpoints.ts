@@ -8,9 +8,7 @@ import unitsV2Router from '../domains/academics/units/units.v2.routes';
 import gradesRouter from '../domains/grades/grades.routes';
 import notificationsRouter from '../domains/identity/notifications/notifications.routes';
 import usersRouter from '../domains/identity/users/users.routes';
-import planningRouter from '../domains/planning/planning.routes';
 import adminV1Router from '../domains/platform/admin/admin.v1.routes';
-import jobsV2Router from '../domains/recruitment/jobs/jobs.v2.routes';
 
 const app = express();
 
@@ -25,9 +23,7 @@ app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);
 app.use('/api/v2/users', gradesRouter);
-app.use('/api/v2/users', planningRouter);
 app.use('/api/v2/notifications', notificationsRouter);
-app.use('/api/v2/jobs', jobsV2Router);
 app.use('/api/admin', adminV1Router);
 
 export default app;

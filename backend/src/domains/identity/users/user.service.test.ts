@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash } from 'node:crypto';
 
 import mongoose from 'mongoose';
 
@@ -6,8 +6,12 @@ import { Review } from '@domains/academics/reviews';
 import { Unit } from '@domains/academics/units';
 import { Grades } from '@domains/grades';
 import { Notification } from '@domains/identity/notifications';
-import { User, UserRepository, UserService } from '@domains/identity/users';
-import { Planning } from '@domains/planning';
+import {
+  TokenProvider,
+  User,
+  UserRepository,
+  UserService,
+} from '@domains/identity/users';
 import {
   Error403Forbidden,
   Error404NotFound,
@@ -42,13 +46,15 @@ describe(UserService.name, () => {
     const setupGoogleMock = (
       email: string,
       name = 'Test User',
-      sub = '123456789'
+      sub = '123456789',
+      nonce?: string
     ) => {
       mockVerifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email,
           name,
           sub,
+          nonce,
           picture: 'http://example.com/pic.jpg',
         }),
       });
@@ -102,7 +108,24 @@ describe(UserService.name, () => {
       ).rejects.toThrow(Error403Forbidden);
     });
 
-    it('should login an existing Google user and update refresh token', async () => {
+    it('takes a sign-in only from the browser that asked Google for it', async () => {
+      const email = 'nonc1234@student.monash.edu';
+      const secret = 'only-this-browser-has-it';
+      const fingerprint = createHash('sha256').update(secret);
+      const nonce = `key.${fingerprint.digest('base64url')}`;
+      setupGoogleMock(email, 'Test User', 'google-nonce', nonce);
+
+      for (const wrong of [undefined, '', 'another-secret'])
+        await expect(
+          UserService.googleAuthenticate(fakeIdTokenString, wrong)
+        ).rejects.toThrow(Error403Forbidden);
+      expect(await User.countDocuments({ email })).toBe(0);
+
+      await UserService.googleAuthenticate(fakeIdTokenString, secret);
+      expect(await User.countDocuments({ email })).toBe(1);
+    });
+
+    it('should login an existing Google user and keep their other sessions', async () => {
       // arrange
       const email = 'jdoe6969@student.monash.edu';
       const googleID = 'google-123';
@@ -112,19 +135,26 @@ describe(UserService.name, () => {
         googleID,
         isGoogleUser: true,
         verified: true,
-        refreshToken: 'old-token',
+        refreshToken: 'from-before-sessions',
+        sessions: [
+          { sessionId: 'l', tokenHash: 'laptop', expires: new Date() },
+        ],
       });
       setupGoogleMock(email, 'Existing User', googleID);
 
       // act
       const result = await UserService.googleAuthenticate(fakeIdTokenString);
       const updatedUser = (await User.findById(existingUser._id).select(
-        '+refreshToken'
+        '+sessions +refreshToken'
       ))!;
 
       // assert
       expect(result.user._id.toString()).toEqual(existingUser._id.toString());
-      expect(updatedUser.refreshToken).not.toBe('old-token');
+      expect(updatedUser.refreshToken).toBeUndefined();
+      expect(updatedUser.sessions?.map((s) => s.tokenHash)).toEqual([
+        'laptop',
+        TokenProvider.hashRefreshToken(result.refreshToken.split('.')[2]),
+      ]);
     });
 
     it('should match an existing Google user by Google ID when the email differs', async () => {
@@ -179,7 +209,7 @@ describe(UserService.name, () => {
 
       await UserService.deleteUser(user._id.toString(), user._id.toString());
 
-      expect((await User.findById(user._id))!.deletedAt).toBeInstanceOf(Date);
+      expect((await User.findById(user._id))?.deletedAt).toBeInstanceOf(Date);
     });
 
     it('lets an admin delete another user', async () => {
@@ -197,13 +227,12 @@ describe(UserService.name, () => {
 
       await UserService.deleteUser(admin._id.toString(), target._id.toString());
 
-      expect((await User.findById(target._id))!.deletedAt).toBeInstanceOf(Date);
+      expect((await User.findById(target._id))?.deletedAt).toBeInstanceOf(Date);
     });
 
     /**
      * Helper: seeds an author with a review in each of two units, a like and
-     * a dislike on another user's reviews in those units, a notification, and
-     * saved marks and course plans
+     * a dislike on another user's reviews in those units, and a notification
      */
     const seedAuthorWithActivity = async () => {
       const [author, other] = await User.create([
@@ -266,27 +295,17 @@ describe(UserService.name, () => {
       await Grades.create({
         _id: author._id,
         version: 3,
-        data: {
-          version: 1,
-          units: [{ id: randomUUID(), code: 'FIT2004', mark: 80, tasks: [] }],
-          targetWam: 75,
-          laterUnits: 4,
-          malaysia: false,
-        },
-        savedAt: new Date(),
-      });
-      await Planning.create({
-        _id: author._id,
-        version: 2,
-        data: { plans: [{ id: randomUUID(), name: 'My plan', text: 'v=1' }] },
-        savedAt: new Date(),
+        data: 'aXY.bXkgbWFya3M',
       });
 
       return { author, unitA, unitB, likedA, dislikedB };
     };
 
-    const savedRecords = ({ _id }: { _id: mongoose.Types.ObjectId }) =>
-      Promise.all([Grades.findById(_id).lean(), Planning.findById(_id).lean()]);
+    const savedMarks = ({ _id }: { _id: mongoose.Types.ObjectId }) =>
+      Grades.findById(_id).lean();
+
+    const storedReviews = ({ _id }: { _id: mongoose.Types.ObjectId }) =>
+      Review.collection.find({ author: _id }).sort({ _id: 1 }).toArray();
 
     const deletedReviews = () =>
       mongoose.connection.collection('deletedreviews');
@@ -298,10 +317,6 @@ describe(UserService.name, () => {
       avgContentRating: rating,
     });
 
-    /**
-     * Helper: soft-deletes the author and backdates the deletion past the
-     * grace period so the purge picks it up
-     */
     const deleteAndExpire = async (author: {
       _id: mongoose.Types.ObjectId;
     }) => {
@@ -315,23 +330,22 @@ describe(UserService.name, () => {
       );
     };
 
-    it('hides the reviews and recalculates unit averages, keeping votes, marks and plans until the purge', async () => {
+    it('hides the reviews and recalculates unit averages, keeping votes and marks until the purge', async () => {
       const { author, unitA, unitB, likedA, dislikedB } =
         await seedAuthorWithActivity();
-      const saved = await savedRecords(author);
+      const marks = await savedMarks(author);
 
       await UserService.deleteUser(
         author._id.toString(),
         author._id.toString()
       );
 
-      expect((await User.findById(author._id))!.deletedAt).toBeInstanceOf(Date);
+      expect((await User.findById(author._id))?.deletedAt).toBeInstanceOf(Date);
       expect(await Review.find({ author: author._id })).toHaveLength(0);
       expect(
         await deletedReviews().countDocuments({ author: author._id })
       ).toBe(2);
 
-      // Each unit shows only the other user's review, and its averages follow
       const unitAAfter = (await Unit.findById(unitA._id))!;
       const unitBAfter = (await Unit.findById(unitB._id))!;
       expect(unitAAfter.reviews.map(String)).toEqual([likedA._id.toString()]);
@@ -341,22 +355,21 @@ describe(UserService.name, () => {
       ]);
       expect(unitBAfter.toObject()).toMatchObject(averages(3));
 
-      // The rest stays so a restore loses nothing
       expect((await Review.findById(likedA._id))!.likes).toBe(1);
       expect(await Notification.find({ user: author._id })).toHaveLength(1);
-      expect(await savedRecords(author)).toEqual(saved);
+      expect(await savedMarks(author)).toEqual(marks);
     });
 
-    it('restores the account with its reviews, marks and plans when the user signs back in', async () => {
+    it('restores the account with its reviews and marks when the user signs back in', async () => {
       const { author, unitA } = await seedAuthorWithActivity();
-      const saved = await savedRecords(author);
+      const marks = await savedMarks(author);
+      const reviews = await storedReviews(author);
       await User.updateOne({ _id: author._id }, { isGoogleUser: true });
       await UserService.deleteUser(
         author._id.toString(),
         author._id.toString()
       );
 
-      // Untagged, so a tag at the end can only come from the restore
       await Unit.updateMany({}, { $pull: { tags: 'most-reviews' } });
       mockVerifyIdToken.mockResolvedValue({
         getPayload: () => ({ email: author.email, sub: 'restore-sub' }),
@@ -364,8 +377,8 @@ describe(UserService.name, () => {
       const { user } = await UserService.googleAuthenticate('token');
 
       expect(user._id.toString()).toBe(author._id.toString());
-      expect((await User.findById(author._id))!.deletedAt).toBeNull();
-      expect(await Review.find({ author: author._id })).toHaveLength(2);
+      expect((await User.findById(author._id))?.deletedAt).toBeNull();
+      expect(await storedReviews(author)).toEqual(reviews);
       expect(
         await deletedReviews().countDocuments({ author: author._id })
       ).toBe(0);
@@ -373,7 +386,7 @@ describe(UserService.name, () => {
       expect(unitAAfter.reviews).toHaveLength(2);
       expect(unitAAfter.toObject()).toMatchObject(averages(2.5));
       expect(await Unit.countDocuments({ tags: 'most-reviews' })).toBe(1);
-      expect(await savedRecords(author)).toEqual(saved);
+      expect(await savedMarks(author)).toEqual(marks);
     });
 
     it('hides a deleted account from lookups and keeps its username reserved', async () => {
@@ -414,12 +427,12 @@ describe(UserService.name, () => {
       expect(await Notification.find({ user: author._id })).toHaveLength(0);
       expect((await Review.findById(likedA._id))!.likes).toBe(0);
       expect((await Review.findById(dislikedB._id))!.dislikes).toBe(0);
-      expect(await savedRecords(author)).toEqual([null, null]);
+      expect(await savedMarks(author)).toBeNull();
     });
 
     it('spares an account that was restored while the purge was running', async () => {
       const { author } = await seedAuthorWithActivity();
-      const saved = await savedRecords(author);
+      const marks = await savedMarks(author);
       await deleteAndExpire(author);
       const listed = await UserRepository.findDeletedBefore(new Date());
       await UserRepository.restoreById(author._id);
@@ -431,7 +444,7 @@ describe(UserService.name, () => {
 
       expect(await User.findById(author._id)).not.toBeNull();
       expect(await Review.find({ author: author._id })).toHaveLength(2);
-      expect(await savedRecords(author)).toEqual(saved);
+      expect(await savedMarks(author)).toEqual(marks);
     });
 
     it('leaves accounts inside the grace period alone', async () => {

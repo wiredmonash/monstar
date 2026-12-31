@@ -16,7 +16,7 @@ const SORT_OPTIONS = {
 function getSortCriteria(sortOption: string): Record<string, 1 | -1> {
   switch (sortOption) {
     case SORT_OPTIONS.ALPHABETIC:
-      return { unitCode: 1 };
+      return { startsWithSearch: -1, unitCode: 1 };
     case SORT_OPTIONS.MOST_REVIEWS:
       return { reviewCount: -1 };
     case SORT_OPTIONS.HIGHEST_OVERALL:

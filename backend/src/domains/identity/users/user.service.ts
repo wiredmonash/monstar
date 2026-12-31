@@ -1,4 +1,6 @@
-import { OAuth2Client } from 'google-auth-library';
+import crypto from 'node:crypto';
+
+import { gaxios, OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 
 import TagManager from '@domains/academics/units/tag.service';
@@ -21,23 +23,36 @@ const googleClient = new OAuth2Client();
 class UserService {
   static STUDENT_EMAIL_REGEX = /^[a-zA-Z]{4}\d{4}@student\.monash\.edu$/;
   static STAFF_EMAIL_REGEX = /^[a-zA-Z]+\.[a-zA-Z]+@monash\.edu$/;
-  static DELETION_GRACE_PERIOD = 7 * 24 * 60 * 60 * 1000; // 7 days
+  static DELETION_GRACE_PERIOD = 7 * 24 * 60 * 60 * 1000;
 
   /**
    * Authenticates a new or existing user with Google OAuth
    */
-  static googleAuthenticate = async (idToken: string) => {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: idToken,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+  static googleAuthenticate = async (idToken: string, secret = '') => {
+    const ticket = await googleClient
+      .verifyIdToken({
+        idToken: idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof gaxios.GaxiosError) throw new Error(error.message);
+        throw new Error401NotAuthorized('Invalid or expired Google token');
+      });
     const payload = ticket.getPayload();
     if (!payload?.email) {
       throw new Error403Forbidden(
         'Only students with a valid Monash email can log in.'
       );
     }
-    const { email, name, picture, sub } = payload; // eslint-disable-line
+    const { email, picture, sub, nonce } = payload;
+
+    const fingerprint = crypto
+      .createHash('sha256')
+      .update(secret)
+      .digest('base64url');
+    if (nonce && nonce.split('.')[1] !== fingerprint) {
+      throw new Error403Forbidden('This sign-in belongs to another browser.');
+    }
 
     const isStudentEmail = this.STUDENT_EMAIL_REGEX.test(email);
     const isStaffEmail = this.STAFF_EMAIL_REGEX.test(email);
@@ -70,64 +85,77 @@ class UserService {
       );
     }
 
-    // Signing in within the grace period undoes a deletion
     if (user.deletedAt) {
       await UserRepository.restoreById(user._id);
       user.deletedAt = null;
-      // The account's reviews came back with it, so another unit may lead now
       await TagManager.updateMostReviewsTag(1);
     }
 
     const accessToken = TokenProvider.generateAccessToken(user._id, user.admin);
-    const refreshToken = TokenProvider.generateRefreshToken();
-    const hashedRefreshToken = TokenProvider.hashRefreshToken(refreshToken);
-    const refreshTokenExpiry = new Date(
-      Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY
-    );
-    await UserRepository.updateRefreshToken(
+    const session = TokenProvider.generateRefreshToken(user._id);
+    await UserRepository.addSession(
       user._id,
-      hashedRefreshToken,
-      refreshTokenExpiry
+      session.sessionId,
+      TokenProvider.hashRefreshToken(session.secret),
+      new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY)
     );
 
-    return { accessToken, refreshToken, user };
+    return { accessToken, refreshToken: session.token, user };
   };
 
   /**
-   * Rotate and create new access token and refresh token for a user
+   * Swap a refresh token for the next one, with a new access token
    */
   static refreshUserToken = async (refreshToken: string) => {
-    const hashedRefreshToken = TokenProvider.hashRefreshToken(refreshToken);
-    const user =
-      await UserRepository.findByHashedRefreshToken(hashedRefreshToken);
+    const session = TokenProvider.parseRefreshToken(refreshToken);
+    const nextSecret = TokenProvider.nextSecret(session.secret);
+    const tokenHash = TokenProvider.hashRefreshToken(session.secret);
+    const swap = [
+      tokenHash,
+      TokenProvider.hashRefreshToken(nextSecret),
+      new Date(Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY),
+    ] as const;
+
+    let user = await UserRepository.rotateSession(session, ...swap);
+    if (!session.userId)
+      user ??= await UserRepository.moveOldSession(session.sessionId, ...swap);
+    user ??= await UserRepository.findByReplacedToken(
+      session,
+      tokenHash,
+      new Date(Date.now() - TokenProvider.REFRESH_TOKEN_OVERLAP)
+    );
     if (!user) {
+      await UserRepository.endSession(session);
       throw new Error403Forbidden('Invalid or expired refresh token');
     }
 
-    const newAccessToken = TokenProvider.generateAccessToken(
-      user._id,
-      user.admin
-    );
-    const newRefreshToken = TokenProvider.generateRefreshToken();
-    const newHashedRefreshToken =
-      TokenProvider.hashRefreshToken(newRefreshToken);
-    const newRefreshTokenExpiry = new Date(
-      Date.now() + TokenProvider.REFRESH_TOKEN_EXPIRY
-    );
-    await UserRepository.updateRefreshToken(
-      user._id,
-      newHashedRefreshToken,
-      newRefreshTokenExpiry
-    );
-
-    return { newAccessToken, newRefreshToken };
+    return {
+      newAccessToken: TokenProvider.generateAccessToken(user._id, user.admin),
+      newRefreshToken: TokenProvider.formatRefreshToken(
+        user._id,
+        session.sessionId,
+        nextSecret
+      ),
+    };
   };
 
   /**
-   * Invalidates the refresh token to logout a user
+   * Log out one device, or every device of the user
    */
-  static invalidateRefreshToken = async (userId: Id) => {
-    await UserRepository.invalidateRefreshToken(userId);
+  static logout = async (
+    userId: Id,
+    refreshToken?: string,
+    everywhere = false
+  ) => {
+    if (everywhere) await UserRepository.endAllSessions(userId);
+    if (everywhere || !refreshToken) return;
+
+    const session = TokenProvider.parseRefreshToken(refreshToken);
+    await UserRepository.endSession(session);
+    if (!session.userId)
+      await UserRepository.endOldSession(
+        TokenProvider.hashRefreshToken(session.secret)
+      );
   };
 
   /**
@@ -186,24 +214,18 @@ class UserService {
         'You are not authorised to delete this account'
       );
 
-    // Soft delete: purgeDeletedUsers hard-deletes it after the grace period
     await UserRepository.softDeleteById(targetUser._id);
 
     // The account's reviews went with it, so another unit may lead now
     await TagManager.updateMostReviewsTag(1);
   };
 
-  /**
-   * Hard-delete accounts whose grace period has passed (run daily by Vercel cron)
-   */
   static purgeDeletedUsers = async () => {
     const cutoff = new Date(Date.now() - this.DELETION_GRACE_PERIOD);
     const users = await UserRepository.findDeletedBefore(cutoff);
     let purged = 0;
     for (const user of users) {
       try {
-        // findOneAndDelete fires the user model's cascade hook (reviews, marks,
-        // course plans, notifications, avatar and reaction counts)
         await UserRepository.deleteById(user._id);
         purged++;
       } catch (error) {
@@ -222,7 +244,7 @@ class UserService {
   static updateUser = async (
     requestingUserId: string,
     targetUserId: string,
-    username?: string
+    username?: unknown
   ) => {
     const requestingUser = await UserRepository.findById(requestingUserId);
     if (!requestingUser)
@@ -238,7 +260,7 @@ class UserService {
         'You are not authorised to update user details'
       );
 
-    if (!username)
+    if (typeof username !== 'string' || !username)
       throw new Error400BadRequest('Username is required to update');
 
     const trimmed = username.trim();

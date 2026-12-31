@@ -1,15 +1,13 @@
-import type { Types } from 'mongoose';
-
 import type { Id } from '@shared/types';
 
 import User, { restoreUser, softDeleteUser } from './user.model';
-import type { IUser } from './user.types';
+import type { IUser, SessionKey } from './user.types';
 
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
 
   /**
-   * Find a user by ID (skips deleted accounts)
+   * Find a user by ID
    */
   static async findById(userId: Id) {
     return await User.findOne({ _id: userId, deletedAt: null });
@@ -20,8 +18,7 @@ class UserRepository {
   }
 
   /**
-   * Find a user by email or google id, deleted accounts included so signing
-   * in can restore them
+   * Find a user by email or google id
    */
   static async findByEmailOrGoogleId(email: string, googleId: string) {
     return await User.findOne({
@@ -30,7 +27,7 @@ class UserRepository {
   }
 
   /**
-   * Find a user by username (public profile fields only; skips deleted accounts)
+   * Find a user by username (public profile fields only)
    */
   static async findByUsername(username: string) {
     return await User.findOne(
@@ -39,24 +36,17 @@ class UserRepository {
     );
   }
 
-  /**
-   * Whether any account holds the username, deleted ones included so a
-   * restore never meets a duplicate
-   */
   static async usernameTakenByOther(username: string, userId: Id) {
-    return !!(await User.exists({ username, _id: { $ne: userId } }));
+    return (await User.exists({ username, _id: { $ne: userId } })) !== null;
   }
 
   /**
-   * Find all users (skips deleted accounts)
+   * Find all users
    */
   static async findAll() {
     return await User.find({ deletedAt: null });
   }
 
-  /**
-   * Find accounts deleted at or before the given date
-   */
   static async findDeletedBefore(date: Date) {
     return await User.find({ deletedAt: { $ne: null, $lte: date } });
   }
@@ -86,67 +76,131 @@ class UserRepository {
 
   /* ----------------------------- Authentication ----------------------------- */
 
-  /**
-   * Update the refresh token of a user
-   */
-  static async updateRefreshToken(
+  static async addSession(
     userId: Id,
-    hashedToken: string,
-    expiry: Date | number
+    sessionId: string,
+    tokenHash: string,
+    expires: Date
   ) {
-    return await User.findByIdAndUpdate(
-      userId,
+    return await User.updateOne(
+      { _id: userId },
       {
-        refreshToken: hashedToken,
-        refreshTokenExpires: expiry,
-      },
-      { new: true }
+        $push: {
+          sessions: {
+            $each: [{ sessionId, tokenHash, expires }],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
     );
   }
 
-  /**
-   * Find a user by their hashed refresh token
-   */
-  static async findByHashedRefreshToken(hashedRefreshToken: string) {
-    return await User.findOne({
-      refreshToken: hashedRefreshToken,
-      refreshTokenExpires: { $gt: Date.now() },
-      deletedAt: null,
+  static async rotateSession(
+    session: SessionKey,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      this.withSession(session, { tokenHash, expires: { $gt: now } }),
+      {
+        $set: {
+          'sessions.$.tokenHash': nextTokenHash,
+          'sessions.$.previousHash': tokenHash,
+          'sessions.$.rotatedAt': now,
+          'sessions.$.expires': expires,
+        },
+      }
+    );
+  }
+
+  static async moveOldSession(
+    sessionId: string,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      { refreshToken: tokenHash, refreshTokenExpires: { $gt: now } },
+      {
+        $push: {
+          sessions: {
+            $each: [
+              {
+                sessionId,
+                tokenHash: nextTokenHash,
+                previousHash: tokenHash,
+                rotatedAt: now,
+                expires,
+              },
+            ],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
+    );
+  }
+
+  static async findByReplacedToken(
+    session: SessionKey,
+    tokenHash: string,
+    since: Date
+  ) {
+    return await User.findOne(
+      this.withSession(session, {
+        previousHash: tokenHash,
+        rotatedAt: { $gt: since },
+      })
+    );
+  }
+
+  static async endSession(session: SessionKey) {
+    return await User.updateOne(this.withSession(session), {
+      $pull: { sessions: { sessionId: session.sessionId } },
     });
   }
 
-  /**
-   * Unsets the refreshToken and expiry fields
-   */
-  static async invalidateRefreshToken(userId: Id) {
-    return await User.findByIdAndUpdate(userId, {
-      $unset: { refreshToken: 1, refreshTokenExpires: 1 },
-    });
+  static async endOldSession(tokenHash: string) {
+    return await User.updateOne(
+      { refreshToken: tokenHash },
+      { $unset: { refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  static async endAllSessions(userId: Id) {
+    return await User.updateOne(
+      { _id: userId },
+      { $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  private static withSession(
+    { userId, sessionId }: SessionKey,
+    conditions: Record<string, string | { $gt: Date }> = {}
+  ) {
+    return {
+      ...(userId && { _id: userId }),
+      sessions: { $elemMatch: { sessionId, ...conditions } },
+    };
   }
 
   /* --------------------------------- Removal -------------------------------- */
 
-  /**
-   * Soft-delete a user: hides the account and its reviews until restore or purge
-   */
-  static async softDeleteById(userId: Types.ObjectId) {
-    return await softDeleteUser(userId);
-  }
+  static softDeleteById = softDeleteUser;
+
+  static restoreById = restoreUser;
 
   /**
-   * Restore a soft-deleted user and their reviews
-   */
-  static async restoreById(userId: Types.ObjectId) {
-    return await restoreUser(userId);
-  }
-
-  /**
-   * Delete a soft-deleted user for good. One who came back since the purge
-   * listed them is left alone.
+   * Delete a user by ID.
    *
    * NOTE: uses findOneAndDelete so the user model's deletion-cascade hook fires
-   * (removes the user's reviews, marks, course plans, notifications, avatar and
-   * reaction counts).
+   * (removes the user's reviews, notifications, avatar and reaction counts).
    */
   static async deleteById(userId: Id) {
     return await User.findOneAndDelete({

@@ -1,4 +1,7 @@
-import { maskProfileUrl } from './app.component';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { BASE_URL } from '@shared/constants';
+import { AppComponent, maskProfileUrl } from './app.component';
 
 describe('maskProfileUrl', () => {
   it('replaces the username in profile page URLs', () => {
@@ -20,5 +23,38 @@ describe('maskProfileUrl', () => {
     };
 
     expect(maskProfileUrl(event)).toEqual(event);
+  });
+});
+
+describe('The canonical link when the app starts', () => {
+  const start = () => {
+    TestBed.overrideTemplate(AppComponent, '');
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.createComponent(AppComponent);
+    return Array.from(
+      document.querySelectorAll('link[rel="canonical"]'),
+      (link) => link.getAttribute('href')
+    );
+  };
+
+  const removeCanonicals = () =>
+    document
+      .querySelectorAll('link[rel="canonical"]')
+      .forEach((link) => link.remove());
+
+  beforeEach(removeCanonicals);
+
+  afterEach(removeCanonicals);
+
+  it('points at the home page', () => {
+    expect(start()).toEqual([BASE_URL + '/']);
+  });
+
+  it('stays the same on a page that arrives with its own', () => {
+    document.head.insertAdjacentHTML(
+      'beforeend',
+      '<link rel="canonical" href="https://site/unit/fit1045" />'
+    );
+    expect(start()).toEqual(['https://site/unit/fit1045']);
   });
 });

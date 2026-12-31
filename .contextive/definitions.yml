@@ -39,6 +39,14 @@ contexts:
         definition: Grade Point Average. A 4.0 scale calculation distinct from WAM, often used for medical entry or international exchange.
         aliases:
           - grade point average
+
+      - name: cgpa
+        definition: Cumulative Grade Point Average. Monash Malaysia's version of the GPA, on the same 4.0 scale but with other points for every grade below an HD.
+        aliases:
+          - cumulative grade point average
+
+      - name: what-if
+        definition: A mark a student tries out in the grade calculator to see what it would do to their WAM. It never counts as a result.
         
       - name: hurdle
         definition: An assessment task that MUST be passed (usually 45% or 50%) to pass the unit, regardless of the total final mark.
@@ -82,6 +90,26 @@ contexts:
         definition: A student's subjective, star-rated evaluation of a unit posted on MonSTAR.
         examples:
           - A review belongs to exactly one unit and one verified student.
+      - name: finished unit
+        definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
+        examples:
+          - A student's own profile has a card for each finished unit, to write a review of it.
+      - name: key service
+        definition: A small service outside MonSTAR's backend that gives a student's browser their student key. It makes every student key from one master key.
+        examples:
+          - The key service only answers a browser that has just signed in with Google.
+      - name: student key
+        definition: The key that encrypts one student's saved marks. It stays in their browsers and never reaches MonSTAR's backend.
+        examples:
+          - Signing out deletes the student key from that browser.
+      - name: session
+        definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
+        examples:
+          - Signing in on a phone leaves the session on the laptop alone.
+      - name: place
+        definition: Somewhere a Monash student can work, volunteer or join, such as a student team or a campus employer. The jobs page has one flyer for each place, with its roles as tear-off tabs.
+        examples:
+          - Monash Nova Rover is a place with nine roles.
       - name: ai overview
         definition: A generated summary of a unit's reviews and metrics shown on the unit page.
         aliases:

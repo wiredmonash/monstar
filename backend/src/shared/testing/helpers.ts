@@ -56,7 +56,9 @@ const insertUser = (
     ...extra,
   });
 
-const addUser = async (extra: Record<string, unknown> = {}) => {
+const addUser = async (
+  extra: { admin?: boolean; username?: string; deletedAt?: Date } = {}
+) => {
   const id = new mongoose.Types.ObjectId();
   await insertUser(id, `student${id}`, extra);
   return id.toString();

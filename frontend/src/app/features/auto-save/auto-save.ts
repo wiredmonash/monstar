@@ -1,35 +1,56 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, signal } from '@angular/core';
-import { same, Side, textOf } from './merge';
 import {
   Known,
-  keysOf,
-  remove,
+  Save,
+  SaveApi,
   SaveKind,
   SaveName,
   SaveStatus,
+  Side,
   Unsent,
-  unsentKey,
-  writeText,
-} from './save-kind';
-
-export interface SaveApi {
-  get(userId: string, name: SaveName): Promise<Known>;
-  put(userId: string, name: SaveName, save: Known): Promise<Known>;
-}
+} from './auto-save.types';
+import { same } from './merge.helper';
 
 const SEND_AFTER = 1000;
 const SEND_FOR_OTHER_TAB_AFTER = 5000;
 const RETRY_AFTER = [5_000, 15_000, 60_000, 300_000];
 const LOOK_AGAIN_AFTER = 30_000;
+const MOST_EDITS = 300;
 
-interface Confirmed<T> {
-  version: number;
-  data: T | null;
+const newEdit = () => crypto.randomUUID().slice(-12);
+
+const allEdits = (mine: string[], theirs: string[] = []) => {
+  const onlyMine = mine.filter((id) => !theirs.includes(id));
+  return [...onlyMine, ...theirs].slice(0, MOST_EDITS);
+};
+
+export const unsentKey = (name: SaveName, userId: string) =>
+  `monstar.unsent.${name}.${userId}`;
+
+export function readUnsent(key: string): Unsent | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
 }
 
-const becomes = (version: number, data: unknown) =>
-  `${version + 1}:${textOf(data)}`;
+function writeText(key: string, text: string) {
+  try {
+    localStorage.setItem(key, text);
+  } catch {
+    return;
+  }
+}
+
+export function remove(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
 
 export class AutoSave<T> {
   private readonly state = signal<T | null>(null);
@@ -39,44 +60,52 @@ export class AutoSave<T> {
   readonly status = this.current.asReadonly();
   readonly ready = computed(
     () =>
-      !['checking', 'signedOut', 'unreached', 'clash'].includes(this.current())
+      !['checking', 'signedOut', 'deleted', 'unreached', 'clash'].includes(
+        this.current()
+      )
   );
 
   private readonly clashing = signal<string[]>([]);
   readonly clashes = this.clashing.asReadonly();
 
-  private readonly leftUnsent = signal(false);
-  readonly signInToSave = this.leftUnsent.asReadonly();
-
   private userId: string | null | undefined;
   private turn = 0;
-  private known: Confirmed<T> | null = null;
+  private known: Known<T> | null = null;
   private dirty = false;
   private sending: Promise<void> | null = null;
   private timer?: ReturnType<typeof setTimeout>;
   private failures = 0;
   private lookedAt = 0;
-  private readonly unheard = new Set<string>();
-  private clash: { base: T | null } | null = null;
+  private edits: string[] = [];
+  private unanswered: Save<T> | null = null;
+  private clash: { before: T | null; theirs: Known<T> } | null = null;
 
   constructor(
     private readonly kind: SaveKind<T>,
     private readonly api: SaveApi
   ) {}
 
+  isFor<U>(kind: SaveKind<U>): this is AutoSave<U> {
+    return Object.is(this.kind, kind);
+  }
+
   set(data: T) {
     if (!this.ready()) return;
-    this.edit(data);
+    this.failures = 0;
+    this.edit(data, allEdits([newEdit()], this.edits));
     this.sendIn(SEND_AFTER);
   }
 
   settle(prefer: Side) {
-    const clash = this.clash;
-    if (!clash || !this.known) return;
+    const mine = this.state();
+    if (!this.clash || mine === null) return;
+    const { before, theirs } = this.clash;
+    if (theirs.data === null) return;
+    const { data } = this.kind.merge(before, mine, theirs.data, prefer);
     this.endClash();
-    const mine = this.state()!;
-    const theirs = this.known.data!;
-    this.edit(this.kind.merge(clash.base, mine, theirs, prefer).data);
+    this.known = theirs;
+    this.unanswered = null;
+    this.edit(data, allEdits([newEdit(), ...this.edits], theirs.edits));
     this.sendIn(0);
   }
 
@@ -87,16 +116,20 @@ export class AutoSave<T> {
 
   switchTo(userId: string | null) {
     if (this.userId === userId) return;
-    this.reset();
-    this.userId = userId;
-    this.leftUnsent.set(false);
     if (!userId) {
-      this.current.set('signedOut');
-      this.lookForUnsent();
+      this.end('signedOut');
       return;
     }
+    this.reset();
+    this.userId = userId;
     this.current.set('checking');
     void this.load();
+  }
+
+  end(status: 'signedOut' | 'deleted') {
+    this.reset();
+    this.userId = null;
+    this.current.set(status);
   }
 
   async flush(): Promise<boolean> {
@@ -114,43 +147,32 @@ export class AutoSave<T> {
     if (this.userId === userId) {
       this.reset();
       this.current.set('checking');
-    } else if (this.userId === null) this.lookForUnsent();
+    }
   }
 
   followTab({ key, oldValue, newValue }: StorageEvent) {
-    if (this.userId === null) this.lookForUnsent();
-    if (!this.userId || !this.known) return;
+    if (!this.userId) return;
     if (key !== unsentKey(this.kind.name, this.userId)) return;
 
     if (newValue !== null) {
-      const unsent = this.readUnsent();
-      if (!unsent) return;
+      const unsent = this.parseUnsent(newValue);
+      if (!unsent || !this.known) return;
+      const hasMine = unsent.edits.includes(this.edits[0]);
+      const isBehind = unsent.base.version < this.known.version;
+      const isOld =
+        this.edits.includes(unsent.edits[0]) && (!hasMine || isBehind);
+      if (isOld && this.dirty) this.writeUnsent();
+      if (isOld || (this.dirty && !hasMine)) return;
       this.endClash();
-      const { base, data } = unsent;
-      if (base.version > this.known.version) this.unheard.clear();
-      this.unheard.add(becomes(base.version, data));
-      this.state.set(data);
-      this.dirty = true;
+      this.known = unsent.base;
+      this.hold(unsent);
       this.current.set('saving');
-      if (base.version < this.known.version) {
-        this.reconcile(base.data);
-        return;
-      }
-      this.known = base;
       this.sendIn(SEND_FOR_OTHER_TAB_AFTER);
       return;
     }
-    if (this.dirty && !this.clash) {
-      const old = this.parseUnsent(oldValue);
-      if (!old || !same(old.data, this.state())) return;
-    }
-    clearTimeout(this.timer);
-    if (this.clash) {
-      this.endClash();
-      this.state.set(this.known.data);
-    }
-    this.dirty = false;
-    void this.load();
+    const sent = this.parseUnsent(oldValue);
+    if (!this.dirty || sent?.edits.includes(this.edits[0])) void this.load();
+    else this.writeUnsent();
   }
 
   wake() {
@@ -164,11 +186,6 @@ export class AutoSave<T> {
     if (this.dirty && this.current() === 'saving') void this.send();
   }
 
-  private lookForUnsent() {
-    const start = unsentKey(this.kind.name, '');
-    this.leftUnsent.set(keysOf(start).length > 0);
-  }
-
   private reset() {
     this.turn++;
     clearTimeout(this.timer);
@@ -176,43 +193,39 @@ export class AutoSave<T> {
     this.dirty = false;
     this.sending = null;
     this.failures = 0;
-    this.unheard.clear();
+    this.unanswered = null;
     this.clash = null;
     this.clashing.set([]);
     this.state.set(null);
   }
 
   private async load() {
-    const { turn } = this;
+    const { turn, userId } = this;
+    if (!userId) return;
     this.lookedAt = Date.now();
-    clearTimeout(this.timer);
+    if (!this.dirty) clearTimeout(this.timer);
     let answer: Known;
     try {
-      answer = await this.api.get(this.userId!, this.kind.name);
+      answer = await this.api.get(userId, this.kind.name);
     } catch {
       if (turn === this.turn) this.notLoaded();
       return;
     }
     if (turn !== this.turn) return;
 
-    if (this.known) {
-      if (this.dirty) return;
-      if (answer.version > this.known.version && !this.take(answer)) return;
-      this.unheard.clear();
-      this.state.set(this.known.data);
-      this.current.set('account');
-      return;
-    }
-    if (!this.take(answer)) return;
+    if (this.dirty && !answer.edits?.includes(this.edits[0])) return;
+    const unsent = this.known ? null : this.readUnsent();
+    const known = this.known ?? unsent?.base;
+    const isNew = !known || answer.version > known.version;
+    const theirs = isNew ? this.understand(answer) : known;
+    if (!theirs) return;
     this.failures = 0;
-    const unsent = this.readUnsent();
     if (unsent) {
-      this.state.set(unsent.data);
-      this.dirty = true;
-      this.reconcile(unsent.base.data);
+      this.known = unsent.base;
+      this.hold(unsent);
+      this.reconcile(theirs);
     } else {
-      this.state.set(this.known!.data);
-      this.current.set('account');
+      this.adopt(theirs);
     }
   }
 
@@ -224,21 +237,19 @@ export class AutoSave<T> {
     const unsent = this.readUnsent();
     if (unsent) {
       this.known = unsent.base;
-      this.state.set(unsent.data);
-      this.dirty = true;
+      this.hold(unsent);
     }
     this.current.set(unsent ? 'waiting' : 'unreached');
     this.tryLater();
   }
 
-  private take({ version, data }: Known): boolean {
+  private understand(answer: Known): Known<T> | null {
     try {
-      this.known = { version, data: data === null ? null : this.read(data) };
-      return true;
+      return this.readKnown(answer);
     } catch {
       clearTimeout(this.timer);
       this.current.set('unreached');
-      return false;
+      return null;
     }
   }
 
@@ -246,9 +257,19 @@ export class AutoSave<T> {
     return this.kind.read(data);
   }
 
-  private edit(data: T) {
+  private readKnown({ version, data, edits }: Known): Known<T> {
+    return { version, data: data === null ? null : this.read(data), edits };
+  }
+
+  private hold({ data, edits, unanswered }: Omit<Unsent<T>, 'base'>) {
+    this.edits = edits;
+    this.unanswered = unanswered;
     this.state.set(data);
     this.dirty = true;
+  }
+
+  private edit(data: T, edits: string[]) {
+    this.hold({ data, edits, unanswered: this.unanswered });
     this.current.set('saving');
     this.writeUnsent();
   }
@@ -273,29 +294,31 @@ export class AutoSave<T> {
 
   private async deliver() {
     clearTimeout(this.timer);
-    const { turn, known } = this;
-    const data = this.state();
-    if (!this.dirty || this.clash || !known || data === null) return;
-    if (same(data, known.data) && this.unheard.size === 0) {
-      this.confirmed();
-      return;
+    const { turn, userId, known } = this;
+    const mine = this.state();
+    if (!this.dirty || this.clash || !userId || !known || mine === null) return;
+    if (!this.unanswered) {
+      this.unanswered = { data: mine, edits: this.edits };
+      this.writeUnsent();
     }
-    this.unheard.add(becomes(known.version, data));
     this.current.set('saving');
+    const { data, edits } = this.unanswered;
     let version: number;
     try {
-      const save = { version: known.version, data };
-      ({ version } = await this.api.put(this.userId!, this.kind.name, save));
+      const save = { version: known.version, data, edits };
+      ({ version } = await this.api.put(userId, this.kind.name, save));
     } catch (error) {
-      if (turn === this.turn && this.dirty) this.notSaved(error);
+      if (turn === this.turn && this.dirty) this.notSaved(error, known);
       return;
     }
     if (turn !== this.turn) return;
 
-    this.known = { version, data };
-    this.unheard.clear();
     this.failures = 0;
-    if (same(this.state(), data)) {
+    if (this.known?.version === known.version) {
+      this.known = { version, data, edits };
+      this.unanswered = null;
+    }
+    if (this.known?.edits?.includes(this.edits[0])) {
       this.confirmed();
     } else {
       this.writeUnsent();
@@ -303,13 +326,18 @@ export class AutoSave<T> {
     }
   }
 
-  private notSaved(error: unknown) {
+  private notSaved(error: unknown, base: Known<T>) {
     const { status, error: body } =
       error instanceof HttpErrorResponse ? error : { status: 0, error: null };
     if (status === 409) {
-      const base = this.known!.data;
-      if (this.take(body)) this.reconcile(base);
+      if (this.known?.version !== base.version) {
+        this.sendIn(0);
+        return;
+      }
+      const theirs = this.understand(body);
+      if (theirs) this.reconcile(theirs);
     } else if ([400, 413, 422].includes(status)) {
+      this.unanswered = null;
       this.current.set('refused');
     } else {
       this.current.set('waiting');
@@ -317,29 +345,46 @@ export class AutoSave<T> {
     }
   }
 
-  private reconcile(base: T | null) {
-    const mine = this.state()!;
-    const { version, data: theirs } = this.known!;
-    if (same(mine, theirs)) {
-      this.unheard.clear();
-      this.confirmed();
+  private adopt(known: Known<T>) {
+    clearTimeout(this.timer);
+    this.endClash();
+    this.known = known;
+    this.edits = known.edits ?? [];
+    this.unanswered = null;
+    this.state.set(known.data);
+    this.confirmed();
+  }
+
+  private reconcile(theirs: Known<T>) {
+    const { known } = this;
+    const mine = this.state();
+    if (mine === null || !known) return;
+    if (theirs.edits?.includes(this.edits[0])) {
+      this.adopt(theirs);
       return;
     }
+    const before = this.lastInBoth(theirs, known);
     let data: T = mine;
-    if (
-      theirs !== null &&
-      !same(theirs, base) &&
-      !this.unheard.has(becomes(version - 1, theirs))
-    ) {
-      const merged = this.kind.merge(base, mine, theirs);
+    if (theirs.data !== null && !same(theirs.data, before)) {
+      const merged = this.kind.merge(before, mine, theirs.data);
       if (merged.clashes.length > 0) {
-        this.startClash(base, merged.clashes);
+        this.startClash(before, theirs, merged.clashes);
         return;
       }
       data = merged.data;
     }
-    this.edit(data);
+    this.known = theirs;
+    if (theirs.version !== known.version) this.unanswered = null;
+    this.edit(data, allEdits(this.edits, theirs.edits));
     this.sendIn(0);
+  }
+
+  private lastInBoth({ data, edits }: Known<T>, known: Known<T>) {
+    const { unanswered } = this;
+    const seen = [...this.edits, ...(known.edits ?? [])];
+    if (edits?.every((id) => seen.includes(id))) return data;
+    const arrived = unanswered && edits?.includes(unanswered.edits[0]);
+    return arrived ? unanswered.data : known.data;
   }
 
   private confirmed() {
@@ -347,13 +392,13 @@ export class AutoSave<T> {
     this.failures = 0;
     this.current.set('account');
     const unsent = this.readUnsent();
-    if (unsent && same(unsent.data, this.state()))
-      remove(unsentKey(this.kind.name, this.userId!));
+    if (this.userId && unsent && this.edits.includes(unsent.edits[0]))
+      remove(unsentKey(this.kind.name, this.userId));
   }
 
-  private startClash(base: T | null, names: string[]) {
+  private startClash(before: T | null, theirs: Known<T>, names: string[]) {
     clearTimeout(this.timer);
-    this.clash = { base };
+    this.clash = { before, theirs };
     this.clashing.set(names);
     this.current.set('clash');
   }
@@ -366,28 +411,43 @@ export class AutoSave<T> {
   }
 
   private writeUnsent() {
-    const unsent: Unsent = { base: this.known!, data: this.state() };
-    const key = unsentKey(this.kind.name, this.userId!);
+    if (!this.userId || !this.known) return;
+    const [last] = this.edits;
+    const stored = this.readUnsent()?.edits ?? [];
+    if (stored[0] !== last && stored.includes(last)) return;
+    const unsent: Unsent = {
+      base: this.known,
+      data: this.state(),
+      edits: this.edits,
+      unanswered: this.unanswered,
+    };
+    const key = unsentKey(this.kind.name, this.userId);
     writeText(key, JSON.stringify(unsent));
   }
 
   private readUnsent() {
+    if (!this.userId) return null;
     try {
-      const key = unsentKey(this.kind.name, this.userId!);
+      const key = unsentKey(this.kind.name, this.userId);
       return this.parseUnsent(localStorage.getItem(key));
     } catch {
       return null;
     }
   }
 
-  private parseUnsent(text: string | null) {
+  private parseUnsent(text: string | null): Unsent<T> | null {
     try {
-      const { base, data } = JSON.parse(text ?? '') as Unsent;
-      const known: Confirmed<T> = {
-        version: base.version,
-        data: base.data === null ? null : this.read(base.data),
+      const unsent: Unsent = JSON.parse(text ?? '');
+      const { base, data, edits = [newEdit()], unanswered } = unsent;
+      return {
+        base: this.readKnown(base),
+        data: this.read(data),
+        edits,
+        unanswered: unanswered && {
+          data: this.read(unanswered.data),
+          edits: unanswered.edits,
+        },
       };
-      return { base: known, data: this.read(data) };
     } catch {
       return null;
     }

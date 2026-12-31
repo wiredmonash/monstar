@@ -60,10 +60,8 @@
   \vspace{3\baselineskip}
   {\large\bfseries Report for the Monash Student Association\par}
   \vspace{0.3\baselineskip}
-  {\small By Jenul Ferdinand \quad WIRED Monash\par}
+  {\small By the maintainer of MonSTAR \quad WIRED Monash\par}
   \vfill
-  {\small Jenul Ferdinand\par}
-  \vspace{0.8\baselineskip}
   {\small 27 September 2026\par}
   \vspace*{2\baselineskip}
 \end{titlepage}
@@ -128,13 +126,16 @@ regions, come from the running services instead.
     photo.  Users can change both.
   \item Public pages and API responses show no account data beyond the
     username and profile picture.  Email addresses stay private.
+  \item The user's browser encrypts the marks they save, so people with
+    access to the database cannot read them there
+    (Section~\ref{sec:encryption}).
   \item MongoDB Atlas holds the data and Vercel runs the site, both in
     Sydney.  Cloudinary stores uploaded profile pictures in the United
     States (Section~\ref{sec:where}).
   \item Users can delete their account from their profile page.  MonSTAR
     hides the account and its reviews at once, and 7 days later erases them
-    along with the user's marks, course plans, notifications, votes and
-    uploaded picture.  Signing in within those 7 days restores the account
+    along with the user's marks, notifications, votes and uploaded picture.
+    Signing in within those 7 days restores the account
     (Section~\ref{sec:retention}).
   \item Section~\ref{sec:gaps} lists the gaps we found while writing this
     statement.
@@ -184,11 +185,10 @@ discards the name.
     Notifications & Created when someone likes the user's review
       & Tell the user who liked it
       & The user \\
-    Marks and course plans & What the user enters in the grade calculator
-      and the course planner
+    Marks, encrypted & What the user enters in the grade calculator
       & Give the user the same data on every device
       & The user; the API refuses everyone else, admins included \\
-    Session token hash & Created at sign-in
+    Session token hashes & One per device, created at sign-in
       & Keep the user signed in (Section~\ref{sec:sessions})
       & No one \\
     \bottomrule
@@ -199,7 +199,8 @@ discards the name.
 
 The record also holds housekeeping fields: a flag for Google sign-in and
 links to the user's reviews and notifications.  People with access to the
-database itself can read every field (Section~\ref{sec:infra}).
+database itself can read every field except the marks
+(Section~\ref{sec:infra}).
 
 Because the default username is the student's authcate, anyone who can search
 the Monash directory can find out who wrote a review until the student
@@ -233,15 +234,17 @@ with a hash of the request, discards that hash after 24 hours, and shows us
 only aggregate figures.\footnote{Vercel, \emph{Privacy and Compliance} (Web
 Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 
-The site sets two cookies, both for sign-in (Section~\ref{sec:sessions}).  It
-also keeps display preferences for the unit list, such as sort order and
-filters, in the browser's local storage.  MonSTAR does not store those
+The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
+one that lets the backend reject requests that other sites fake in the user's
+name.  It also keeps display preferences for the unit list, such as sort order
+and filters, in the browser's local storage.  MonSTAR does not store those
 preferences on its servers.
 
 While a user is signed in, local storage also holds the account's ID, so that
-other tabs notice a sign-out, and changes to marks and course plans that the
-account has not saved yet.  Those changes stay there until they are saved or
-the user signs out.
+other tabs notice a sign-out.  When the user changes a mark, it holds a
+readable copy of their marks until the account has saved the change or the
+user signs out.  The browser also keeps the key to the user's marks, in
+IndexedDB, until the user signs out.
 
 \section{Where the data lives}
 \label{sec:where}
@@ -278,11 +281,16 @@ handles.
     Google Sign-In & Confirms who is signing in
       & Email address, account ID, name and photo, sent at sign-in
       & Google (global) \\
+    Cloudflare & Runs the key service, which gives the user's browser the key
+      to their marks
+      & The Google sign-in token (email address, account ID, name and photo);
+        it checks the token and stores nothing
+      & Cloudflare (global) \\
     Google Gemini API & Writes the AI overview on each unit page
       & Each unit's review titles, text, semesters, years, grades and
         ratings; no usernames, emails or account IDs
       & Google (global) \\
-    Upstash Redis & Caches popular units and the jobs board
+    Upstash Redis & Caches popular units
       & Review titles, text and ratings for the most-reviewed units; no
         author details
       & AWS Sydney (ap-southeast-2) \\
@@ -301,12 +309,12 @@ where Google's terms let it use prompts to improve its products and allow
 human reviewers to read them.\footnote{Google, \emph{Gemini API Additional
 Terms of Service}, \url{https://ai.google.dev/gemini-api/terms}.}
 
-Two more services feed MonSTAR but hold no user data.  Notion supplies the
-listings on the jobs board, and GitHub supplies the contributor list on the
-About page.
+One more service feeds MonSTAR but holds no user data: GitHub supplies the
+contributor list on the About page.
 
 % =========================================================================== %
 \subsection{Encryption}
+\label{sec:encryption}
 % =========================================================================== %
 
 The site redirects plain HTTP to HTTPS and sends a Strict-Transport-Security
@@ -314,6 +322,23 @@ header, so browsers use HTTPS on every later visit.  Atlas requires TLS on
 every database connection and encrypts its storage and snapshots at rest with
 AES-256.\footnote{\raggedright MongoDB, \emph{Configure Security Features for Clusters},
 \url{https://www.mongodb.com/docs/atlas/setup-cluster-security/}.}
+
+Marks get a layer of their own.  The user's browser encrypts them with
+AES-256-GCM before it sends them, and the database stores only the result.
+The key comes from the key service, a small program on Cloudflare that runs
+apart from MonSTAR's backend.  At each sign-in:
+\begin{enumerate}
+  \item the browser makes a one-time RSA key pair, and Google signs a hash of
+    its public key into the sign-in token;
+  \item the browser sends the token and the public key to the key service,
+    which checks Google's signature and the hash;
+  \item the key service makes the user's key from its master key and the
+    user's Google account ID (HMAC-SHA256), and returns it encrypted with the
+    public key (RSA-OAEP).
+\end{enumerate}
+The backend sees the same token but cannot use it to get the key, because the
+key service encrypts its answer for the browser named in the token.  The code
+is in \texttt{key-service/} in our repository.
 
 \section{Who can see the data}
 \label{sec:access}
@@ -331,8 +356,8 @@ email addresses, Google account IDs, vote lists or session data.
 \subsection{Signed-in users}
 % =========================================================================== %
 
-A signed-in user can see their own email address, votes, notifications,
-marks and course plans.
+A signed-in user can see their own email address, votes, notifications
+and marks.
 They can change their username and profile picture, edit or delete their own
 reviews, and delete their account.  They cannot change anyone else's data.
 
@@ -340,8 +365,8 @@ reviews, and delete their account.  They cannot change anyone else's data.
 \subsection{MonSTAR admins}
 % =========================================================================== %
 
-Accounts with the admin flag moderate the site.  One account has it: Jenul
-Ferdinand's.  Admins can list every user, including email addresses, change
+Accounts with the admin flag moderate the site.  One account has it, the
+maintainer's.  Admins can list every user, including email addresses, change
 usernames, and edit or delete any review or account.  The server checks admin
 rights on every admin request.
 
@@ -355,12 +380,24 @@ Google Cloud accounts can reach the data those services hold
 (Table~\ref{tab:infra}).  So can anyone with the production database
 connection string, which developers keep on their own machines for tasks such
 as regenerating AI overviews.  That string's database user can read and write
-every database on the cluster.
+every database on the cluster.  Anyone who can push to the \texttt{main}
+branch can reach the same data, because the live site runs that code.
+
+Marks are the exception: the database holds them encrypted, and none of those
+accounts can make the key.  The key service runs in the club's Cloudflare
+account, which the maintainer and the club's shared account manage.  GitHub
+deploys it by itself when its code changes on the \texttt{main} branch.  So the
+maintainer could open marks on purpose.  So could anyone who can use the club's
+shared account or push to that branch, by changing the key service first
+(Section~\ref{sec:gaps}).
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
-use the same database and secrets.  Vercel's login protection limits who can open them, and
-builds from forks need our approval.  Anyone who can push a branch to the
-repository can still run code against production data.
+run on a separate development database.  Their database user cannot open the
+production database, and they have their own token-signing secret and no keys
+for Upstash, Cloudinary or Gemini.  Vercel's login protection limits who can
+open them, and builds from forks need our approval.  The development database
+holds a few accounts with real email addresses, and anyone who can push a
+branch to the repository can reach it.
 
 \begin{table}[htbp]
   \centering
@@ -370,17 +407,20 @@ repository can still run code against production data.
     \toprule
     \textbf{Account} & \textbf{Who has access} \\
     \midrule
-    GitHub repository & 5 admins and 9 other accounts can push; 4 can only
-      read.  The WIRED Monash organisation requires two-factor
-      authentication. \\
+    GitHub repository & 5 admins and 8 other accounts can push; 8 can only
+      read.  Only the admins can push to \texttt{main}.  The WIRED Monash
+      organisation requires two-factor authentication. \\
     Vercel & The club's shared account (owner), which signs in with a
       passkey, and one team member.  Both use two-factor authentication. \\
     Upstash & Managed through Vercel's storage integration. \\
     MongoDB Atlas & Two organisation owners, one project owner, and one
       account that can build MongoDB Charts from the data.  The organisation
       does not require multi-factor authentication. \\
-    Cloudinary & Only Jenul Ferdinand. \\
-    Google Cloud (sign-in client and Gemini key) & Only Jenul Ferdinand. \\
+    Cloudinary & Only the maintainer. \\
+    Google Cloud (sign-in client and Gemini key) & Only the maintainer. \\
+    Cloudflare (key service and DNS) & The maintainer and the club's shared
+      account are administrators.  GitHub holds a token that can deploy the
+      key service, and only the \texttt{main} branch can use it. \\
     \bottomrule
   \end{tabularx}
   \caption{Who can log in to the services that hold user data.}
@@ -398,6 +438,9 @@ repository can still run code against production data.
   \item Google handles authentication.  The backend checks each Google
     token's signature and confirms Google issued it for MonSTAR before
     trusting it.
+  \item Google also signs the hash of a secret into the token.  Only the
+    user's browser has that secret and the backend asks for it, so nobody can
+    sign in with a copy of the token.
   \item The backend then checks the email address against the Monash student
     and staff formats and rejects any other address.
   \item MonSTAR has no password sign-in, and no account in the database
@@ -418,8 +461,11 @@ After sign-in the backend sets two cookies:
 \end{itemize}
 The database stores only a SHA-256 hash of the refresh token, so someone
 holding a copy of the database still cannot sign in as a user.  Each refresh
-swaps the refresh token for a new one, and signing out deletes the stored
-hash.  Both cookies are Secure, so browsers send them only over HTTPS, and
+swaps the refresh token for a new one; the old one works for one more minute,
+so that two tabs can refresh at once.  An account keeps at most ten sessions,
+one per device, each with the hash of its current token and of the one before.
+Signing out deletes the stored hash of that device, and the
+user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
 HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.
 
@@ -443,7 +489,7 @@ browsers do not send them with requests that start on other sites.
 \subsection{Responding to a breach}
 % =========================================================================== %
 
-Whoever suspects a breach tells Jenul Ferdinand straight away.  We contain it
+Whoever suspects a breach tells the maintainer straight away.  We contain it
 first, by rotating the exposed secrets and cutting off access, then work out
 what data was exposed.  We tell MSA within 72 hours of confirming a breach,
 and email affected users as soon as we know who they are.
@@ -455,10 +501,10 @@ and email affected users as soon as we know who they are.
 \subsection{Retention}
 % =========================================================================== %
 
-MonSTAR keeps account data, reviews, votes, notifications, marks and course
-plans until the user deletes them or their account.  A deleted account stays
-hidden for 7 days before MonSTAR erases it.  Only sessions expire on their
-own: access tokens after 15 minutes and refresh tokens after 180 days.
+MonSTAR keeps account data, reviews, votes, notifications and marks until
+the user deletes them or their account.  A deleted account stays hidden for 7
+days before MonSTAR erases it.  Only sessions expire on their own: access
+tokens after 15 minutes and refresh tokens after 180 days.
 
 Some copies outlast the original:
 \begin{itemize}
@@ -484,28 +530,26 @@ Users delete their account with the \emph{Delete account} button on their
 profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
 account as deleted, and moves their reviews to a separate archive collection,
 so their profile and reviews disappear from the site at once.  It recalculates
-the average ratings of the units they reviewed.  Their marks and course plans
-stay saved, but the API refuses to return or change them.  If the user signs
-in again within 7 days, MonSTAR moves the reviews back and the account returns
-as it was, marks and course plans included.  Until then their likes and
-dislikes still count on other people's reviews, and their username stays
-reserved.
+the average ratings of the units they reviewed.  Their marks stay saved, but
+the API refuses to return or change them.  If the user signs in again within 7
+days, MonSTAR moves the reviews back and the account returns as it was, marks
+included.  Until then their likes and dislikes still count on other people's
+reviews, and their username stays reserved.
 
 A daily Vercel cron job erases accounts deleted more than 7 days earlier.  For
 each one it:
 \begin{enumerate}
   \item deletes all of the user's reviews, archived ones included;
-  \item deletes the notifications addressed to the user, and their marks and
-    course plans;
+  \item deletes the notifications addressed to the user, and their marks;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
   \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
-MonSTAR deletes nothing and the next day's run tries again.  Notifications the user caused
-by liking other people's reviews survive the deletion.  They stay in those
-people's inboxes, with the user's username and picture link
+MonSTAR deletes nothing and the next day's run tries again.  Notifications the
+user caused by liking other people's reviews survive the deletion.  They stay
+in those people's inboxes, with the user's username and picture link
 (Section~\ref{sec:gaps}).
 
 \section{Users' control over their data}
@@ -521,11 +565,12 @@ Table~\ref{tab:rights} shows how users see, correct and delete their data.
     \toprule
     \textbf{Request} & \textbf{How users do it} \\
     \midrule
-    See their data & Signed-in users see their profile, reviews and
-      notifications on the site.  For a full copy, they email
+    See their data & Signed-in users see their profile, reviews,
+      notifications and marks on the site.  For a full copy, they email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com} from their
       Monash address, and we reply within 30 days with their account record,
-      reviews, notifications, marks and course plans. \\
+      reviews and notifications.  We only have their marks in encrypted form,
+      so the copy leaves them out. \\
     Correct it & Change their username and picture on the profile page, and
       edit their reviews at any time. \\
     Delete it & Delete single reviews, or the whole account
@@ -551,14 +596,21 @@ We found these while preparing this statement.
     646 student accounts still used their authcate.
   \item \textbf{Production secrets reach beyond production.}  Developers
     keep the production database connection string locally, and its database
-    user can read and write every database on the shared cluster.  Vercel
-    also gives every branch preview the production database connection
-    string and token-signing secret, so all 14 accounts that can push to
-    GitHub can reach production data.  Dependabot's branches no longer build
-    previews, so its dependency updates reach these secrets only after
-    someone reviews and merges them.  Issue \#331 covers a least-privilege
-    database user.  Previews also need their own database and secrets, and the
+    user can read and write every database on the shared cluster.  Issue
+    \#331 covers a least-privilege database user, and the
     GitHub, Vercel and Atlas access lists need a review.
+  \item \textbf{The team could still open marks.}  The maintainer runs the
+    key service and can reach the database (Section~\ref{sec:infra}).  The
+    other accounts that can push to \texttt{main}, and anyone with the club's
+    shared account, could change the key service so that it gives out the master
+    key.  A change through GitHub would be public, but one made in Cloudflare
+    would not.  An approval before each deployment and a shared account that
+    can only edit DNS would leave one person.  Someone outside the team could
+    also run the key service instead.
+  \item \textbf{The site's own code sees marks.}  The browser encrypts marks
+    with code that MonSTAR serves.  A change to that code, or to our hosting
+    or DNS, could send them elsewhere first.  The code is public, so reviewers
+    can catch a change there, but not one to the hosting or DNS.
   \item \textbf{No database backups.}  The free Atlas tier takes none, so an
     accidental deletion or a bad write cannot be undone.  A scheduled export
     or a paid tier would fix this.

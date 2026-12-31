@@ -1,13 +1,17 @@
-<div
+<button
+  type="button"
+  aria-live="polite"
   class="delete-account-button-container"
   [class.confirming]="confirming()"
   (click)="onClick()"
   (mouseleave)="scheduleReset()"
   (mouseenter)="cancelReset()"
+  (blur)="scheduleReset()"
+  (focus)="cancelReset()"
 >
   {{
     confirming()
       ? 'Are you sure? Sign back in within 7 days to undo'
       : 'Delete account'
   }}
-</div>
+</button>

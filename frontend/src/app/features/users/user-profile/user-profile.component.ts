@@ -1,8 +1,17 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
+import { GRADES } from '@features/grades/grades-save.helper';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
@@ -17,22 +26,28 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  first,
+  forkJoin,
   map,
   Observable,
   of,
-  finalize,
   shareReplay,
   switchMap,
   tap,
+  timeout,
 } from 'rxjs';
+import { FinishedUnitsComponent } from './finished-units/finished-units.component';
 import { ProfilePanelComponent } from './profile-panel/profile-panel.component';
 import { State } from './user-profile.state';
+
+const MARKS_WAIT = 3000;
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
   imports: [
     AsyncPipe,
+    FinishedUnitsComponent,
     GradesSummaryComponent,
     ProfilePanelComponent,
     ReviewCardComponent,
@@ -44,22 +59,26 @@ import { State } from './user-profile.state';
   styleUrl: './user-profile.component.scss',
 })
 export class UserProfileComponent {
+  private contributions = viewChild<ElementRef<HTMLElement>>('contributions');
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
 
   private userService = inject(UserService);
   private reviewService = inject(ReviewService);
   private messageService = inject(MessageService);
   private saves = inject(AutoSaveService);
   private losesUnsaved = false;
-  private leaving = false;
+  protected readonly logoutStep = signal<string | null>(null);
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
 
   state$: Observable<State> = combineLatest([
     this.route.paramMap,
     this.userService.currentUser$.pipe(
+      // A like changes the user too, but nothing this page loads
       distinctUntilChanged(
         (a, b) => a?._id === b?._id && a?.username === b?.username
       )
@@ -85,18 +104,24 @@ export class UserProfileComponent {
         switchMap((user) => {
           if (!user) return of({ user: null, currUser, reviews: [] });
 
-          return this.reviewService.getReviewsByUser(user._id).pipe(
-            map((reviews) => ({
+          return forkJoin([
+            this.reviewService.getReviewsByUser(user._id),
+            isSameUser ? this.marksInTime() : of(false),
+          ]).pipe(
+            map(([reviews, showFinishedUnits]) => ({
               user,
               currUser,
+              // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
+              showFinishedUnits,
             })),
             catchError(() => of({ user, currUser, reviews: [] }))
           );
         })
       );
     }),
-    map(({ user, currUser, reviews }) => ({
+    map(({ user, currUser, reviews, ...rest }) => ({
+      ...rest,
       username: user?.username ?? null,
       authcate: user?.email?.slice(0, 8) ?? null,
       user: user ?? null,
@@ -104,6 +129,7 @@ export class UserProfileComponent {
       isCurrentUser:
         !!user && !!currUser && user.username === currUser.username,
       reviews: reviews.sort((a, b) => {
+        // Sorting reviews by their unitcode digit
         const levelA = parseInt(a.unit.unitCode[3]);
         const levelB = parseInt(b.unit.unitCode[3]);
         return (
@@ -113,6 +139,15 @@ export class UserProfileComponent {
     })),
     shareReplay(1)
   );
+
+  private marksInTime() {
+    const { status } = this.saves.open(GRADES);
+    return toObservable(status, { injector: this.injector }).pipe(
+      first((now) => now !== 'checking'),
+      map((now) => now !== 'unreached'),
+      timeout({ first: MARKS_WAIT, with: () => of(false) })
+    );
+  }
 
   onEditReview(review: IUpdateReview) {
     this.reviewService
@@ -149,6 +184,7 @@ export class UserProfileComponent {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.contributions()?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
@@ -172,13 +208,13 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  async logout() {
-    if (this.leaving) return;
-    this.leaving = true;
+  async logout(everywhere = false) {
+    if (this.logoutStep()) return;
+    this.logoutStep.set('Saving your marks…');
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
     if (!this.userService.getId() && !this.losesUnsaved) {
-      this.router.navigate(['/']);
+      await this.router.navigate(['/']);
       return;
     }
     if (!saved && !this.losesUnsaved) {
@@ -187,33 +223,32 @@ export class UserProfileComponent {
         severity: 'warn',
         summary: 'Not logged out',
         detail:
-          'Your last changes to your marks or plans are not saved. Log out again to lose them.',
+          'Your last changes to your marks are not saved. Log out again to lose them.',
         sticky: true,
       });
-      setTimeout(() => (this.leaving = false), 1000);
+      setTimeout(() => this.logoutStep.set(null), 1000);
       return;
     }
-    const forget = () => {
-      if (userId) this.saves.forget(userId);
-      this.router.navigate(['/']);
+    this.logoutStep.set('Logging out…');
+    const forget = async () => {
+      if (userId) await this.saves.forget(userId);
+      await this.router.navigate(['/']);
     };
-    this.userService
-      .logout()
-      .pipe(finalize(() => (this.leaving = false)))
-      .subscribe({
-        next: forget,
-        error: () => {
-          if (!this.userService.currentUserValue) {
-            forget();
-            return;
-          }
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Not logged out',
-            detail: 'Something went wrong. Please try again',
-          });
-        },
-      });
+    this.userService.logout(everywhere).subscribe({
+      next: forget,
+      error: () => {
+        if (!this.userService.currentUserValue) {
+          void forget();
+          return;
+        }
+        this.logoutStep.set(null);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Not logged out',
+          detail: 'Something went wrong. Please try again',
+        });
+      },
+    });
   }
 
   deleteAccount() {
@@ -221,9 +256,9 @@ export class UserProfileComponent {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({
-      next: () => {
-        this.saves.forget(userId);
-        this.router.navigate(['/']);
+      next: async () => {
+        await this.saves.forget(userId);
+        await this.router.navigate(['/']);
       },
       error: () => {
         this.messageService.add({

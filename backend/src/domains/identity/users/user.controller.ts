@@ -64,11 +64,7 @@ class UserController {
     return res.status(200).json({ message: 'User successfully deleted' });
   });
 
-  /**
-   * Purge accounts past the deletion grace period (Vercel cron only)
-   */
   static purgeDeletedUsers = asyncHandler(async (req, res) => {
-    // Vercel cron sends `Authorization: Bearer $CRON_SECRET`
     const secret = process.env.CRON_SECRET;
     const sent = req.headers.authorization ?? '';
     const hash = (v: string) => crypto.createHash('sha256').update(v).digest();
@@ -86,10 +82,10 @@ class UserController {
    * Login/sign up with google oauth
    */
   static authenticateWithGoogle = asyncHandler(async (req, res) => {
-    const { idToken } = req.body;
+    const { idToken, secret } = req.body;
 
     const { accessToken, refreshToken, user } =
-      await UserService.googleAuthenticate(idToken);
+      await UserService.googleAuthenticate(idToken, secret);
 
     return res
       .cookie('access_token', accessToken, {
@@ -138,13 +134,17 @@ class UserController {
   });
 
   /**
-   * Logs out a user
+   * Logs out this device, or every device with `everywhere: true`
    */
   static logout = asyncHandler(async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: 'You are not authenticated' });
     }
-    await UserService.invalidateRefreshToken(req.user.id);
+    await UserService.logout(
+      req.user.id,
+      req.cookies.refresh_token,
+      req.body.everywhere === true
+    );
 
     res.clearCookie('access_token', {
       httpOnly: true,

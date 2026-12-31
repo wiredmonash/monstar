@@ -4,6 +4,8 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { StudentKeyService } from './student-key.service';
 import { IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import { ACCOUNT_KEY, UserService } from './user.service';
@@ -108,6 +110,28 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('gets the key to the marks before it says who signed in', async () => {
+    const studentKey = TestBed.inject(StudentKeyService);
+    const signedIn = spyOn(studentKey, 'signedIn').and.callFake(async () =>
+      expect(service.currentUserValue).toBeNull()
+    );
+
+    const done = firstValueFrom(service.googleAuthenticate('token'));
+    const signIn = httpMock.expectOne(`${v2}/users/google/authenticate`);
+    expect(signIn.request.body).toEqual({
+      idToken: 'token',
+      secret: studentKey.secret,
+    });
+    signIn.flush({ message: 'Login successful', data: user });
+    await done;
+
+    expect(signedIn).toHaveBeenCalledOnceWith({
+      userId: 'u1',
+      idToken: 'token',
+    });
+    expect(service.currentUserValue).toEqual(user);
+  });
+
   it('clears current user on logout', () => {
     service.validateSession().subscribe();
     httpMock
@@ -136,6 +160,18 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('sends credentials on authed reads and updates', () => {
+    service.me().subscribe();
+    const meReq = httpMock.expectOne(`${v2}/users/me`);
+    expect(meReq.request.withCredentials).toBeTrue();
+    meReq.flush(user);
+
+    service.updateUsername('u1', 'newname').subscribe();
+    const updateReq = httpMock.expectOne(`${v2}/users/update/u1`);
+    expect(updateReq.request.withCredentials).toBeTrue();
+    updateReq.flush({ message: 'ok', username: 'newname' });
+  });
+
   it('clearSession drops the user without a backend call', () => {
     service.validateSession().subscribe();
     httpMock
@@ -150,25 +186,50 @@ describe('UserService session state', () => {
   });
 
   it('says when the first session check has ended, after setting the user', () => {
-    const seen: [boolean, string | undefined][] = [];
+    const seen: [boolean | undefined, string | undefined][] = [];
     service.sessionAnswered$.subscribe((answered) =>
       seen.push([answered, service.getId()])
     );
     validateAs('u1');
     expect(seen).toEqual([
-      [false, undefined],
+      [undefined, undefined],
       [true, 'u1'],
     ]);
   });
 
-  it('counts a failed session check as an answer', () => {
-    let answered = false;
+  it('tells a server that fails from one that says nobody is signed in', () => {
+    let answered: boolean | undefined;
     service.sessionAnswered$.subscribe((value) => (answered = value));
-    service.validateSession().subscribe({ error: () => undefined });
-    expect(answered).toBeFalse();
+    const checked = (status: number) => {
+      service.validateSession().subscribe({ error: () => undefined });
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .error(new ProgressEvent('error'), { status });
+      return answered;
+    };
+    expect(answered).toBeUndefined();
+    expect(checked(0)).toBeFalse();
+    expect(checked(500)).toBeFalse();
+    expect(checked(403)).toBeTrue();
+  });
+
+  it('ignores a session check that ends after somebody signed in', async () => {
+    let answered: boolean | undefined;
+    service.sessionAnswered$.subscribe((value) => (answered = value));
+    spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo();
+    const checks = [1, 2].map(() => {
+      service.validateSession().subscribe({ error: () => undefined });
+      return httpMock.match(`${v2}/users/validate`)[0];
+    });
+    const done = firstValueFrom(service.googleAuthenticate('token'));
     httpMock
-      .expectOne(`${v2}/users/validate`)
-      .error(new ProgressEvent('error'));
+      .expectOne(`${v2}/users/google/authenticate`)
+      .flush({ message: 'Login successful', data: user });
+    await done;
+    expect(answered).toBeTrue();
+    checks[0].flush({ message: 'Not authenticated', data: null });
+    checks[1].error(new ProgressEvent('error'), { status: 500 });
+    expect(service.currentUserValue).toEqual(user);
     expect(answered).toBeTrue();
   });
 
