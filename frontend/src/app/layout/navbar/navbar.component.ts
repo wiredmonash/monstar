@@ -47,7 +47,7 @@ export class NavbarComponent implements OnInit {
   readonly railLinks: RailLink[] = [
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
-    { label: 'Student Roles', icon: 'pi pi-briefcase', route: '/jobs' },
+    { label: 'Jobs & Teams', icon: 'pi pi-briefcase', route: '/jobs' },
     { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
     { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
     { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },

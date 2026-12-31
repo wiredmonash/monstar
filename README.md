@@ -51,7 +51,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
     <td width="50%"><b>Unit Tags</b><br>Dynamically assigned tags like "WAM Booster"</td>
   </tr>
   <tr>
-    <td width="50%"><b>Jobs Board</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Browse open roles with Monash student teams, clubs, and societies</td>
+    <td width="50%"><b>Jobs and Teams</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Paid jobs, volunteering and student teams at Monash, with their roles and when they take people</td>
     <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. Sign in to have your marks on every device, <a href="./key-service/README.md">encrypted in your browser</a></td>
   </tr>
   <tr>
