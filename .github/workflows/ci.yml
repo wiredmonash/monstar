@@ -81,3 +81,15 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
+
+  key-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: key-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test

@@ -65,10 +65,10 @@ class UserController {
    * Login/sign up with google oauth
    */
   static authenticateWithGoogle = asyncHandler(async (req, res) => {
-    const { idToken } = req.body;
+    const { idToken, secret } = req.body;
 
     const { accessToken, refreshToken, user } =
-      await UserService.googleAuthenticate(idToken);
+      await UserService.googleAuthenticate(idToken, secret);
 
     return res
       .cookie('access_token', accessToken, {

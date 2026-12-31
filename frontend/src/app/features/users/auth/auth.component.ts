@@ -1,4 +1,4 @@
-import { AsyncPipe, DOCUMENT } from '@angular/common';
+import { AsyncPipe, DOCUMENT, Location } from '@angular/common';
 import {
   Component,
   HostListener,
@@ -6,10 +6,12 @@ import {
   OnDestroy,
   OnInit,
   Renderer2,
+  signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
+import { StudentKeyService } from '../student-key.service';
 import { UserService } from '../user.service';
 import { IReviewFullyPopulated } from '@features/reviews/review.schema';
 import { MessageService } from 'primeng/api';
@@ -18,6 +20,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { map } from 'rxjs';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 
 interface State {
   reviews: IReviewFullyPopulated[];
@@ -45,11 +48,26 @@ export class AuthComponent implements OnInit, OnDestroy {
   private renderer = inject(Renderer2);
   private document = inject(DOCUMENT);
   private router = inject(Router);
+  private location = inject(Location);
+  private readonly studentKey = inject(StudentKeyService);
 
   showLeftPanel = window.innerWidth >= 1130;
+  private readonly userId = this.userService.getId();
+  protected readonly locked = signal(!!this.userId);
+  private readonly signingIn = inject(GoogleAuthButtonService).signingIn;
 
-  ngOnInit(): void {
+  private get from(): { returnTo?: unknown } {
+    return this.location.getState() ?? {};
+  }
+
+  protected get forGrades() {
+    return this.from.returnTo === '/grades';
+  }
+
+  async ngOnInit() {
     this.renderer.addClass(this.document.body, 'no-scroll');
+    if (this.userId && (await this.studentKey.has(this.userId)))
+      this.locked.set(false);
   }
 
   ngOnDestroy(): void {
@@ -77,14 +95,29 @@ export class AuthComponent implements OnInit, OnDestroy {
   );
 
   onGoogleCredential(idToken: string) {
+    if (this.signingIn()) return;
+    this.signingIn.set(true);
     this.userService.googleAuthenticate(idToken).subscribe({
-      next: () => this.router.navigate(['/list']),
-      error: () =>
+      next: () => {
+        if (!this.router.url.startsWith('/auth')) {
+          this.signingIn.set(false);
+          return;
+        }
+        const { returnTo, ...state } = this.from;
+        const page =
+          typeof returnTo === 'string' && returnTo ? returnTo : '/list';
+        void this.router
+          .navigateByUrl(page, { replaceUrl: true, state })
+          .finally(() => this.signingIn.set(false));
+      },
+      error: () => {
+        this.signingIn.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error signing in',
           detail: 'Use your Monash email and try again',
-        }),
+        });
+      },
     });
   }
 }

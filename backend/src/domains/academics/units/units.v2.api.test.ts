@@ -243,6 +243,26 @@ describe('GET /api/v2/units/filter', () => {
     expect(res.body.total).toBe(111);
   });
 
+  it('lists the units whose code starts with the search text first', async () => {
+    const codes = async (query: string) => {
+      const res = await request(global.app).get(
+        `/api/v2/units/filter?limit=5&${query}`
+      );
+      expect(res.body.units[0]).not.toHaveProperty('startsWithSearch');
+      return res.body.units.map((u: { unitCode: string }) => u.unitCode);
+    };
+
+    expect(await codes('search=ACC')).toEqual([
+      'acc1100',
+      'acb1020',
+      'acb1120',
+      'acb2120',
+      'acb2220',
+    ]);
+    expect((await codes('search=ACC&sort=Most%20Reviews'))[0]).toBe('acb1120');
+    expect((await codes('')).slice(0, 2)).toEqual(['acb1020', 'acb1120']);
+  });
+
   it('matches search text literally and case-insensitively', async () => {
     const search = (text: string) =>
       request(global.app).get(
@@ -253,6 +273,31 @@ describe('GET /api/v2/units/filter', () => {
     // Regex syntax is plain text, so no unit matches it
     expect((await search('(')).status).toBe(404);
     expect((await search('FIT\0')).status).toBe(404);
+  });
+});
+
+describe('GET /api/v2/units/reviewed-per-faculty', () => {
+  it('counts what the "Has reviews" filter finds in each faculty', async () => {
+    await Unit.updateOne({ unitCode: 'fit1049' }, { reviews: [] });
+
+    const { status, body } = await request(global.app).get(
+      '/api/v2/units/reviewed-per-faculty'
+    );
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      'Business and Economics': 7,
+      'Information Technology': 2,
+    });
+    for (const faculty of [
+      'Business and Economics',
+      'Information Technology',
+    ]) {
+      const filtered = await request(global.app)
+        .get('/api/v2/units/filter')
+        .query({ faculty, showReviewed: 'true' });
+      expect(filtered.body.total).toBe(body[faculty]);
+    }
   });
 });
 

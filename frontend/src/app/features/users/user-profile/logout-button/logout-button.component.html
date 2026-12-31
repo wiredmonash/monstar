@@ -1,1 +1,11 @@
-<button type="button" class="logout-button-container">Logout</button>
+<button
+  type="button"
+  class="logout-button-container"
+  [class.busy]="step()"
+  (keydown)="ignoreHeldEnter($event)"
+>
+  @if (step()) {
+    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+  }
+  {{ step() ?? 'Logout' }}
+</button>
