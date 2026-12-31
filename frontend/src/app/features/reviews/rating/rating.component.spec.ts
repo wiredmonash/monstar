@@ -5,8 +5,8 @@ describe('RatingComponent', () => {
   let fixture: ComponentFixture<RatingComponent>;
   let ratings: number[];
 
-  const query = <T extends HTMLElement>(selector: string) =>
-    fixture.nativeElement.querySelector(selector) as T;
+  const query = <T extends HTMLElement>(selector: string): T =>
+    fixture.nativeElement.querySelector(selector);
   const stars = () =>
     Array.from(query('.stars').children, (star) =>
       star.className.replace(/^bi bi-star-?/, '')
@@ -25,7 +25,7 @@ describe('RatingComponent', () => {
     fixture = TestBed.createComponent(RatingComponent);
     fixture.componentRef.setInput('inputId', 'enjoyment');
     ratings = [];
-    fixture.componentInstance.ratingChange.subscribe((r) => ratings.push(r));
+    fixture.componentInstance.rating.subscribe((r) => ratings.push(r));
     fixture.detectChanges();
   });
 

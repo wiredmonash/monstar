@@ -22,7 +22,10 @@ describe('AuthComponent after signing in', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { googleAuthenticate: () => of({}) },
+          useValue: {
+            getId: () => undefined,
+            googleAuthenticate: () => of({}),
+          },
         },
       ],
     });
@@ -33,7 +36,7 @@ describe('AuthComponent after signing in', () => {
     const harness = await RouterTestingHarness.create('/start');
     await TestBed.inject(Router).navigateByUrl('/auth', { state });
     harness.detectChanges();
-    harness.routeDebugElement!.componentInstance.onGoogleCredential('token');
+    harness.routeDebugElement?.componentInstance.onGoogleCredential('token');
     await harness.fixture.whenStable();
     return TestBed.inject(Location);
   };

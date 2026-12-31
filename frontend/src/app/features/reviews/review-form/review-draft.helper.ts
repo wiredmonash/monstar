@@ -1,29 +1,22 @@
-export interface Answers {
-  title: string;
-  description: string;
-  semester: string;
-  year: string;
-  grade: string;
-  contentRating: number;
-  facultyRating: number;
-  relevancyRating: number;
-}
+import { Answers } from './review-form.types';
 
 const ofUser = (userId: string) => `reviewDraft:${userId}:`;
 
 export const draftKey = (userId: string, id: string) => ofUser(userId) + id;
 
-export const readDraft = (key: string, original: Answers) => {
+export const readDraft = (
+  key: string,
+  original: Answers
+): Partial<Answers> | null => {
   try {
+    const before = new Map(Object.entries(original));
     const draft = Object.entries(
       JSON.parse(localStorage.getItem(key) ?? '{}')
-    ).filter(([name, answer]) => {
-      const before = original[name as keyof Answers];
-      return typeof answer === typeof before && answer !== before;
-    });
-    return draft.length
-      ? (Object.fromEntries(draft) as Partial<Answers>)
-      : null;
+    ).filter(
+      ([name, answer]) =>
+        typeof answer === typeof before.get(name) && answer !== before.get(name)
+    );
+    return draft.length ? Object.fromEntries(draft) : null;
   } catch {
     return null;
   }
@@ -34,8 +27,9 @@ export const storeDraft = (
   answers: Answers,
   original: Answers
 ) => {
+  const before = new Map(Object.entries(original));
   const changed = Object.entries(answers).filter(
-    ([name, answer]) => answer !== original[name as keyof Answers]
+    ([name, answer]) => answer !== before.get(name)
   );
   if (!changed.length) return dropDraft(key);
   try {

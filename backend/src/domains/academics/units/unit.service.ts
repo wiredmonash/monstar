@@ -36,7 +36,8 @@ class UnitService {
       query,
       sortCriteria,
       offset,
-      limit
+      limit,
+      String(filterOptions.search ?? '')
     );
   };
 

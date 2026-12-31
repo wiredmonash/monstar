@@ -57,8 +57,8 @@ describe('ReviewCardComponent', () => {
     trigger().click();
     await settle();
     Array.from(document.querySelectorAll<HTMLElement>('.p-menuitem-link'))
-      .find((link) => link.textContent?.trim() === label)!
-      .click();
+      .find((link) => link.textContent?.trim() === label)
+      ?.click();
     await settle();
   };
   const pickDelete = () => pickFromMenu('Delete');
@@ -132,7 +132,7 @@ describe('ReviewCardComponent', () => {
     const show = async () => {
       fixture = TestBed.createComponent(ReviewCardComponent);
       fixture.componentRef.setInput('review', review);
-      fixture.componentRef.setInput('unit', { unitCode: 'fit1045' } as IUnit);
+      fixture.componentRef.setInput('unit', { unitCode: 'fit1045' });
       await settle();
       return fixture.nativeElement.contains(document.activeElement);
     };

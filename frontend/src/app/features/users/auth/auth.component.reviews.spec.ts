@@ -7,6 +7,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
+import { GoogleAuthButtonService } from './auth-google-button/google-auth-button.service';
 import { AuthComponent } from './auth.component';
 
 @Component({
@@ -24,6 +25,7 @@ describe('AuthComponent popular reviews', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: GoogleAuthButtonService, useValue: {} },
       ],
     }).overrideComponent(AuthComponent, {
       remove: { imports: [AuthGoogleButtonComponent] },

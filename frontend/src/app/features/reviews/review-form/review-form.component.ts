@@ -8,17 +8,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
   Injector,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SEMESTER_GROUPS } from '@features/units/enums';
+import { Semester, SEMESTER_GROUPS } from '@features/units/enums';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { UserService } from '@features/users/user.service';
 import { BASE_URL } from '@shared/constants';
@@ -40,12 +42,12 @@ import { RatingComponent } from '../rating/rating.component';
 import { IMyReview, IUpdateReview, REVIEW_MAX_LENGTHS } from '../review.schema';
 import { ReviewService } from '../review.service';
 import {
-  Answers,
   draftKey,
   dropDraft,
   readDraft,
   storeDraft,
-} from './review-draft';
+} from './review-draft.helper';
+import { Answers } from './review-form.types';
 
 const FORBIDDEN = ['{', '}', '/', '>', '<', '+', '\\', '*'];
 
@@ -76,18 +78,34 @@ const toAnswers = (review?: IMyReview): Answers => ({
 })
 export class ReviewFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
-  unitCode = this.route.snapshot.paramMap.get('unitcode')!.toLowerCase();
+  unitCode = (this.route.snapshot.paramMap.get('unitcode') ?? '').toLowerCase();
   reviewId = this.route.snapshot.paramMap.get('reviewId');
 
-  answers?: Answers;
+  answers = signal<Answers | undefined>(undefined);
   private original = toAnswers();
   private saved?: IMyReview;
   private userId = '';
 
-  loadFailed = false;
-  draftRestored = false;
-  submitted = false;
-  saving = false;
+  loadFailed = signal(false);
+  draftRestored = signal(false);
+  submitted = signal(false);
+  saving = signal(false);
+
+  errors = computed((): Partial<Record<keyof Answers, string>> => {
+    const answers = this.answers();
+    if (!answers) return {};
+    const { title, description, semester, year } = answers;
+    const missing = (answer: string, error: string) =>
+      this.submitted() && !answer.trim() ? error : undefined;
+    return {
+      title: this.textError('title', title) ?? missing(title, 'Add a title'),
+      description:
+        this.textError('description', description) ??
+        missing(description, 'Add a description'),
+      semester: missing(semester, 'Pick a semester'),
+      year: missing(year, 'Pick a year'),
+    };
+  });
 
   readonly maxLengths = REVIEW_MAX_LENGTHS;
   readonly semesters = SEMESTER_GROUPS;
@@ -128,8 +146,8 @@ export class ReviewFormComponent implements OnInit {
       .subscribe(() => this.document.location.reload());
   }
 
-  private get navigationState() {
-    return (this.location.getState() ?? {}) as { back?: boolean };
+  private get navigationState(): { back?: unknown } {
+    return this.location.getState() ?? {};
   }
 
   private get path() {
@@ -152,8 +170,8 @@ export class ReviewFormComponent implements OnInit {
         map((user) => user?._id),
         distinctUntilChanged(),
         switchMap((userId) => {
-          this.answers = undefined;
-          this.loadFailed = false;
+          this.answers.set(undefined);
+          this.loadFailed.set(false);
           return userId ? this.load(userId) : this.signIn();
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -172,7 +190,7 @@ export class ReviewFormComponent implements OnInit {
       map(({ reviews }) => reviews),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 404) this.showNotFound();
-        else this.loadFailed = true;
+        else this.loadFailed.set(true);
         return EMPTY;
       })
     );
@@ -196,8 +214,8 @@ export class ReviewFormComponent implements OnInit {
 
     this.original = toAnswers(this.saved);
     const draft = readDraft(this.draftKey, this.original);
-    this.draftRestored = !!draft;
-    this.answers = { ...this.original, ...draft };
+    this.draftRestored.set(!!draft);
+    this.answers.set({ ...this.original, ...draft });
   }
 
   private signIn() {
@@ -218,36 +236,23 @@ export class ReviewFormComponent implements OnInit {
     this.router.navigate(['/not-found'], { skipLocationChange: true });
   }
 
-  keepDraft() {
-    if (this.answers) storeDraft(this.draftKey, this.answers, this.original);
+  answer(change: Partial<Answers>) {
+    const answers = this.answers();
+    if (!answers) return;
+    const changed = { ...answers, ...change };
+    this.answers.set(changed);
+    storeDraft(this.draftKey, changed, this.original);
   }
 
   discardDraft() {
     dropDraft(this.draftKey);
-    this.answers = { ...this.original };
-    this.draftRestored = false;
-    this.submitted = false;
+    this.answers.set(this.original);
+    this.draftRestored.set(false);
+    this.submitted.set(false);
     this.focusHeading();
   }
 
-  findErrors(): Partial<Record<keyof Answers, string>> {
-    if (!this.answers) return {};
-    const { semester, year } = this.answers;
-    const missing = (answer: string, error: string) =>
-      this.submitted && !answer.trim() ? error : undefined;
-    return {
-      title:
-        this.textError('title') ?? missing(this.answers.title, 'Add a title'),
-      description:
-        this.textError('description') ??
-        missing(this.answers.description, 'Add a description'),
-      semester: missing(semester, 'Pick a semester'),
-      year: missing(year, 'Pick a year'),
-    };
-  }
-
-  private textError(field: 'title' | 'description') {
-    const text = this.answers![field];
+  private textError(field: 'title' | 'description', text: string) {
     const before = this.original[field];
     const added = FORBIDDEN.filter(
       (char) => text.includes(char) && !before.includes(char)
@@ -259,18 +264,20 @@ export class ReviewFormComponent implements OnInit {
   }
 
   submit() {
-    if (this.saving || !this.answers) return;
-    this.submitted = true;
-    if (Object.values(this.findErrors()).some(Boolean)) {
+    const answers = this.answers();
+    if (this.saving() || !answers) return;
+    this.submitted.set(true);
+    const { semester } = answers;
+    if (!semester || Object.values(this.errors()).some(Boolean)) {
       afterNextRender(() => this.focusFirstError(), {
         injector: this.injector,
       });
       return;
     }
 
-    this.saving = true;
+    this.saving.set(true);
     this.messageService.clear();
-    const review = this.toReview(this.answers);
+    const review = this.toReview(answers, semester);
     const { draftKey, reviewId } = this;
     const request = reviewId
       ? this.reviewService.editReview(review).pipe(map(() => reviewId))
@@ -300,7 +307,7 @@ export class ReviewFormComponent implements OnInit {
         this.leave();
       },
       error: ({ status }: HttpErrorResponse) => {
-        this.saving = false;
+        this.saving.set(false);
         this.messageService.add({
           severity: 'error',
           summary: reviewId ? 'Review not saved' : 'Review not posted',
@@ -313,7 +320,7 @@ export class ReviewFormComponent implements OnInit {
     });
   }
 
-  private toReview(answers: Answers): IUpdateReview {
+  private toReview(answers: Answers, semester: Semester): IUpdateReview {
     const ratings = [
       answers.relevancyRating,
       answers.facultyRating,
@@ -325,12 +332,12 @@ export class ReviewFormComponent implements OnInit {
       ...answers,
       _id: this.reviewId ?? '',
       author: this.userId,
-      semester: answers.semester as IUpdateReview['semester'],
+      semester,
       year: Number(answers.year),
       grade:
         answers.grade === this.original.grade
           ? undefined
-          : ((answers.grade || null) as IUpdateReview['grade']),
+          : answers.grade || null,
       overallRating: ratings.length
         ? Number((sum / ratings.length).toFixed(1))
         : (this.saved?.overallRating ?? 0),

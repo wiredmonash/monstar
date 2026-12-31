@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { of, throwError } from 'rxjs';
+import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '../user.service';
 import { ProfilePanelComponent } from './profile-panel/profile-panel.component';
 import { UserProfileComponent } from './user-profile.component';
@@ -28,6 +29,7 @@ describe('UserProfileComponent review actions that fail', () => {
           useValue: { paramMap: of(convertToParamMap({})) },
         },
         { provide: UserService, useValue: { currentUser$: of(null) } },
+        { provide: AutoSaveService, useValue: {} },
         { provide: ReviewService, useValue: { deleteById: fail } },
       ],
     });
