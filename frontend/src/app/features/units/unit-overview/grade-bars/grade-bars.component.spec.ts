@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { GradeCounts } from '@features/units/enums';
+import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { GradeBarsComponent } from './grade-bars.component';
 
 describe('GradeBarsComponent', () => {
-  const show = (counts?: GradeCounts) => {
+  const show = (counts: IUnitDeeplyPopulated['gradeCounts']) => {
     const fixture = TestBed.createComponent(GradeBarsComponent);
     fixture.componentRef.setInput('counts', counts);
     fixture.detectChanges();
-    const page = fixture.nativeElement as HTMLElement;
+    const page: HTMLElement = fixture.nativeElement;
     return {
       page,
       columns: Array.from(page.querySelectorAll('li')),
@@ -18,7 +18,7 @@ describe('GradeBarsComponent', () => {
   };
 
   it('shows nothing for a unit without enough grades', () => {
-    expect(show(undefined).page.textContent!.trim()).toBe('');
+    expect(show(undefined).page.textContent?.trim()).toBe('');
   });
 
   it('writes the grade and the number at every bar, from HD to N', () => {

@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { Grade, GradeCounts } from '@features/units/enums';
+import { Grade } from '@features/units/enums';
+import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
 
 const GRADES: Grade[] = ['HD', 'D', 'C', 'P', 'N'];
 
@@ -10,7 +11,7 @@ const GRADES: Grade[] = ['HD', 'D', 'C', 'P', 'N'];
   styleUrl: './grade-bars.component.scss',
 })
 export class GradeBarsComponent {
-  counts = input<GradeCounts>();
+  counts = input<IUnitDeeplyPopulated['gradeCounts']>();
 
   bars = computed(() => {
     const counts = this.counts();

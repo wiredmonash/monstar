@@ -7,10 +7,23 @@ import { TestBed } from '@angular/core/testing';
 import { IUpdateReview } from './review.schema';
 import { ReviewService } from './review.service';
 
+const review: IUpdateReview = {
+  _id: 'r1',
+  author: 'u1',
+  title: 'Good unit',
+  description: 'Saved text',
+  semester: 'Second semester',
+  year: 2025,
+  overallRating: 4,
+  relevancyRating: 4,
+  facultyRating: 4,
+  contentRating: 4,
+};
+
 describe('ReviewService grades', () => {
   const sent = (grade: IUpdateReview['grade']) => {
     TestBed.inject(ReviewService)
-      .editReview({ _id: 'r1', grade } as IUpdateReview)
+      .editReview({ ...review, grade })
       .subscribe();
     const { request } = TestBed.inject(HttpTestingController).expectOne((req) =>
       req.url.endsWith('/reviews/update/r1')

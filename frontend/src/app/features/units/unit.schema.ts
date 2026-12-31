@@ -1,4 +1,4 @@
-import { GradeCounts, IUnitCardEnum } from './enums';
+import { Grade, IUnitCardEnum } from './enums';
 import {
   IReview,
   IReviewAuthorPopulated,
@@ -76,7 +76,7 @@ export type UnitCardData = Pick<
 > & { offerings: Pick<IOffering, 'location' | 'period'>[] | null };
 
 export interface IUnitDeeplyPopulated extends BaseUnit {
-  gradeCounts?: GradeCounts;
+  gradeCounts?: Record<Grade, number>;
   reviews: IReviewAuthorPopulated[];
 }
 
