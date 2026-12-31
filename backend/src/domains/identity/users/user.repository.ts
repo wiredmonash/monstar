@@ -13,6 +13,10 @@ class UserRepository {
     return await User.findById(userId);
   }
 
+  static async exists(userId: Id) {
+    return (await User.exists({ _id: userId })) !== null;
+  }
+
   /**
    * Find a user by email or google id
    */
