@@ -1,99 +1,81 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
-import { ApplicationRef } from '@angular/core';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { JobsBoardComponent } from './jobs-board.component';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { NotFoundComponent } from '@features/info/not-found/not-found.component';
+import { BASE_URL } from '@shared/constants';
+import { routes } from '../../app.routes';
+import { PLACES } from './places';
 
 describe('JobsBoardComponent', () => {
-  it('returns to the same place in the list after closing a job on a phone', () => {
-    spyOnProperty(window, 'innerWidth').and.returnValue(390);
-    const scrollY = spyOnProperty(window, 'scrollY').and.returnValue(900);
+  let harness: RouterTestingHarness;
+
+  const page = () => harness.routeNativeElement as HTMLElement;
+  const texts = (selector: string) =>
+    Array.from(page().querySelectorAll(selector), (element) =>
+      (element.textContent ?? '').trim()
+    );
+  const press = async (selector: string, text: string) => {
+    Array.from(page().querySelectorAll<HTMLElement>(selector))
+      .find((element) => element.textContent?.includes(text))
+      ?.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  };
+  const namesOf = (...kinds: string[]) =>
+    PLACES.filter((place) => kinds.includes(place.kind))
+      .map((place) => place.name)
+      .sort();
+  const canonical = () =>
+    document.querySelector('link[rel="canonical"]')?.getAttribute('href');
+
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
+        provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideNoopAnimations(),
       ],
     });
-    const fixture = TestBed.createComponent(JobsBoardComponent);
-    fixture.autoDetectChanges();
-    const http = TestBed.inject(HttpTestingController);
-    http
-      .expectOne((req) => req.url.endsWith('/jobs'))
-      .flush([{ notionId: 'j1', Status: 'OPEN', Organisation: 'Org' }]);
-    http.expectOne((req) => req.url.endsWith('/jobs/logos')).flush([]);
-    fixture.detectChanges();
-
-    const page: HTMLElement = fixture.nativeElement;
-    page.querySelector<HTMLElement>('.job-card')!.click();
-    fixture.detectChanges();
-    scrollY.and.returnValue(0);
-
-    let listIsBack = false;
-    const scrollTo = spyOn(window, 'scrollTo').and.callFake(() => {
-      listIsBack = !!page.querySelector('.job-card');
-    });
-    page.querySelector<HTMLElement>('.mobile-close-btn')!.click();
-    fixture.detectChanges();
-    TestBed.inject(ApplicationRef).tick();
-
-    expect(scrollTo.calls.allArgs() as unknown[]).toEqual([
-      [{ top: 900, behavior: 'instant' }],
-    ]);
-    expect(listIsBack).toBeTrue();
+    harness = await RouterTestingHarness.create('/jobs');
   });
-  it('lists the jobs with the picked status and role type', async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideNoopAnimations(),
-      ],
-    });
-    const fixture = TestBed.createComponent(JobsBoardComponent);
-    fixture.autoDetectChanges();
-    const http = TestBed.inject(HttpTestingController);
-    const job = (notionId: string, Status: string, role: string) => ({
-      notionId,
-      Status,
-      Organisation: `${Status} ${role}`,
-      'Role Type': [role],
-    });
-    http
-      .expectOne((req) => req.url.endsWith('/jobs'))
-      .flush([
-        job('j1', 'OPEN', 'Graduate'),
-        job('j2', 'CLOSED', 'Internship'),
-        job('j3', 'OPEN', 'Internship'),
-      ]);
-    http.expectOne((req) => req.url.endsWith('/jobs/logos')).flush([]);
-    await fixture.whenStable();
 
-    const page: HTMLElement = fixture.nativeElement;
-    const pick = async (label: string, name: string) => {
-      page
-        .querySelector<HTMLElement>(`app-dropdown[label="${label}"] button`)!
-        .click();
-      await fixture.whenStable();
-      Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
-        .find((option) => option.textContent!.trim() === name)!
-        .click();
-      await fixture.whenStable();
-    };
-    const listed = () =>
-      Array.from(page.querySelectorAll('.job-card-title')).map((title) =>
-        title.textContent!.trim()
-      );
+  it('gives each kind its own address, title and flyers', async () => {
+    const everything = namesOf('paid', 'volunteering', 'student-teams');
+    const title = document.title;
+    expect(texts('h3').sort()).toEqual(everything);
+    expect(canonical()).toBe(BASE_URL + '/jobs');
 
-    await pick('Status', 'Open');
-    expect(listed()).toEqual(['OPEN Graduate', 'OPEN Internship']);
-    await pick('Role type', 'Internship');
-    expect(listed()).toEqual(['OPEN Internship']);
-    await pick('Status', 'All Statuses');
-    expect(listed()).toEqual(['OPEN Internship', 'CLOSED Internship']);
+    await press('h1 a', 'volunteer');
+    expect(TestBed.inject(Router).url).toBe('/jobs/volunteering');
+    expect(texts('h3').sort()).toEqual(namesOf('volunteering'));
+    expect(document.title).toContain('Monash Volunteering');
+    expect(canonical()).toBe(BASE_URL + '/jobs/volunteering');
+
+    await press('h1 a', 'volunteer');
+    expect(TestBed.inject(Router).url).toBe('/jobs');
+    expect(texts('h3').sort()).toEqual(everything);
+    expect(document.title).toBe(title);
+  });
+
+  it('keeps the picked skill when the kind changes', async () => {
+    await press('.skills button', 'Coding');
+    const flyers = Array.from(page().querySelectorAll('.flyer'));
+    expect(flyers.length).toBeGreaterThan(0);
+    expect(flyers.every((flyer) => flyer.querySelector('.wanted'))).toBeTrue();
+    expect(texts('h1 a')[1]).toContain('0 places');
+
+    await press('h1 a', 'volunteer');
+    expect(texts('.nothing')[0]).toContain('No flyers for Coding here yet.');
+
+    await press('.nothing button', 'Show any skill');
+    expect(texts('h3').sort()).toEqual(namesOf('volunteering'));
+  });
+
+  it('has no page for a kind it does not know', async () => {
+    expect(await harness.navigateByUrl('/jobs/gardening')).toBeInstanceOf(
+      NotFoundComponent
+    );
   });
 });
