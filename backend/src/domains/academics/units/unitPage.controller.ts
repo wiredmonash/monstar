@@ -3,13 +3,7 @@ import type { RequestHandler } from 'express';
 import { dbConnect } from '@infrastructure/database/mongodb';
 
 import UnitRepository from './unit.repository';
-
-/** What frontend/src/unit-page/render.ts exports. */
-export interface UnitPages {
-  indexHtml: string;
-  renderUnitPage(unit: object): string;
-  renderNotFoundPage(): string;
-}
+import type { UnitPages } from './unitPage.types';
 
 // The CDN answers for five minutes and never with an older copy, so a deleted
 // review is gone from the HTML by then. It also bounds how long a new unit is
@@ -24,7 +18,7 @@ const CACHE = 's-maxage=300';
  * Without it (local development, tests) this does nothing.
  */
 export const getUnitPage: RequestHandler = async (req, res, next) => {
-  const pages = req.app.get('unitPages') as UnitPages | undefined;
+  const pages: UnitPages | undefined = req.app.get('unitPages');
   if (!pages) return next();
 
   try {

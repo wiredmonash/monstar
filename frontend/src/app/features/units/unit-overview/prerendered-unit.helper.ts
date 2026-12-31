@@ -1,23 +1,15 @@
-import { inject, makeStateKey, TransferState } from '@angular/core';
-import { CanMatchFn, Router, Scroll } from '@angular/router';
+import { makeStateKey, TransferState } from '@angular/core';
+import { Router, Scroll } from '@angular/router';
 import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUser } from '@features/users/user.schema';
 import { asapScheduler, first, observeOn } from 'rxjs';
 import { IUnitDeeplyPopulated } from '../unit.schema';
+import { PlacedReview } from './prerendered-unit.types';
 
 // The key and value come from src/unit-page/render.ts
-const UNIT_KEY = makeStateKey<IUnitDeeplyPopulated | null | undefined>('unit');
-
-/**
- * Skips the unit page when the server answered that there is no such unit, so
- * the 404 page it sent stays up.
- */
-export const unitMayExist: CanMatchFn = () => {
-  const state = inject(TransferState);
-  if (state.get(UNIT_KEY, undefined) !== null) return true;
-  state.remove(UNIT_KEY); // Says nothing about the next unit
-  return false;
-};
+export const UNIT_KEY = makeStateKey<IUnitDeeplyPopulated | null | undefined>(
+  'unit'
+);
 
 /**
  * The unit the server put in the HTML of this page. Undefined on any other
@@ -75,9 +67,6 @@ export function keepScrollPosition(router: Router) {
     )
     .subscribe(restore);
 }
-
-/** A review on the page. One that is gone holds its place, to move nothing. */
-export type PlacedReview = IReviewAuthorPopulated & { isGone?: boolean };
 
 /**
  * The API's reviews in the places they had in the HTML, so that nothing moves

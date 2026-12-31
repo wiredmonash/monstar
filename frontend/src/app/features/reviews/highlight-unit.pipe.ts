@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { highlightUnitCodes } from './highlight-unit-codes';
+import { highlightUnitCodes } from './highlight-unit-codes.helper';
 
 /**
  * * Highlight Unit Pipe

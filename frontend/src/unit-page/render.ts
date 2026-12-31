@@ -4,8 +4,8 @@
  * replaces it once it starts. The markup and classes follow the components, and
  * unit-page.scss reuses their stylesheets, so the switch does not move anything.
  */
-import { byMostLikes } from '@features/reviews/review-order';
-import { highlightUnitCodes } from '@features/reviews/highlight-unit-codes';
+import { byMostLikes } from '@features/reviews/review-order.helper';
+import { highlightUnitCodes } from '@features/reviews/highlight-unit-codes.helper';
 import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';

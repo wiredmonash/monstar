@@ -1,5 +1,6 @@
 import type { PipelineStage, UpdateQuery } from 'mongoose';
 
+import type { IReview } from '@domains/academics/reviews';
 import type { Id } from '@shared/types';
 
 import Unit from './unit.model';
@@ -66,7 +67,7 @@ class UnitRepository {
       .select(
         'unitCode name description avgOverallRating avgRelevancyRating avgFacultyRating avgContentRating handbookYear discontinued requisites.prerequisites aiOverview.summary aiOverview.generatedAt aiOverview.model reviews'
       )
-      .populate<{ reviews: { author: unknown; toObject(): object }[] }>({
+      .populate<{ reviews: IReview[] }>({
         path: 'reviews',
         select:
           'title description year overallRating relevancyRating facultyRating contentRating likes dislikes createdAt author',

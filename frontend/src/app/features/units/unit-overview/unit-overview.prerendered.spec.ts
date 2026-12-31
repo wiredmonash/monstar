@@ -8,7 +8,7 @@ import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
 import { of, Subject } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
-import { unitMayExist } from './prerendered-unit';
+import { unitExistsGuard } from './unit-exists.guard';
 import { UnitOverviewComponent } from './unit-overview.component';
 
 describe('UnitOverviewComponent on a page the server rendered', () => {
@@ -45,7 +45,7 @@ describe('UnitOverviewComponent on a page the server rendered', () => {
           {
             path: 'unit/:unitcode',
             component: UnitOverviewComponent,
-            canMatch: [unitMayExist],
+            canMatch: [unitExistsGuard],
           },
           { path: '**', component: NotFoundComponent },
         ]),

@@ -45,7 +45,7 @@ import {
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
-import { byMostLikes } from '@features/reviews/review-order';
+import { byMostLikes } from '@features/reviews/review-order.helper';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
@@ -53,9 +53,9 @@ import { unitJsonLd } from './unit-json-ld';
 import {
   keepPlaces,
   keepScrollPosition,
-  PlacedReview,
   takePrerenderedUnit,
-} from './prerendered-unit';
+} from './prerendered-unit.helper';
+import { PlacedReview } from './prerendered-unit.types';
 
 @Component({
   selector: 'app-unit-overview',

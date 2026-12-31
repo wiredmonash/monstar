@@ -5,7 +5,7 @@ import User from '@domains/identity/users/user.model';
 
 import Unit from './unit.model';
 import UnitRepository from './unit.repository';
-import type { UnitPages } from './unitPage.controller';
+import type { UnitPages } from './unitPage.types';
 
 // Stands in for the renderer the frontend build produces
 const pages: UnitPages = {

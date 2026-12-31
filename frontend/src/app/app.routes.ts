@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 // Home and the 404 page load with the app. Every other page is its own download.
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
-import { unitMayExist } from '@features/units/unit-overview/prerendered-unit';
+import { unitExistsGuard } from '@features/units/unit-overview/unit-exists.guard';
 import { authGuard } from '@features/users/auth.guard';
 
 export const routes: Routes = [
@@ -33,7 +33,7 @@ export const routes: Routes = [
   },
   {
     path: 'unit/:unitcode',
-    canMatch: [unitMayExist],
+    canMatch: [unitExistsGuard],
     loadComponent: () =>
       import('@features/units/unit-overview/unit-overview.component').then(
         (m) => m.UnitOverviewComponent
