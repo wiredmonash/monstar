@@ -131,7 +131,7 @@ i {
     40% 50%
   );
   opacity: 0;
-  animation: flare 6s calc((var(--x) + var(--y)) * -0.03s) ease-in-out 4;
+  animation: flare 6s calc(var(--x) * 0.02s - var(--y) * 0.05s) ease-in-out 4;
 }
 
 .foot {
