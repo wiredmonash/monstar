@@ -8,9 +8,9 @@ const contents = records.flatMap(({ entries }) =>
   entries.map(({ content }) => content)
 );
 const names = contents.flatMap((content) => Object.keys(content));
-const changes = contents
-  .flatMap((content) => Object.values(content))
-  .flatMap((list) => list ?? []);
+const textsOf = contents.flatMap((content) =>
+  Object.values(content).map((list) => list ?? [])
+);
 
 describe('ChangelogComponent', () => {
   let fixture: ComponentFixture<ChangelogComponent>;
@@ -20,10 +20,8 @@ describe('ChangelogComponent', () => {
     Array.from(page().querySelectorAll(selector), (element) =>
       (element.textContent ?? '').trim()
     );
-  const press = (index: number) => {
+  const press = (index: number) =>
     page().querySelectorAll('button')[index].click();
-    fixture.detectChanges();
-  };
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ChangelogComponent);
@@ -34,21 +32,40 @@ describe('ChangelogComponent', () => {
     expect(texts('h2')).toEqual(records.map(({ year }) => `${year}`));
     expect(texts('h3').at(-1)).toBe('September to November');
     expect(texts('h4 span')).toEqual(names);
-    expect(texts('li')).toEqual(changes);
+    expect(texts('li')).toEqual(textsOf.flat());
   });
 
-  it('opens only the newest big change, and each name by itself', () => {
-    const open = () => texts('h4:has([aria-expanded="true"]) span');
-    const shown = () => page().querySelectorAll('ul:not([hidden])').length;
-    expect(open()).toEqual([names[0]]);
-    expect(shown()).toBe(1);
-
-    press(2);
-    expect(open()).toEqual([names[0], names[2]]);
-    expect(shown()).toBe(2);
+  it('opens one text at a time, and moves no name', () => {
+    const open = () => texts('ul:popover-open li');
+    const places = () =>
+      Array.from(page().querySelectorAll('h4'), (name) =>
+        Math.round(name.getBoundingClientRect().top)
+      );
+    const closed = places();
+    expect(open()).toEqual([]);
 
     press(0);
-    expect(open()).toEqual([names[2]]);
-    expect(shown()).toBe(1);
+    expect(open()).toEqual(textsOf[0]);
+    expect(places()).toEqual(closed);
+
+    press(2);
+    expect(open()).toEqual(textsOf[2]);
+
+    press(2);
+    expect(open()).toEqual([]);
+  });
+
+  it('opens above the name when there is no room below it', async () => {
+    const name = page().querySelectorAll('h4')[2];
+    const note = page().querySelectorAll('ul')[2];
+    name.scrollIntoView({ block: 'end' });
+
+    press(2);
+    await new Promise((done) => note.addEventListener('toggle', done));
+    fixture.detectChanges();
+
+    expect(note.getBoundingClientRect().bottom).toBeLessThan(
+      name.getBoundingClientRect().top
+    );
   });
 });

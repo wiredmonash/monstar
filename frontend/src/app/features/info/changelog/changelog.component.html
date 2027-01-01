@@ -14,20 +14,20 @@
       <div class="month">
         <h3>{{ month.name }}</h3>
         <div class="categories">
-          @for (category of month.categories; track category.name) {
+          @for (category of month.categories; track category.id) {
             <h4>
-              <button
-                type="button"
-                [attr.aria-expanded]="category.open()"
-                (click)="category.open.set(!category.open())"
-              >
+              <button #name type="button" [attr.popovertarget]="category.id">
                 <span>{{ category.name }}</span>
-                <sup aria-hidden="true"
-                  >&NoBreak;{{ category.open() ? '−' : '+' }}</sup
-                >
+                <sup aria-hidden="true"></sup>
               </button>
             </h4>
-            <ul [hidden]="!category.open()">
+            <ul
+              #note
+              popover
+              [id]="category.id"
+              [class.above]="category.above()"
+              (toggle)="category.above.set(fitsOnlyAbove(name, note))"
+            >
               @for (change of category.changes; track change) {
                 <li>{{ change }}</li>
               }

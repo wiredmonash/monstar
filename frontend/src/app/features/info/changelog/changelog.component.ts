@@ -13,15 +13,16 @@ const { records }: ChangelogData = changelog;
   styleUrl: './changelog.component.scss',
 })
 export class ChangelogComponent {
-  protected readonly years = records.map(({ year, entries }, yearIndex) => ({
+  protected readonly years = records.map(({ year, entries }) => ({
     year,
     months: entries.map((entry, monthIndex) => ({
       name: this.monthName(entry),
       categories: Object.entries(entry.content).map(
         ([name, changes], index) => ({
+          id: `changes-${year}-${monthIndex}-${index}`,
           name,
           changes,
-          open: signal(!yearIndex && !monthIndex && !index),
+          above: signal(false),
         })
       ),
     })),
@@ -29,6 +30,12 @@ export class ChangelogComponent {
 
   constructor() {
     useCanonical('/changelog');
+  }
+
+  protected fitsOnlyAbove(name: HTMLElement, note: HTMLElement): boolean {
+    const { top, bottom } = name.getBoundingClientRect();
+    const height = note.offsetHeight;
+    return bottom + height > innerHeight && top > height;
   }
 
   private monthName({ month, monthStart, monthEnd }: ChangelogEntry): string {

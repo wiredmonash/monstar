@@ -21,29 +21,34 @@ ul {
 }
 
 .year {
+  --colour: #{$oldest-year};
+  --side: max(50px, 50% - 35.875rem);
+
   container-type: inline-size;
-  padding: 2.4rem max(50px, 50% - 35.875rem) 3.4rem;
-  background: $oldest-year;
+  padding: 2.4rem var(--side) 3.4rem;
+  background: var(--colour);
   color: $ink;
 
   @media (max-width: 40em) {
-    padding: 1.6rem 1rem 2.4rem;
+    --side: 1rem;
+
+    padding-block: 1.6rem 2.4rem;
   }
 
   &:nth-last-of-type(5n + 2) {
-    background: #cfa8ff;
+    --colour: #cfa8ff;
   }
 
   &:nth-last-of-type(5n + 3) {
-    background: $primary-color;
+    --colour: #{$primary-color};
   }
 
   &:nth-last-of-type(5n + 4) {
-    background: #ffd45c;
+    --colour: #ffd45c;
   }
 
   &:nth-last-of-type(5n) {
-    background: #ffb199;
+    --colour: #ffb199;
   }
 }
 
@@ -119,6 +124,26 @@ h3 {
   clip-path: inset(-1rem -1rem -1rem 1.55rem);
 }
 
+h4::before,
+li::before {
+  content: '';
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  clip-path: polygon(
+    50% 0,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+}
+
 h4 {
   position: relative;
   padding-left: $star;
@@ -129,25 +154,9 @@ h4 {
   overflow-wrap: anywhere;
 
   &::before {
-    content: '';
-    position: absolute;
     top: calc(50% - 0.5rem);
     left: 0.5rem;
-    width: 1rem;
-    height: 1rem;
     background: $ink;
-    clip-path: polygon(
-      50% 0,
-      61% 35%,
-      98% 35%,
-      68% 57%,
-      79% 91%,
-      50% 70%,
-      21% 91%,
-      32% 57%,
-      2% 35%,
-      39% 35%
-    );
   }
 
   &:first-child {
@@ -199,23 +208,93 @@ sup {
   font-weight: 600;
   letter-spacing: 0;
   line-height: 0;
+
+  &::before {
+    content: '\2060+';
+  }
+
+  h4:has(+ :popover-open) &::before {
+    content: '\2060×';
+  }
 }
 
 ul {
-  display: flex;
-  flex: 0 0 100%;
-  flex-wrap: wrap;
-  gap: 0.8rem 1.7rem;
-  padding: 0.3rem 0 1.5rem $star;
-  list-style: none;
-}
+  --width: min(34rem, 100cqi);
 
-li {
-  flex: 1 1 13rem;
-  max-width: 26rem;
-  padding-top: 0.6rem;
-  border-top: 3px solid $ink;
+  inset: auto 0 1rem;
+  width: var(--width);
+  max-height: calc(100% - 2rem);
+  margin: 0 auto;
+  padding: 1.15rem 1.3rem 1.25rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: $ink;
+  color: #fff;
   font-size: 0.96rem;
   font-weight: 500;
   line-height: 1.45;
+  list-style: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: open 0.14s ease-out;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+li {
+  position: relative;
+  padding-left: 1.55rem;
+
+  & + & {
+    margin-top: 0.7rem;
+  }
+
+  &::before {
+    top: 0.2rem;
+    left: 0;
+    background: var(--colour);
+  }
+}
+
+@supports (top: anchor(bottom)) {
+  ul {
+    position: absolute;
+    position-anchor: --name;
+    inset: anchor(bottom) auto auto
+      min(anchor(left), 100% - var(--side) - var(--width));
+    max-height: none;
+    margin: 0.5rem 0;
+
+    &.above {
+      top: auto;
+      bottom: anchor(top);
+    }
+  }
+
+  h4:has(+ :popover-open) button {
+    position: relative;
+    anchor-name: --name;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(100% - 0.1rem);
+      left: 1rem;
+      border: 0.65rem solid transparent;
+      border-top: 0;
+      border-bottom-color: $ink;
+    }
+  }
+
+  h4:has(+ .above) button::after {
+    top: auto;
+    bottom: calc(100% - 0.1rem);
+    rotate: 180deg;
+  }
 }
