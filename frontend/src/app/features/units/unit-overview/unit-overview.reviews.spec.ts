@@ -5,14 +5,16 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
-import { NEVER, of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
+import { IUnitDeeplyPopulated } from '../unit.schema';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
 import { UnitOverviewComponent } from './unit-overview.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 
-describe('UnitOverviewComponent review actions that fail', () => {
+describe('UnitOverviewComponent and its reviews', () => {
   let fixture: ComponentFixture<UnitOverviewComponent>;
+  let unit: Subject<Partial<IUnitDeeplyPopulated>>;
 
   const toast = () => {
     fixture.detectChanges();
@@ -22,6 +24,7 @@ describe('UnitOverviewComponent review actions that fail', () => {
 
   beforeEach(() => {
     const fail = () => throwError(() => new Error('500'));
+    unit = new Subject();
     TestBed.configureTestingModule({
       imports: [UnitOverviewComponent, NoopAnimationsModule],
       providers: [
@@ -31,9 +34,15 @@ describe('UnitOverviewComponent review actions that fail', () => {
             paramMap: of(convertToParamMap({ unitcode: 'fit1045' })),
           },
         },
-        { provide: GetUnitService, useValue: { getByUnitcode: () => NEVER } },
+        { provide: GetUnitService, useValue: { getByUnitcode: () => unit } },
         { provide: UserService, useValue: {} },
-        { provide: ReviewService, useValue: { deleteById: fail } },
+        {
+          provide: ReviewService,
+          useValue: {
+            deleteById: fail,
+            getBetterHandbookReviews: () => of([]),
+          },
+        },
       ],
     });
     TestBed.overrideComponent(UnitOverviewComponent, {
@@ -53,5 +62,20 @@ describe('UnitOverviewComponent review actions that fail', () => {
   it('says a review was not deleted', () => {
     fixture.componentInstance.onDeleteReview('r1');
     expect(toast()).toContain('Review not deleted');
+  });
+
+  it('asks for the first review of a new unit', () => {
+    const newIn = new Date().getFullYear();
+    unit.next({
+      unitCode: 'law4575',
+      name: 'Outer space law',
+      reviews: [],
+      newIn,
+    });
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('The first review cuts the ribbon');
+    expect(page.textContent).not.toContain('No reviews for this unit');
   });
 });

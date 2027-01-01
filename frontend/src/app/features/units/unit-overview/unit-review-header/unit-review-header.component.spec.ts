@@ -7,6 +7,8 @@ import { GetUnitService } from '../../get-unit.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { UnitReviewHeaderComponent } from './unit-review-header.component';
 
+const YEAR = new Date().getFullYear();
+
 describe('UnitReviewHeaderComponent', () => {
   let fixture: ComponentFixture<UnitReviewHeaderComponent>;
   let sorts: string[];
@@ -125,6 +127,32 @@ describe('UnitReviewHeaderComponent', () => {
 
     expect(await show([], 0)).toEqual(['4.0 out of 5', '1 review', '–']);
     expect(await show([{}], 3)).toEqual(['3.5 out of 5', '2 reviews', '3.0']);
+  });
+
+  it('has a ribbon instead of ratings while a unit is new', async () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = async (reviews: object[], period: string) => {
+      fixture.componentRef.setInput('unit', {
+        unitCode: 'law4575',
+        name: 'Outer space law',
+        avgOverallRating: 0,
+        avgContentRating: 0,
+        avgFacultyRating: 0,
+        avgRelevancyRating: 0,
+        newIn: YEAR,
+        offerings: [{ location: 'Clayton', period }],
+        reviews,
+      });
+      await settle();
+      return [
+        page.querySelector('.ribbon')?.textContent?.trim(),
+        page.querySelectorAll('.overall-rating, .detailed-ratings').length,
+      ];
+    };
+
+    expect(await show([], 'Second semester')).toEqual(['New in semester 2', 0]);
+    expect(await show([], 'Winter semester')).toEqual([`New in ${YEAR}`, 0]);
+    expect(await show([{}], 'Second semester')).toEqual([undefined, 2]);
   });
 
   it('keeps the order when the selected option is picked again', async () => {

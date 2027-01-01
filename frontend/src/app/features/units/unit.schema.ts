@@ -63,6 +63,7 @@ interface BaseUnit {
   // none of these.
   handbookYear?: number;
   discontinued?: boolean;
+  newIn?: number | null;
 
   tags: IUnitCardEnum[];
 
@@ -84,6 +85,7 @@ export type UnitCardData = Pick<
   | 'tags'
   | 'handbookYear'
   | 'discontinued'
+  | 'newIn'
 > & { offerings: Pick<IOffering, 'location' | 'period'>[] | null };
 
 export interface IUnitDeeplyPopulated extends BaseUnit {
@@ -107,4 +109,12 @@ export interface IElective extends Pick<
   offerings: Pick<IOffering, 'location' | 'period'>[];
   reviewCount: number;
   overallRating: number;
+}
+
+export interface INewUnit extends Pick<
+  IUnit,
+  'unitCode' | 'name' | 'level' | 'school'
+> {
+  newIn: number;
+  offerings: Pick<IOffering, 'location' | 'period'>[];
 }

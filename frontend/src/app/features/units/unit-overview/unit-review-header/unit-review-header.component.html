@@ -1,9 +1,10 @@
 @if (unit$ | async; as unit) {
   @if (userState$ | async; as state) {
     @let overall = overallRatingOf(unit);
+    @let isNew = isNewUnit(unit);
 
     <!-- Unit Review Header Container -->
-    <div class="unit-review-header">
+    <div class="unit-review-header" [class.new]="isNew">
       <!-- Top Section: Unit Info and Overall Rating -->
       <div class="header-content prevent-select">
         <!-- Unit Info -->
@@ -28,108 +29,121 @@
           }
         </div>
 
-        <!-- Overall Rating -->
-        <div class="overall-rating prevent-select">
-          <h2>{{ overall.average | number: '1.1-1' }} <span>out of 5</span></h2>
-          <div class="stars">
-            <ng-container *ngFor="let star of [1, 2, 3, 4, 5]">
-              <i
-                class="bi"
-                [ngClass]="{
-                  'bi-star-fill': Math.floor(overall.average) >= star,
-                  'bi-star-half':
-                    Math.floor(overall.average) < star &&
-                    Math.ceil(overall.average) >= star,
-                  'bi-star': Math.ceil(overall.average) < star,
-                }"
-              ></i>
-            </ng-container>
-          </div>
-          <p class="review-count">
-            <ng-container *ngIf="overall.count > 1; else oneOrNone">
-              {{ overall.count }} reviews
-            </ng-container>
-            <ng-template #oneOrNone>
-              <ng-container *ngIf="overall.count === 1; else noReviews">
-                1 review
+        @if (!isNew) {
+          <!-- Overall Rating -->
+          <div class="overall-rating prevent-select">
+            <h2>
+              {{ overall.average | number: '1.1-1' }} <span>out of 5</span>
+            </h2>
+            <div class="stars">
+              <ng-container *ngFor="let star of [1, 2, 3, 4, 5]">
+                <i
+                  class="bi"
+                  [ngClass]="{
+                    'bi-star-fill': Math.floor(overall.average) >= star,
+                    'bi-star-half':
+                      Math.floor(overall.average) < star &&
+                      Math.ceil(overall.average) >= star,
+                    'bi-star': Math.ceil(overall.average) < star,
+                  }"
+                ></i>
               </ng-container>
-              <ng-template #noReviews>No reviews</ng-template>
-            </ng-template>
-          </p>
-        </div>
+            </div>
+            <p class="review-count">
+              <ng-container *ngIf="overall.count > 1; else oneOrNone">
+                {{ overall.count }} reviews
+              </ng-container>
+              <ng-template #oneOrNone>
+                <ng-container *ngIf="overall.count === 1; else noReviews">
+                  1 review
+                </ng-container>
+                <ng-template #noReviews>No reviews</ng-template>
+              </ng-template>
+            </p>
+          </div>
+        }
       </div>
 
-      <!-- Middle Section: Detailed Ratings -->
-      <div class="detailed-ratings">
-        <!-- Content Rating -->
-        <div class="rating-section prevent-select">
-          <p
-            pTooltip="How much enjoyment you get out of this unit"
-            tooltipPosition="top"
-          >
-            Enjoyment <i class="pi pi-info-circle"></i>
-          </p>
-
-          <p-knob
-            ariaLabel="Enjoyment"
-            [(ngModel)]="unit.avgContentRating"
-            [readonly]="true"
-            [size]="80"
-            [strokeWidth]="16"
-            [valueColor]="'#e288e2'"
-            [rangeColor]="'rgba(255,255,255,0.2)'"
-            [valueTemplate]="detailedRating(unit.avgContentRating)"
-            [max]="5"
-            [step]="0.1"
-          ></p-knob>
+      @if (isNew) {
+        @let semester = firstSemesterOf(unit.offerings);
+        <div class="ribbon-space">
+          <div class="ribbon">
+            <p>New in {{ semester ? 'semester ' + semester : unit.newIn }}</p>
+          </div>
         </div>
+      } @else {
+        <!-- Middle Section: Detailed Ratings -->
+        <div class="detailed-ratings">
+          <!-- Content Rating -->
+          <div class="rating-section prevent-select">
+            <p
+              pTooltip="How much enjoyment you get out of this unit"
+              tooltipPosition="top"
+            >
+              Enjoyment <i class="pi pi-info-circle"></i>
+            </p>
 
-        <!-- Faculty Rating -->
-        <div class="rating-section prevent-select">
-          <p
-            pTooltip="How easy it is to manage the workload of this unit"
-            tooltipPosition="top"
-          >
-            Simplicity <i class="pi pi-info-circle"></i>
-          </p>
+            <p-knob
+              ariaLabel="Enjoyment"
+              [(ngModel)]="unit.avgContentRating"
+              [readonly]="true"
+              [size]="80"
+              [strokeWidth]="16"
+              [valueColor]="'#e288e2'"
+              [rangeColor]="'rgba(255,255,255,0.2)'"
+              [valueTemplate]="detailedRating(unit.avgContentRating)"
+              [max]="5"
+              [step]="0.1"
+            ></p-knob>
+          </div>
 
-          <p-knob
-            ariaLabel="Simplicity"
-            [(ngModel)]="unit.avgFacultyRating"
-            [readonly]="true"
-            [size]="80"
-            [strokeWidth]="16"
-            [valueColor]="'#e288e2'"
-            [rangeColor]="'rgba(255,255,255,0.2)'"
-            [valueTemplate]="detailedRating(unit.avgFacultyRating)"
-            [max]="5"
-            [step]="0.1"
-          ></p-knob>
+          <!-- Faculty Rating -->
+          <div class="rating-section prevent-select">
+            <p
+              pTooltip="How easy it is to manage the workload of this unit"
+              tooltipPosition="top"
+            >
+              Simplicity <i class="pi pi-info-circle"></i>
+            </p>
+
+            <p-knob
+              ariaLabel="Simplicity"
+              [(ngModel)]="unit.avgFacultyRating"
+              [readonly]="true"
+              [size]="80"
+              [strokeWidth]="16"
+              [valueColor]="'#e288e2'"
+              [rangeColor]="'rgba(255,255,255,0.2)'"
+              [valueTemplate]="detailedRating(unit.avgFacultyRating)"
+              [max]="5"
+              [step]="0.1"
+            ></p-knob>
+          </div>
+
+          <!-- Relevancy Rating -->
+          <div class="rating-section prevent-select">
+            <p
+              pTooltip="How useful is the content for your future career or studies"
+              tooltipPosition="top"
+            >
+              Usefulness <i class="pi pi-info-circle"></i>
+            </p>
+
+            <p-knob
+              ariaLabel="Usefulness"
+              [(ngModel)]="unit.avgRelevancyRating"
+              [readonly]="true"
+              [size]="80"
+              [strokeWidth]="16"
+              [valueColor]="'#e288e2'"
+              [rangeColor]="'rgba(255,255,255,0.2)'"
+              [valueTemplate]="detailedRating(unit.avgRelevancyRating)"
+              [max]="5"
+              [step]="0.1"
+            ></p-knob>
+          </div>
         </div>
-
-        <!-- Relevancy Rating -->
-        <div class="rating-section prevent-select">
-          <p
-            pTooltip="How useful is the content for your future career or studies"
-            tooltipPosition="top"
-          >
-            Usefulness <i class="pi pi-info-circle"></i>
-          </p>
-
-          <p-knob
-            ariaLabel="Usefulness"
-            [(ngModel)]="unit.avgRelevancyRating"
-            [readonly]="true"
-            [size]="80"
-            [strokeWidth]="16"
-            [valueColor]="'#e288e2'"
-            [rangeColor]="'rgba(255,255,255,0.2)'"
-            [valueTemplate]="detailedRating(unit.avgRelevancyRating)"
-            [max]="5"
-            [step]="0.1"
-          ></p-knob>
-        </div>
-      </div>
+      }
 
       <!-- Bottom Section: Actions (Write Review, Sort, Filter) -->
       <div class="actions">
