@@ -72,11 +72,15 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
 <table>
   <tr>
     <td width="50%"><img alt="Home" src=".docs/product/home.png"><br><b>Home</b> - explore units and see what's trending</td>
-    <td width="50%"><img alt="Browse units" src=".docs/product/list.png"><br><b>Browse</b> - search and filter by rating, campus, and teaching period</td>
+    <td width="50%"><img alt="Browse units" src=".docs/product/list.png"><br><b>Browse</b> - search and filter by faculty, year level, semester, and campus</td>
   </tr>
   <tr>
     <td width="50%"><img alt="Unit page" src=".docs/product/overview.png"><br><b>Unit page</b> - ratings, reviews, and a Gemini sentiment overview</td>
     <td width="50%"><img alt="Pathways map" src=".docs/product/map.png"><br><b>Pathways</b> - prerequisites and follow-on units as an interactive graph</td>
+  </tr>
+  <tr>
+    <td width="50%"><img alt="Elective finder" src=".docs/product/electives.png"><br><b>Electives</b> - compare what each task counts for, and leave out exams, tests, or hurdles</td>
+    <td width="50%"><img alt="Grade calculator" src=".docs/product/grades.png"><br><b>Grades</b> - see your WAM and GPA, and what you still need for each grade</td>
   </tr>
 </table>
 
