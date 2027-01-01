@@ -2,7 +2,6 @@ export interface Contributor {
   login: string;
   name: string;
   contributions: number;
-  work?: string;
 }
 
 export interface GitHubAccount {

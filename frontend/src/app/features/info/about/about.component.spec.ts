@@ -50,8 +50,8 @@ describe('AboutComponent contributors', () => {
     fixture.detectChanges();
 
     expect(people()).toEqual([
-      ['Jenul Ferdinand', '1,900 stars for starting it and keeping it going'],
-      ['WIRED', '6 stars for the club behind it'],
+      ['Jenul Ferdinand', '1,900 stars'],
+      ['WIRED', '6 stars'],
       ['newcomer', '1 star'],
     ]);
     expect(page.querySelector('header p')?.textContent).toContain(

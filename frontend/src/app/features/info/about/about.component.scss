@@ -127,10 +127,6 @@ header p {
     font-size: 1.02rem;
     letter-spacing: -0.02em;
   }
-
-  > span {
-    max-width: 11.5rem;
-  }
 }
 
 :host > .milky-way {
@@ -151,7 +147,6 @@ header p {
   }
 
   > span {
-    max-width: none;
     font-size: 0.95rem;
   }
 }
@@ -329,7 +324,7 @@ footer {
 
     > :nth-child(5) {
       grid-area: 2 / 11 / auto / span 2;
-      margin-top: 6rem;
+      margin-top: 7rem;
     }
 
     > :nth-child(6) {
