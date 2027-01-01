@@ -1,7 +1,14 @@
-import { Component, effect, OnDestroy, OnInit } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { fromEvent, map } from 'rxjs';
+import { first, fromEvent, map, startWith } from 'rxjs';
 
 // Constants
 import {
@@ -59,12 +66,14 @@ import { SeoService } from '@shared/seo.service';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit, OnDestroy {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly narrow = matchMedia('(max-width: 440px)');
-  protected readonly phone = toSignal(
-    fromEvent(this.narrow, 'change').pipe(map(() => this.narrow.matches)),
-    { initialValue: this.narrow.matches }
+  private readonly phone$ = fromEvent(this.narrow, 'change').pipe(
+    startWith(null),
+    map(() => this.narrow.matches)
   );
+  protected readonly phone = toSignal(this.phone$, { requireSync: true });
 
   // Loading status of popular units fetching
   loading: boolean = true;
@@ -90,15 +99,20 @@ export class HomeComponent implements OnInit, OnDestroy {
     private router: Router,
     private getUnitService: GetUnitService,
     private seo: SeoService
-  ) {
-    effect(() => {
-      if (!this.phone() && this.loading) this.getPopularUnits();
-    });
-  }
+  ) {}
 
   ngOnInit() {
     // Set meta tags for SEO
     this.updateMetaTags();
+  }
+
+  ngAfterViewInit() {
+    this.phone$
+      .pipe(
+        first((phone) => !phone),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.getPopularUnits());
   }
 
   ngOnDestroy(): void {

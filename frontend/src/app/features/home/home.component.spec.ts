@@ -43,7 +43,7 @@ describe('HomeComponent popular units', () => {
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const fixture = TestBed.createComponent(HomeComponent);
-    // The request goes out after the first render
+    // The request goes out in ngAfterViewInit, after the first render
     fixture.detectChanges(false);
     fixture.autoDetectChanges();
     return fixture.nativeElement as HTMLElement;
