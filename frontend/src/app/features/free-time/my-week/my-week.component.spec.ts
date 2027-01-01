@@ -68,6 +68,27 @@ describe('MyWeekComponent', () => {
     expect(page.textContent).not.toContain('once Monash adds them');
   });
 
+  it('never cuts off a unit code, however short the class is', () => {
+    const { page } = draw({
+      classes: [15, 30, 45, 60].map((minutes, i) => ({
+        ...applied,
+        code: 'MKW3610',
+        from: 600 + i * 60,
+        to: 600 + i * 60 + minutes,
+      })),
+    });
+    const text = document.createRange();
+    for (const width of [280, 400, 700]) {
+      page.style.width = `${width}px`;
+      for (const block of Array.from(page.querySelectorAll('.class'))) {
+        text.selectNodeContents(block.children[0]);
+        const { width: needed } = text.getBoundingClientRect();
+        expect(needed).toBeGreaterThan(0);
+        expect(needed).toBeLessThan(block.clientWidth + 1);
+      }
+    }
+  });
+
   it('is one tab stop per day, with arrow keys between the hours', () => {
     const { page, button } = draw({});
     expect(page.querySelectorAll('.hour[tabindex="0"]').length).toBe(5);
