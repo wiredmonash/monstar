@@ -55,6 +55,7 @@ describe('NavbarComponent', () => {
     ]);
     expect(await visit('/grades')).toEqual(['Grades', false]);
     expect(await visit('/jobs')).toEqual(['Jobs & teams', false]);
+    expect(await visit('/free-time/group')).toEqual(['Free time', false]);
     expect(await visit('/about')).toEqual([undefined, false]);
     expect(await visit('/?from=instagram')).toEqual([undefined, true]);
   });

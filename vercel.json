@@ -34,7 +34,7 @@
       "dest": "/backend/index.js"
     },
     {
-      "src": "/unit/[^/]+/?",
+      "src": "/(unit/[^/]+|electives)/?",
       "dest": "/backend/index.js"
     },
     {
