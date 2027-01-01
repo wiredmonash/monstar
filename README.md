@@ -83,6 +83,10 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
     <td width="50%"><img alt="Elective finder" src=".docs/product/electives.png"><br><b>Electives</b> - compare what each task counts for, and leave out exams, tests, or hurdles</td>
     <td width="50%"><img alt="Grade calculator" src=".docs/product/grades.png"><br><b>Grades</b> - see your WAM and GPA, and what you still need for each grade</td>
   </tr>
+  <tr valign="top">
+    <td width="50%"><img alt="Jobs and teams" src=".docs/product/jobs.png"><br><b>Jobs and teams</b> - find paid work, volunteering, or a student team</td>
+    <td width="50%"><img alt="Free time" src=".docs/product/free-time.png"><br><b>Free time</b> - see when everyone in your group is free, and who is busy when</td>
+  </tr>
 </table>
 
 ## Architecture
