@@ -2,6 +2,7 @@
 <p-toast></p-toast>
 
 @let unit = unitData$ | async;
+@let shownCount = (shownCount$ | async) ?? 0;
 
 <div #unitOverviewContainer class="unit-overview-container">
   <div class="left-column">
@@ -33,7 +34,7 @@
       @if (unit) {
         <!-- Review cards -->
         <div #reviews class="reviews-container" tabindex="-1">
-          @for (review of unit.reviews; track review._id) {
+          @for (review of unit.reviews.slice(0, shownCount); track review._id) {
             <app-review-card
               [unit]="unit"
               [review]="review"
