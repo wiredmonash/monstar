@@ -4,6 +4,7 @@ import {
   ApplicationRef,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -13,16 +14,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CountingNumberComponent } from '../counting-number/counting-number.component';
 import { Fraction } from '../engine/fraction';
 import {
   averageOf,
   BANDS,
-  canMissHurdle,
   isOpen,
   markRange,
   missedHurdle,
+  passedHurdle,
   resultFromTasks,
   SET_FAILS,
   unitProgress,
@@ -35,6 +37,7 @@ import {
   canAim,
   canTry,
   finalResult,
+  isOnlyReviewed,
   isSized,
   MOST_MARKS,
   MOST_TASKS,
@@ -44,6 +47,7 @@ import {
   whatIfResult,
 } from '../engine/grade-record';
 import { RecordTask, RecordUnit } from '../engine/grade-record.types';
+import { HandbookTasksService } from '../handbook-tasks.service';
 import { holdStill } from '../hold-still.helper';
 import { NumberBoxComponent } from '../number-box/number-box.component';
 import { dotSize, placeOf, SCALE_FROM } from '../scale.helper';
@@ -98,20 +102,23 @@ export class GradeUnitComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly app = inject(ApplicationRef);
+  private readonly handbook = inject(HandbookTasksService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly editor = viewChild<ElementRef<HTMLElement>>('editor');
 
   protected readonly folds = signal(false);
   protected readonly editing = signal<number | null>(null);
   protected readonly more = signal(false);
   protected readonly released = signal(false);
+  protected readonly filling = signal(false);
 
   protected readonly uncounted = UNCOUNTED;
   protected readonly unitTrack = UNIT_TRACK;
   protected readonly placeOf = placeOf;
   protected readonly mostMarks = MOST_MARKS;
   protected readonly averageOf = averageOf;
-  protected readonly canMissHurdle = canMissHurdle;
   protected readonly missedHurdle = missedHurdle;
+  protected readonly passedHurdle = passedHurdle;
   protected readonly isOpen = isOpen;
   protected readonly canTry = canTry;
 
@@ -141,15 +148,22 @@ export class GradeUnitComponent {
     const { low, high } = this.range();
     return { low, high, from: Math.min(Math.max(low, SCALE_FROM), high) };
   });
+  protected readonly started = computed(() => {
+    const { tasks, handbookYear } = this.unit();
+    return tasks.some(
+      ({ marks }) => !handbookYear || marks.some((mark) => mark !== null)
+    );
+  });
   protected readonly finish = computed(() =>
-    this.unit().tasks.length > 0 ? this.band() : null
+    this.started() ? this.band() : null
   );
   protected readonly blank = computed(
     () =>
       this.shown() === null &&
       this.unit().outcome === null &&
       this.boxTries() === null &&
-      (!this.open() || this.unit().tasks.length > 0)
+      !isOnlyReviewed(this.unit()) &&
+      (!this.open() || this.started())
   );
   protected readonly aimed = computed(() => aimedMark(this.unit()));
   protected readonly at = computed(() => {
@@ -177,7 +191,12 @@ export class GradeUnitComponent {
   });
   protected readonly showsSettings = computed(() => {
     const { mark, outcome } = this.unit();
-    return mark !== null || outcome !== null || this.missing() !== '';
+    return (
+      mark !== null ||
+      outcome !== null ||
+      isOnlyReviewed(this.unit()) ||
+      this.missing() !== ''
+    );
   });
 
   protected readonly progress = computed(() => unitProgress(this.unit().tasks));
@@ -200,9 +219,14 @@ export class GradeUnitComponent {
       return { title: 'What you need', line: this.needed() };
     }
     const { mark, grade } = result;
+    const unsure = this.unit().tasks.some(
+      (task) =>
+        task.hurdle !== null && !passedHurdle(task) && !missedHurdle(task)
+    );
+    const line = unsure ? 'if you passed the hurdle' : 'all marks are in';
     return {
       title: `You finish on ${mark}, ${this.article(grade)} ${grade}`,
-      line: grade === 'NH' ? 'because of a missed hurdle' : 'all marks are in',
+      line: grade === 'NH' ? 'because of a missed hurdle' : line,
     };
   });
 
@@ -377,6 +401,29 @@ export class GradeUnitComponent {
     const boxes = card?.querySelectorAll<HTMLElement>('.box input');
     const next = boxes?.[index + 1];
     (next ?? card?.querySelector<HTMLElement>('.done'))?.focus();
+  }
+
+  protected fillIn(button: HTMLElement) {
+    const unit = this.unit();
+    if (unit.handbookYear === null) return this.addTask();
+    if (this.filling()) return;
+    this.filling.set(true);
+    button.focus({ preventScroll: true });
+    this.handbook
+      .tasksOf(unit.code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((found) => {
+        this.filling.set(false);
+        const stayed = document.activeElement === button;
+        if (this.unit() !== unit) return;
+        if (found.tasks) this.set(found);
+        if (!stayed) return;
+        if (!found.tasks) return this.addTask();
+        if (!this.open()) this.toggle();
+        this.host.nativeElement
+          .querySelector<HTMLElement>('.assessment')
+          ?.focus({ preventScroll: true });
+      });
   }
 
   protected addTask() {

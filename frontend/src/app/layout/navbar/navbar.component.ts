@@ -16,7 +16,6 @@ import { UserService } from '@features/users/user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { MessageService } from 'primeng/api';
 import { RippleModule } from 'primeng/ripple';
-import { StyleClassModule } from 'primeng/styleclass';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter, map, startWith } from 'rxjs/operators';
@@ -34,7 +33,6 @@ interface RailLink {
   imports: [
     RouterLink,
     RippleModule,
-    StyleClassModule,
     ToastModule,
     TooltipModule,
     NotificationsPopupComponent,
@@ -66,9 +64,6 @@ export class NavbarComponent {
     { label: 'Jobs & teams', route: '/jobs', pages: ['jobs'] },
   ];
 
-  username: string | undefined = '';
-
-  private messageService = inject(MessageService);
   private userService = inject(UserService);
   private router = inject(Router);
   private injector = inject(Injector);
@@ -130,26 +125,6 @@ export class NavbarComponent {
 
   private afterRender(callback: () => void) {
     afterNextRender(callback, { injector: this.injector });
-  }
-
-  /**
-   * Method to create a toast
-   *
-   * This method creates a toast with the provided event data.
-   *
-   * @param event The event data for the toast
-   * @event messageService The message service will display the toast.
-   */
-  handleToastEvent(event: {
-    severity: string;
-    summary: string;
-    detail: string;
-  }) {
-    this.messageService.add({
-      severity: event.severity,
-      summary: event.summary,
-      detail: event.detail,
-    });
   }
 
   /**

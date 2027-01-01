@@ -44,6 +44,7 @@ Run `npx ng generate component features/units/unit-tag` in `frontend/` to get a 
 | `.component.ts`, `.component.html`, `.component.scss`       | A component, in its own folder                                                |
 | `.service.ts`                                               | A class with `@Injectable`, also when it only keeps state                     |
 | `.directive.ts`, `.pipe.ts`, `.guard.ts`, `.interceptor.ts` | Angular's other building blocks                                               |
+| `.resolver.ts`                                              | What a page waits for before it opens                                         |
 | `.schema.ts`                                                | The shape of what our API returns                                             |
 | `.types.ts`                                                 | Other types, named after the file or feature they belong to                   |
 | `.helper.ts`                                                | Functions that several files use. If one file uses it, keep it in that file   |

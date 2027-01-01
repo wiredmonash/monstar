@@ -213,6 +213,13 @@ class UserRepository {
     );
   }
 
+  static async removeReviewReactions(reviewId: Id) {
+    return await User.updateMany(
+      { $or: [{ likedReviews: reviewId }, { dislikedReviews: reviewId }] },
+      { $pull: { likedReviews: reviewId, dislikedReviews: reviewId } }
+    );
+  }
+
   /**
    * Remove a like or dislike, if the user still has it. Returns the user as
    * they were before, or null when nothing changed.
@@ -251,6 +258,13 @@ class UserRepository {
       userId,
       { $pull: { notifications: notificationId } },
       { new: true }
+    );
+  }
+
+  static async removeNotifications(userId: Id, notificationIds: Id[]) {
+    return await User.updateOne(
+      { _id: userId },
+      { $pull: { notifications: { $in: notificationIds } } }
     );
   }
 }

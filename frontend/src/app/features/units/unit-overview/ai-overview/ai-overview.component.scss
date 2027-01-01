@@ -21,6 +21,10 @@
   background-size: 220% 220%;
   animation: aiOverviewBorderShift 12s linear infinite;
   box-shadow: 0 0 12px rgba($primary-color, 0.18);
+
+  &::selection {
+    background-color: transparent;
+  }
 }
 
 .ai-overview-card {

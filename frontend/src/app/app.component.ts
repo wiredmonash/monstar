@@ -1,4 +1,10 @@
-import { Component, ElementRef, OnInit, viewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -6,6 +12,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
@@ -21,7 +28,9 @@ import type { BeforeSendEvent } from '@vercel/analytics';
 // replace them before the page view leaves the browser.
 export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   ...event,
-  url: event.url.replace(/\/user\/[^/?#]+/g, '/user/[username]'),
+  url: event.url
+    .replace(/\/user\/[^/?#]+/g, '/user/[username]')
+    .replace(/\/review\/[^/?#]+/g, '/review/[id]'),
 });
 
 @Component({
@@ -32,13 +41,13 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
     NavbarComponent,
     FooterComponent,
     ClickBurstComponent,
+    ToastModule,
   ],
   providers: [MessageService],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'
 })
 export class AppComponent implements OnInit {
-  title = 'frontend';
   showFooter: boolean = true;
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
 
@@ -46,6 +55,7 @@ export class AppComponent implements OnInit {
     private primengConfig: PrimeNGConfig,
     private router: Router,
     private route: ActivatedRoute,
+    private changeDetector: ChangeDetectorRef,
     seo: SeoService
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
@@ -59,6 +69,7 @@ export class AppComponent implements OnInit {
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.showFooter = !this.route.firstChild?.snapshot.data['hideFooter'];
+        this.changeDetector.detectChanges();
       });
 
     this.router.events

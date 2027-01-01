@@ -46,7 +46,7 @@
 % --------------------------------- Metadata --------------------------------- %
 \title{MonSTAR\\User data handling statement}
 \author{WIRED Monash}
-\date{27 September 2026}
+\date{1 January 2027}
 
 \begin{document}
 \hypersetup{pageanchor=false}
@@ -62,7 +62,7 @@
   \vspace{0.3\baselineskip}
   {\small By the maintainer of MonSTAR \quad WIRED Monash\par}
   \vfill
-  {\small 27 September 2026\par}
+  {\small 1 January 2027\par}
   \vspace*{2\baselineskip}
 \end{titlepage}
 
@@ -85,8 +85,9 @@ MonSTAR (\href{https://monstar.wired.org.au}{monstar.wired.org.au}) is a unit
 review site for Monash University students.  The Projects Team at WIRED
 Monash, the student society of the Faculty of Information Technology, builds
 and runs it.  Anyone can read unit pages and reviews without an account.
-Signed-in users can write reviews, like or dislike other people's reviews,
-and get a notification when someone likes theirs.
+Signed-in users can write reviews, like or dislike other people's reviews, get
+a notification when someone likes theirs, and keep their marks in a grade
+calculator.
 
 Only Monash accounts can sign in: student addresses of the form
 \nolinkurl{abcd1234@student.monash.edu} and staff addresses of the form
@@ -109,8 +110,9 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{f70f0af} on the \texttt{main} branch.  A few facts, such as hosting
-regions, come from the running services instead.
+\texttt{c4ddd11} on the \texttt{main} branch and the review drafts added in
+pull request 680.  A few facts, such as hosting regions, come from the
+running services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -165,7 +167,7 @@ discards the name.
       & The user and admins \\
     Google account ID & Google sign-in
       & Link the Google account to the MonSTAR account
-      & No one; the API never returns it \\
+      & Only the user, in the answer to their first sign-in \\
     Username & The part of a student email before the @ (the authcate), or
       the first name in a staff email
       & Show who wrote a review
@@ -235,14 +237,17 @@ Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
 one that lets the backend reject requests that other sites fake in the user's
 name.  It also keeps display preferences for the unit list, such as sort order
-and filters, in the browser's local storage.  MonSTAR does not store those
-preferences on its servers.
+and filters, and the draft of a review that is not posted yet, in the browser's
+local storage.  MonSTAR does not store those on its servers.  Signing out or
+deleting the account deletes the draft in that browser.
 
 While a user is signed in, local storage also holds the account's ID, so that
 other tabs notice a sign-out.  When the user changes a mark, it holds a
 readable copy of their marks until the account has saved the change or the
 user signs out.  The browser also keeps the key to the user's marks, in
-IndexedDB, until the user signs out.
+IndexedDB, until the user signs out.  A session that expires, or that the user
+ends from another device, leaves the key and any unsaved marks in that browser
+until the user signs in and out there again.
 
 \section{Where the data lives}
 \label{sec:where}
@@ -271,7 +276,8 @@ handles.
       & Everything in Section~\ref{sec:collect}
       & AWS Sydney (ap-southeast-2) \\
     Vercel & Serves the site, runs the backend API and counts page views
-      & All API traffic in transit, server logs, page-view analytics
+      & All API traffic in transit, server logs, page-view analytics, and
+        unit pages with their reviews for up to five minutes
       & Sydney (syd1) \\
     Cloudinary & Stores uploaded profile pictures
       & Pictures users upload
@@ -289,8 +295,8 @@ handles.
         ratings; no usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units
-      & Review titles, text and ratings for the most-reviewed units; no
-        author details
+      & The average rating and the review IDs of the most-reviewed units; no
+        review text or author details
       & AWS Sydney (ap-southeast-2) \\
     \bottomrule
   \end{tabularx}
@@ -307,8 +313,16 @@ where Google's terms let it use prompts to improve its products and allow
 human reviewers to read them.\footnote{Google, \emph{Gemini API Additional
 Terms of Service}, \url{https://ai.google.dev/gemini-api/terms}.}
 
-One more service feeds MonSTAR but holds no user data: GitHub supplies the
-contributor list on the About page.
+Two more services feed MonSTAR but hold no user data.  GitHub supplies the
+contributor list on the About page.  The Better Handbook, another site where
+students review units, supplies the reviews that unit pages show below
+MonSTAR's own.  It sends them without names.  The database keeps only their
+star ratings, and Vercel keeps the reviews for up to two days.
+
+The visitor's browser asks some services directly, so they see its network
+address: Google for the site's font, the sign-in script and Google profile
+photos, Cloudinary for uploaded pictures, Cloudflare for the key to the user's
+marks, and GitHub for the contributor list.
 
 % =========================================================================== %
 \subsection{Encryption}
@@ -454,14 +468,16 @@ After sign-in the backend sets two cookies:
 \begin{itemize}
   \item \texttt{access\_token}, a signed token that identifies the user on
     each request and expires after 15 minutes;
-  \item \texttt{refresh\_token}, a random 40-byte value that lasts 180 days
-    and lets the browser get a new access token without signing in again.
+  \item \texttt{refresh\_token}, which names the account and the device and
+    carries a secret.  It lasts 180 days and lets the browser get a new access
+    token without signing in again.
 \end{itemize}
-The database stores only a SHA-256 hash of the refresh token, so someone
-holding a copy of the database still cannot sign in as a user.  Each refresh
+The database stores only a SHA-256 hash of the secret, so someone holding a
+copy of the database still cannot sign in as a user.  Each refresh
 swaps the refresh token for a new one; the old one works for one more minute,
 so that two tabs can refresh at once.  An account keeps at most ten sessions,
-one per device, each with the hash of its current token and of the one before.
+one per device, each with the hash of its current secret and of the one before,
+the time of the last swap and the expiry date.
 Signing out deletes the stored hash of that device, and the
 user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
 HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
@@ -476,8 +492,8 @@ browsers do not send them with requests that start on other sites.
     it, and only the account owner or an admin change a username or delete
     an account.
   \item API keys and the token-signing secret live in Vercel's environment
-    settings.  The public repository holds only a template with placeholder
-    values.
+    settings, and the key service's master key in Cloudflare's.  The public
+    repository holds only a template with placeholder values.
   \item Atlas accepts database connections from any network address,
     because Vercel's functions have no fixed addresses on our plan.  The
     database password is the barrier.
@@ -505,8 +521,8 @@ tokens after 15 minutes and refresh tokens after 180 days.
 
 Some copies outlast the original:
 \begin{itemize}
-  \item The popular-units cache in Upstash holds review text and ratings,
-    without author details, for up to one week.
+  \item Vercel keeps a copy of each unit page, with the text of its reviews,
+    for up to five minutes.
   \item Each unit's AI overview summarises the reviews the unit had when a
     developer last regenerated it.  A deleted review still shapes that summary
     until the next regeneration.
@@ -514,6 +530,9 @@ Some copies outlast the original:
     deletes an account.  Vercel keeps runtime logs for one hour on our
     plan.\footnote{Vercel, \emph{Runtime Logs},
     \url{https://vercel.com/docs/logs/runtime}.}
+  \item Search engines and AI search tools index public pages, including
+    reviews and usernames.  They can show a deleted review until they next
+    visit the page, and we do not control when that happens.
 \end{itemize}
 The database has no backups.  It runs on Atlas's free tier, which does not
 take them, so deleted data leaves no copy behind, and data lost by mistake
@@ -580,8 +599,8 @@ We found these while preparing this statement.
 \begin{enumerate}
   \item \textbf{Identifying default usernames.}  New student accounts take
     the authcate as their public username and the Google profile photo as
-    their picture (Section~\ref{sec:collect}).  In September 2026, 553 of
-    646 student accounts still used their authcate.
+    their picture (Section~\ref{sec:collect}).  In December 2026, 557 of
+    653 student accounts still used their authcate.
   \item \textbf{Production secrets reach beyond production.}  Developers
     keep the production database connection string locally, and its database
     user can read and write every database on the shared cluster.  Issue
@@ -608,8 +627,8 @@ We found these while preparing this statement.
   \item \textbf{Gemini free tier.}  Google may use review text sent for AI
     overviews to improve its products (Section~\ref{sec:where}).
   \item \textbf{No rate limits on public endpoints.}  Someone could download
-    every public review with its author's username.  Issues \#328 and \#329
-    in our repository track the fix.
+    every public review with its author's username.  Issue \#329 in our
+    repository tracks the fix.
 \end{enumerate}
 
 \end{document}

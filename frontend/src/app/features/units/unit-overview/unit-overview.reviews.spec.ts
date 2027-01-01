@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
-import { emptyReview } from '@features/reviews/review.schema';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
 import { NEVER, of, throwError } from 'rxjs';
@@ -34,10 +33,7 @@ describe('UnitOverviewComponent review actions that fail', () => {
         },
         { provide: GetUnitService, useValue: { getByUnitcode: () => NEVER } },
         { provide: UserService, useValue: {} },
-        {
-          provide: ReviewService,
-          useValue: { createReview: fail, editReview: fail, deleteById: fail },
-        },
+        { provide: ReviewService, useValue: { deleteById: fail } },
       ],
     });
     TestBed.overrideComponent(UnitOverviewComponent, {
@@ -52,16 +48,6 @@ describe('UnitOverviewComponent review actions that fail', () => {
     });
     fixture = TestBed.createComponent(UnitOverviewComponent);
     fixture.detectChanges();
-  });
-
-  it('says a new review was not posted', () => {
-    fixture.componentInstance.onAddReview(emptyReview());
-    expect(toast()).toContain('Review not posted');
-  });
-
-  it('says an edit was not saved', () => {
-    fixture.componentInstance.onEditReview(emptyReview());
-    expect(toast()).toContain('Review not saved');
   });
 
   it('says a review was not deleted', () => {

@@ -1,17 +1,23 @@
 import {
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, tap, timer } from 'rxjs';
-import { knownNumber } from '../engine/grade-record';
+import { foundUnit, levelOf } from '../found-unit.helper';
+import { HandbookTasksService } from '../handbook-tasks.service';
 import { FoundUnit, Search } from './unit-search.types';
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
@@ -19,7 +25,6 @@ const asCode = (text: string) => {
   const code = text.replace(/[\s-]+/g, '').toUpperCase();
   return /^[A-Z]{3}[0-9]{1,4}$/.test(code) ? code : null;
 };
-const levelOf = (code: string) => knownNumber(Number(code[3]), 0, 9);
 const IDLE: Search = { status: 'idle', units: [] };
 
 @Component({
@@ -32,12 +37,15 @@ export class UnitSearchComponent {
   readonly picked = output<FoundUnit>();
 
   private readonly unitService = inject(GetUnitService);
+  private readonly handbook = inject(HandbookTasksService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly input =
     viewChild.required<ElementRef<HTMLInputElement>>('box');
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
   protected readonly focused = signal(false);
+  protected readonly adding = signal<FoundUnit | null>(null);
   private enteredEarly = false;
 
   protected readonly search = toSignal(
@@ -78,6 +86,7 @@ export class UnitSearchComponent {
     const text = value.trim();
     this.query.set(asCode(text) ?? text);
     this.active.set(0);
+    this.adding.set(null);
   }
 
   protected onKey(event: KeyboardEvent) {
@@ -94,12 +103,20 @@ export class UnitSearchComponent {
   }
 
   protected pick(unit: FoundUnit) {
-    this.picked.emit(unit);
-    this.reset();
+    if (this.adding()) return;
+    this.adding.set(unit);
+    (unit.name ? this.handbook.tasksOf(unit.code) : of({}))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((tasks) => {
+        if (this.adding() !== unit) return;
+        this.picked.emit({ ...unit, ...tasks });
+        this.reset();
+      });
   }
 
   private reset() {
     this.query.set('');
+    this.adding.set(null);
     this.enteredEarly = false;
     this.input().nativeElement.value = '';
   }
@@ -123,12 +140,7 @@ export class UnitSearchComponent {
       map(
         ({ units }): Search => ({
           status: 'done',
-          units: units.map(({ unitCode, name, creditPoints }) => ({
-            code: unitCode.toUpperCase(),
-            name: name ?? '',
-            level: levelOf(unitCode),
-            creditPoints: knownNumber(creditPoints, 0, 96),
-          })),
+          units: units.map(foundUnit),
         })
       ),
       catchError((error: unknown) => {
