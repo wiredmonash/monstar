@@ -73,6 +73,12 @@
   <!-- Divider -->
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
 
+  @defer (on idle; on viewport) {
+    <app-new-unit-posters />
+  } @placeholder {
+    <div class="posters-space"></div>
+  }
+
   <app-grade-stairs></app-grade-stairs>
 
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
