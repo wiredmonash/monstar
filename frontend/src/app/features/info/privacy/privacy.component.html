@@ -17,7 +17,7 @@
         </li>
         <li class="list-item">
           <b>Your Google account ID</b>, to link your Google account to your
-          MonSTAR account. No one can see it.
+          MonSTAR account. No one else can see it.
         </li>
         <li class="list-item">
           <b>Your username</b>, which shows who wrote a review. It starts as
@@ -96,7 +96,9 @@
         that your other tabs notice when you sign out. When you change a mark,
         it holds a readable copy of your marks until your account has saved the
         change or you sign out. Your browser also keeps the key that opens your
-        marks until you sign out.
+        marks until you sign out. If your session expires, or you end it from
+        another device, the key and any unsaved marks stay in that browser until
+        you sign in and out there again.
       </p>
     </div>
 
@@ -131,11 +133,17 @@
           but no usernames, emails or account IDs.
         </li>
         <li class="list-item">
-          <b>Upstash Redis</b> (AWS Sydney) caches popular units. It holds
-          review titles, text and ratings for the most-reviewed units, without
-          author details.
+          <b>Upstash Redis</b> (AWS Sydney) caches popular units. It holds the
+          average rating and the review IDs of the most-reviewed units, without
+          review text or author details.
         </li>
       </ul>
+      <p>
+        Your browser asks some services directly, so they see its network
+        address: Google for the site's font, the sign-in script and Google
+        profile photos, Cloudinary for uploaded pictures, Cloudflare for the key
+        to your marks, and GitHub for the contributor list on the About page.
+      </p>
       <p>
         Review text is whatever its author wrote, so it can mention people.
         Nothing sends reviews to Gemini automatically: a developer regenerates
@@ -219,7 +227,8 @@
         </li>
         <li class="list-item">
           <b>Secrets.</b> API keys and the token-signing secret live in Vercel's
-          environment settings. Our public code holds only placeholders.
+          environment settings, and the master key for marks in Cloudflare's.
+          Our public code holds only placeholders.
         </li>
         <li class="list-item">
           <b>Breaches.</b> If we suspect a breach, we contain it first, then
@@ -240,8 +249,8 @@
       <p>Some copies outlast the original:</p>
       <ul class="list-items">
         <li class="list-item">
-          The popular-units cache holds review text and ratings, without author
-          details, for up to one week.
+          Vercel keeps a copy of each unit page, with the text of its reviews,
+          for up to five minutes.
         </li>
         <li class="list-item">
           Each unit's AI overview summarises the reviews the unit had when a

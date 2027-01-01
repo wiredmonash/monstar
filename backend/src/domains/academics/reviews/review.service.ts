@@ -1,7 +1,10 @@
 import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 
 import { TagManager, UnitRepository } from '@domains/academics/units';
-import { NotificationService } from '@domains/identity/notifications';
+import {
+  NotificationRepository,
+  NotificationService,
+} from '@domains/identity/notifications';
 import { UserRepository } from '@domains/identity/users';
 import type { Id } from '@shared/types';
 import {
@@ -19,7 +22,10 @@ const logFailure = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    console.error('[ReviewService] Notification update failed:', error);
+    console.error(
+      '[ReviewService] Updating notifications or likes failed:',
+      error
+    );
   }
 };
 
@@ -174,6 +180,8 @@ class ReviewService {
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
     await this._recalculateUnitAverages(unitId);
+    await logFailure(UserRepository.removeReviewReactions(reviewId));
+    await logFailure(NotificationRepository.deleteByReview(reviewId));
     await TagManager.updateMostReviewsTag(1);
   };
 

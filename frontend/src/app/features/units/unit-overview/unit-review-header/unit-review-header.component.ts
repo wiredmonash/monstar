@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
-  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -20,8 +19,6 @@ import { IUser } from '@features/users/user.schema';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { KnobModule } from 'primeng/knob';
-import { ListboxModule } from 'primeng/listbox';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { RippleModule } from 'primeng/ripple';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
@@ -29,6 +26,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { GetUnitService } from '../../get-unit.service';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
 
@@ -45,8 +43,7 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
     TooltipModule,
     KnobModule,
     RippleModule,
-    OverlayPanelModule,
-    ListboxModule,
+    DropdownComponent,
     SkeletonModule,
   ],
   providers: [MessageService],
@@ -77,16 +74,13 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
 
   selectedSort: string = 'most-likes';
   sortOptions = [
-    { name: 'Recent', value: 'recent' },
-    { name: 'Oldest', value: 'oldest' },
-    { name: 'Lowest Rating', value: 'lowest-rating' },
-    { name: 'Highest Rating', value: 'highest-rating' },
-    { name: 'Most Likes', value: 'most-likes' },
-    { name: 'Most Dislikes', value: 'most-dislikes' },
+    { label: 'Recent', value: 'recent' },
+    { label: 'Oldest', value: 'oldest' },
+    { label: 'Lowest Rating', value: 'lowest-rating' },
+    { label: 'Highest Rating', value: 'highest-rating' },
+    { label: 'Most Likes', value: 'most-likes' },
+    { label: 'Most Dislikes', value: 'most-dislikes' },
   ];
-  @ViewChild('sortMenu') sortMenu!: OverlayPanel;
-  @ViewChild('sortButton', { read: ElementRef })
-  sortButton?: ElementRef<HTMLElement>;
 
   get viewportType() {
     return this.viewportService.type();
@@ -216,35 +210,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   /* --------------------------------- Helpers -------------------------------- */
-
-  toggleDropdown(event: Event) {
-    this.sortMenu.toggle(event);
-  }
-
-  focusSortList() {
-    this.sortMenu.container
-      ?.querySelector<HTMLElement>('[role="listbox"]')
-      ?.focus();
-  }
-
-  focusSortButton() {
-    const focused = document.activeElement;
-    if (focused === document.body || focused?.closest('.p-overlaypanel'))
-      this.sortButton?.nativeElement
-        .querySelector('button')
-        ?.focus({ preventScroll: true });
-  }
-
-  onSort(sort: string | null) {
-    // The list sends null when the selected option is picked again
-    if (sort) {
-      this.selectedSort = sort;
-      this.sortBy.emit(sort);
-    }
-
-    // Closes the dropdown menu after selection
-    this.sortMenu.hide();
-  }
 
   showDialog() {
     const user = this.userService.currentUserValue;
