@@ -1,3 +1,4 @@
+import { overallRatingOf } from '@features/units/overall-rating.helper';
 import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
@@ -41,22 +42,26 @@ export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
     .replace('<app-root>', () => `<app-root>${unitText(unit)}`);
 }
 
+const ratingsText = (unit: IUnitDeeplyPopulated) => {
+  const { count, average } = overallRatingOf(unit);
+  if (!count) return 'No reviews yet.';
+
+  const overall = `Reviews: ${count}. Overall ${average.toFixed(1)} out of 5`;
+  return unit.reviews.length
+    ? `${overall}, ` +
+        `enjoyment ${unit.avgContentRating.toFixed(1)}, ` +
+        `simplicity ${unit.avgFacultyRating.toFixed(1)}, ` +
+        `usefulness ${unit.avgRelevancyRating.toFixed(1)}.`
+    : `${overall}.`;
+};
+
 const unitText = (unit: IUnitDeeplyPopulated) =>
   [
     '<style>.unit-text{display:none}</style>',
     '<noscript><style>.unit-text{display:block;padding:1rem;color:#fff}</style></noscript>',
     '<main class="unit-text">',
     element('h1', `${unit.unitCode.toUpperCase()} ${unit.name}`),
-    element(
-      'p',
-      unit.reviews.length
-        ? `Reviews: ${unit.reviews.length}. ` +
-            `Overall ${unit.avgOverallRating.toFixed(1)} out of 5, ` +
-            `enjoyment ${unit.avgContentRating.toFixed(1)}, ` +
-            `simplicity ${unit.avgFacultyRating.toFixed(1)}, ` +
-            `usefulness ${unit.avgRelevancyRating.toFixed(1)}.`
-        : 'No reviews yet.'
-    ),
+    element('p', ratingsText(unit)),
     element('p', unit.aiOverview?.summary),
     ...unit.reviews.flatMap((review) => [
       element('h2', review.title),

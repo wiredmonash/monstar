@@ -105,6 +105,20 @@ describe('renderUnitPage', () => {
     expect(previews).toEqual(['No reviews yet.', 'No reviews yet.']);
   });
 
+  it('counts reviews on The Better Handbook, but not for Google', async () => {
+    const { page } = await render({
+      reviews: [],
+      avgOverallRating: 0,
+      betterHandbookRatings: [4],
+    });
+    const text = page.querySelector('app-root main')?.textContent ?? '';
+    const jsonLd = page.getElementById('page-jsonld')?.textContent ?? '';
+
+    expect(text).toContain('Reviews: 1. Overall 4.0 out of 5.');
+    expect(text).not.toContain('enjoyment');
+    expect(JSON.parse(jsonLd).aggregateRating).toBeUndefined();
+  });
+
   it('replaces the site-wide title and tags, and adds a canonical link', async () => {
     const { page } = await render();
     const attribute = (selector: string, name: string) =>

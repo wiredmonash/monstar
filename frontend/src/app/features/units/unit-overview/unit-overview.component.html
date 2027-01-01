@@ -47,8 +47,10 @@
           }
         </div>
 
+        <app-better-handbook-reviews [unitCode]="unit.unitCode" />
+
         <!-- Show end of reviews message  -->
-        @if (unit.reviews.length > 0) {
+        @if (overallRatingOf(unit).count > 0) {
           <h3
             class="text-center prevent-select"
             [style]="{ color: 'var(--text-color)', 'margin-top': '5rem' }"
