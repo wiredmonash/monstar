@@ -5,7 +5,7 @@ import { FreeTimeService } from './free-time.service';
 import { testStore } from './test-store.helper';
 
 describe('FreeTimeComponent', () => {
-  it('says what went wrong, with a way to fix it', () => {
+  function draw() {
     const store = testStore();
     TestBed.configureTestingModule({
       providers: [provideRouter([])],
@@ -15,6 +15,19 @@ describe('FreeTimeComponent', () => {
     });
     const fixture = TestBed.createComponent(FreeTimeComponent);
     fixture.detectChanges();
+    return { store, fixture };
+  }
+
+  it('looks for news when the student comes back to the tab or window', () => {
+    const { store } = draw();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(store.wake).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('focus'));
+    expect(store.wake).toHaveBeenCalledTimes(2);
+  });
+
+  it('says what went wrong, with a way to fix it', () => {
+    const { store, fixture } = draw();
     const page: HTMLElement = fixture.nativeElement;
     const notice = () => {
       fixture.detectChanges();

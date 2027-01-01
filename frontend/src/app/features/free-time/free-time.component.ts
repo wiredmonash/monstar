@@ -10,7 +10,10 @@ import { FreeTimeService } from './free-time.service';
   providers: [FreeTimeService],
   templateUrl: './free-time.component.html',
   styleUrl: './free-time.component.scss',
-  host: { '(document:visibilitychange)': 'wake()' },
+  host: {
+    '(document:visibilitychange)': 'wake()',
+    '(window:focus)': 'wake()',
+  },
 })
 export class FreeTimeComponent {
   protected readonly store = inject(FreeTimeService);
