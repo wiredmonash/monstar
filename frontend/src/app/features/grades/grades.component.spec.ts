@@ -17,7 +17,7 @@ import { GetUnitService } from '@features/units/get-unit.service';
 import { FilterData } from '@features/units/unit.model';
 import { StudentKeyService } from '@features/users/student-key.service';
 import { UserService } from '@features/users/user.service';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { EMPTY_RECORD } from './engine/grade-record';
 import {
   GradeRecord,
@@ -31,6 +31,7 @@ interface UnitSearch {
   getUnitsFiltered(
     filter: FilterData
   ): Observable<{ total: number; units: object[] }>;
+  getByUnitcode(code: string): Observable<object>;
 }
 type TaskChange = Partial<RecordTask> & { mark?: number | null };
 
@@ -170,7 +171,11 @@ describe('GradesComponent', () => {
     localStorage.clear();
     sessionStorage.clear();
     window.scrollTo({ top: 0, behavior: 'instant' });
-    units = jasmine.createSpyObj('GetUnitService', ['getUnitsFiltered']);
+    units = jasmine.createSpyObj('GetUnitService', [
+      'getUnitsFiltered',
+      'getByUnitcode',
+    ]);
+    units.getByUnitcode.and.returnValue(of({}));
     units.getUnitsFiltered.and.callFake(({ search }) =>
       of({
         total: 1,
@@ -1634,6 +1639,169 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
   });
 
+  describe('with assessments in the handbook', () => {
+    const handbook = {
+      handbookYear: 2027,
+      assessments: [
+        { name: 'In-class tests', weight: 5, hurdle: null },
+        { name: 'Assignment', weight: 40, hurdle: null },
+        { name: 'Final exam', weight: 55, hurdle: 'threshold' },
+      ],
+    };
+    const filled = [
+      'In-class tests 5% Add mark',
+      'Assignment 40% Add mark',
+      'Final exam 55% at least ?% Add mark',
+    ];
+    const source = 'From the 2027 handbook. Check them in Moodle.';
+    const tiles = () =>
+      Array.from(page.querySelectorAll('.assessment'), wordsOf);
+    const tiled = () => find('.line').classList.contains('blank');
+    const now = () => TestBed.inject(GradesService).record().units[0];
+
+    beforeEach(() => units.getByUnitcode.and.returnValue(of(handbook)));
+
+    it('fills them in with the unit, in one change', async () => {
+      const store = TestBed.inject(GradesService);
+      const change = spyOn(store.save, 'set').and.callThrough();
+      await add('FIT2014');
+      expect(tiles()).toEqual(filled);
+      expect(text('.tiles + .hint')).toBe(source);
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+      expect(units.getByUnitcode.calls.mostRecent().args[0]).toBe('FIT2014');
+    });
+
+    it('leaves the name and the final mark in the row until the first mark', async () => {
+      await add('FIT2014');
+      expect(text('.summary .name')).toBe('A unit');
+      expect(tiled()).toBeFalse();
+      enter('[aria-label="Final mark, FIT2014"]', '80');
+      expect(tiles()).toEqual([]);
+      expect(page.querySelector('.hint')).toBeNull();
+      enter('[aria-label="Final mark, FIT2014"]', '');
+      expect(tiles()).toEqual(filled);
+
+      openTile('Assignment');
+      enter('[aria-label="Your mark, Assignment"]', '50');
+      expect(text('.summary .name')).toBe('You can still finish on 20 to 80');
+      expect(tiled()).toBeTrue();
+      click('.release');
+      enter('.release input', '80');
+      expect(text('.hint')).toContain('Your 3 assessments are still saved.');
+    });
+
+    it('waits for them before it adds the unit', async () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      await add('FIT2014');
+      expect(page.querySelector('article')).toBeNull();
+      expect(find('[role="option"] [aria-label="Adding"]')).toBeTruthy();
+      await add('FIT2099');
+      click('[role="option"]');
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(2);
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(Array.from(page.querySelectorAll('.code'), wordsOf)).toEqual([
+        'FIT2099',
+      ]);
+      expect(tiles()).toEqual(filled);
+      expect(input('[role="combobox"]').value).toBe('');
+    });
+
+    it('adds a unit our list does not have without asking', async () => {
+      units.getUnitsFiltered.and.returnValue(of({ total: 0, units: [] }));
+      await add('ABC1234');
+      expect(text('.code')).toBe('ABC1234');
+      expect(units.getByUnitcode).not.toHaveBeenCalled();
+    });
+
+    it('fills in a unit of the list with one tap', () => {
+      show([unit('FIT2014'), unit('FIT2099', { tasks: [task()] })]);
+      expect(tiles()).toEqual([]);
+      fixture.autoDetectChanges();
+      click('.pill');
+      expect(tiles()).toEqual(filled);
+      expect(document.activeElement).toBe(tile('In-class tests'));
+      expect(text('.tiles + .hint')).toBe(source);
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+    });
+
+    it('fills in nothing once the student typed something', () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      show([unit('FIT2014')]);
+      click('.pill');
+      click('.pill');
+      expect(find('.pill .pi-spinner')).toBeTruthy();
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+      enter('[aria-label="Final mark, FIT2014"]', '80');
+      const typed = now();
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(now()).toBe(typed);
+      expect(typed.tasks).toEqual([]);
+    });
+
+    it('leaves a student alone who went on to another unit', () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      show([unit('FIT2014'), unit('FIT2099')]);
+      click('.pill');
+      const box = find('[aria-label="Final mark, FIT2099"]');
+      box.focus();
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(now().tasks.length).toBe(3);
+      expect(page.querySelector('.panel .tiles')).toBeNull();
+      expect(document.activeElement).toBe(box);
+    });
+
+    it('does not bring back what a student removed', async () => {
+      await add('FIT2014');
+      for (const name of ['In-class tests', 'Assignment', 'Final exam']) {
+        openTile(name);
+        click('.drop');
+        await settle();
+      }
+      expect(tiles()).toEqual([]);
+      click('.panel .add');
+      expect(tiles()).toEqual(['Assessment 1 0% Add mark']);
+      expect(page.querySelector('.tiles + .hint')).toBeNull();
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the minimum of a hurdle, and does not guess it', async () => {
+      await add('FIT2014');
+      const minimum = '[aria-label="Hurdle minimum, per cent, Final exam"]';
+      const exam = () => wordsOf(tile('Final exam'));
+      const line = () => text('.needs small');
+      for (const name of ['In-class tests', 'Assignment']) {
+        openTile(name);
+        enter(`[aria-label="Your mark, ${name}"]`, '60');
+      }
+      expect(line()).toBe('on Final exam, and pass the hurdle');
+      openTile('Final exam');
+      expect(input(minimum).value).toBe('');
+      expect(input(minimum).placeholder).toBe('?');
+
+      enter('[aria-label="Your mark, Final exam"]', '42');
+      expect(exam()).toBe('Final exam 55% at least ?% 42');
+      expect(text('.needs h3')).toBe(
+        'You finish on 50, a P if you passed the hurdle'
+      );
+      enter('[aria-label="Your mark, Final exam"]', '0');
+      expect(exam()).toBe('Final exam 55% missed 0');
+      enter('[aria-label="Your mark, Final exam"]', '42');
+      enter(minimum, '45');
+      expect(exam()).toBe('Final exam 55% needed 45% 42');
+      expect(line()).toBe('because of a missed hurdle');
+      enter(minimum, '40');
+      expect(exam()).toBe('Final exam 55% passed 42');
+      expect(line()).toBe('all marks are in');
+    });
+  });
+
   describe('with reviewed units', () => {
     const waiting = 'Reviewed, no mark yet Type your final mark and it counts';
     const markOf = (code: string) => `[aria-label="Final mark, ${code}"]`;
@@ -1771,6 +1939,19 @@ describe('GradesComponent', () => {
       visit();
       http().expectNone(forReviews);
       expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+    });
+
+    it('keeps one in its place while its assessments are filled in', async () => {
+      const assessments = [{ name: 'Exam', weight: 100, hurdle: null }];
+      units.getByUnitcode.and.returnValue(of({ assessments }));
+      await visitWith(EMPTY_RECORD, 'fit2004');
+      click('.pill');
+      expect(text('.assessment')).toBe('Exam 100% Add mark');
+      expect(list()).toEqual([waiting, 'FIT2004', 'What you need on Exam']);
+      find('[role="combobox"]').focus();
+      await settle(350);
+      expect(list()[0]).toContain('This semester');
+      expect(text('.assessment')).toBe('Exam 100% Add mark');
     });
 
     it('gives up on the reviews three seconds after the marks are in', fakeAsync(() => {
