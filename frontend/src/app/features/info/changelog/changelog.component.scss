@@ -234,9 +234,10 @@ ul {
   font-weight: 500;
   line-height: 1.45;
   list-style: none;
+  animation: open 0.14s ease-out;
 
-  @media (prefers-reduced-motion: no-preference) {
-    animation: open 0.14s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
