@@ -23,7 +23,7 @@ describe('MyWeekComponent', () => {
       fixture.detectChanges();
       return button(label).getAttribute('aria-pressed');
     };
-    return { store, page, button, press };
+    return { store, fixture, page, button, press };
   }
 
   it('adds and takes away a busy hour', () => {
@@ -58,6 +58,14 @@ describe('MyWeekComponent', () => {
     const late = button('Skip FIT2004 Lecture, Tuesday 6 to 7:30 pm');
     expect(parseFloat(early.style.left)).toBeCloseTo((0.5 / 13) * 100);
     expect(parseFloat(late.style.left)).toBeCloseTo((11 / 13) * 100);
+  });
+
+  it('promises classes only while the link works', () => {
+    const { store, fixture, page } = draw({ link: 'the link' });
+    expect(page.textContent).toContain('once Monash adds them');
+    store.linkProblem.set('old');
+    fixture.detectChanges();
+    expect(page.textContent).not.toContain('once Monash adds them');
   });
 
   it('is one tab stop per day, with arrow keys between the hours', () => {

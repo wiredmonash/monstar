@@ -21,6 +21,7 @@ const READ_AFTER = 400;
 const PROBLEMS: Record<LinkProblem, string> = {
   wrong:
     'This is not the calendar link. It starts with https://my-timetable.monash.edu',
+  old: 'This link is from last year. Copy the new one from Settings.',
   dead: "Allocate+ doesn't accept this link. Copy it from Settings again, or add your busy times by hand.",
   unreadable:
     "We can't read this calendar. Add your busy times by hand instead.",

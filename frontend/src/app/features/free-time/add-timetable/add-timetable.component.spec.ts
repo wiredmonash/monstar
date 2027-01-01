@@ -76,6 +76,7 @@ describe('AddTimetableComponent', () => {
     spyOn(navigator.clipboard, 'readText').and.resolveTo('link');
     for (const [problem, words] of [
       ['wrong', 'not the calendar link'],
+      ['old', 'from last year'],
       ['dead', 'Copy it from Settings again'],
       ['unreadable', 'by hand instead'],
       ['unreached', "didn't answer"],

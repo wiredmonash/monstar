@@ -315,13 +315,18 @@ describe('FreeTimeService', () => {
       [422, 'dead'],
       [500, 'unreached'],
       ['BEGIN:VCALENDAR\nBEGIN:VEVENT\nEND:VEVENT', 'unreadable'],
+      [calendarOf('20260805', '20261230'), 'old'],
     ] as const) {
       server.calendar = answer;
       expect(await store.readLink(LINK)).toBe(problem);
     }
     expect(data()?.link).toBeNull();
 
-    server.calendar = calendarOf('20270228', '20270305');
+    for (const calendar of [calendarOf(), calendarOf('20270226')]) {
+      server.calendar = calendar;
+      expect(await store.readLink(LINK)).toBeNull();
+    }
+    server.calendar = calendarOf('20261230', '20270305');
     expect(await store.readLink(LINK)).toBeNull();
     expect(data()?.link).toBe(LINK);
     expect(data()?.classes.map(({ date }) => date)).toEqual(['2027-03-05']);

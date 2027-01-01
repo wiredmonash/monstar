@@ -181,9 +181,10 @@ export class FreeTimeService implements OnDestroy {
       const { calendar } = await answerOf(
         this.http.post<ICalendar>(this.urlOf('calendar'), { link })
       );
-      const classes = readCalendar(calendar).filter(
-        ({ date }) => date >= this.today()
-      );
+      const all = readCalendar(calendar);
+      const year = this.today().slice(0, 4);
+      if (all.length > 0 && all.every(({ date }) => date < year)) return 'old';
+      const classes = all.filter(({ date }) => date >= this.today());
       const { link: old, classes: known } = this.timetable();
       const isNew = link !== old || !same(classes, known);
       if (turn === this.turn && isNew) this.update({ link, classes });
