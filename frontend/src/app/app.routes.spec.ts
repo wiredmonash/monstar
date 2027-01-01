@@ -16,6 +16,7 @@ import { ChangelogComponent } from '@features/info/changelog/changelog.component
 import { PrivacyComponent } from '@features/info/privacy/privacy.component';
 import { TermsAndCondsComponent } from '@features/info/terms-and-conds/terms-and-conds.component';
 import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
+import { ElectivesComponent } from '@features/units/electives/electives.component';
 import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
 import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
 import { BASE_URL } from '@shared/constants';
@@ -45,6 +46,7 @@ describe('Canonical links of the pages', () => {
       { path: 'privacy', component: PrivacyComponent },
       { path: 'terms-and-conditions', component: TermsAndCondsComponent },
       { path: 'jobs', component: JobsBoardComponent },
+      { path: 'electives', component: ElectivesComponent },
       { path: 'map/:unitcode', component: UnitMapComponent },
       { path: '**', children: [] },
     ];
@@ -64,6 +66,7 @@ describe('Canonical links of the pages', () => {
       ['/privacy', '/privacy'],
       ['/terms-and-conditions', '/terms-and-conditions'],
       ['/jobs', '/jobs'],
+      ['/electives?campus=Malaysia', '/electives'],
       ['/map/FIT1045', '/map/fit1045'],
     ]) {
       await harness.navigateByUrl(url);

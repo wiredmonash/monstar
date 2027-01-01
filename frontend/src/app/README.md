@@ -3,7 +3,7 @@
 Angular 18, standalone components only (no NgModules). Code is grouped by feature, and each page lives inside its feature.
 
 - [features/](features/): one folder per topic, holding its pages, components, services, models and pipes.
-  - [units/](features/units/): the unit list, unit page, unit map and unit card.
+  - [units/](features/units/): the unit list, unit page, unit map, unit card and the page of [electives](features/units/electives/).
   - [reviews/](features/reviews/): the review card, the write-review dialog and ratings. It has no page of its own.
   - [users/](features/users/): the sign-in and profile pages, the signed-in user, the key to their marks and the auth interceptor.
   - [auto-save/](features/auto-save/): encrypts marks and keeps them in the account. It has no page of its own.
