@@ -59,6 +59,30 @@ describe('GradesService', () => {
     expect(store.undoable()).toBeNull();
   });
 
+  it('remembers that a student took out the assessments of the handbook', () => {
+    const task = {
+      id: 1,
+      name: 'Exam',
+      weight: 50,
+      marks: [null],
+      outOf: 100,
+      hurdle: null,
+      guess: null,
+    };
+    const tasks = [task, { ...task, id: 2 }];
+    const yearAfterRemovals = (handbookYear?: number) => {
+      const id = store.addUnit({ ...FIT2004, tasks, handbookYear });
+      return tasks.map((old) => {
+        store.removeTask(unitOf(id), old);
+        return unitOf(id).handbookYear;
+      });
+    };
+    expect(yearAfterRemovals(2027)).toEqual([2027, null]);
+    store.undo();
+    expect(store.record().units[0].handbookYear).toBe(2027);
+    expect(yearAfterRemovals()).toEqual([undefined, undefined]);
+  });
+
   it('takes in a reviewed unit when it changes', () => {
     const id = store.addUnit(FIT2004);
     for (const mark of [8, 80]) {

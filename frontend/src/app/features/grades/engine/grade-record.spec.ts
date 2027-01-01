@@ -190,6 +190,13 @@ describe('unitNeeds', () => {
     expect(needs([half, hurdle, final])['D']).toBe(69);
   });
 
+  it('names the hurdle of the last task while its minimum is not known', () => {
+    const last = task({ id: 2, weight: 50, hurdle: 0 });
+    expect(unitNeeds([half, last])?.task).toBe(last);
+    expect(unitNeeds([half, last])?.hurdles).toEqual([last]);
+    expect(needs([half, last])).toEqual({ P: 29, C: 49, D: 69, HD: 89 });
+  });
+
   it('forgets the hurdle of a set once it is safe', () => {
     const quizzes = task({
       id: 2,
