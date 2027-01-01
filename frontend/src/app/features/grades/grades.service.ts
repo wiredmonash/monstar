@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD, unitsNow } from './engine/grade-record';
+import { BLANK, EMPTY_RECORD, unitsNow } from './engine/grade-record';
 import {
   GradeRecord,
   RecordTask,
@@ -30,18 +30,8 @@ export class GradesService {
   }
 
   addUnit(unit: FoundUnit) {
-    const { units, laterUnits } = this.record();
     const id = crypto.randomUUID();
-    const added: RecordUnit = {
-      ...unit,
-      id,
-      tasks: [],
-      mark: null,
-      outcome: null,
-      guess: null,
-    };
-    if (laterUnits > 0) this.counted.add(added);
-    this.save.set(this.withUnits([added, ...units], added));
+    this.updateUnit({ ...unit, ...BLANK, id });
     return id;
   }
 
@@ -50,8 +40,12 @@ export class GradesService {
   }
 
   removeUnit(unit: RecordUnit) {
-    const rest = this.record().units.filter(({ id }) => id !== unit.id);
-    this.replace(this.withUnits(rest, unit), `${unit.code} removed`);
+    const { units, removed } = this.record();
+    const rest = units.filter(({ id }) => id !== unit.id);
+    this.replace(
+      { ...this.withUnits(rest, unit), removed: [...removed, unit.code] },
+      `${unit.code} removed`
+    );
   }
 
   removeTask(unit: RecordUnit, task: RecordTask) {
@@ -63,11 +57,13 @@ export class GradesService {
   }
 
   private withUnit(unit: RecordUnit): GradeRecord {
-    const { units } = this.record();
+    const { units, laterUnits } = this.record();
     const old = units.find(({ id }) => id === unit.id);
-    if (old && this.counted.has(old)) this.counted.add(unit);
+    if (old ? this.counted.has(old) : laterUnits > 0) this.counted.add(unit);
     return this.withUnits(
-      units.map((other) => (other === old ? unit : other)),
+      old
+        ? units.map((other) => (other === old ? unit : other))
+        : [unit, ...units],
       unit
     );
   }
@@ -95,6 +91,6 @@ export class GradesService {
   }
 
   clear() {
-    this.replace({ ...EMPTY_RECORD }, 'All units removed');
+    this.replace({ ...EMPTY_RECORD }, 'All units cleared');
   }
 }

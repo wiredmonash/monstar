@@ -125,23 +125,22 @@ describe('GET /api/v2/reviews/popular', () => {
 });
 
 describe('the unit on a listed review', () => {
-  it.each(['popular', 'user'])(
-    '/%s sends only its code and name',
-    async (list) => {
-      const { userId } = await seedUserWithReview();
-      const res = await request(global.app).get(
-        `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
-      );
+  it.each([
+    ['popular', ['_id', 'name', 'unitCode']],
+    ['user', ['_id', 'creditPoints', 'name', 'unitCode']],
+  ])('/%s sends only what its pages need', async (list, fields) => {
+    const { userId } = await seedUserWithReview();
+    const res = await request(global.app).get(
+      `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
+    );
 
-      expect(res.status).toBe(200);
-      const units = res.body
-        .map((review: { unit?: unknown }) => review.unit)
-        .filter(Boolean);
-      expect(units.length).toBeGreaterThan(0);
-      for (const unit of units)
-        expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
-    }
-  );
+    expect(res.status).toBe(200);
+    const units = res.body
+      .map((review: { unit?: unknown }) => review.unit)
+      .filter(Boolean);
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) expect(Object.keys(unit).sort()).toEqual(fields);
+  });
 });
 
 // Send a mutating request as userId, with the CSRF token the app requires

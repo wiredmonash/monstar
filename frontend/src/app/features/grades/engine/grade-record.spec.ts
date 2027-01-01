@@ -109,6 +109,18 @@ describe('unit results', () => {
     expect(open.length).toBe(2);
     expect(guessed.map((u) => u.result.mark)).toEqual([85]);
   });
+
+  it('leaves a reviewed unit out until there is something in it', () => {
+    const counts = (change: Partial<RecordUnit>) => {
+      const reviewed = unit({ id: 'FIT2004', ...change });
+      const { done, open } = splitUnits([reviewed]);
+      return [done.length, open.length];
+    };
+    expect(counts({})).toEqual([0, 0]);
+    expect(counts({ mark: 70 })).toEqual([1, 0]);
+    expect(counts({ guess: 70 })).toEqual([0, 1]);
+    expect(counts({ tasks: [task()] })).toEqual([0, 1]);
+  });
 });
 
 describe('unitNeeds', () => {
@@ -283,6 +295,11 @@ describe('readRecord', () => {
         .withContext(JSON.stringify(value))
         .toThrow();
     }
+  });
+
+  it('reads a save from before it listed removed units', () => {
+    const { removed: _, ...old } = record({ targetWam: 80 });
+    expect(readRecord(old)).toEqual(record({ targetWam: 80 }));
   });
 });
 

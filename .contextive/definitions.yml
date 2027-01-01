@@ -98,6 +98,10 @@ contexts:
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:
           - A student's own profile has a card for each finished unit, to write a review of it.
+      - name: reviewed unit
+        definition: A unit a student has written a review of. Their grade calculator lists it with an empty mark until they type one or remove it.
+        examples:
+          - A reviewed unit doesn't count towards the WAM until its final mark is typed.
       - name: key service
         definition: A small service outside MonSTAR's backend that gives a student's browser their student key. It makes every student key from one master key.
         examples:
