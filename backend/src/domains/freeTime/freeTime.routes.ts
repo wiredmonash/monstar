@@ -52,12 +52,20 @@ router.post(
   GroupController.create
 );
 
+router.post(
+  '/:userId/groups/:groupId',
+  userMiddleware,
+  // #swagger.tags = ['Free time']
+  // #swagger.summary = 'Join a group'
+  GroupController.join
+);
+
 router.put(
   '/:userId/groups/:groupId',
   userMiddleware,
   // #swagger.tags = ['Free time']
-  // #swagger.summary = 'Join a group, or replace your own times in it'
-  GroupController.join
+  // #swagger.summary = 'Replace your own times in a group you are in'
+  GroupController.replace
 );
 
 router.delete(

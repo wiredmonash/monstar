@@ -68,6 +68,9 @@ function readTitle(raw: unknown): GroupTitle {
   };
 }
 
+const isGone = (error: unknown) =>
+  error instanceof HttpErrorResponse && error.status === 404;
+
 const others = <T extends { id: string }>(items: T[], id: string) =>
   items.filter((item) => item.id !== id);
 
@@ -156,8 +159,13 @@ export class FreeTimeService implements OnDestroy {
             dateOf(new Date(me.checkedAt)) === this.today() &&
             same(me.times, this.times());
           if (!key || isCurrent) continue;
-          const group = await this.send(id, key);
-          if (turn === this.turn) await this.show(group, key);
+          try {
+            const group = await this.send('PUT', id, key);
+            if (turn === this.turn) await this.show(group, key);
+          } catch (error) {
+            if (!isGone(error)) throw error;
+            if (turn === this.turn) this.hide(id);
+          }
         }
         if (turn === this.turn) this.notShared.set(false);
       } catch {
@@ -194,8 +202,7 @@ export class FreeTimeService implements OnDestroy {
       const opened = await open(key, title, readTitle);
       return opened ? { ...opened, full } : 'cut off';
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 404)
-        return 'gone';
+      if (isGone(error)) return 'gone';
       throw error;
     }
   }
@@ -215,7 +222,7 @@ export class FreeTimeService implements OnDestroy {
 
   async join(id: string, key: string) {
     const { turn } = this;
-    const group = await this.send(id, key);
+    const group = await this.send('POST', id, key);
     if (turn === this.turn) await this.enter(group, key);
   }
 
@@ -226,7 +233,7 @@ export class FreeTimeService implements OnDestroy {
       if (turn !== this.turn) return;
       const groups = others(this.timetable().groups, id);
       this.save.set({ ...this.timetable(), groups });
-      this.groups.update((all) => all && others(all, id));
+      this.hide(id);
     });
   }
 
@@ -265,10 +272,10 @@ export class FreeTimeService implements OnDestroy {
     }
   }
 
-  private async send(id: string, key: string) {
+  private async send(method: 'POST' | 'PUT', id: string, key: string) {
     const url = this.urlOf(`groups/${id}`);
     const data = await encryptWith(await cipherOf(key), this.times());
-    return answerOf(this.http.put<IGroup>(url, { data }));
+    return answerOf(this.http.request<IGroup>(method, url, { body: { data } }));
   }
 
   private async enter(group: IGroup, key: string) {
@@ -284,6 +291,10 @@ export class FreeTimeService implements OnDestroy {
       ...others(groups ?? [], opened.id),
       opened,
     ]);
+  }
+
+  private hide(id: string) {
+    this.groups.update((groups) => groups && others(groups, id));
   }
 
   private async decrypt(group: IGroup, key: string): Promise<Group> {

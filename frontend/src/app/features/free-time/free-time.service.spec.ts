@@ -71,15 +71,17 @@ class Server {
       return [...this.groups]
         .filter(([, { members }]) => members.some((m) => m.userId === userId))
         .map(([groupId]) => this.show(groupId, userId));
-    if (method === 'POST') {
+    if (method === 'POST' && !id) {
       const groupId = `group-${this.groups.size + 1}`;
       this.groups.set(groupId, { title, members: [member] });
       return this.show(groupId, userId);
     }
     const group = this.groups.get(id) ?? this.fail(404);
     const others = group.members.filter((m) => m.userId !== userId);
-    group.members = method === 'PUT' ? [...others, member] : others;
-    return method === 'PUT' ? this.show(id, userId) : null;
+    if (method === 'PUT' && others.length === group.members.length)
+      this.fail(404);
+    group.members = method === 'DELETE' ? others : [...others, member];
+    return method === 'DELETE' ? null : this.show(id, userId);
   }
 
   private show(id: string, userId: string): IGroup {
@@ -361,6 +363,23 @@ describe('FreeTimeService', () => {
     expect(server.groups.get(id)?.members).toEqual([]);
     expect(mia.store.groups()).toEqual([]);
     expect(mia.data()?.groups).toEqual([]);
+  });
+
+  it('stays out of a group that was left on another device', async () => {
+    const mia = await arrive('Mia');
+    const { id } = await mia.store.create('One');
+    await mia.store.create('Two');
+    server.groups.set(id, { title: '', members: [] });
+    mia.store.update({ hours: ['2-9'] });
+    await mia.store.share();
+
+    expect(server.groups.get(id)?.members).toEqual([]);
+    expect(mia.store.notShared()).toBeFalse();
+    expect(
+      mia.store
+        .groups()
+        ?.map(({ title, members }) => [title?.name, members[0].times?.busy])
+    ).toEqual([['Two', { 2: [[540, 600]] }]]);
   });
 
   it('leaves every group before it forgets the timetable', async () => {

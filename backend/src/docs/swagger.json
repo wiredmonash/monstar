@@ -819,11 +819,49 @@
       }
     },
     "/api/v2/users/{userId}/groups/{groupId}": {
+      "post": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Join a group",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
       "put": {
         "tags": [
           "Free time"
         ],
-        "summary": "Join a group, or replace your own times in it",
+        "summary": "Replace your own times in a group you are in",
         "description": "",
         "parameters": [
           {

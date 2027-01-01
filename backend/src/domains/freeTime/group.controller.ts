@@ -50,13 +50,24 @@ class GroupController {
     const userId = ownId(req);
     const { groupId } = req.params;
     const { data } = req.body;
-    const group = await GroupRepository.saveMember(groupId, userId, data);
+    const group =
+      (await GroupRepository.replaceMember(groupId, userId, data)) ??
+      (await GroupRepository.addMember(groupId, userId, data));
     if (!group) {
       if (await GroupRepository.find(groupId))
         throw new Error409Conflict('This group is full');
       throw new Error404NotFound('Group not found');
     }
     await removeIfDeleted(userId);
+    return res.status(200).json(seenBy(userId, group));
+  });
+
+  static replace = asyncHandler(async (req, res) => {
+    const userId = ownId(req);
+    const { groupId } = req.params;
+    const { data } = req.body;
+    const group = await GroupRepository.replaceMember(groupId, userId, data);
+    if (!group) throw new Error404NotFound('You are not in this group');
     return res.status(200).json(seenBy(userId, group));
   });
 

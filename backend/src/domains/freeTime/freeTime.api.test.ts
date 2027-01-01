@@ -22,11 +22,14 @@ const create = async (userId: string, body: object = { title, data: times }) =>
   (await signedIn(userId)).post(own(userId)).send(body);
 const list = async (userId: string) =>
   (await signedIn(userId)).get(own(userId));
-const join = async (
-  groupId: string,
-  userId: string,
-  body: object = { data: times }
-) => (await signedIn(userId)).put(own(userId, `groups/${groupId}`)).send(body);
+const sendTimes =
+  (method: 'post' | 'put') =>
+  async (groupId: string, userId: string, body: object = { data: times }) =>
+    (await signedIn(userId))
+      [method](own(userId, `groups/${groupId}`))
+      .send(body);
+const join = sendTimes('post');
+const replace = sendTimes('put');
 const leave = async (groupId: string, userId: string) =>
   (await signedIn(userId)).delete(own(userId, `groups/${groupId}`));
 const invite = (groupId: string) =>
@@ -98,6 +101,7 @@ describe('groups', () => {
       const answers = [
         await student.get(own(mia)),
         await student.post(own(mia)).send({ title, data: times }),
+        await student.post(own(mia, `groups/${id}`)).send({ data: newer }),
         await student.put(own(mia, `groups/${id}`)).send({ data: newer }),
         await student.delete(own(mia, `groups/${id}`)),
         await student.post(own(mia, 'calendar')).send({ link: '' }),
@@ -119,7 +123,7 @@ describe('groups', () => {
       { $set: { 'members.$[].checkedAt': new Date(0) } }
     );
 
-    const res = await join(id, sam, { data: newer });
+    const res = await replace(id, sam, { data: newer });
 
     const [first, second] = res.body.members;
     expect(first).toMatchObject({ data: times, me: false });
@@ -148,6 +152,7 @@ describe('groups', () => {
     await groupOf(mia);
 
     expect((await leave(id, mia)).status).toBe(204);
+    expect((await replace(id, mia)).status).toBe(404);
     expect((await list(mia)).body).toHaveLength(1);
     expect((await list(sam)).body[0].members).toHaveLength(1);
 
@@ -190,6 +195,7 @@ describe('groups', () => {
     const answers = [
       await visitor.get(own(mia)),
       await visitor.post(own(mia)).send({ title, data: times }),
+      await visitor.post(own(mia, `groups/${id}`)).send({ data: times }),
       await visitor.put(own(mia, `groups/${id}`)).send({ data: times }),
       await visitor.delete(own(mia, `groups/${id}`)),
       await visitor.post(own(mia, 'calendar')).send({ link: '' }),
@@ -213,7 +219,7 @@ describe('groups', () => {
     expect((await create(mia, { title: data, data: times })).status).toBe(400);
 
     const id = await groupOf(mia);
-    expect((await join(id, mia, { data })).status).toBe(400);
+    expect((await replace(id, mia, { data })).status).toBe(400);
     expect((await join(id, sam, { data })).status).toBe(400);
     expect((await list(mia)).body[0].members).toMatchObject([{ data: times }]);
   });

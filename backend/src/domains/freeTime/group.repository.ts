@@ -4,6 +4,12 @@ import Group, { leaveGroups, MOST_MEMBERS } from './group.model';
 
 const A_DAY = 24 * 60 * 60 * 1000;
 
+const memberOf = async (userId: Id, data: unknown) => {
+  const [member] = new Group({ members: [{ _id: userId, data }] }).members;
+  await member.validate();
+  return member;
+};
+
 class GroupRepository {
   static async findFor(userId: Id) {
     const joined = { 'members._id': userId };
@@ -26,22 +32,22 @@ class GroupRepository {
     return await Group.create({ title, members: [{ _id: userId, data }] });
   }
 
-  static async saveMember(groupId: string, userId: Id, data: unknown) {
-    const [member] = new Group({ members: [{ _id: userId, data }] }).members;
-    await member.validate();
-    const saved = await Group.findOneAndUpdate(
+  static async replaceMember(groupId: string, userId: Id, data: unknown) {
+    return await Group.findOneAndUpdate(
       { _id: groupId, 'members._id': userId },
-      { 'members.$': member },
+      { 'members.$': await memberOf(userId, data) },
       { new: true }
     ).lean();
-    if (saved) return saved;
+  }
+
+  static async addMember(groupId: string, userId: Id, data: unknown) {
     return await Group.findOneAndUpdate(
       {
         _id: groupId,
         'members._id': { $ne: userId },
         [`members.${MOST_MEMBERS - 1}`]: { $exists: false },
       },
-      { $push: { members: member } },
+      { $push: { members: await memberOf(userId, data) } },
       { new: true }
     ).lean();
   }
