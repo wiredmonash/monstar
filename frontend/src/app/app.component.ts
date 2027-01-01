@@ -1,4 +1,10 @@
-import { Component, ElementRef, OnInit, viewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -45,6 +51,7 @@ export class AppComponent implements OnInit {
     private primengConfig: PrimeNGConfig,
     private router: Router,
     private route: ActivatedRoute,
+    private changeDetector: ChangeDetectorRef,
     seo: SeoService
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
@@ -58,6 +65,7 @@ export class AppComponent implements OnInit {
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.showFooter = !this.route.firstChild?.snapshot.data['hideFooter'];
+        this.changeDetector.detectChanges();
       });
 
     this.router.events
