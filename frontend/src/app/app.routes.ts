@@ -144,10 +144,10 @@ export const routes: Routes = [
   {
     path: 'changelog',
     title: 'Changelog | MonSTAR',
-    loadComponent: () =>
-      import('@features/info/changelog/changelog.component').then(
-        (m) => m.ChangelogComponent
-      ),
+    loadChildren: () =>
+      import('@features/info/changelog/changelog.component').then((m) => [
+        { path: '', component: m.ChangelogComponent },
+      ]),
     resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
 
