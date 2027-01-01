@@ -99,8 +99,11 @@ describe('GetUnitService', () => {
     it('asks for the unit and its required-by units at the same time', () => {
       service.getUnitMap('fit2004').subscribe();
 
-      httpMock.expectOne((r) => r.url === `${apiV2}/units/fit2004`);
-      httpMock.expectOne(`${apiV2}/units/fit2004/required-by`);
+      const asked = httpMock.match(() => true).map((r) => r.request.url);
+      expect(asked).toEqual([
+        `${apiV2}/units/fit2004`,
+        `${apiV2}/units/fit2004/required-by`,
+      ]);
     });
 
     it('builds only the current node for a unit with no requisites and no parents', () => {
