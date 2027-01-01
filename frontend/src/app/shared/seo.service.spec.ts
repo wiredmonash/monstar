@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { BASE_URL, DEFAULT_TITLE } from './constants';
 import { SeoService } from './seo.service';
 
 describe('SeoService', () => {
   const originalTitle = document.title;
-  let link: HTMLLinkElement;
 
   const canonicals = () =>
     Array.from(document.querySelectorAll('link[rel="canonical"]'), (l) =>
@@ -18,12 +18,6 @@ describe('SeoService', () => {
   beforeEach(() => {
     // Specs of other pages can leave theirs behind
     removeCanonicals();
-    // What index.html ships with
-    document.title = 'Default title';
-    link = document.createElement('link');
-    link.rel = 'canonical';
-    link.setAttribute('href', 'https://site/');
-    document.head.appendChild(link);
   });
 
   afterEach(() => {
@@ -39,7 +33,7 @@ describe('SeoService', () => {
     expect(canonicals()).toEqual(['https://site/unit/fit1045']);
 
     seo.clear();
-    expect(document.title).toBe('Default title');
-    expect(canonicals()).toEqual(['https://site/']);
+    expect(document.title).toBe(DEFAULT_TITLE);
+    expect(canonicals()).toEqual([BASE_URL + '/']);
   });
 });

@@ -1,7 +1,7 @@
 import type { Id } from '@shared/types';
 
 import User from './user.model';
-import type { IUser } from './user.types';
+import type { IUser, SessionKey } from './user.types';
 
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
@@ -11,6 +11,10 @@ class UserRepository {
    */
   static async findById(userId: Id) {
     return await User.findById(userId);
+  }
+
+  static async exists(userId: Id) {
+    return (await User.exists({ _id: userId })) !== null;
   }
 
   /**
@@ -61,41 +65,118 @@ class UserRepository {
 
   /* ----------------------------- Authentication ----------------------------- */
 
-  /**
-   * Update the refresh token of a user
-   */
-  static async updateRefreshToken(
+  static async addSession(
     userId: Id,
-    hashedToken: string,
-    expiry: Date | number
+    sessionId: string,
+    tokenHash: string,
+    expires: Date
   ) {
-    return await User.findByIdAndUpdate(
-      userId,
+    return await User.updateOne(
+      { _id: userId },
       {
-        refreshToken: hashedToken,
-        refreshTokenExpires: expiry,
-      },
-      { new: true }
+        $push: {
+          sessions: {
+            $each: [{ sessionId, tokenHash, expires }],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
     );
   }
 
-  /**
-   * Find a user by their hashed refresh token
-   */
-  static async findByHashedRefreshToken(hashedRefreshToken: string) {
-    return await User.findOne({
-      refreshToken: hashedRefreshToken,
-      refreshTokenExpires: { $gt: Date.now() },
+  static async rotateSession(
+    session: SessionKey,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      this.withSession(session, { tokenHash, expires: { $gt: now } }),
+      {
+        $set: {
+          'sessions.$.tokenHash': nextTokenHash,
+          'sessions.$.previousHash': tokenHash,
+          'sessions.$.rotatedAt': now,
+          'sessions.$.expires': expires,
+        },
+      }
+    );
+  }
+
+  static async moveOldSession(
+    sessionId: string,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      { refreshToken: tokenHash, refreshTokenExpires: { $gt: now } },
+      {
+        $push: {
+          sessions: {
+            $each: [
+              {
+                sessionId,
+                tokenHash: nextTokenHash,
+                previousHash: tokenHash,
+                rotatedAt: now,
+                expires,
+              },
+            ],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
+    );
+  }
+
+  static async findByReplacedToken(
+    session: SessionKey,
+    tokenHash: string,
+    since: Date
+  ) {
+    return await User.findOne(
+      this.withSession(session, {
+        previousHash: tokenHash,
+        rotatedAt: { $gt: since },
+      })
+    );
+  }
+
+  static async endSession(session: SessionKey) {
+    return await User.updateOne(this.withSession(session), {
+      $pull: { sessions: { sessionId: session.sessionId } },
     });
   }
 
-  /**
-   * Unsets the refreshToken and expiry fields
-   */
-  static async invalidateRefreshToken(userId: Id) {
-    return await User.findByIdAndUpdate(userId, {
-      $unset: { refreshToken: 1, refreshTokenExpires: 1 },
-    });
+  static async endOldSession(tokenHash: string) {
+    return await User.updateOne(
+      { refreshToken: tokenHash },
+      { $unset: { refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  static async endAllSessions(userId: Id) {
+    return await User.updateOne(
+      { _id: userId },
+      { $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  private static withSession(
+    { userId, sessionId }: SessionKey,
+    conditions: Record<string, string | { $gt: Date }> = {}
+  ) {
+    return {
+      ...(userId && { _id: userId }),
+      sessions: { $elemMatch: { sessionId, ...conditions } },
+    };
   }
 
   /* --------------------------------- Removal -------------------------------- */
@@ -129,6 +210,13 @@ class UserRepository {
     return await User.findOneAndUpdate(
       { _id: userId, [added]: { $ne: reviewId } },
       { $addToSet: { [added]: reviewId }, $pull: { [dropped]: reviewId } }
+    );
+  }
+
+  static async removeReviewReactions(reviewId: Id) {
+    return await User.updateMany(
+      { $or: [{ likedReviews: reviewId }, { dislikedReviews: reviewId }] },
+      { $pull: { likedReviews: reviewId, dislikedReviews: reviewId } }
     );
   }
 
@@ -170,6 +258,13 @@ class UserRepository {
       userId,
       { $pull: { notifications: notificationId } },
       { new: true }
+    );
+  }
+
+  static async removeNotifications(userId: Id, notificationIds: Id[]) {
+    return await User.updateOne(
+      { _id: userId },
+      { $pull: { notifications: { $in: notificationIds } } }
     );
   }
 }

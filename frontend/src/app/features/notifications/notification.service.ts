@@ -25,4 +25,12 @@ export class NotificationService {
       withCredentials: true,
     });
   }
+
+  clear(ids: string[]) {
+    return this.http.post(
+      `${this.url}/notifications/clear`,
+      { ids },
+      { withCredentials: true }
+    );
+  }
 }

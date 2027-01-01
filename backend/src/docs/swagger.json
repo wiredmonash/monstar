@@ -25,10 +25,6 @@
       "description": "User notifications"
     },
     {
-      "name": "Jobs",
-      "description": "Student jobs board listings and management"
-    },
-    {
       "name": "CSRF",
       "description": "Cross-Site Request Forgery"
     },
@@ -111,6 +107,16 @@
         "summary": "Get paginated and filtered units",
         "description": "",
         "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "string"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "type": "string"
+          },
           {
             "name": "sort",
             "in": "query",
@@ -451,6 +457,9 @@
               "properties": {
                 "idToken": {
                   "example": "any"
+                },
+                "secret": {
+                  "example": "any"
                 }
               }
             }
@@ -482,7 +491,7 @@
         "tags": [
           "User"
         ],
-        "summary": "Clear the token cookies and invalidate refresh token in database",
+        "summary": "Log out this device, or every device with everywhere: true in the body",
         "description": "",
         "responses": {
           "200": {
@@ -580,6 +589,66 @@
         }
       }
     },
+    "/api/v2/users/{userId}/grades": {
+      "get": {
+        "tags": [
+          "Grades"
+        ],
+        "summary": "Get the marks the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Grades"
+        ],
+        "summary": "Replace the marks the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "example": "any"
+                },
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/v2/notifications/user/{userId}": {
       "get": {
         "tags": [
@@ -608,6 +677,40 @@
         }
       }
     },
+    "/api/v2/notifications/clear": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Delete several notifications of the signed-in user",
+        "description": "",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ids": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/api/v2/notifications/{notificationId}": {
       "delete": {
         "tags": [
@@ -629,168 +732,6 @@
           },
           "401": {
             "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get all jobs",
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/open": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get all open job listings",
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/logos": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get all organisation logos",
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Upload or update an organisation logo (admin only)",
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/logos/{organisation}": {
-      "delete": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Delete an organisation logo (admin only)",
-        "description": "",
-        "parameters": [
-          {
-            "name": "organisation",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": ""
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/status/{status}": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get job listings by status (OPEN, CLOSED, Opening Soon)",
-        "description": "",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Bad Request"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/role-type/{roleType}": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get job listings by role type category",
-        "description": "",
-        "parameters": [
-          {
-            "name": "roleType",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Bad Request"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/{notionId}": {
-      "get": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Get a single job listing by ID",
-        "description": "",
-        "parameters": [
-          {
-            "name": "notionId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/v2/jobs/refresh-cache": {
-      "post": {
-        "tags": [
-          "Jobs"
-        ],
-        "summary": "Invalidate jobs cache (auth required)",
-        "description": "",
-        "responses": {
-          "200": {
-            "description": "OK"
           }
         }
       }

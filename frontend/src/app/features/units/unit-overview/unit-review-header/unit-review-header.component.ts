@@ -18,13 +18,12 @@ import { IUser } from '@features/users/user.schema';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { KnobModule } from 'primeng/knob';
-import { ListboxModule } from 'primeng/listbox';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { RippleModule } from 'primeng/ripple';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
 
@@ -40,8 +39,7 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
     TooltipModule,
     KnobModule,
     RippleModule,
-    OverlayPanelModule,
-    ListboxModule,
+    DropdownComponent,
   ],
   providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
@@ -71,14 +69,13 @@ export class UnitReviewHeaderComponent implements OnChanges {
 
   selectedSort: string = 'most-likes';
   sortOptions = [
-    { name: 'Recent', value: 'recent' },
-    { name: 'Oldest', value: 'oldest' },
-    { name: 'Lowest Rating', value: 'lowest-rating' },
-    { name: 'Highest Rating', value: 'highest-rating' },
-    { name: 'Most Likes', value: 'most-likes' },
-    { name: 'Most Dislikes', value: 'most-dislikes' },
+    { label: 'Recent', value: 'recent' },
+    { label: 'Oldest', value: 'oldest' },
+    { label: 'Lowest Rating', value: 'lowest-rating' },
+    { label: 'Highest Rating', value: 'highest-rating' },
+    { label: 'Most Likes', value: 'most-likes' },
+    { label: 'Most Dislikes', value: 'most-dislikes' },
   ];
-  @ViewChild('sortMenu') sortMenu!: OverlayPanel;
 
   get viewportType() {
     return this.viewportService.type();
@@ -156,21 +153,6 @@ export class UnitReviewHeaderComponent implements OnChanges {
 
   /* --------------------------------- Helpers -------------------------------- */
 
-  toggleDropdown(event: Event) {
-    this.sortMenu.toggle(event);
-  }
-
-  onSort(sort: string | null) {
-    // The list sends null when the selected option is picked again
-    if (sort) {
-      this.selectedSort = sort;
-      this.sortBy.emit(sort);
-    }
-
-    // Closes the dropdown menu after selection
-    this.sortMenu.hide();
-  }
-
   showDialog() {
     const user = this.userService.currentUserValue;
     if (user == null) {
@@ -193,17 +175,12 @@ export class UnitReviewHeaderComponent implements OnChanges {
   }
 
   /**
-   * * Opens the unit handbook for this unit in a new tab
-   *
    * Uses the handbook the unit's data came from, which for a discontinued
    * unit is the last one that still has its page.
    */
-  openHandbookNewTab() {
-    return window.open(
-      `https://handbook.monash.edu/${
-        this.unit?.handbookYear ?? 'current'
-      }/units/${this.unit?.unitCode}`,
-      '_blank'
-    );
+  get handbookUrl() {
+    return `https://handbook.monash.edu/${
+      this.unit?.handbookYear ?? 'current'
+    }/units/${this.unit?.unitCode}`;
   }
 }

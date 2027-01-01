@@ -46,5 +46,7 @@ backend/.mcp.json
 
 backend/tests/performance/**/*.report.json
 
+key-service/.wrangler/
+
 # Preview servers for worktrees (preview-worktree skill)
 .preview/
