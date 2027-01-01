@@ -25,7 +25,11 @@
             }
         ],
         "code": "ACB1020",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -85,7 +89,11 @@
             }
         ],
         "code": "ACB1120",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -1153,7 +1161,12 @@
             }
         ],
         "code": "ACF1100",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -3197,7 +3210,9 @@
             }
         ],
         "code": "ACW1020",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -3274,7 +3289,9 @@
             }
         ],
         "code": "ACW1120",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -8183,7 +8200,11 @@
             }
         ],
         "code": "AHC3001",
+        "conditions": [
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -8431,7 +8452,11 @@
             }
         ],
         "code": "AHT1101",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -8492,7 +8517,11 @@
             }
         ],
         "code": "AHT1102",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -8556,7 +8585,11 @@
             }
         ],
         "code": "AHT1202",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11004,7 +11037,9 @@
             }
         ],
         "code": "AMU1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11065,7 +11100,9 @@
             }
         ],
         "code": "AMU1017",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11119,7 +11156,9 @@
             }
         ],
         "code": "AMU1018",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11174,7 +11213,9 @@
             }
         ],
         "code": "AMU1055",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11228,7 +11269,9 @@
             }
         ],
         "code": "AMU1160",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11276,7 +11319,9 @@
             }
         ],
         "code": "AMU1163",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11330,7 +11375,9 @@
             }
         ],
         "code": "AMU1223",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11384,7 +11431,9 @@
             }
         ],
         "code": "AMU1224",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11444,7 +11493,9 @@
             }
         ],
         "code": "AMU1277",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11492,7 +11543,9 @@
             }
         ],
         "code": "AMU1278",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11546,7 +11599,9 @@
             }
         ],
         "code": "AMU1309",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11600,7 +11655,9 @@
             }
         ],
         "code": "AMU1310",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11657,7 +11714,9 @@
             }
         ],
         "code": "AMU1314",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11707,7 +11766,9 @@
             }
         ],
         "code": "AMU1325",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11757,7 +11818,9 @@
             }
         ],
         "code": "AMU1333",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -11860,7 +11923,9 @@
             }
         ],
         "code": "AMU2010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -14756,7 +14821,9 @@
             }
         ],
         "code": "ANT1800",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -23613,7 +23680,12 @@
             }
         ],
         "code": "ARC1001",
+        "conditions": [
+            "Also OHS1000",
+            "Only some courses"
+        ],
         "credit_points": "12",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -29471,7 +29543,11 @@
             }
         ],
         "code": "ASP1010",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -29518,7 +29594,9 @@
             }
         ],
         "code": "ASP1022",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -30731,7 +30809,9 @@
             }
         ],
         "code": "ATI2119",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -30781,7 +30861,9 @@
             }
         ],
         "code": "ATI3992",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -32567,7 +32649,11 @@
             }
         ],
         "code": "ATS1001",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -32814,7 +32900,9 @@
             }
         ],
         "code": "ATS1040",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -32883,7 +32971,9 @@
             }
         ],
         "code": "ATS1041",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -33347,7 +33437,9 @@
             }
         ],
         "code": "ATS1055",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33402,7 +33494,9 @@
             }
         ],
         "code": "ATS1056",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33463,7 +33557,9 @@
             }
         ],
         "code": "ATS1057",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33536,7 +33632,9 @@
             }
         ],
         "code": "ATS1058",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33591,7 +33689,9 @@
             }
         ],
         "code": "ATS1059",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33652,7 +33752,9 @@
             }
         ],
         "code": "ATS1060",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33714,7 +33816,11 @@
             }
         ],
         "code": "ATS1061",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33831,7 +33937,9 @@
             }
         ],
         "code": "ATS1069",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33881,7 +33989,9 @@
             }
         ],
         "code": "ATS1070",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -33945,7 +34055,9 @@
             }
         ],
         "code": "ATS1071",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34109,7 +34221,9 @@
             }
         ],
         "code": "ATS1076",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34170,7 +34284,9 @@
             }
         ],
         "code": "ATS1078",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34224,7 +34340,9 @@
             }
         ],
         "code": "ATS1079",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34279,7 +34397,9 @@
             }
         ],
         "code": "ATS1081",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34334,7 +34454,9 @@
             }
         ],
         "code": "ATS1089",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34388,7 +34510,9 @@
             }
         ],
         "code": "ATS1090",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34470,7 +34594,11 @@
             }
         ],
         "code": "ATS1091",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34622,7 +34750,11 @@
             }
         ],
         "code": "ATS1111",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34808,7 +34940,9 @@
             }
         ],
         "code": "ATS1125",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -34863,7 +34997,11 @@
             }
         ],
         "code": "ATS1141",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35037,7 +35175,11 @@
             }
         ],
         "code": "ATS1171",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35237,7 +35379,11 @@
             }
         ],
         "code": "ATS1191",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35423,7 +35569,11 @@
             }
         ],
         "code": "ATS1221",
+        "conditions": [
+            "Beginners only"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35669,7 +35819,9 @@
             }
         ],
         "code": "ATS1247",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35737,7 +35889,9 @@
             }
         ],
         "code": "ATS1248",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35791,7 +35945,9 @@
             }
         ],
         "code": "ATS1250",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35839,7 +35995,9 @@
             }
         ],
         "code": "ATS1254",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35887,7 +36045,9 @@
             }
         ],
         "code": "ATS1255",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35935,7 +36095,9 @@
             }
         ],
         "code": "ATS1261",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -35989,7 +36151,9 @@
             }
         ],
         "code": "ATS1262",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36050,7 +36214,9 @@
             }
         ],
         "code": "ATS1264",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36113,7 +36279,9 @@
             }
         ],
         "code": "ATS1279",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36176,7 +36344,9 @@
             }
         ],
         "code": "ATS1280",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36244,7 +36414,9 @@
             }
         ],
         "code": "ATS1287",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -36354,7 +36526,9 @@
             }
         ],
         "code": "ATS1297",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36410,7 +36584,9 @@
             }
         ],
         "code": "ATS1298",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36464,7 +36640,9 @@
             }
         ],
         "code": "ATS1304",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36518,7 +36696,9 @@
             }
         ],
         "code": "ATS1305",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36579,7 +36759,9 @@
             }
         ],
         "code": "ATS1309",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36634,7 +36816,9 @@
             }
         ],
         "code": "ATS1310",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36703,7 +36887,9 @@
             }
         ],
         "code": "ATS1314",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36771,7 +36957,9 @@
             }
         ],
         "code": "ATS1315",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36832,7 +37020,9 @@
             }
         ],
         "code": "ATS1319",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -36893,7 +37083,9 @@
             }
         ],
         "code": "ATS1336",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -36941,7 +37133,9 @@
             }
         ],
         "code": "ATS1337",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -36989,7 +37183,9 @@
             }
         ],
         "code": "ATS1338",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37050,7 +37246,9 @@
             }
         ],
         "code": "ATS1339",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37104,7 +37302,9 @@
             }
         ],
         "code": "ATS1340",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -37154,7 +37354,9 @@
             }
         ],
         "code": "ATS1343",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37202,7 +37404,9 @@
             }
         ],
         "code": "ATS1345",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37257,7 +37461,9 @@
             }
         ],
         "code": "ATS1346",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37312,7 +37518,11 @@
             }
         ],
         "code": "ATS1347",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37429,7 +37639,9 @@
             }
         ],
         "code": "ATS1365",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37485,7 +37697,9 @@
             }
         ],
         "code": "ATS1366",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37541,7 +37755,9 @@
             }
         ],
         "code": "ATS1396",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37788,7 +38004,9 @@
             }
         ],
         "code": "ATS1423",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37848,7 +38066,9 @@
             }
         ],
         "code": "ATS1610",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37908,7 +38128,9 @@
             }
         ],
         "code": "ATS1611",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -37968,7 +38190,9 @@
             }
         ],
         "code": "ATS1665",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38018,7 +38242,9 @@
             }
         ],
         "code": "ATS1666",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38073,7 +38299,9 @@
             }
         ],
         "code": "ATS1835",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38127,7 +38355,9 @@
             }
         ],
         "code": "ATS1873",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38202,7 +38432,9 @@
             }
         ],
         "code": "ATS1899",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38326,7 +38558,9 @@
             }
         ],
         "code": "ATS1903",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38387,7 +38621,9 @@
             }
         ],
         "code": "ATS1905",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38588,7 +38824,9 @@
             }
         ],
         "code": "ATS1945",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -38798,7 +39036,12 @@
             }
         ],
         "code": "ATS2001",
+        "conditions": [
+            "Beginners only",
+            "Not for Arts students"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -41330,7 +41573,11 @@
             }
         ],
         "code": "ATS2141",
+        "conditions": [
+            "Not for Arts students"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -42080,7 +42327,11 @@
             }
         ],
         "code": "ATS2171",
+        "conditions": [
+            "Not for Arts students"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -42501,7 +42752,9 @@
             }
         ],
         "code": "ATS2185",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -43997,7 +44250,9 @@
             }
         ],
         "code": "ATS2225",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -44389,7 +44644,9 @@
             }
         ],
         "code": "ATS2256",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -44444,7 +44701,9 @@
             }
         ],
         "code": "ATS2257",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -44634,7 +44893,9 @@
             }
         ],
         "code": "ATS2264",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -44691,7 +44952,11 @@
             }
         ],
         "code": "ATS2265",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -44734,7 +44999,11 @@
             }
         ],
         "code": "ATS2266",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -44907,7 +45176,9 @@
             }
         ],
         "code": "ATS2269",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -45171,7 +45442,12 @@
             }
         ],
         "code": "ATS2275",
+        "conditions": [
+            "After 3 units",
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -46251,7 +46527,9 @@
             }
         ],
         "code": "ATS2302",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -46584,7 +46862,9 @@
             }
         ],
         "code": "ATS2312",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -46625,7 +46905,11 @@
             }
         ],
         "code": "ATS2313",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -47386,7 +47670,11 @@
             }
         ],
         "code": "ATS2335",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -50196,7 +50484,11 @@
             }
         ],
         "code": "ATS2648",
+        "conditions": [
+            "After 2 level 1 Arts units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -50377,7 +50669,9 @@
             }
         ],
         "code": "ATS2671",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -50672,7 +50966,11 @@
             }
         ],
         "code": "ATS2743",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -50749,7 +51047,9 @@
             }
         ],
         "code": "ATS2748",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -51920,7 +52220,9 @@
             }
         ],
         "code": "ATS2840",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -52023,7 +52325,9 @@
             }
         ],
         "code": "ATS2843",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -52241,7 +52545,9 @@
             }
         ],
         "code": "ATS2856",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -52392,7 +52698,9 @@
             }
         ],
         "code": "ATS2861",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -52703,7 +53011,9 @@
             }
         ],
         "code": "ATS2872",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -53192,7 +53502,9 @@
             }
         ],
         "code": "ATS2882",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -53692,7 +54004,11 @@
             }
         ],
         "code": "ATS2910",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -53906,7 +54222,9 @@
             }
         ],
         "code": "ATS2924",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -54434,7 +54752,9 @@
             }
         ],
         "code": "ATS2946",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -57980,7 +58300,11 @@
             }
         ],
         "code": "ATS3135",
+        "conditions": [
+            "After 2 level 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -61931,7 +62255,11 @@
             }
         ],
         "code": "ATS3268",
+        "conditions": [
+            "After 2 level 1 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -62373,7 +62701,9 @@
             }
         ],
         "code": "ATS3284",
+        "conditions": [],
         "credit_points": "12",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -62912,7 +63242,9 @@
             }
         ],
         "code": "ATS3314",
+        "conditions": [],
         "credit_points": "12",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -63126,7 +63458,11 @@
             }
         ],
         "code": "ATS3326",
+        "conditions": [
+            "After 2 level 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -64189,7 +64525,9 @@
             }
         ],
         "code": "ATS3391",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -64257,7 +64595,9 @@
             }
         ],
         "code": "ATS3399",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -64298,7 +64638,9 @@
             }
         ],
         "code": "ATS3407",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -65525,7 +65867,9 @@
             }
         ],
         "code": "ATS3580",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -65727,7 +66071,9 @@
             }
         ],
         "code": "ATS3599",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -65842,7 +66188,9 @@
             }
         ],
         "code": "ATS3618",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -65977,7 +66325,9 @@
             }
         ],
         "code": "ATS3632",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -66394,7 +66744,9 @@
             }
         ],
         "code": "ATS3659",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -68113,7 +68465,9 @@
             }
         ],
         "code": "ATS3870",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -68510,7 +68864,11 @@
             }
         ],
         "code": "ATS3891",
+        "conditions": [
+            "After 2 level 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -69869,7 +70227,9 @@
             }
         ],
         "code": "ATS3956",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -73694,7 +74054,9 @@
             }
         ],
         "code": "BEI1067",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -73735,7 +74097,9 @@
             }
         ],
         "code": "BEI1270",
+        "conditions": [],
         "credit_points": "0",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -73783,7 +74147,9 @@
             }
         ],
         "code": "BEI1501",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -73868,7 +74234,9 @@
             }
         ],
         "code": "BEI2500",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -73918,7 +74286,9 @@
             }
         ],
         "code": "BEI2515",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -73966,7 +74336,9 @@
             }
         ],
         "code": "BEI2766",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -74021,7 +74393,9 @@
             }
         ],
         "code": "BEI3000",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -74305,7 +74679,9 @@
             }
         ],
         "code": "BEW3120",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -74800,7 +75176,11 @@
             }
         ],
         "code": "BEX2050",
+        "conditions": [
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -75128,7 +75508,9 @@
             }
         ],
         "code": "BEX3003",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -75816,7 +76198,11 @@
             }
         ],
         "code": "BEX3120",
+        "conditions": [
+            "After 12 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -75870,7 +76256,11 @@
             }
         ],
         "code": "BEX3131",
+        "conditions": [
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -76237,7 +76627,9 @@
             }
         ],
         "code": "BEX3260",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -76280,7 +76672,11 @@
             }
         ],
         "code": "BEX3300",
+        "conditions": [
+            "After 16 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -76328,7 +76724,9 @@
             }
         ],
         "code": "BEX3306",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -76382,7 +76780,11 @@
             }
         ],
         "code": "BEX3311",
+        "conditions": [
+            "After 12 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -76436,7 +76838,9 @@
             }
         ],
         "code": "BEX3312",
+        "conditions": [],
         "credit_points": "12",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -77182,7 +77586,9 @@
             }
         ],
         "code": "BEX3606",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -77236,7 +77642,9 @@
             }
         ],
         "code": "BEX3612",
+        "conditions": [],
         "credit_points": "12",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -77374,7 +77782,9 @@
             }
         ],
         "code": "BEX3706",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -77678,7 +78088,9 @@
             }
         ],
         "code": "BEX3729",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -81086,7 +81498,11 @@
             }
         ],
         "code": "BFB1001",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -81945,7 +82361,12 @@
             }
         ],
         "code": "BFF1001",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -85175,7 +85596,9 @@
             }
         ],
         "code": "BFW1001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -85376,7 +85799,9 @@
             }
         ],
         "code": "BFW2341",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -87036,7 +87461,11 @@
             }
         ],
         "code": "BIO1011",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -87185,7 +87614,9 @@
             }
         ],
         "code": "BIO1042",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -88976,7 +89407,11 @@
             }
         ],
         "code": "BLK1000",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -96355,7 +96790,9 @@
             }
         ],
         "code": "BTB1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -96472,7 +96909,11 @@
             }
         ],
         "code": "BTC1110",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -96720,7 +97161,11 @@
             }
         ],
         "code": "BTF1010",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -96843,7 +97288,9 @@
             }
         ],
         "code": "BTF3111",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -96900,7 +97347,9 @@
             }
         ],
         "code": "BTF3601",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -97852,7 +98301,9 @@
             }
         ],
         "code": "BTH1802",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -98655,7 +99106,9 @@
             }
         ],
         "code": "BTI1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -98832,7 +99285,9 @@
             }
         ],
         "code": "BTM3013",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99045,7 +99500,9 @@
             }
         ],
         "code": "BTW1042",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -99172,7 +99629,9 @@
             }
         ],
         "code": "BTW2330",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -99220,7 +99679,9 @@
             }
         ],
         "code": "BTW3153",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99345,7 +99806,9 @@
             }
         ],
         "code": "BTW3320",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99393,7 +99856,9 @@
             }
         ],
         "code": "BTX1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -99517,7 +99982,9 @@
             }
         ],
         "code": "BTX3010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99565,7 +100032,9 @@
             }
         ],
         "code": "BTX3100",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99692,7 +100161,9 @@
             }
         ],
         "code": "BTX3117",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -99924,7 +100395,9 @@
             }
         ],
         "code": "BTX3345",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -101863,7 +102336,9 @@
             }
         ],
         "code": "CHE2163",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -102070,7 +102545,9 @@
             }
         ],
         "code": "CHE2167",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -102142,7 +102619,9 @@
             }
         ],
         "code": "CHE2871",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -102221,7 +102700,9 @@
             }
         ],
         "code": "CHE2873",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -105362,7 +105843,9 @@
             }
         ],
         "code": "CHM1011",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -105412,7 +105895,9 @@
             }
         ],
         "code": "CHM1022",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -107561,7 +108046,9 @@
             }
         ],
         "code": "CIV2282",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -112158,7 +112645,9 @@
             }
         ],
         "code": "CLI1100",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -112207,7 +112696,9 @@
             }
         ],
         "code": "CLI1200",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -114463,7 +114954,11 @@
             }
         ],
         "code": "DGN1000",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "12",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -114652,7 +115147,11 @@
             }
         ],
         "code": "DGN1303",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -114970,7 +115469,11 @@
             }
         ],
         "code": "DGN2033",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -115033,7 +115536,11 @@
             }
         ],
         "code": "DGN2040",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -115074,7 +115581,11 @@
             }
         ],
         "code": "DGN2120",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -115554,7 +116065,11 @@
             }
         ],
         "code": "DGN2500",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -115789,7 +116304,11 @@
             }
         ],
         "code": "DGN2521",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -115846,7 +116365,11 @@
             }
         ],
         "code": "DGN2522",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -116278,7 +116801,11 @@
             }
         ],
         "code": "DGN2601",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -116385,7 +116912,11 @@
             }
         ],
         "code": "DGN2704",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -117722,7 +118253,11 @@
             }
         ],
         "code": "DWG1201",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -117838,7 +118373,11 @@
             }
         ],
         "code": "DWG2519",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -117999,7 +118538,9 @@
             }
         ],
         "code": "EAE1011",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -118047,7 +118588,9 @@
             }
         ],
         "code": "EAE1022",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -121683,7 +122226,11 @@
             }
         ],
         "code": "ECB1101",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -121736,7 +122283,11 @@
             }
         ],
         "code": "ECB1102",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -122056,7 +122607,12 @@
             }
         ],
         "code": "ECC1000",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -122163,7 +122719,12 @@
             }
         ],
         "code": "ECC1100",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -122222,7 +122783,9 @@
             }
         ],
         "code": "ECC1550",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -122539,7 +123102,11 @@
             }
         ],
         "code": "ECC2460",
+        "conditions": [
+            "Higher Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -122633,7 +123200,11 @@
             }
         ],
         "code": "ECC2551",
+        "conditions": [
+            "Higher Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -129420,7 +129991,12 @@
             }
         ],
         "code": "ECF1100",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -129486,7 +130062,12 @@
             }
         ],
         "code": "ECF1200",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -131349,7 +131930,9 @@
             }
         ],
         "code": "ECM2361",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -131401,7 +131984,9 @@
             }
         ],
         "code": "ECM2642",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -131682,7 +132267,9 @@
             }
         ],
         "code": "ECW1101",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -131757,7 +132344,9 @@
             }
         ],
         "code": "ECW1102",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -132026,7 +132615,11 @@
             }
         ],
         "code": "ECX1200",
+        "conditions": [
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -132141,7 +132734,9 @@
             }
         ],
         "code": "ECX2144",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132275,7 +132870,9 @@
             }
         ],
         "code": "ECX2320",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132456,7 +133053,11 @@
             }
         ],
         "code": "ECX2630",
+        "conditions": [
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132541,7 +133142,9 @@
             }
         ],
         "code": "ECX2631",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132595,7 +133198,9 @@
             }
         ],
         "code": "ECX2641",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -132636,7 +133241,9 @@
             }
         ],
         "code": "ECX2642",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132687,7 +133294,9 @@
             }
         ],
         "code": "ECX2800",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -132960,7 +133569,9 @@
             }
         ],
         "code": "ECX3750",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -153762,7 +154373,9 @@
             }
         ],
         "code": "ENE1621",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -153817,7 +154430,9 @@
             }
         ],
         "code": "ENE2021",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -153950,7 +154565,9 @@
             }
         ],
         "code": "ENE2503",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -155472,7 +156089,9 @@
             }
         ],
         "code": "ENG1021",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -155533,7 +156152,11 @@
             }
         ],
         "code": "ENG1051",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -155664,7 +156287,9 @@
             }
         ],
         "code": "ENG1108",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -155846,7 +156471,9 @@
             }
         ],
         "code": "ENG1812",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -159486,7 +160113,9 @@
             }
         ],
         "code": "ENV1800",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -161862,7 +162491,11 @@
             }
         ],
         "code": "ETB1100",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -161926,7 +162559,12 @@
             }
         ],
         "code": "ETC1000",
+        "conditions": [
+            "Not for course B2007",
+            "Higher Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -165277,7 +165915,12 @@
             }
         ],
         "code": "ETF1100",
+        "conditions": [
+            "Not for course B2007",
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -165623,7 +166266,11 @@
             }
         ],
         "code": "ETF2700",
+        "conditions": [
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -167125,7 +167772,9 @@
             }
         ],
         "code": "ETM1005",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -167183,7 +167832,9 @@
             }
         ],
         "code": "ETM1015",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -167298,7 +167949,9 @@
             }
         ],
         "code": "ETM1030",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -168057,7 +168710,9 @@
             }
         ],
         "code": "ETW1001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -168881,7 +169536,9 @@
             }
         ],
         "code": "ETX1100",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -171021,7 +171678,9 @@
             }
         ],
         "code": "FIT1033",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171078,7 +171737,11 @@
             }
         ],
         "code": "FIT1043",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171121,7 +171784,9 @@
             }
         ],
         "code": "FIT1045",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171192,7 +171857,9 @@
             }
         ],
         "code": "FIT1047",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171369,7 +172036,9 @@
             }
         ],
         "code": "FIT1050",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171437,7 +172106,9 @@
             }
         ],
         "code": "FIT1051",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171558,7 +172229,9 @@
             }
         ],
         "code": "FIT1056",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171625,7 +172298,9 @@
             }
         ],
         "code": "FIT1057",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171672,7 +172347,9 @@
             }
         ],
         "code": "FIT1059",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171739,7 +172416,9 @@
             }
         ],
         "code": "FIT1060",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171853,7 +172532,9 @@
             }
         ],
         "code": "FIT1062",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -171902,7 +172583,9 @@
             }
         ],
         "code": "FIT1063",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -172012,7 +172695,9 @@
             }
         ],
         "code": "FIT1073",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -172069,7 +172754,9 @@
             }
         ],
         "code": "FIT1093",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -174155,7 +174842,9 @@
             }
         ],
         "code": "FIT2139",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -177683,7 +178372,9 @@
             }
         ],
         "code": "FIT3197",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": null,
@@ -184831,7 +185522,12 @@
             }
         ],
         "code": "FNA2035",
+        "conditions": [
+            "Also OHS1000",
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -185049,7 +185745,13 @@
             }
         ],
         "code": "FNA2903",
+        "conditions": [
+            "Also OHS1000",
+            "Ask the faculty first",
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -188214,7 +188916,9 @@
             }
         ],
         "code": "FSC3051",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -189151,7 +189855,9 @@
             }
         ],
         "code": "FST1800",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -193072,7 +193778,9 @@
             }
         ],
         "code": "HSC1100",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -193122,7 +193830,9 @@
             }
         ],
         "code": "HSC1200",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -193177,7 +193887,9 @@
             }
         ],
         "code": "HSC1300",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -193232,7 +193944,9 @@
             }
         ],
         "code": "HSC1400",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -193282,7 +193996,11 @@
             }
         ],
         "code": "HSC2100",
+        "conditions": [
+            "After 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -193387,7 +194105,11 @@
             }
         ],
         "code": "HSC2300",
+        "conditions": [
+            "After 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -193442,7 +194164,9 @@
             }
         ],
         "code": "HSC2400",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -195121,7 +195845,9 @@
             }
         ],
         "code": "IPE1011",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -195190,7 +195916,9 @@
             }
         ],
         "code": "ITI1049",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -195248,7 +195976,9 @@
             }
         ],
         "code": "ITI1051",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -195305,7 +196035,9 @@
             }
         ],
         "code": "ITI2001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -199628,7 +200360,12 @@
             }
         ],
         "code": "JWL2311",
+        "conditions": [
+            "Also OHS1000",
+            "Only some courses"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -199755,7 +200492,9 @@
             }
         ],
         "code": "LAW1111",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -221244,7 +221983,9 @@
             }
         ],
         "code": "MEC3001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -226825,7 +227566,11 @@
             }
         ],
         "code": "MGC1010",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -226885,7 +227630,11 @@
             }
         ],
         "code": "MGC2961",
+        "conditions": [
+            "Year 11 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -226935,7 +227684,11 @@
             }
         ],
         "code": "MGF1010",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -227002,7 +227755,11 @@
             }
         ],
         "code": "MGF1100",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -227124,7 +227881,9 @@
             }
         ],
         "code": "MGF2351",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -227377,7 +228136,9 @@
             }
         ],
         "code": "MGF3910",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -229585,7 +230346,9 @@
             }
         ],
         "code": "MGM2200",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -230573,7 +231336,9 @@
             }
         ],
         "code": "MGW1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -230756,7 +231521,9 @@
             }
         ],
         "code": "MGW2991",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -230923,7 +231690,9 @@
             }
         ],
         "code": "MGW3381",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -231066,7 +231835,9 @@
         "academic_org": "Department of Management",
         "assessments": null,
         "code": "MGX1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -231244,7 +232015,9 @@
             }
         ],
         "code": "MGX2111",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -231444,7 +232217,11 @@
             }
         ],
         "code": "MGX3100",
+        "conditions": [
+            "After 12 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -231681,7 +232458,9 @@
             }
         ],
         "code": "MGX3250",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -231796,7 +232575,11 @@
             }
         ],
         "code": "MGX3771",
+        "conditions": [
+            "Year 12 maths"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -231846,7 +232629,12 @@
             }
         ],
         "code": "MGX3831",
+        "conditions": [
+            "After 8 units",
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -231897,7 +232685,11 @@
             }
         ],
         "code": "MGX3991",
+        "conditions": [
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -232486,7 +233278,11 @@
             }
         ],
         "code": "MHS1101",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -234039,7 +234835,9 @@
             }
         ],
         "code": "MKB1700",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -234099,7 +234897,9 @@
             }
         ],
         "code": "MKB2703",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -234360,7 +235160,9 @@
             }
         ],
         "code": "MKB3802",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -234547,7 +235349,11 @@
             }
         ],
         "code": "MKC1200",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -235265,7 +236071,11 @@
             }
         ],
         "code": "MKF1120",
+        "conditions": [
+            "Not for course B2007"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -239538,7 +240348,9 @@
             }
         ],
         "code": "MKW1120",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -240872,7 +241684,9 @@
             }
         ],
         "code": "MMA2001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242174,7 +242988,9 @@
             }
         ],
         "code": "MON2000",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242249,7 +243065,12 @@
             }
         ],
         "code": "MON2100",
+        "conditions": [
+            "Only some degrees",
+            "Check the handbook"
+        ],
         "credit_points": "12",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242310,7 +243131,12 @@
             }
         ],
         "code": "MON2200",
+        "conditions": [
+            "After 4 level 1 units",
+            "Only some degrees"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242426,7 +243252,13 @@
             }
         ],
         "code": "MON2500",
+        "conditions": [
+            "After 6 units",
+            "Only some degrees",
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242497,7 +243329,12 @@
             }
         ],
         "code": "MON2750",
+        "conditions": [
+            "After 4 level 1 units",
+            "Only some degrees"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -242562,7 +243399,11 @@
             }
         ],
         "code": "MON3200",
+        "conditions": [
+            "Only some degrees"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -242678,7 +243519,13 @@
             }
         ],
         "code": "MON3500",
+        "conditions": [
+            "After 6 units",
+            "Only some degrees",
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -242749,7 +243596,12 @@
             }
         ],
         "code": "MON3750",
+        "conditions": [
+            "After 4 level 1 units",
+            "Only some degrees"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -259194,7 +260046,9 @@
             }
         ],
         "code": "MTE2101",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -259432,7 +260286,9 @@
             }
         ],
         "code": "MTE2201",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -259489,7 +260345,9 @@
             }
         ],
         "code": "MTE2202",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": null,
@@ -260133,7 +260991,9 @@
             }
         ],
         "code": "MTE3204",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -261836,7 +262696,11 @@
             }
         ],
         "code": "MTH1010",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -271727,7 +272591,11 @@
             }
         ],
         "code": "NUT1011",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -272303,7 +273171,9 @@
             }
         ],
         "code": "NUT1031",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -274746,7 +275616,9 @@
             }
         ],
         "code": "OCC1021",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -279699,7 +280571,9 @@
             }
         ],
         "code": "PBH1102",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -279740,7 +280614,9 @@
             }
         ],
         "code": "PBH1104",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -279795,7 +280671,9 @@
             }
         ],
         "code": "PBH2001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -279850,7 +280728,9 @@
             }
         ],
         "code": "PBH2002",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -280085,7 +280965,11 @@
             }
         ],
         "code": "PBH2007",
+        "conditions": [
+            "After 2 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -280147,7 +281031,9 @@
             }
         ],
         "code": "PBH2008",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -280568,7 +281454,9 @@
             }
         ],
         "code": "PBH3010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -280679,7 +281567,9 @@
             }
         ],
         "code": "PBH3013",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [
@@ -282828,7 +283718,12 @@
             }
         ],
         "code": "PHO1203",
+        "conditions": [
+            "Also OHS1000",
+            "Ask the faculty first"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -282882,7 +283777,12 @@
             }
         ],
         "code": "PHO1204",
+        "conditions": [
+            "Also OHS1000",
+            "Ask the faculty first"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -285682,7 +286582,9 @@
             }
         ],
         "code": "PHS1001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -285955,7 +286857,9 @@
             }
         ],
         "code": "PHS1031",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -287793,7 +288697,9 @@
             }
         ],
         "code": "PHY2820",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -289845,7 +290751,11 @@
             }
         ],
         "code": "PRM2001",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -290427,7 +291337,9 @@
             }
         ],
         "code": "PSD2001",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -290475,7 +291387,9 @@
             }
         ],
         "code": "PSY1011",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -290535,7 +291449,9 @@
             }
         ],
         "code": "PSY1013",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -290589,7 +291505,9 @@
             }
         ],
         "code": "PSY1014",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -290645,7 +291563,9 @@
             }
         ],
         "code": "PSY1023",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -290700,7 +291620,9 @@
             }
         ],
         "code": "PSY1025",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -290759,7 +291681,9 @@
             }
         ],
         "code": "PSY1211",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -296895,7 +297819,13 @@
             }
         ],
         "code": "PTG1001",
+        "conditions": [
+            "Also OHS1000",
+            "Ask the faculty first",
+            "Only some courses"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -303008,7 +303938,9 @@
             }
         ],
         "code": "RSE1010",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -305005,7 +305937,11 @@
             }
         ],
         "code": "SCI1000",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -305203,7 +306139,11 @@
             }
         ],
         "code": "SCI1020",
+        "conditions": [
+            "Check the handbook"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -305375,7 +306315,9 @@
             }
         ],
         "code": "SCI1200",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -305579,7 +306521,9 @@
             }
         ],
         "code": "SCI1800",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -305634,7 +306578,9 @@
             }
         ],
         "code": "SCI2030",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -307002,7 +307948,13 @@
             }
         ],
         "code": "SCU1021",
+        "conditions": [
+            "Also OHS1000",
+            "Ask the faculty first",
+            "Only some courses"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -312650,7 +313602,9 @@
             }
         ],
         "code": "TEC1801",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -312713,7 +313667,9 @@
             }
         ],
         "code": "TEC1802",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -312843,7 +313799,9 @@
             }
         ],
         "code": "TEC1804",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -312884,7 +313842,9 @@
             }
         ],
         "code": "TEC1805",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -312939,7 +313899,9 @@
             }
         ],
         "code": "TEC1806",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -313001,7 +313963,9 @@
             }
         ],
         "code": "TEC1807",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": [
@@ -313059,7 +314023,9 @@
             }
         ],
         "code": "TEC1808",
+        "conditions": [],
         "credit_points": "6",
+        "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
         "offerings": null,
@@ -313843,7 +314809,11 @@
             }
         ],
         "code": "TRM2001",
+        "conditions": [
+            "After 8 units"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 2,
         "offerings": [
@@ -315440,7 +316410,11 @@
             }
         ],
         "code": "UPD3501",
+        "conditions": [
+            "Also OHS1000"
+        ],
         "credit_points": "6",
+        "elective": "open",
         "handbook_year": 2027,
         "level": 3,
         "offerings": [

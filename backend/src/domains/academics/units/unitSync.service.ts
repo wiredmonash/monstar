@@ -3,7 +3,7 @@ import type { AnyBulkWriteOperation } from 'mongoose';
 import Unit from './unit.model';
 
 /**
- * A unit as the handbook scraper writes it (backend/scrapers/unit). Files
+ * A unit as the handbook scraper writes it (handbook-scraper/). Files
  * scraped before the sync existed have no handbook_year, and null requisites
  * for units without any.
  */
