@@ -72,7 +72,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
 <table>
   <tr>
     <td width="50%"><img alt="Home" src=".docs/product/home.png"><br><b>Home</b> - explore units and see what's trending</td>
-    <td width="50%"><img alt="Browse units" src=".docs/product/list.png"><br><b>Browse</b> - search and filter by faculty, year level, semester, and campus</td>
+    <td width="50%"><img alt="Browse units" src=".docs/product/list.png"><br><b>Browse</b> - search and filter by faculty, semester, and campus</td>
   </tr>
   <tr>
     <td width="50%"><img alt="Unit page" src=".docs/product/overview.png"><br><b>Unit page</b> - ratings, reviews, and a Gemini sentiment overview</td>
