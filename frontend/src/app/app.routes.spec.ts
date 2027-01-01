@@ -19,6 +19,7 @@ import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
 import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
 import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
 import { BASE_URL } from '@shared/constants';
+import { MessageService } from 'primeng/api';
 import { concat, ignoreElements, of } from 'rxjs';
 import { routes } from './app.routes';
 
@@ -103,27 +104,47 @@ describe('The unit list and its fonts', () => {
   });
 });
 
-describe('Pages behind the sign-in check', () => {
-  const check = () =>
+describe('Pages that wait before they open', () => {
+  const wait = () =>
     concat(inject(RouterPreloader).preload().pipe(ignoreElements()), of(true));
 
   routes
-    .filter((route) => route.canActivate)
+    .filter(
+      ({ path, canActivate }) => canActivate || path === 'unit/:unitcode/review'
+    )
     .forEach((route) =>
-      it(`shows /${route.path} when its download ends during the check`, async () => {
+      it(`shows /${route.path} when its download ends during the wait`, async () => {
         TestBed.configureTestingModule({
           providers: [
             provideRouter(
-              [{ ...route, canActivate: [check] }],
+              [{ ...route, canActivate: [wait] }],
               withPreloading(PreloadAllModules)
             ),
             provideHttpClient(),
             provideHttpClientTesting(),
             provideNoopAnimations(),
+            MessageService,
           ],
         });
         const harness = await RouterTestingHarness.create();
         expect(await harness.navigateByUrl(`/${route.path}`)).not.toBeNull();
       })
     );
+});
+
+describe('The changelog', () => {
+  it('opens with its title font and its robot there', async () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '@font-face { font-family: Ryzes; src: url(/fonts/Ryzes.ttf) }';
+    document.head.append(style);
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+
+    const { routeNativeElement } =
+      await RouterTestingHarness.create('/changelog');
+
+    expect(document.fonts.check('1em Ryzes')).toBeTrue();
+    expect(routeNativeElement?.querySelector('img')?.naturalWidth).toBe(256);
+    style.remove();
+  });
 });

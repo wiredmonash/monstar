@@ -11,6 +11,17 @@ const RequisiteSchema = new Schema({
   units: { type: [String], required: false },
 });
 
+const AssessmentSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    type: { type: String, required: true },
+    weight: { type: Number },
+    hurdle: { type: String },
+    offerings: { type: [String], default: undefined },
+  },
+  { _id: false }
+);
+
 const UnitSchema = new Schema({
   unitCode: {
     type: String,
@@ -51,6 +62,7 @@ const UnitSchema = new Schema({
       period: { type: String, required: true },
     },
   ],
+  assessments: [AssessmentSchema],
 
   // Written by the handbook sync (unitSync.service), never by the app.
   // The handbook year the fields above were last read from

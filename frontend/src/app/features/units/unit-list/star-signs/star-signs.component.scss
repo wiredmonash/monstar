@@ -39,6 +39,9 @@ $cards: 1120px;
   width: var(--size);
   aspect-ratio: 1;
   margin: 40px 0 0 calc((100% - var(--size)) * 0.4);
+  transition:
+    scale 0.5s,
+    opacity 0.5s;
 
   &:nth-child(even) {
     margin-top: 310px;
@@ -68,6 +71,10 @@ polyline {
   stroke-opacity: 0.3;
   stroke-width: 1.3px;
   vector-effect: non-scaling-stroke;
+  animation: draw 2.5s linear;
+  transition:
+    stroke 0.4s,
+    stroke-opacity 0.4s;
 
   .picked & {
     stroke: var(--tone);
@@ -85,6 +92,8 @@ i {
   margin: -2px;
   border-radius: 50%;
   background: #fff;
+  animation: pop 0.45s calc(var(--turn) * 0.05s)
+    cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 
 .big::before,
@@ -122,6 +131,7 @@ i {
     40% 50%
   );
   opacity: 0;
+  animation: flare 6s calc(var(--x) * 0.02s - var(--y) * 0.05s) ease-in-out 4;
 }
 
 .foot {
@@ -137,39 +147,22 @@ span {
   color: #9a95a3;
   font: 500 0.7rem $poppins;
   text-align: center;
+  animation: appear 0.5s 1s backwards;
+  transition: color 0.4s;
 
   .picked & {
     color: var(--tone);
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .sign {
-    transition:
-      scale 0.5s,
-      opacity 0.5s;
-  }
-
-  polyline {
-    animation: draw 2.5s linear;
-    transition:
-      stroke 0.4s,
-      stroke-opacity 0.4s;
-  }
-
-  i {
-    animation: pop 0.45s calc(var(--turn) * 0.05s)
-      cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-  }
-
-  .big::after {
-    animation: flare 6s calc(var(--x) * -0.13s - var(--y) * 0.29s) ease-in-out
-      infinite;
-  }
-
+@media (prefers-reduced-motion: reduce) {
+  .sign,
+  polyline,
+  i,
+  .big::after,
   span {
-    animation: appear 0.5s 1s backwards;
-    transition: color 0.4s;
+    animation: none;
+    transition: none;
   }
 }
 

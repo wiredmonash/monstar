@@ -27,4 +27,3 @@ Pickers use [`app-dropdown`](../../frontend/src/app/shared/dropdown/dropdown.com
 - Pickers look like the rest of the site, and the PrimeNG upgrade has less to restyle.
 - We maintain about 250 lines of TypeScript, the template, the styles and their tests. The CDK's major version has to match Angular's, so both upgrade together.
 - PrimeNG's paginator contains its own dropdown for the rows per page. That one stays as long as the unit list has the paginator.
-- The write-review form keeps PrimeNG's dropdowns until its replacement in #251.

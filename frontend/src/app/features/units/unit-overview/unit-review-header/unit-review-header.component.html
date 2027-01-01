@@ -1,6 +1,3 @@
-<!-- Toast -->
-<p-toast></p-toast>
-
 @if (unit$ | async; as unit) {
   @if (userState$ | async; as state) {
     @let overall = overallRatingOf(unit);
@@ -140,7 +137,7 @@
         <div
           [pTooltip]="
             state.user == null
-              ? 'You must be logged in to write a review.'
+              ? 'Sign in to write a review.'
               : state.hasReviewed
                 ? 'You have already reviewed this unit.'
                 : 'Write a review for this unit.'
@@ -151,13 +148,13 @@
             pRipple
             label="Review"
             icon="pi pi-pencil"
-            (click)="showDialog()"
+            (click)="writeReview()"
             rounded="true"
             [style]="{
               'background-color': 'var(--primary-color)',
               border: 'none',
             }"
-            [disabled]="state.user == null ? true : state.hasReviewed"
+            [disabled]="state.hasReviewed"
           ></p-button>
         </div>
 
@@ -191,10 +188,3 @@
     </div>
   }
 }
-
-<!-- Child Component: Write Review -->
-<app-write-review-unit
-  [unit]="unit"
-  [editMode]="false"
-  (reviewSubmit)="this.reviewAdded.emit($event)"
-></app-write-review-unit>
