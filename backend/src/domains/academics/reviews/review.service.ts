@@ -3,6 +3,7 @@ import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 import { TagManager, UnitRepository } from '@domains/academics/units';
 import { NotificationService } from '@domains/identity/notifications';
 import { UserRepository } from '@domains/identity/users';
+import { announceUnitPage } from '@infrastructure/search/indexNow';
 import type { Id } from '@shared/types';
 import {
   Error404NotFound,
@@ -91,6 +92,7 @@ class ReviewService {
     await ReviewRepository.addReviewToUser(reviewData.author, review._id);
     await this._recalculateUnitAverages(unit._id);
     await TagManager.updateMostReviewsTag(1);
+    announceUnitPage(unit.unitCode);
 
     return review;
   };
@@ -143,7 +145,8 @@ class ReviewService {
     );
 
     // Recalculate unit averages
-    await this._recalculateUnitAverages(review.unit);
+    const unit = await this._recalculateUnitAverages(review.unit);
+    if (unit) announceUnitPage(unit.unitCode);
 
     return updatedReview;
   };
@@ -173,8 +176,9 @@ class ReviewService {
     await ReviewRepository.deleteById(reviewId);
     await ReviewRepository.removeReviewFromUser(review.author, reviewId);
     await ReviewRepository.removeReviewFromUnit(unitId, reviewId);
-    await this._recalculateUnitAverages(unitId);
+    const unit = await this._recalculateUnitAverages(unitId);
     await TagManager.updateMostReviewsTag(1);
+    if (unit) announceUnitPage(unit.unitCode);
   };
 
   /**
@@ -239,7 +243,8 @@ class ReviewService {
   };
 
   /**
-   * Private helper to recalculate and update unit rating averages
+   * Private helper to recalculate and update unit rating averages. Returns the
+   * updated unit.
    */
   static _recalculateUnitAverages = async (unitId: Id) => {
     const allReviews = await ReviewRepository.findByUnitId(unitId);
@@ -261,7 +266,7 @@ class ReviewService {
         allReviews.length
       : 0;
 
-    await UnitRepository.updateOneByUnitcode(unitId, {
+    return await UnitRepository.updateOneByUnitcode(unitId, {
       avgOverallRating,
       avgContentRating,
       avgFacultyRating,
