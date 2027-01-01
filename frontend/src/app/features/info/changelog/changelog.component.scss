@@ -1,11 +1,13 @@
 @import 'variables';
 
 $ink: #1c1822;
+$oldest-year: #7fd8ec;
 $wide: 60rem;
 $star: 1.9rem;
 
 :host {
   display: block;
+  box-shadow: 0 8rem $oldest-year;
   font-family: $poppins;
 }
 
@@ -21,7 +23,7 @@ ul {
 .year {
   container-type: inline-size;
   padding: 2.4rem max(50px, 50% - 35.875rem) 3.4rem;
-  background: #7fd8ec;
+  background: $oldest-year;
   color: $ink;
 
   @media (max-width: 40em) {
