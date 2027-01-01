@@ -1,5 +1,10 @@
 import { ApplicationRef, NgZone } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  fakeAsync,
+  TestBed,
+  tick,
+} from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -101,13 +106,20 @@ describe('GradesComponent', () => {
   const noWamYet = 'Shows up once a unit has a final mark.';
   const http = () => TestBed.inject(HttpTestingController);
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
+  const forReviews = ({ url }: { url: string }) =>
+    url.includes('/reviews/user/');
+  const reviewsOf = (codes: string[]) =>
+    codes.map((unitCode) => ({
+      unit: { unitCode, name: 'A unit', creditPoints: 6 },
+    }));
 
-  async function signIn(data: GradeRecord) {
+  async function signIn(data: GradeRecord, ...reviewed: string[]) {
     TestBed.inject(UserService).me().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/me'))
       .flush({ _id: 'b' });
     fixture.detectChanges();
+    http().expectOne(forReviews).flush(reviewsOf(reviewed));
     http().expectOne(forSaves).flush({ version: 1, data });
     await settle(20);
   }
@@ -199,6 +211,7 @@ describe('GradesComponent', () => {
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
       .flush({ data: { _id: 'a' } });
+    http().expectOne(forReviews).flush([]);
     http().expectOne(forSaves).flush({ version: 0, data: null });
     await settle();
     expect(find('.units').inert).toBeFalse();
@@ -1574,7 +1587,7 @@ describe('GradesComponent', () => {
     fixture.autoDetectChanges();
     enter('[aria-label="Final mark, FIT2004"]', '70');
     button('Clear');
-    expect(text('.files')).toContain('Remove FIT2004?');
+    expect(text('.files')).toContain('Clear FIT2004?');
     await settle();
     expect(document.activeElement).toBe(find('.keep'));
     button('Keep it');
@@ -1595,7 +1608,7 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.summary'));
     show([unit('FIT2004'), unit('FIT2099')]);
     button('Clear');
-    expect(text('.files')).toContain('Remove all 2 units?');
+    expect(text('.files')).toContain('Clear all 2 units?');
   });
 
   it('folds a removed unit away before it is gone', async () => {
@@ -1619,6 +1632,173 @@ describe('GradesComponent', () => {
     click('.undo button');
     expect(page.querySelectorAll('article').length).toBe(2);
     expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+  });
+
+  describe('with reviewed units', () => {
+    const waiting = 'Reviewed, no mark yet Type your final mark and it counts';
+    const markOf = (code: string) => `[aria-label="Final mark, ${code}"]`;
+    const list = () =>
+      Array.from(page.querySelectorAll('h3, article .code'), wordsOf);
+    const taken = { ...EMPTY_RECORD, units: [unit('FIT2099', { mark: 70 })] };
+
+    const visit = () => {
+      fixture.destroy();
+      fixture = TestBed.createComponent(GradesComponent);
+      page = fixture.nativeElement;
+      fixture.autoDetectChanges();
+    };
+    const visitWith = async (data: GradeRecord, ...reviewed: string[]) => {
+      await signIn(data, ...reviewed);
+      visit();
+    };
+    const visitUnanswered = () => {
+      TestBed.inject(UserService).me().subscribe();
+      http()
+        .expectOne((request) => request.url.endsWith('/users/me'))
+        .flush({ _id: 'b' });
+      visit();
+    };
+
+    it('lists those that are not in the list yet, and counts none', async () => {
+      await visitWith(taken, 'fit2004', 'fit1008', 'fit2099');
+      expect(list()).toEqual([
+        waiting,
+        'FIT1008',
+        'FIT2004',
+        'Finished',
+        'FIT2099',
+      ]);
+      expect(input(markOf('FIT2004')).value).toBe('');
+      expect(text('.wam dd')).toBe('70.000');
+      expect(input('.left input').value).toBe('');
+      expect(TestBed.inject(GradesService).record()).toEqual(taken);
+    });
+
+    it('shows them instead of the start card', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004');
+      expect(page.querySelector('app-start-card')).toBeNull();
+      expect(list()).toEqual([waiting, 'FIT2004']);
+      expect(text('.wam dd')).toBe(noWamYet);
+      expect(text('.status')).toBe('Only you can see your marks.');
+      expect(find('.clear').matches(':disabled')).toBeTrue();
+    });
+
+    it('moves one to Finished once its mark is typed, and back without it', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      const box = input(markOf('FIT2004'));
+      box.focus({ preventScroll: true });
+      for (const typed of ['7', '74']) {
+        enter(markOf('FIT2004'), typed, 'input');
+        expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+        expect(document.activeElement).toBe(box);
+      }
+      expect(text('.wam dd')).toBe('74.000');
+      box.blur();
+      await settle(350);
+      expect(list()).toEqual([waiting, 'FIT1008', 'Finished', 'FIT2004']);
+
+      enter(markOf('FIT2004'), '');
+      await settle(350);
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+      expect(text('.wam dd')).toBe(noWamYet);
+      expect(input('.left input').value).toBe('');
+    });
+
+    it('keeps a removed one away, until an undo or a clear', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      const remove = async () => {
+        click('.remove');
+        find('app-grade-unit:has(.remove)')
+          .getAnimations()
+          .forEach((folding) => folding.finish());
+        await settle(50);
+        expect(list()).toEqual([waiting, 'FIT1008']);
+      };
+      named('.summary', 'FIT2004').click();
+      fixture.detectChanges();
+      await remove();
+      click('.undo button');
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+      expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+      await remove();
+      enter(markOf('FIT1008'), '70');
+      button('Clear');
+      button('Yes, clear');
+      await settle();
+      expect(text('.undo span')).toBe('All units cleared');
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+    });
+
+    it('finds one in the list when it is searched for', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      await add('FIT2004');
+      expect(text('.notices span')).toBe('FIT2004 is in your list already.');
+      button('Show it');
+      await settle();
+      expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+      await add('FIT2004');
+      button('Add it again');
+      expect(list()).toEqual(['This semester', 'FIT2004', waiting, 'FIT1008']);
+    });
+
+    it('has room for a mark in the row on a phone', async () => {
+      resize('width: 390px; height: 800px');
+      await visitWith({ ...EMPTY_RECORD, units: [unit('FIT2099')] }, 'fit2004');
+      expect(find(markOf('FIT2004')).offsetHeight).toBeGreaterThan(0);
+      expect(find(markOf('FIT2099')).offsetHeight).toBe(0);
+    });
+
+    it('waits for the reviews once, and goes on without them if they fail', async () => {
+      const answer = (reviews: object[] | null, status = 200) =>
+        http()
+          .expectOne(forReviews)
+          .flush(reviews, { status, statusText: `${status}` });
+      visitUnanswered();
+      http().expectOne(forSaves).flush({ version: 1, data: taken });
+      await settle(20);
+      expect(page.querySelector('.units p-skeleton')).not.toBeNull();
+      expect(list()).toEqual([]);
+      answer(null, 500);
+      await settle();
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+
+      visit();
+      expect(list()).toEqual([]);
+      answer(reviewsOf(['fit2004']));
+      await settle();
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+
+      visit();
+      http().expectNone(forReviews);
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+    });
+
+    it('gives up on the reviews three seconds after the marks are in', fakeAsync(() => {
+      const wait = (ms: number) => {
+        tick(ms);
+        fixture.detectChanges();
+      };
+      visitUnanswered();
+      const reviews = http().expectOne(forReviews);
+      wait(5000);
+      http().expectOne(forSaves).flush({ version: 1, data: taken });
+      wait(2900);
+      expect(list()).toEqual([]);
+      wait(100);
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+
+      reviews.flush(reviewsOf(['fit2004']));
+      wait(0);
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+      visit();
+      wait(0);
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+    }));
+
+    it('adds none to a page that is open already', async () => {
+      await signIn(taken, 'fit2004');
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+    });
   });
 
   it('answers what the target WAM takes', () => {

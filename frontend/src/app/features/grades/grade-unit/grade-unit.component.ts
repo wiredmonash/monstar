@@ -35,6 +35,7 @@ import {
   canAim,
   canTry,
   finalResult,
+  isOnlyReviewed,
   isSized,
   MOST_MARKS,
   MOST_TASKS,
@@ -149,6 +150,7 @@ export class GradeUnitComponent {
       this.shown() === null &&
       this.unit().outcome === null &&
       this.boxTries() === null &&
+      !isOnlyReviewed(this.unit()) &&
       (!this.open() || this.unit().tasks.length > 0)
   );
   protected readonly aimed = computed(() => aimedMark(this.unit()));
@@ -177,7 +179,12 @@ export class GradeUnitComponent {
   });
   protected readonly showsSettings = computed(() => {
     const { mark, outcome } = this.unit();
-    return mark !== null || outcome !== null || this.missing() !== '';
+    return (
+      mark !== null ||
+      outcome !== null ||
+      isOnlyReviewed(this.unit()) ||
+      this.missing() !== ''
+    );
   });
 
   protected readonly progress = computed(() => unitProgress(this.unit().tasks));

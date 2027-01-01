@@ -1,12 +1,12 @@
 @let r = record();
-@let loading = save.status() === 'checking';
-@let starting = save.ready() && r.units.length === 0;
-@let noWamYet = wam() === null && r.units.length > 0;
-<div class="page" [class.loading]="loading">
+@let units = listed().length;
+@let starting = ready() && units === 0;
+@let noWamYet = wam() === null && units > 0;
+<div class="page" [class.loading]="loading()">
   <header>
     <h1>Grades</h1>
     @if (!full() && !starting) {
-      <app-unit-search [inert]="!save.ready()" (picked)="add($event)" />
+      <app-unit-search [inert]="!ready()" (picked)="add($event)" />
     }
   </header>
 
@@ -69,7 +69,7 @@
     class="score"
     aria-label="Your score"
     [hidden]="starting"
-    [inert]="!save.ready()"
+    [inert]="!ready()"
   >
     <dl aria-live="polite">
       <div class="wam">
@@ -85,7 +85,7 @@
           }
         </dd>
         <dd class="about">
-          @if (loading) {
+          @if (loading()) {
             Loading your marks…
           } @else {
             <span class="wide">Weighted average mark, </span
@@ -118,7 +118,7 @@
       </p>
     }
 
-    @if (r.units.length > 0) {
+    @if (units > 0) {
       <div class="target">
         <p class="sentence">
           {{ unitsLeft() > 0 ? 'To reach' : 'For' }}
@@ -184,7 +184,7 @@
     class="units"
     aria-label="Your units"
     [hidden]="starting"
-    [inert]="!save.ready()"
+    [inert]="!ready()"
     [style.--wam]="placeOf(wam() ?? r.targetWam)"
     [style.--has-wam]="wam() === null ? 0 : 1"
     [style.--target]="placeOf(r.targetWam)"
@@ -200,13 +200,13 @@
       }
     </div>
 
-    @if (loading) {
+    @if (loading()) {
       @for (row of [1, 2, 3, 4]; track row) {
         <p-skeleton height="2.25rem" borderRadius="10px" />
       }
     }
 
-    @if (r.units.length > 0) {
+    @if (units > 0) {
       <div
         class="axis prevent-select"
         [class.wide]="dots().length === 0"
@@ -251,6 +251,10 @@
         {{ group.title }}
         @if (group.id === 'now' && canDrag()) {
           <small class="wide">Drag the circle to try a mark</small>
+        } @else if (group.id === 'reviewed') {
+          <small
+            >Type your final mark<span class="wide"> and it counts</span></small
+          >
         } @else if (group.id === 'half') {
           <small
             >These count half<span class="wide"
@@ -283,9 +287,13 @@
     <p class="status" aria-live="polite">
       @switch (save.status()) {
         @case ('account') {
-          @if (!starting) {
+          @if (ready() && units > 0) {
             <i class="pi pi-lock" aria-hidden="true"></i>
-            <span>Saved to your account. Only you can see this.</span>
+            <span>{{
+              r.units.length > 0
+                ? 'Saved to your account. Only you can see this.'
+                : 'Only you can see your marks.'
+            }}</span>
           }
         }
         @case ('saving') {
@@ -308,7 +316,7 @@
     <div class="files prevent-select">
       @if (clearing()) {
         <span id="clear-question"
-          >Remove
+          >Clear
           {{
             r.units.length === 1
               ? r.units[0].code
@@ -330,7 +338,7 @@
         <button
           type="button"
           class="clear"
-          [disabled]="!save.ready()"
+          [disabled]="!ready() || r.units.length === 0"
           (click)="askToClear(true)"
         >
           <i class="pi pi-trash" aria-hidden="true"></i> Clear
@@ -342,7 +350,7 @@
           type="checkbox"
           role="switch"
           [checked]="r.malaysia"
-          [disabled]="!save.ready()"
+          [disabled]="!ready()"
           (change)="store.update({ malaysia: malaysia.checked })"
         />
         Malaysia (CGPA)

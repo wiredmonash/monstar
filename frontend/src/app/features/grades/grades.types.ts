@@ -1,1 +1,1 @@
-export type Group = 'now' | 'done' | 'half' | 'none';
+export type Group = 'now' | 'reviewed' | 'done' | 'half' | 'none';

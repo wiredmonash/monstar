@@ -26,6 +26,7 @@ export interface GradeRecord {
   targetWam: number;
   laterUnits: number;
   malaysia: boolean;
+  removed: string[];
 }
 
 export type SizedUnit = RecordUnit & { level: number; creditPoints: number };

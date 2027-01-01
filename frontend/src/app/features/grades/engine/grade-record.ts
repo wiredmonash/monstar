@@ -37,7 +37,17 @@ export const EMPTY_RECORD: GradeRecord = {
   targetWam: 70,
   laterUnits: 0,
   malaysia: false,
+  removed: [],
 };
+
+export const BLANK = { tasks: [], mark: null, outcome: null, guess: null };
+
+export const isOnlyReviewed = (unit: RecordUnit): boolean =>
+  unit.id === unit.code &&
+  unit.tasks.length === 0 &&
+  unit.mark === null &&
+  unit.outcome === null &&
+  unit.guess === null;
 
 export const nextId = (items: { id: number }[]) =>
   Math.max(0, ...items.map((item) => item.id)) + 1;
@@ -111,7 +121,8 @@ export function splitUnits(units: RecordUnit[]) {
   const guessed: (SizedUnit & CountedUnit)[] = [];
   for (const unit of units) {
     const result = finalResult(unit);
-    if (result === 'uncounted' || !isSized(unit)) continue;
+    if (result === 'uncounted' || isOnlyReviewed(unit) || !isSized(unit))
+      continue;
     if (result) {
       done.push({ ...unit, result });
       continue;
@@ -182,5 +193,5 @@ export const knownNumber = (value: unknown, min: number, max: number) =>
 export function readRecord(raw: unknown): GradeRecord {
   const record = raw as GradeRecord | null;
   if (record?.version !== 1) throw new Error('Not a grade record');
-  return record;
+  return { ...EMPTY_RECORD, ...record };
 }

@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
-import { EMPTY_RECORD } from './engine/grade-record';
+import { BLANK, EMPTY_RECORD } from './engine/grade-record';
 import { GradeRecord } from './engine/grade-record.types';
 import { GradesService } from './grades.service';
 
@@ -11,6 +11,7 @@ const FIT2004 = {
   level: 2,
   creditPoints: 6,
 };
+const REVIEWED = { ...FIT2004, ...BLANK, id: 'FIT2004' };
 
 describe('GradesService', () => {
   const data = signal<GradeRecord | null>(null);
@@ -53,9 +54,28 @@ describe('GradesService', () => {
 
     store.clear();
     expect(store.record()).toEqual(EMPTY_RECORD);
-    expect(store.undoable()?.what).toBe('All units removed');
+    expect(store.undoable()?.what).toBe('All units cleared');
     store.addUnit(FIT2004);
     expect(store.undoable()).toBeNull();
+  });
+
+  it('takes in a reviewed unit when it changes', () => {
+    const id = store.addUnit(FIT2004);
+    for (const mark of [8, 80]) {
+      store.updateUnit({ ...REVIEWED, mark });
+      expect(data()?.units.map((unit) => unit.id)).toEqual(['FIT2004', id]);
+      expect(unitOf('FIT2004').mark).toBe(mark);
+    }
+  });
+
+  it('remembers what was removed, until an undo or a clear', () => {
+    store.removeUnit(REVIEWED);
+    expect(data()).toEqual({ ...EMPTY_RECORD, removed: ['FIT2004'] });
+    store.undo();
+    expect(data()?.removed).toEqual([]);
+    store.removeUnit(REVIEWED);
+    store.clear();
+    expect(data()?.removed).toEqual([]);
   });
 
   describe('units left', () => {
@@ -74,6 +94,14 @@ describe('GradesService', () => {
       for (const mark of [8, 81, null, 7, 75]) {
         setMark(old, mark);
         expect(left()).toBe(8);
+      }
+    });
+
+    it('stays as typed when a reviewed unit gets its mark', () => {
+      store.update({ laterUnits: 8 });
+      for (const mark of [8, 80, null]) {
+        store.updateUnit({ ...REVIEWED, mark });
+        expect(store.record().laterUnits).toBe(8);
       }
     });
 
