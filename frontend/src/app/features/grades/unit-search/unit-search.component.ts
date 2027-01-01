@@ -11,7 +11,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { catchError, map, of, startWith, switchMap, tap, timer } from 'rxjs';
-import { knownNumber } from '../engine/grade-record';
+import { foundUnit, levelOf } from '../found-unit.helper';
 import { FoundUnit, Search } from './unit-search.types';
 
 const UNIT_CODE = /^[A-Z]{3}[0-9]{4}$/;
@@ -19,7 +19,6 @@ const asCode = (text: string) => {
   const code = text.replace(/[\s-]+/g, '').toUpperCase();
   return /^[A-Z]{3}[0-9]{1,4}$/.test(code) ? code : null;
 };
-const levelOf = (code: string) => knownNumber(Number(code[3]), 0, 9);
 const IDLE: Search = { status: 'idle', units: [] };
 
 @Component({
@@ -123,12 +122,7 @@ export class UnitSearchComponent {
       map(
         ({ units }): Search => ({
           status: 'done',
-          units: units.map(({ unitCode, name, creditPoints }) => ({
-            code: unitCode.toUpperCase(),
-            name: name ?? '',
-            level: levelOf(unitCode),
-            creditPoints: knownNumber(creditPoints, 0, 96),
-          })),
+          units: units.map(foundUnit),
         })
       ),
       catchError((error: unknown) => {
