@@ -57,6 +57,20 @@
         }
       }
     },
+    "/api/v2/reviews/better-handbook": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get the reviews of Monash units from The Better Handbook",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/": {
       "get": {
         "tags": [

@@ -19,31 +19,26 @@ describe('UnitCardComponent', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
-  const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
-
-  async function draw(...units: IUnit[]) {
-    const cards = units.map((data) => {
+  const draw = (...units: IUnit[]) =>
+    units.map((data) => {
       const card = TestBed.createComponent(UnitCardComponent);
       card.componentInstance.unit = data;
       card.detectChanges();
       return card.nativeElement as HTMLElement;
     });
-    await nextFrame();
-    return cards;
-  }
   const chips = (card: HTMLElement, row: number) =>
     Array.from(card.querySelectorAll('.chips-row')[row].children).map((chip) =>
       chip.textContent!.trim()
     );
 
-  it('is a link to the unit, so keyboards and new tabs work', async () => {
-    const [card] = await draw(unit());
+  it('is a link to the unit, so keyboards and new tabs work', () => {
+    const [card] = draw(unit());
 
     expect(card.querySelector('a')!.getAttribute('href')).toBe('/unit/fit2004');
   });
 
-  it('shows the rating in halves, and as text to screen readers', async () => {
-    const [card] = await draw(unit());
+  it('shows the rating in halves, and as text to screen readers', () => {
+    const [card] = draw(unit());
 
     expect(card.querySelectorAll('.bi-star-fill').length).toBe(3);
     expect(card.querySelectorAll('.bi-star-half').length).toBe(1);
@@ -53,13 +48,22 @@ describe('UnitCardComponent', () => {
     );
   });
 
-  it('cuts only the rows that do not fit, on every card drawn at once', async () => {
+  it('counts the reviews on The Better Handbook too', () => {
+    const [card] = draw(unit({ betterHandbookRatings: [5, 5] }));
+
+    expect(card.querySelector('.stars')!.getAttribute('aria-label')).toBe(
+      '4.2 / 5'
+    );
+    expect(card.textContent).toContain('4 reviews');
+  });
+
+  it('cuts only the rows that do not fit, before the card is seen', () => {
     const places = [
       'Clayton',
       'Monash Medical School - Alfred Hospital',
       'Monash Suzhou Research Institute',
     ];
-    const [short, long] = await draw(
+    const [short, long] = draw(
       unit(),
       unit({
         offerings: places.map((location) => ({

@@ -14,7 +14,7 @@
                 <div
                   class="stars"
                   role="img"
-                  [attr.aria-label]="unit.avgOverallRating.toFixed(1) + ' / 5'"
+                  [attr.aria-label]="overall.average.toFixed(1) + ' / 5'"
                 >
                   @for (star of stars; track $index) {
                     <i class="bi bi-{{ star }}"></i>

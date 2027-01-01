@@ -115,7 +115,7 @@ describe('UnitListComponent', () => {
       frame.style.width = width;
       return tiles.map((tile) =>
         Array.from(tile.querySelectorAll('span'))
-          .filter((span) => span.offsetWidth > 1)
+          .filter((span) => span.offsetWidth > 1 && span.innerText)
           .map((span) => span.innerText)
           .join()
       );
@@ -141,11 +141,15 @@ describe('UnitListComponent', () => {
       page.nativeElement
         .querySelectorAll('.tile')
         [tile].textContent.replace(/\s+/g, ' ');
+    const placeholders = () =>
+      page.nativeElement.querySelectorAll('.tile .p-skeleton').length;
     expect(said(5)).not.toContain('reviews');
+    expect(placeholders()).toBe(10);
 
     counts.next({ 'Information Technology': 42, Law: 1 });
     page.detectChanges();
 
+    expect(placeholders()).toBe(0);
     expect(said(5)).toMatch(/42 ?units with reviews/);
     expect(said(6)).toMatch(/1 ?unit with reviews/);
     expect(said(9)).toMatch(/0 ?units with reviews/);
@@ -160,6 +164,18 @@ describe('UnitListComponent', () => {
 
     expect(page.nativeElement.querySelectorAll('.tile').length).toBe(10);
     expect(page.nativeElement.querySelector('.reviewed')).toBeNull();
+  });
+
+  it('keeps a place for every unit of the page while they load', () => {
+    localStorage.setItem('rowsPerPage', '48');
+    unitService.getUnitsFiltered.and.returnValue(NEVER);
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+
+    expect(
+      page.nativeElement.querySelectorAll('.unit-card-wrapper p-skeleton')
+        .length
+    ).toBe(48);
   });
 
   it('lists each period once under a heading, the usual semesters first', () => {

@@ -26,6 +26,7 @@ import { GetUnitService } from '../../get-unit.service';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
 import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
+import { overallRatingOf } from '../../overall-rating.helper';
 
 @Component({
   selector: 'app-unit-review-header',
@@ -50,6 +51,7 @@ export class UnitReviewHeaderComponent implements OnChanges {
   writeReviewDialog!: WriteReviewUnitComponent;
 
   Math = Math;
+  protected readonly overallRatingOf = overallRatingOf;
 
   readonly unit$ = new ReplaySubject<IUnitDeeplyPopulated>(1);
   private _unit!: IUnitDeeplyPopulated;
@@ -126,6 +128,13 @@ export class UnitReviewHeaderComponent implements OnChanges {
     ) {
       this.evaluateMapEligibility();
     }
+  }
+
+  protected detailedRating(average: number) {
+    const { reviews, betterHandbookRatings } = this.unit;
+    return betterHandbookRatings?.length && !reviews.length
+      ? '–'
+      : average.toFixed(1);
   }
 
   /* ------------------------------- Validation ------------------------------- */
