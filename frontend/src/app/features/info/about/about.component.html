@@ -1,191 +1,55 @@
-<div class="terms-container">
-  <div class="content-wrapper mt-8">
-    <h1 class="section-heading">MonSTAR Project Contributions</h1>
+<header>
+  <h1>Every star is&nbsp;a&nbsp;change someone made</h1>
+  <p>
+    {{ total() | number }} of them so far, by {{ sky().length - 1 }} students
+    and the club behind MonSTAR.
+  </p>
+  <a
+    href="https://github.com/wiredmonash/monstar/blob/main/CONTRIBUTING.md"
+    target="_blank"
+    class="pill"
+  >
+    Add a star
+    <i class="pi pi-arrow-up-right" aria-hidden="true"></i>
+  </a>
+</header>
 
-    <!-- Skeletons share the loaded layout's classes so nothing moves on load -->
-    <div
-      *ngIf="loading"
-      class="loading-section"
-      role="img"
-      aria-label="Loading contributions"
-    >
-      <div class="contributors-summary">
-        <div *ngFor="let i of [1, 2]" class="summary-item">
-          <div class="summary-label">
-            <p-skeleton width="8rem" height="100%" borderRadius="8px" />
-          </div>
-          <div class="summary-value">
-            <p-skeleton width="4rem" height="100%" borderRadius="8px" />
-          </div>
-        </div>
-      </div>
+@for (person of sky(); track person.login) {
+  <a
+    [href]="'https://github.com/' + person.login"
+    target="_blank"
+    [class]="person.shape"
+  >
+    <svg aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path [attr.d]="person.lines" class="lines" />
+        @for (dots of person.dots; track $index) {
+          <path [attr.d]="dots" />
+        }
+      </svg>
+      @for (spark of person.sparks; track $index) {
+        <svg [attr.x]="spark.x + '%'" [attr.y]="spark.y + '%'" class="spark">
+          <path d="M0-10Q1-1 10 0 1 1 0 10-1 1-10 0-1-1 0-10" />
+        </svg>
+      }
+    </svg>
+    <b>{{ person.name }}</b>
+    <span>
+      {{ person.contributions | number }}
+      {{ person.contributions === 1 ? 'star' : 'stars' }}
+      {{ person.work ? 'for ' + person.work : '' }}
+    </span>
+  </a>
+}
 
-      <div class="contributors-grid">
-        <div
-          *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]"
-          class="contributor-card"
-        >
-          <div class="contributor-header">
-            <p-skeleton shape="circle" size="60px" />
-            <div class="contributor-info">
-              <div class="contributor-name">
-                <p-skeleton width="9rem" height="100%" borderRadius="8px" />
-              </div>
-              <div class="contributor-username">
-                <p-skeleton width="7rem" height="100%" borderRadius="8px" />
-              </div>
-            </div>
-          </div>
-
-          <div class="contributor-stats">
-            <div class="stat-item">
-              <div class="stat-label">
-                <p-skeleton width="4.5rem" height="100%" borderRadius="8px" />
-              </div>
-              <div class="stat-value">
-                <p-skeleton width="2.5rem" height="100%" borderRadius="8px" />
-              </div>
-            </div>
-          </div>
-
-          <div class="contribution-progress">
-            <div class="progress-info">
-              <div class="progress-label">
-                <p-skeleton width="8rem" height="100%" borderRadius="8px" />
-              </div>
-              <div class="progress-percentage">
-                <p-skeleton width="2.5rem" height="100%" borderRadius="8px" />
-              </div>
-            </div>
-            <div class="progress-bar-container"></div>
-          </div>
-
-          <div class="github-link">
-            <p-skeleton width="6rem" height="100%" borderRadius="8px" />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div *ngIf="error && !loading" class="error-section">
-      <p class="text-white text-center">{{ error }}</p>
-      <button class="retry-btn" (click)="loadContributors()">Retry</button>
-    </div>
-
-    <div *ngIf="!loading && !error">
-      <div class="contributors-summary" *ngIf="totalContributions">
-        <div class="summary-item">
-          <span class="summary-label">Total Contributors</span>
-          <span class="summary-value">{{ contributors.length }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">Total Contributions</span>
-          <span class="summary-value">{{ totalContributions }}</span>
-        </div>
-      </div>
-
-      <div class="contributors-grid">
-        <div
-          *ngFor="let contributor of contributors; trackBy: trackByUsername"
-          class="contributor-card"
-        >
-          <div class="contributor-header">
-            <img
-              [src]="contributor.avatar_url || 'assets/default-avatar.png'"
-              [alt]="contributor.name"
-              class="contributor-avatar"
-            />
-            <div class="contributor-info">
-              <h3 class="contributor-name">{{ contributor.name }}</h3>
-              <p class="contributor-username">
-                {{ '@' + contributor.username }}
-              </p>
-            </div>
-          </div>
-
-          <div class="contributor-stats" *ngIf="totalContributions">
-            <div class="stat-item">
-              <span class="stat-label">Contributions</span>
-              <span class="stat-value">{{ contributor.contributions }}</span>
-            </div>
-          </div>
-
-          <div class="contribution-progress" *ngIf="totalContributions">
-            <div class="progress-info">
-              <span class="progress-label">Contribution Share</span>
-              <span class="progress-percentage"
-                >{{
-                  getContributionPercentage(contributor.contributions)
-                    | number: '1.1-1'
-                }}%</span
-              >
-            </div>
-            <div class="progress-bar-container">
-              <div
-                class="progress-bar"
-                [style.width.%]="
-                  getContributionPercentage(contributor.contributions)
-                "
-                [style.background-color]="
-                  getProgressBarColor(
-                    getContributionPercentage(contributor.contributions)
-                  )
-                "
-              ></div>
-            </div>
-          </div>
-
-          <a [href]="contributor.html_url" target="_blank" class="github-link">
-            <i class="pi pi-github"></i>
-            View Profile
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div *ngIf="!error">
-      <div class="repository-info">
-        <h3 class="subsection-heading">MonSTAR Repository</h3>
-        <p class="text-white">
-          These are the contributions made to the MonSTAR project on GitHub. The
-          contribution data shown represents the team's collaborative work on
-          this open-source platform.
-        </p>
-        <a
-          href="https://github.com/wiredmonash/monstar"
-          target="_blank"
-          class="repo-link"
-        >
-          <i class="pi pi-github"></i>
-          View Repository
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <div class="content-wrapper mt-8">
-    <h1 class="section-heading">Honourable Mentions</h1>
-
-    <div class="content-section">
-      <h2 class="subsection-heading">Sai Kumar Murali Krishnan</h2>
-      <p class="text-white">
-        Contributed the
-        <a
-          href="https://github.com/saikumarmk/monash-handbook-scraper"
-          target="_blank"
-          class="hover:underline"
-          style="color: var(--primary-color)"
-          >monash-handbook-scraper</a
-        >, a vital tool for gathering information about all Monash University
-        units for our database.
-      </p>
-    </div>
-
-    <div class="content-section">
-      <h2 class="subsection-heading">Muskan Verma</h2>
-      <p class="text-white">
-        Initial project contributor who designed our initial draft UI/UX.
-      </p>
-    </div>
-  </div>
-</div>
+<footer>
+  <p>
+    <b>Sai Kumar Murali Krishnan</b> wrote
+    <a
+      href="https://github.com/saikumarmk/monash-handbook-scraper"
+      target="_blank"
+      >the tool that reads every unit from the handbook</a
+    >.
+  </p>
+  <p><b>Muskan Verma</b> drew the first design.</p>
+</footer>

@@ -6,6 +6,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AboutComponent } from './about.component';
+import { CONTRIBUTORS } from './contributors';
 
 describe('AboutComponent contributors', () => {
   let fixture: ComponentFixture<AboutComponent>;
@@ -14,10 +15,11 @@ describe('AboutComponent contributors', () => {
 
   const request = () =>
     http.expectOne(({ url }) => url.endsWith('/monstar/contributors'));
-  const numbers = () =>
-    page.querySelectorAll(
-      '.contributors-summary, .contributor-stats, .contribution-progress'
-    );
+  const people = () =>
+    Array.from(page.querySelectorAll('b + span'), (stars) => [
+      stars.previousElementSibling?.textContent,
+      stars.textContent?.trim(),
+    ]);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -32,26 +34,37 @@ describe('AboutComponent contributors', () => {
 
   afterEach(() => http.verify());
 
-  it('shows the counts that GitHub sends', () => {
+  it('shows what GitHub sends, with new people and without bots', () => {
     request().flush([
-      {
-        login: 'first',
-        type: 'User',
-        avatar_url: 'data:,',
-        contributions: 30,
-        html_url: 'https://github.com/first',
-      },
+      { login: 'jenul-ferdinand', type: 'User', contributions: 1900 },
+      { login: 'dependabot[bot]', type: 'Bot', contributions: 63 },
+      { login: 'wired-monash', type: 'User', contributions: 6 },
+      { login: 'newcomer', type: 'User', contributions: 1 },
     ]);
     fixture.detectChanges();
-    expect(numbers().length).toBe(3);
-    expect(page.querySelector('.stat-value')?.textContent).toContain('30');
+
+    expect(people()).toEqual([
+      ['Jenul Ferdinand', '1,900 stars for starting it and keeping it going'],
+      ['WIRED', '6 stars for the club behind it'],
+      ['newcomer', '1 star'],
+    ]);
+    expect(page.querySelector('header p')?.textContent).toContain(
+      '1,907 of them so far, by 2 students and the club'
+    );
   });
 
-  it('shows people without counts when GitHub refuses', () => {
-    spyOn(console, 'error');
-    request().flush(null, { status: 403, statusText: 'rate limit exceeded' });
-    fixture.detectChanges();
-    expect(page.querySelectorAll('.contributor-card').length).toBe(4);
-    expect(numbers().length).toBe(0);
-  });
+  [
+    { body: null, status: 403, statusText: 'rate limit exceeded' },
+    { body: { message: 'Moved' }, status: 200, statusText: 'OK' },
+    { body: [], status: 200, statusText: 'OK' },
+  ].forEach(({ body, ...answer }) =>
+    it(`keeps everyone it knows when GitHub answers ${answer.status} with ${JSON.stringify(body)}`, () => {
+      const beforeTheAnswer = people();
+      expect(beforeTheAnswer.length).toBe(CONTRIBUTORS.length);
+
+      request().flush(body, answer);
+      fixture.detectChanges();
+      expect(people()).toEqual(beforeTheAnswer);
+    })
+  );
 });

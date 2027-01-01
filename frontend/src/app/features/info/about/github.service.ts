@@ -1,86 +1,36 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { inject, Injectable } from '@angular/core';
+import { catchError, EMPTY, filter, map, Observable } from 'rxjs';
+import { Contributor, GitHubAccount } from './about.types';
+import { CONTRIBUTORS } from './contributors';
 
-export interface GitHubContributor {
-  username: string;
-  name: string;
-  avatar_url: string;
-  contributions?: number; // Unknown when GitHub does not answer
-  html_url: string;
-}
-
-// A contributor as the GitHub REST API returns it
-interface ApiContributor {
-  login: string;
-  type: string;
-  avatar_url: string;
-  contributions: number;
-  html_url: string;
-}
+const CONTRIBUTORS_URL =
+  'https://api.github.com/repos/wiredmonash/monstar/contributors';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GitHubService {
-  // The repo is public, so its contributors are readable without a token
-  private apiUrl =
-    'https://api.github.com/repos/wiredmonash/monstar/contributors';
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
-
-  // Get the top human contributors to the MonSTAR project from GitHub
-  getMonstarContributors(): Observable<GitHubContributor[]> {
-    return this.http.get<ApiContributor[]>(this.apiUrl).pipe(
-      map((contributors) => {
-        if (!contributors.length) return this.getFallbackContributors();
-
-        return contributors
-          .filter((c) => c.type === 'User')
-          .slice(0, 10)
-          .sort((a, b) => b.contributions - a.contributions)
-          .map((c) => ({
-            username: c.login,
-            name: c.login,
-            avatar_url: c.avatar_url,
-            contributions: c.contributions,
-            html_url: c.html_url,
-          }));
-      }),
-      catchError((error) => {
-        console.error('Error fetching contributors from GitHub:', error);
-        return of(this.getFallbackContributors());
-      })
-    );
-  }
-
-  private getFallbackContributors(): GitHubContributor[] {
-    return [
-      {
-        username: 'jenul-ferdinand',
-        name: 'Jenul Ferdinand',
-        avatar_url: 'https://avatars.githubusercontent.com/jenul-ferdinand',
-        html_url: 'https://github.com/jenul-ferdinand',
-      },
-      {
-        username: 'Rikidink',
-        name: 'Ricky Zhang',
-        avatar_url: 'https://avatars.githubusercontent.com/Rikidink',
-        html_url: 'https://github.com/Rikidink',
-      },
-      {
-        username: 'dlnphng',
-        name: 'Phuong Do',
-        avatar_url: 'https://avatars.githubusercontent.com/dlnphng',
-        html_url: 'https://github.com/dlnphng',
-      },
-      {
-        username: 'neviskawatra',
-        name: 'Nevis Kawatra',
-        avatar_url: 'https://avatars.githubusercontent.com/neviskawatra',
-        html_url: 'https://github.com/neviskawatra',
-      },
-    ];
+  getContributors(): Observable<Contributor[]> {
+    return this.http
+      .get<GitHubAccount[]>(CONTRIBUTORS_URL, { params: { per_page: 100 } })
+      .pipe(
+        map((accounts) =>
+          accounts
+            .filter(
+              ({ type, contributions }) => type === 'User' && contributions > 0
+            )
+            .map(({ login, contributions }) => ({
+              name: login,
+              ...CONTRIBUTORS.find((person) => person.login === login),
+              login,
+              contributions,
+            }))
+        ),
+        filter((people) => people.length > 0),
+        catchError(() => EMPTY)
+      );
   }
 }
