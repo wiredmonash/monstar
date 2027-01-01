@@ -2,6 +2,8 @@ import mongoose, { Schema } from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
+import { leaveGroups } from '@domains/freeTime/group.model';
+import Timetable from '@domains/freeTime/timetable.model';
 import Grades from '@domains/grades/grades.model';
 import Notification from '@domains/identity/notifications/notification.model';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
@@ -90,6 +92,8 @@ userSchema.pre('findOneAndDelete', async function (next) {
 userSchema.post('findOneAndDelete', async function (user) {
   if (!user) return;
   await Grades.deleteOne({ _id: user._id });
+  await Timetable.deleteOne({ _id: user._id });
+  await leaveGroups(user._id);
 });
 
 /**
@@ -130,6 +134,8 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
       await Notification.deleteMany({ user }).session(session);
 
       await Grades.deleteOne({ _id: user._id }).session(session);
+      await Timetable.deleteOne({ _id: user._id }).session(session);
+      await leaveGroups(user._id, {}, session);
 
       // Delete reviews from units and update averages. One write at a time:
       // the driver doesn't support parallel operations in a transaction.
