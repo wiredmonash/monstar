@@ -13,8 +13,12 @@ describe('AboutComponent contributors', () => {
   let page: HTMLElement;
   let http: HttpTestingController;
 
-  const request = () =>
-    http.expectOne(({ url }) => url.endsWith('/monstar/contributors'));
+  const request = (page = 1) =>
+    http.expectOne(
+      ({ url, params }) =>
+        url.endsWith('/monstar/contributors') &&
+        params.get('page') === String(page)
+    );
   const people = () =>
     Array.from(page.querySelectorAll('b + span'), (stars) => [
       stars.previousElementSibling?.textContent,
@@ -49,8 +53,22 @@ describe('AboutComponent contributors', () => {
       ['newcomer', '1 star'],
     ]);
     expect(page.querySelector('header p')?.textContent).toContain(
-      '1,907 of them so far, by 2 students and the club'
+      '1,907 of them so far, by 2 people and the club'
     );
+  });
+
+  it('asks for more until it has everybody', () => {
+    const accounts = Array.from({ length: 130 }, (_, i) => ({
+      login: `person-${i}`,
+      type: 'User',
+      contributions: 130 - i,
+    }));
+
+    request().flush(accounts.slice(0, 100));
+    request(2).flush(accounts.slice(100));
+    fixture.detectChanges();
+
+    expect(people().length).toBe(130);
   });
 
   [

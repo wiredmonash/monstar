@@ -22,5 +22,6 @@ export interface Drawing {
   shape: SkyShape;
   lines: string;
   dots: string[];
+  dotSize: number;
   sparks: Star[];
 }

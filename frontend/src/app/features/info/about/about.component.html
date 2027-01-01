@@ -1,8 +1,8 @@
 <header>
   <h1>Every star is&nbsp;a&nbsp;change someone made</h1>
   <p>
-    {{ total() | number }} of them so far, by {{ sky().length - 1 }} students
-    and the club behind MonSTAR.
+    {{ total() | number }} of them so far, by {{ sky().length - 1 }} people and
+    the club behind MonSTAR.
   </p>
   <a
     href="https://github.com/wiredmonash/monstar/blob/main/CONTRIBUTING.md"
@@ -21,7 +21,11 @@
     [class]="person.shape"
   >
     <svg aria-hidden="true">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        [style.--dot-size]="person.dotSize"
+      >
         <path [attr.d]="person.lines" class="lines" />
         @for (dots of person.dots; track $index) {
           <path [attr.d]="dots" />

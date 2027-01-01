@@ -14,10 +14,11 @@ const places = ({ dots, sparks }: Drawing) => [
 
 describe('drawStars', () => {
   const skies: [SkyShape, number, number][] = [
-    ['milky-way', 0, 1848],
+    ['milky-way', 0, 11000],
     ['milky-way', 0, 3],
-    ['galaxy', 1, 101],
-    ['constellation', 1, 99],
+    ['galaxy', 1, 1000],
+    ['galaxy', 1, 61],
+    ['constellation', 1, 59],
     ['constellation', 2, 1],
   ];
 
@@ -25,14 +26,23 @@ describe('drawStars', () => {
     it(`draws one star for each of ${changes} changes as a ${shape}, and adds the next without moving them`, () => {
       const drawing = drawStars(someone(changes), rank);
       const stars = places(drawing);
-      const withNext = new Set(places(drawStars(someone(changes + 1), rank)));
+      const withNext = places(drawStars(someone(changes + 1), rank));
+      const spots = new Set(withNext);
 
       expect(drawing.shape).toBe(shape);
       expect(stars.length).toBe(changes);
-      expect(withNext.size).toBe(changes + 1);
-      expect(stars.every((star) => withNext.has(star))).toBeTrue();
+      expect(withNext.length).toBe(changes + 1);
+      expect(stars.every((star) => spots.has(star))).toBeTrue();
     })
   );
+
+  it('makes the small stars finer when a sky fills up, and keeps the big ones', () => {
+    const today = drawStars(someone(2000), 0);
+    const later = drawStars(someone(11000), 0);
+
+    expect(later.dotSize).toBeLessThan(today.dotSize);
+    expect(later.sparks).toEqual(today.sparks);
+  });
 
   it('connects all the stars of a constellation and of nothing else', () => {
     const lines = (contributions: number, rank: number) =>

@@ -1,8 +1,12 @@
 import { Contributor, Drawing, SkyShape, Star } from '../about.types';
 
 const DOT_STYLES = [0, 1, 2, 3, 4, 5];
-const MOST_CONNECTED_STARS = 100;
 const SEED_LIMIT = 2 ** 31 - 1;
+const ROOM_FOR: Record<SkyShape, number> = {
+  'milky-way': 2000,
+  galaxy: 400,
+  constellation: 60,
+};
 
 type Random = () => number;
 
@@ -39,9 +43,9 @@ const PLACE_NEXT: Record<SkyShape, (random: Random, stars: Star[]) => Star> = {
     const radius = random() ** 0.62 * 48;
     const arm = random() < 0.5 ? 0 : Math.PI;
     const angle =
-      random() < 0.25
+      random() < 0.15
         ? random() * 2 * Math.PI
-        : arm + radius / 7.5 + aroundZero(random) * 0.7;
+        : arm + radius / 7.5 + aroundZero(random) * 0.4;
     return {
       x: 50 + radius * Math.cos(angle),
       y: 50 + radius * Math.sin(angle),
@@ -75,7 +79,7 @@ function connect(stars: Star[]): string {
 
 function shapeOf(contributions: number, rank: number): SkyShape {
   if (rank === 0) return 'milky-way';
-  return contributions > MOST_CONNECTED_STARS ? 'galaxy' : 'constellation';
+  return contributions > ROOM_FOR.constellation ? 'galaxy' : 'constellation';
 }
 
 export function drawStars(
@@ -90,15 +94,17 @@ export function drawStars(
   }
 
   const sparkEvery = shape === 'constellation' ? 5 : 50;
+  const isSpark = (i: number) => i < ROOM_FOR[shape] && i % sparkEvery === 0;
   return {
     shape,
     lines: shape === 'constellation' ? connect(stars) : '',
     dots: DOT_STYLES.map((style) =>
       stars
-        .filter((_, i) => i % sparkEvery && i % DOT_STYLES.length === style)
+        .filter((_, i) => !isSpark(i) && i % DOT_STYLES.length === style)
         .map((star) => `M${point(star)}h.01`)
         .join('')
     ),
-    sparks: stars.filter((_, i) => i % sparkEvery === 0),
+    dotSize: Math.cbrt(ROOM_FOR[shape] / contributions),
+    sparks: stars.filter((_, i) => isSpark(i)),
   };
 }

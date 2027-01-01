@@ -6,9 +6,10 @@ $robots-height: calc(min(38rem, 92%) * 0.1875);
 :host {
   position: relative;
   isolation: isolate;
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 40%), 1fr));
+  flex-wrap: wrap;
+  justify-content: center;
   align-content: start;
   align-items: end;
   gap: 2rem 0.6rem;
@@ -53,7 +54,7 @@ header,
 footer,
 .milky-way,
 :host > :nth-child(3) {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
 header p {
@@ -92,6 +93,7 @@ header p {
 :host > a {
   display: grid;
   justify-items: center;
+  width: min(10.6rem, 50% - 0.3rem);
   font-size: 0.84rem;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -169,11 +171,11 @@ path {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
-  stroke-width: 1.6;
+  stroke-width: calc(1.6px * var(--dot-size));
   vector-effect: non-scaling-stroke;
 
   &:nth-child(n + 5) {
-    stroke-width: 3;
+    stroke-width: calc(3px * var(--dot-size));
   }
 }
 
@@ -252,10 +254,16 @@ footer {
 
 @media (min-width: 75em) {
   :host {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     align-items: start;
     padding-top: 3.4rem;
     padding-inline: max(50px, calc(50% - 41rem));
+
+    > a {
+      grid-column-end: span 2;
+      width: auto;
+    }
 
     > a:nth-child(-n + 6) {
       text-shadow:
@@ -266,7 +274,7 @@ footer {
     }
 
     > .milky-way {
-      grid-area: 2 / 2 / auto / 6;
+      grid-area: 2 / 3 / auto / 11;
       justify-self: center;
       margin: 12.5rem 0 0 14%;
 
@@ -285,7 +293,7 @@ footer {
     }
 
     > :nth-child(3) {
-      grid-area: 1 / 5 / auto / 7;
+      grid-area: 1 / 9 / auto / 13;
       margin-top: -1.5rem;
 
       > svg {
@@ -295,7 +303,7 @@ footer {
     }
 
     > :nth-child(4) {
-      grid-area: 2 / 1;
+      grid-area: 2 / 1 / auto / span 2;
 
       > svg {
         width: 14rem;
@@ -304,12 +312,12 @@ footer {
     }
 
     > :nth-child(5) {
-      grid-area: 2 / 6;
+      grid-area: 2 / 11 / auto / span 2;
       margin-top: 6rem;
     }
 
     > :nth-child(6) {
-      grid-area: 1 / 4;
+      grid-area: 1 / 7 / auto / span 2;
       align-self: end;
     }
 
@@ -328,14 +336,25 @@ footer {
     > a:nth-child(11) {
       margin-top: 0;
     }
+
+    > a:nth-child(2n + 14) {
+      margin-top: 4.5rem;
+    }
+
+    @for $people from 1 through 5 {
+      > a:nth-child(6n + 7):nth-last-child(#{$people + 1}) {
+        grid-column-start: 7 - $people;
+      }
+    }
   }
 
   header {
-    grid-column: span 3;
+    grid-column: span 6;
   }
 
   footer {
     display: flex;
+    grid-column: 1 / -1;
     justify-content: center;
     gap: 2.5rem;
   }
