@@ -2,6 +2,8 @@ import { Contributor, Drawing, SkyShape, Star } from '../about.types';
 
 const DOT_STYLES = [0, 1, 2, 3, 4, 5];
 const SEED_LIMIT = 2 ** 31 - 1;
+const MIDDLE: Star = { x: 50, y: 50 };
+const PICTURE_RADIUS = 14;
 const ROOM_FOR: Record<SkyShape, number> = {
   'milky-way': 2000,
   galaxy: 400,
@@ -40,7 +42,7 @@ const PLACE_NEXT: Record<SkyShape, (random: Random, stars: Star[]) => Star> = {
     };
   },
   galaxy: (random) => {
-    const radius = random() ** 0.62 * 48;
+    const radius = PICTURE_RADIUS + random() * 34;
     const arm = random() < 0.5 ? 0 : Math.PI;
     const angle =
       random() < 0.15
@@ -52,8 +54,11 @@ const PLACE_NEXT: Record<SkyShape, (random: Random, stars: Star[]) => Star> = {
     };
   },
   constellation: (random, stars) => {
-    if (!stars.length) return { x: 50, y: 50 };
-    const room = (spot: Star) => distance(spot, nearest(spot, stars));
+    const room = (spot: Star) =>
+      Math.min(
+        distance(spot, nearest(spot, stars)),
+        distance(spot, MIDDLE) - PICTURE_RADIUS
+      );
     return Array.from({ length: 6 }, () => ({
       x: 5 + random() * 90,
       y: 5 + random() * 90,
@@ -64,9 +69,8 @@ const PLACE_NEXT: Record<SkyShape, (random: Random, stars: Star[]) => Star> = {
 const point = ({ x, y }: Star) => `${x.toFixed(2)} ${y.toFixed(2)}`;
 
 function connect(stars: Star[]): string {
-  const [middle] = stars;
   const outwards = [...stars].sort(
-    (a, b) => distance(a, middle) - distance(b, middle)
+    (a, b) => distance(a, MIDDLE) - distance(b, MIDDLE)
   );
   return outwards
     .slice(1)
@@ -88,7 +92,7 @@ export function drawStars(
 ): Drawing {
   const shape = shapeOf(contributions, rank);
   const random = randomFrom(login);
-  const stars: Star[] = [];
+  const stars = [MIDDLE];
   while (stars.length < contributions) {
     stars.push(PLACE_NEXT[shape](random, stars));
   }

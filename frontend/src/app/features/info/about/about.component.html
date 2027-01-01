@@ -37,6 +37,13 @@
         </svg>
       }
     </svg>
+    <img
+      #picture
+      [src]="'https://avatars.githubusercontent.com/' + person.login + '?s=128'"
+      alt=""
+      loading="lazy"
+      (error)="picture.style.visibility = 'hidden'"
+    />
     <b>{{ person.name }}</b>
     <span>
       {{ person.contributions | number }}

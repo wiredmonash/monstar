@@ -44,6 +44,19 @@ describe('drawStars', () => {
     expect(later.sparks).toEqual(today.sparks);
   });
 
+  it('puts one star behind the picture in the middle and the rest around it', () => {
+    [53, 359].forEach((changes) => {
+      const behindThePicture = places(drawStars(someone(changes), 1)).filter(
+        (star) => {
+          const [x, y] = star.split(' ').map(Number);
+          return Math.hypot(x - 50, y - 50) < 14;
+        }
+      );
+
+      expect(behindThePicture).toEqual(['50.00 50.00']);
+    });
+  });
+
   it('connects all the stars of a constellation and of nothing else', () => {
     const lines = (contributions: number, rank: number) =>
       drawStars(someone(contributions), rank).lines.split('L').length - 1;

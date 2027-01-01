@@ -12,6 +12,7 @@ describe('AboutComponent contributors', () => {
   let fixture: ComponentFixture<AboutComponent>;
   let page: HTMLElement;
   let http: HttpTestingController;
+  let pictures: jasmine.Spy;
 
   const request = (page = 1) =>
     http.expectOne(
@@ -26,6 +27,7 @@ describe('AboutComponent contributors', () => {
     ]);
 
   beforeEach(() => {
+    pictures = spyOnProperty(HTMLImageElement.prototype, 'src', 'set');
     TestBed.configureTestingModule({
       imports: [AboutComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -55,6 +57,20 @@ describe('AboutComponent contributors', () => {
     expect(page.querySelector('header p')?.textContent).toContain(
       '1,907 of them so far, by 2 people and the club'
     );
+  });
+
+  it('shows the GitHub picture of each person, and only the star when it does not load', () => {
+    request().flush([]);
+    const [first, second] = Array.from(page.querySelectorAll('img'));
+    first.dispatchEvent(new Event('error'));
+
+    expect(pictures.calls.allArgs().flat()).toEqual(
+      CONTRIBUTORS.map(
+        ({ login }) => `https://avatars.githubusercontent.com/${login}?s=128`
+      )
+    );
+    expect(getComputedStyle(first).visibility).toBe('hidden');
+    expect(getComputedStyle(second).visibility).toBe('visible');
   });
 
   it('asks for more until it has everybody', () => {
