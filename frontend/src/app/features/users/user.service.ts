@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { dropDraftsOf } from '@features/reviews/review-form/review-draft.helper';
 import { StudentKeyService } from './student-key.service';
 import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
@@ -264,19 +265,24 @@ export class UserService {
       }>(`${this.url}/delete/${userId}`, { withCredentials: true })
       .pipe(
         tap(() => {
+          dropDraftsOf(userId);
           this._currentUser.next(null);
         })
       );
   }
 
   logout(everywhere = false): Observable<{ message: string }> {
+    const userId = this.getId();
     return this.http
       .post<{
         message: string;
       }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
       .pipe(
-        tap(() => {
-          this._currentUser.next(null);
+        tap({
+          next: () => this._currentUser.next(null),
+          finalize: () => {
+            if (userId && !this.getId()) dropDraftsOf(userId);
+          },
         })
       );
   }

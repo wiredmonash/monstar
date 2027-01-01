@@ -15,6 +15,8 @@ const NOT_ON_CARDS = {
   description: 0,
   requisites: 0,
   assessments: 0,
+  elective: 0,
+  conditions: 0,
   aiOverview: 0,
   school: 0,
   academicOrg: 0,
