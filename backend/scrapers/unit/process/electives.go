@@ -14,12 +14,15 @@ const (
 	safetyUnit    = "OHS1000"
 	checkHandbook = "Check the handbook"
 	unitCodes     = `(?:[A-Z]{3}\d{4}|units?|prohibition|and|or|the|one|of|following|recommended|[,/.:;\s])+`
+	betweenUnits  = `(?:units?|and|or|the|one|of|following|[,/:;\s])*`
 )
 
 var (
 	closedFaculties = []string{"Education", "Law", "Pharmacy"}
 
 	sentenceEnd = regexp.MustCompile(`(?i)\n|\.\s+|\s*\b(?:prohibitions?|pre-?requisites?|co-?requisites?)\s*:\s*|\s*\bto be successful in this unit,?\s*`)
+
+	needsUnit = regexp.MustCompile(`(?i)\b(?:pre|co)-?requisites?` + betweenUnits + `(?:[A-Z]{3}\d{4}` + betweenUnits + `)+(?:[.\n]|$|prohibition|pre-?req|co-?req)`)
 
 	creditRule = wholeSentence(`(?:(?:you|students) )?(?:must have (?:completed|passed) )?(?:at least |a minimum of )?(\d+|twelve|eighteen) credit points(?: from any faculty)?(?: units)?(?: (?:of|at) (?:any )?(?:(level (?:1|one)|first[- ]year)|(level (?:2|two)|second[- ]year))?(?: level)? ?(arts )?(?:units|study|prior study|a degree course)?)?(?: in any discipline)?(?: to undertake this unit)?`)
 
@@ -115,7 +118,7 @@ func conditionsFor(requisites *RefinedRequisite, rules string) []string {
 
 func electiveOf(unit map[string]interface{}, requisites *RefinedRequisite, rules string, listed bool) (string, []string) {
 	level, _ := unit["level"].(float64)
-	if level < 1 || level > 3 || len(requisites.Prerequisites) > 0 {
+	if level < 1 || level > 3 || len(requisites.Prerequisites) > 0 || needsUnit.MatchString(rules) {
 		return "", nil
 	}
 	conditions := conditionsFor(requisites, rules)
