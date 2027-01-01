@@ -4,6 +4,10 @@ $max-width: 1200px;
 $gap: 40px;
 $padding: 40px;
 
+:host {
+  position: relative;
+}
+
 .unit-list-container {
   display: grid;
   gap: $gap;
