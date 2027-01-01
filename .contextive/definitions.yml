@@ -91,9 +91,9 @@ contexts:
         examples:
           - A review belongs to exactly one unit and one verified student.
       - name: better handbook review
-        definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It never counts towards the unit's ratings.
+        definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
         examples:
-          - A unit without a review on MonSTAR can still have a better handbook review.
+          - A unit whose only review is a better handbook review has one review.
       - name: finished unit
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:
