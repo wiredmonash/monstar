@@ -1,18 +1,31 @@
-// Title
-export const META_JOBS_TITLE = 'Monash University Student Roles | MonSTAR';
+import { KindPage } from './jobs.types';
 
-// Description
+export const META_JOBS_TITLE =
+  'Monash Student Jobs, Volunteering and Teams | MonSTAR';
+
 export const META_JOBS_DESCRIPTION =
-  'Browse roles for student teams, clubs and societies at Monash University.';
+  'Paid jobs, volunteering and student teams at Monash University: what each one does, which roles it has and when it takes people.';
 
-// Keywords
-export const META_JOBS_KEYWORDS =
-  'monash student roles, student opportunities, internships, student experience, monash university, part-time roles monash, MonSTAR roles board';
-
-// Open Graph Description
-export const META_JOBS_OPEN_GRAPH_DESCRIPTION =
-  'Discover student roles at Monash University - student teams, clubs and societies.';
-
-// Twitter Description
-export const META_JOBS_TWITTER_DESCRIPTION =
-  'Browse roles at student teams, clubs and societies for Monash University students.';
+export const KIND_PAGES: KindPage[] = [
+  {
+    kind: 'paid',
+    phrase: 'Get paid',
+    title: 'Monash Student Jobs: Casual and Part-Time Work | MonSTAR',
+    description:
+      'Where Monash University students can find paid work: who hires, which casual and part-time roles they have and when to apply.',
+  },
+  {
+    kind: 'volunteering',
+    phrase: 'volunteer',
+    title: 'Monash Volunteering Opportunities for Students | MonSTAR',
+    description:
+      'Where Monash University students can volunteer: what each group does, who can join and when it takes people.',
+  },
+  {
+    kind: 'student-teams',
+    phrase: 'join a team',
+    title: 'Monash Student Teams and When They Recruit | MonSTAR',
+    description:
+      'Student teams at Monash University that build rockets, rovers, race cars and AI: which roles each one has and when it recruits.',
+  },
+];

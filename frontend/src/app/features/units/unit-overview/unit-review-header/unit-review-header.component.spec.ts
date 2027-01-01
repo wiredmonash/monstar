@@ -20,15 +20,14 @@ describe('UnitReviewHeaderComponent sort list', () => {
   };
 
   const openSortList = async () => {
-    const button = [...fixture.nativeElement.querySelectorAll('p-button')].find(
-      (b) => b.textContent.trim() === 'Sort'
-    );
-    button.click();
+    fixture.nativeElement
+      .querySelector('app-dropdown[label="Sort reviews"] button')
+      .click();
     await settle();
   };
 
   const options = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('.p-listbox-item'));
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
 
   const selected = () =>
     options()
@@ -83,6 +82,19 @@ describe('UnitReviewHeaderComponent sort list', () => {
 
     await openSortList();
     expect(selected()).toEqual(['Recent']);
+  });
+
+  it('links to the handbook and names every rating', () => {
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector('h1 a')?.getAttribute('href')).toBe(
+      'https://handbook.monash.edu/current/units/fit1045'
+    );
+    expect(
+      Array.from(page.querySelectorAll('[role="slider"]'), (knob) =>
+        knob.getAttribute('aria-label')
+      )
+    ).toEqual(['Enjoyment', 'Simplicity', 'Usefulness']);
   });
 
   it('keeps the order when the selected option is picked again', async () => {
