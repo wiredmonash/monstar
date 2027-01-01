@@ -17,6 +17,23 @@ const jobsPages: UrlMatcher = (segments) => {
     : null;
 };
 
+const UNIT_LIST_FONTS = [
+  ...[400, 500, 600, 700, 800].map((weight) => `${weight} 1em Poppins`),
+  '1em "Inter Latin"',
+  '1em Ryzes',
+  '1em primeicons',
+  '1em bootstrap-icons-used',
+];
+const LONGEST_FONT_WAIT = 3000;
+
+const unitListFonts = () =>
+  Promise.race([
+    Promise.allSettled(
+      UNIT_LIST_FONTS.map((font) => document.fonts.load(font))
+    ),
+    new Promise((done) => setTimeout(done, LONGEST_FONT_WAIT)),
+  ]);
+
 export const routes: Routes = [
   { path: '', component: HomeComponent, resolve: { hero: heroResolver } },
   {
@@ -30,9 +47,10 @@ export const routes: Routes = [
   {
     path: 'list',
     loadComponent: () =>
-      import('@features/units/unit-list/unit-list.component').then(
-        (m) => m.UnitListComponent
-      ),
+      Promise.all([
+        import('@features/units/unit-list/unit-list.component'),
+        unitListFonts(),
+      ]).then(([m]) => m.UnitListComponent),
   },
   {
     path: 'user/:username',

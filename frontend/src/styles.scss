@@ -114,6 +114,30 @@ body {
   font-style: normal;
 }
 
+@font-face {
+  font-family: 'Inter Latin';
+  src: url('../public/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'bootstrap-icons-used';
+  src: url('../public/fonts/bootstrap-icons-used.woff2') format('woff2');
+  font-display: block;
+}
+
+:root {
+  --font-family: 'Inter Latin', 'Inter var', sans-serif;
+  font-family: var(--font-family);
+}
+
+@layer bootstrap {
+  .bi::before {
+    font-family: 'bootstrap-icons-used', 'bootstrap-icons' !important;
+  }
+}
+
 /** 
 *  ! |======================================================================|
 *  ! | RESPONSIVE MEDIA QUERIES
