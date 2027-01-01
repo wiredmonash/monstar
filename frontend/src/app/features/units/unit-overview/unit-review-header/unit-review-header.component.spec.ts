@@ -20,15 +20,14 @@ describe('UnitReviewHeaderComponent sort list', () => {
   };
 
   const openSortList = async () => {
-    const button = [...fixture.nativeElement.querySelectorAll('p-button')].find(
-      (b) => b.textContent.trim() === 'Sort'
-    );
-    button.click();
+    fixture.nativeElement
+      .querySelector('app-dropdown[label="Sort reviews"] button')
+      .click();
     await settle();
   };
 
   const options = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('.p-listbox-item'));
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
 
   const selected = () =>
     options()
@@ -83,16 +82,6 @@ describe('UnitReviewHeaderComponent sort list', () => {
 
     await openSortList();
     expect(selected()).toEqual(['Recent']);
-  });
-
-  it('moves the focus to the list, and back after Escape', async () => {
-    await openSortList();
-    expect(document.activeElement?.getAttribute('role')).toBe('listbox');
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await settle();
-    expect(options()).toEqual([]);
-    expect(document.activeElement?.textContent?.trim()).toBe('Sort');
   });
 
   it('links to the handbook and names every rating', () => {

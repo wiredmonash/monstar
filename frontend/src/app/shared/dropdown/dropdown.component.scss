@@ -46,11 +46,14 @@
     white-space: nowrap;
   }
 
+  i {
+    color: #a0a0a0;
+    font-size: 0.75rem;
+  }
+
   .chevron {
     margin-left: auto;
     padding-left: 0.2rem;
-    color: #a0a0a0;
-    font-size: 0.75rem;
     transition: rotate 0.15s;
   }
 

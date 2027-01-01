@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CdkListbox, CdkOption } from '@angular/cdk/listbox';
-import { DropdownGroup } from './dropdown.types';
+import { DropdownGroup, DropdownOption } from './dropdown.types';
 
 const GAP = 8;
 const MARGIN = 20;
@@ -41,7 +41,10 @@ const MARGIN = 20;
 })
 export class DropdownComponent implements ControlValueAccessor {
   label = input.required<string>();
-  options = input.required<readonly string[] | readonly DropdownGroup[]>();
+  options = input.required<
+    readonly DropdownOption[] | readonly DropdownGroup[]
+  >();
+  icon = input('');
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
 
@@ -49,21 +52,40 @@ export class DropdownComponent implements ControlValueAccessor {
   disabled = signal(false);
   value = signal<readonly string[]>([]);
 
-  groups = computed<readonly DropdownGroup[]>(() => {
+  groups = computed(() => {
     const options = this.options();
-    return options.every((option) => typeof option === 'string')
+    const groups: readonly DropdownGroup[] = options.every(
+      (option) => typeof option === 'string' || 'value' in option
+    )
       ? [{ items: options }]
       : options;
+    return groups.map(({ label, items }) => ({
+      label,
+      items: items.map((o) =>
+        typeof o === 'string' ? { label: o, value: o } : o
+      ),
+    }));
   });
-  private items = computed(() => this.groups().flatMap(({ items }) => items));
-  offered = computed(() =>
-    this.value().filter((value) => this.items().includes(value))
+  private labels = computed(
+    () =>
+      new Map(
+        this.groups().flatMap(({ items }) =>
+          items.map(({ label, value }) => [value, label] as const)
+        )
+      )
   );
+  offered = computed(() =>
+    this.value().filter((value) => this.labels().has(value))
+  );
+  first = computed(() => {
+    const [value] = this.value();
+    return this.labels().get(value) ?? (value || this.placeholder());
+  });
   more = computed(() =>
     this.value().length > 1 ? `+${this.value().length - 1}` : ''
   );
   name = computed(() =>
-    `${this.label()}: ${this.value()[0] ?? this.placeholder()} ${this.more()}`.trim()
+    `${this.label()}: ${this.first()} ${this.more()}`.trim()
   );
 
   private injector = inject(Injector);
@@ -91,7 +113,7 @@ export class DropdownComponent implements ControlValueAccessor {
   }
 
   writeValue(value: string | string[] | null) {
-    this.value.set(value ? [value].flat() : []);
+    this.value.set([value ?? []].flat());
   }
 
   registerOnChange(fn: (value: string | string[]) => void) {
@@ -180,7 +202,7 @@ export class DropdownComponent implements ControlValueAccessor {
     if (!this.multiple()) this.value.set(picked);
     else {
       const kept = this.value().filter(
-        (value) => picked.includes(value) || !this.items().includes(value)
+        (value) => picked.includes(value) || !this.labels().has(value)
       );
       const added = picked.filter((value) => !kept.includes(value));
       this.value.set([...kept, ...added]);

@@ -22,6 +22,7 @@ const KEY_CODES: Record<string, number> = {
     <app-dropdown
       class="fruit"
       label="Fruit"
+      placeholder="Any fruit"
       [options]="fruits"
       [(ngModel)]="fruit"
       (ngModelChange)="changes.push($event)"
@@ -39,7 +40,7 @@ const KEY_CODES: Record<string, number> = {
   `,
 })
 class HostComponent {
-  fruits = ['Apple', 'Banana', 'Blueberry', 'Cherry'];
+  fruits = ['Apple', 'Banana', { label: 'Blueberry', value: 'blue' }, 'Cherry'];
   towns = [
     { label: 'South', items: ['Clayton', 'Moe'] },
     { label: 'North', items: ['Bendigo'] },
@@ -105,8 +106,9 @@ describe('DropdownComponent', () => {
     pill('fruit').focus();
     await press('ArrowDown', 'ArrowDown', 'Enter');
 
-    expect(page.componentInstance.fruit).toBe('Blueberry');
-    expect(page.componentInstance.changes).toEqual(['Blueberry']);
+    expect(page.componentInstance.fruit).toBe('blue');
+    expect(page.componentInstance.changes).toEqual(['blue']);
+    expect(pill('fruit').innerText.trim()).toBe('Blueberry');
     expect(list()).toBeNull();
     expect(document.activeElement).toBe(pill('fruit'));
   });
@@ -249,6 +251,20 @@ describe('DropdownComponent', () => {
       'Moe',
       'Clayton',
     ]);
+  });
+
+  it('ticks an option with an empty value, or shows the placeholder', async () => {
+    page.componentInstance.fruit = '';
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    expect(pill('fruit').innerText.trim()).toBe('Any fruit');
+
+    page.componentInstance.fruits = ['Apple', { label: 'None', value: '' }];
+    page.changeDetectorRef.markForCheck();
+    await page.whenStable();
+    await click(pill('fruit'));
+    expect(pill('fruit').innerText.trim()).toBe('None');
+    expect(selected()).toEqual(['None']);
   });
 
   it('closes on Escape, which the page does not see', async () => {
