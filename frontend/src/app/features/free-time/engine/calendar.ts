@@ -2,6 +2,7 @@ import { dateOf, isWeekday, minuteOf } from './days';
 import { ClassTime } from './free-time.types';
 
 const MIDNIGHT = 24 * 60;
+const UNIT_CODE = /^[A-Z]{3}\d{4}/;
 
 const valueOf = (event: string, name: string) =>
   event.match(new RegExp(`^${name}(?:;[^:\\n]*)?:(.*)$`, 'm'))?.[1] ?? '';
@@ -31,9 +32,10 @@ export function readCalendar(calendar: string): ClassTime[] {
       const end = timeOf(valueOf(event, 'DTEND'));
       const [, name, type = ''] =
         textOf(event, 'SUMMARY').match(/^(.*?)(?:,\s*([^,]*))?$/) ?? [];
-      const code = textOf(event, 'DESCRIPTION').match(/^[A-Z]{3}\d{4}/)?.[0];
+      const [code] = textOf(event, 'DESCRIPTION').match(UNIT_CODE) ??
+        name.match(UNIT_CODE) ?? [name];
       return {
-        code: code ?? name,
+        code,
         type: type.replace(/-[A-Z0-9]+$/, ''),
         date: start.date,
         from: start.minute,

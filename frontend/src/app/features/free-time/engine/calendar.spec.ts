@@ -88,6 +88,10 @@ describe('readCalendar', () => {
       type: 'Seminar',
     });
     expect(summaryOf('Orientation')).toEqual({ code: 'Orientation', type: '' });
+    expect(summaryOf('ENG4702 - Final talk - 01-02 - Day 3')).toEqual({
+      code: 'ENG4702',
+      type: '',
+    });
   });
 
   it('leaves out weekends and whole days, and ends at midnight', () => {
