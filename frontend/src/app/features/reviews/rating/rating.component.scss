@@ -1,17 +1,14 @@
-@import 'variables';
-
 :host {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  color: #eee;
+  gap: 0.75rem 1.75rem;
 }
 
 input {
   position: absolute;
-  width: 11rem;
+  width: 100%;
   height: 100%;
   margin: 0;
   opacity: 0;
@@ -20,60 +17,31 @@ input {
 
 .stars {
   display: flex;
-  border-radius: 8px;
+  border-radius: 14px;
+  font-size: min(15.5vw, 5.5rem);
+  line-height: 1;
   cursor: pointer;
   user-select: none;
   touch-action: manipulation;
 
   input:focus-visible + & {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
+    outline: 3px solid currentColor;
+    outline-offset: 6px;
   }
 
   i {
-    padding: 0 0.15rem;
-    font-size: 2rem;
-    line-height: 1;
-  }
-
-  .bi-star-fill,
-  .bi-star-half {
-    color: $primary-color;
-  }
-
-  .bi-star {
-    color: #a0a0a0;
-  }
-
-  @media (pointer: coarse) {
-    i {
-      font-size: 2.4rem;
-    }
+    padding: 0 0.05em;
   }
 }
 
-.value {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+p {
+  margin: 0;
+  font-size: 1.3rem;
 }
 
-button {
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: #a0a0a0;
-  font-size: 1.4rem;
+b {
+  font-size: 2.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1;
-
-  &:hover {
-    background: $fg-dark-color;
-    color: #fff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-  }
 }

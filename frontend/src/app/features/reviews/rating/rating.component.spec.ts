@@ -11,6 +11,7 @@ describe('RatingComponent', () => {
     Array.from(query('.stars').children, (star) =>
       star.className.replace(/^bi bi-star-?/, '')
     ).join(' ');
+  const said = () => query('p').textContent?.trim();
 
   const at = (fraction: number) => {
     const { left, width } = query('.stars').getBoundingClientRect();
@@ -23,19 +24,22 @@ describe('RatingComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RatingComponent);
-    fixture.componentRef.setInput('inputId', 'enjoyment');
+    fixture.componentRef.setInput('label', 'How much did you enjoy it?');
     ratings = [];
     fixture.componentInstance.rating.subscribe((r) => ratings.push(r));
     fixture.detectChanges();
   });
 
-  it('rates in half stars, and the same click again clears it', () => {
+  it('rates in half stars, and the same click again changes nothing', () => {
+    expect(said()).toBe('Half stars count too');
     click(0.65);
     expect(stars()).toBe('fill fill fill half ');
+    expect(said()).toBe('3.5 out of 5');
+
     click(0.99);
     click(0.99);
-    expect(ratings).toEqual([3.5, 5, 0]);
-    expect(stars()).toBe('    ');
+    expect(ratings).toEqual([3.5, 5]);
+    expect(stars()).toBe('fill fill fill fill fill');
   });
 
   it('shows the rating under the mouse, but not under a finger', () => {
@@ -54,6 +58,7 @@ describe('RatingComponent', () => {
 
   it('takes keys through a range input that says the rating', () => {
     const range = query<HTMLInputElement>('input');
+    expect(range.getAttribute('aria-label')).toBe('How much did you enjoy it?');
     expect(range.getAttribute('aria-valuetext')).toBe('Not rated');
     range.value = '4.5';
     range.dispatchEvent(new Event('input'));
@@ -61,15 +66,5 @@ describe('RatingComponent', () => {
 
     expect(ratings).toEqual([4.5]);
     expect(range.getAttribute('aria-valuetext')).toBe('4.5 out of 5');
-  });
-
-  it('clears with a button, which leaves the focus on the rating', () => {
-    click(0.5);
-    query('button').click();
-    fixture.detectChanges();
-
-    expect(ratings).toEqual([2.5, 0]);
-    expect(query('button')).toBeNull();
-    expect(document.activeElement).toBe(query('input'));
   });
 });

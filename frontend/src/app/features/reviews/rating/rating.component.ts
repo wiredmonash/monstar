@@ -7,7 +7,7 @@ import { Component, input, model, signal } from '@angular/core';
   styleUrl: './rating.component.scss',
 })
 export class RatingComponent {
-  inputId = input.required<string>();
+  label = input.required<string>();
   rating = model(0);
 
   hovered = signal(0);
@@ -19,9 +19,8 @@ export class RatingComponent {
   }
 
   onClick(event: MouseEvent, stars: HTMLElement) {
-    const rating = this.ratingAt(event, stars);
     this.hovered.set(0);
-    this.rating.set(rating === this.rating() ? 0 : rating);
+    this.rating.set(this.ratingAt(event, stars));
   }
 
   onHover(event: PointerEvent, stars: HTMLElement) {

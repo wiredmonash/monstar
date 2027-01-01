@@ -13,6 +13,7 @@ import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { ReviewService } from '../review.service';
 import { ReviewFormComponent } from './review-form.component';
+import { Answers } from './review-form.types';
 
 @Component({ standalone: true, template: 'other page' })
 class OtherPageComponent {}
@@ -32,6 +33,10 @@ const saved = {
   relevancyRating: 0,
   unit: { unitCode: 'fit1045' },
 };
+
+const thisYear = new Date().getFullYear();
+
+const DRAFT_KEY = 'reviewDraft:u1:fit1045';
 
 const fail = (status: number) =>
   throwError(() => new HttpErrorResponse({ status }));
@@ -58,8 +63,13 @@ describe('ReviewFormComponent', () => {
     if (!element) throw new Error(`There is no ${selector}`);
     return element;
   };
-  const field = (id: string) =>
-    find<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
+  const text = (selector: string) =>
+    find(selector).textContent?.replace(/\s+/g, ' ').trim();
+  const question = () => text('.open h1');
+  const error = () => text('.open .error');
+  const textBox = () =>
+    find<HTMLInputElement | HTMLTextAreaElement>('.open .text');
+  const discard = () => page().querySelector('.discard');
 
   const settle = async () => {
     harness.detectChanges();
@@ -72,39 +82,82 @@ describe('ReviewFormComponent', () => {
     await settle();
   };
 
-  const type = async (id: string, text: string) => {
-    field(id).value = text;
-    field(id).dispatchEvent(new Event('input'));
-    await settle();
+  const openDraft = (draft: Partial<Answers>) => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    return open('/unit/fit1045/review');
   };
 
-  const pick = async (what: string, option: string) => {
-    find(`app-dropdown[name="${what}"] button`).click();
+  const press = async (selector: string) => {
+    find(selector).click();
     await settle();
-    Array.from(page().querySelectorAll<HTMLElement>('[role="option"]'))
-      .find((o) => o.textContent?.trim() === option)
+  };
+  const next = () => press('.open .next');
+
+  const pick = async (option: string) => {
+    Array.from(
+      page().querySelectorAll<HTMLElement>('.open label, [role="option"]')
+    )
+      .find((choice) => choice.textContent?.trim() === option)
       ?.click();
     await settle();
   };
 
-  const submit = async () => {
-    find('.submit').click();
+  const type = async (answer: string) => {
+    textBox().value = answer;
+    textBox().dispatchEvent(new Event('input'));
     await settle();
   };
 
-  const errors = () =>
-    Array.from(page().querySelectorAll('.error'), (e) => e.textContent?.trim());
+  const rate = async (rating: number) => {
+    const range = find<HTMLInputElement>('.open [type="range"]');
+    range.value = String(rating);
+    range.dispatchEvent(new Event('input'));
+    await settle();
+  };
 
-  const thisYear = new Date().getFullYear();
+  const steps = [
+    {
+      asks: 'What semester did you take this unit?',
+      missing: 'Pick a semester',
+      answer: () => pick('First semester'),
+    },
+    {
+      asks: 'What year did you take this unit?',
+      missing: 'Pick a year',
+      answer: () => pick(String(thisYear)),
+    },
+    {
+      asks: 'How much did you enjoy this unit?',
+      missing: 'Pick a rating',
+      answer: () => rate(4.5),
+    },
+    {
+      asks: 'How manageable was the unit content?',
+      missing: 'Pick a rating',
+      answer: () => rate(2),
+    },
+    {
+      asks: 'How useful was it for your future career or studies?',
+      missing: 'Pick a rating',
+      answer: () => rate(1.5),
+    },
+    {
+      asks: 'Describe your experience with this unit',
+      missing: 'Add a description',
+      answer: () => type('Lots of labs'),
+    },
+    {
+      asks: 'Give your review a title',
+      missing: 'Add a title',
+      answer: () => type('Fun'),
+    },
+  ];
 
   const fillIn = async () => {
-    await type('reviewTitle', 'Fun');
-    await type('reviewDescription', 'Lots of labs');
-    await pick('semester', 'First semester');
-    await pick('year', String(thisYear));
-    field('contentRating').value = '4.5';
-    field('contentRating').dispatchEvent(new Event('input'));
-    await settle();
+    for (const { answer } of steps) {
+      await answer();
+      await next();
+    }
   };
 
   const clearDrafts = () =>
@@ -155,6 +208,7 @@ describe('ReviewFormComponent', () => {
       details.push(detail);
     });
     harness = await RouterTestingHarness.create('/start');
+    harness.fixture.autoDetectChanges();
   });
 
   afterEach(clearDrafts);
@@ -188,22 +242,21 @@ describe('ReviewFormComponent', () => {
       validateSession.and.returnValue(new Subject());
       await open('/unit/fit1045/review');
       expect(path()).toBe('/unit/fit1045/review');
-      expect(page().querySelector('p-skeleton')).not.toBeNull();
+      expect(find('.notice [aria-label="Loading"]')).toBeDefined();
 
       user$.next(student);
       await settle();
-      expect(field('reviewTitle').value).toBe('');
+      expect(question()).toBe(steps[0].asks);
+      expect(page().querySelector('.notice')).toBeNull();
     });
 
-    it('starts empty, with the focus on the heading', async () => {
+    it('starts at the first question, with nothing picked', async () => {
       await open('/unit/FIT1045/review');
 
-      expect(document.activeElement?.textContent).toBe('Review for FIT1045');
-      expect(field('reviewTitle').value).toBe('');
-      expect(field('reviewDescription').value).toBe('');
-      expect(page().textContent).toContain('Select a semester');
-      expect(page().textContent).toContain('Select a year');
-      expect(find('.submit').textContent).toContain('Post');
+      expect(document.activeElement).toBe(find('.open h1'));
+      expect(question()).toBe(steps[0].asks);
+      expect(page().querySelector(':checked')).toBeNull();
+      expect(text('.open .top')).toBe('Back to FIT1045 1 of 8 Save and exit');
     });
 
     it('shows the 404 page for a unit that does not exist', async () => {
@@ -218,7 +271,7 @@ describe('ReviewFormComponent', () => {
       reviews.getReviewsByUser.and.returnValue(fail(500));
       await open('/unit/fit1045/review');
 
-      expect(page().textContent).toContain('could not be loaded');
+      expect(text('.notice')).toContain('could not be loaded');
     });
 
     it('opens your review when you already have one for the unit', async () => {
@@ -235,18 +288,25 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/start');
     });
 
-    it('fills every field with the review to edit', async () => {
+    it('shows every answer of the review to edit', async () => {
       reviews.getReviewsByUser.and.returnValue(of([saved]));
       await open('/unit/fit1045/review/r1');
 
-      expect(field('reviewTitle').value).toBe('Good unit');
-      expect(field('reviewDescription').value).toBe('Saved text');
-      expect(page().textContent).toContain('Second semester');
-      expect(page().textContent).toContain('2009');
-      expect(field('contentRating').value).toBe('4');
-      expect(field('facultyRating').value).toBe('3');
-      expect(field('relevancyRating').value).toBe('0');
-      expect(find('.submit').textContent).toContain('Edit');
+      expect(question()).toBe('Edit your review');
+      expect(
+        Array.from(page().querySelectorAll('.answer'), (answer) =>
+          answer.textContent?.trim()
+        )
+      ).toEqual([
+        'Second semester',
+        '2009',
+        '4',
+        '3',
+        'Not rated',
+        'Saved text',
+        'Good unit',
+      ]);
+      expect(text('.open .next')).toBe('Save changes');
     });
 
     for (const [what, url] of [
@@ -282,56 +342,131 @@ describe('ReviewFormComponent', () => {
     });
   });
 
-  describe('checking the answers', () => {
-    it('shows what is missing beside each field, and goes to the first', async () => {
+  describe('answering', () => {
+    it('asks one question at a time, and waits for each answer', async () => {
       await open('/unit/fit1045/review');
-      expect(errors()).toEqual(['', '', '', '']);
-      await type('reviewTitle', '  ');
-      await submit();
+      for (const { asks, missing, answer } of steps) {
+        expect(question()).toBe(asks);
+        expect(error()).toBe('');
 
-      expect(errors()).toEqual([
-        'Add a title',
-        'Add a description',
-        'Pick a semester',
-        'Pick a year',
-      ]);
-      expect(document.activeElement).toBe(field('reviewTitle'));
-      expect(field('reviewTitle').getAttribute('aria-invalid')).toBe('true');
+        await next();
+        expect(question()).toBe(asks);
+        expect(error()).toBe(missing);
+        expect(document.activeElement).toBe(
+          find('.open input, .open textarea')
+        );
+
+        await answer();
+        expect(error()).toBe('');
+        await next();
+      }
+
+      expect(question()).toBe('Check your review');
+      expect(document.activeElement).toBe(find('.open h1'));
       expect(reviews.createReview).not.toHaveBeenCalled();
+    });
 
-      await fillIn();
-      expect(errors()).toEqual(['', '', '', '']);
+    it('puts the cursor in the text box, unless that opens a keyboard', async () => {
+      const [mouse, touch] = [matchMedia('all'), matchMedia('not all')];
+      const pointer = spyOn(window, 'matchMedia').and.returnValue(mouse);
+      await openDraft({ description: 'Half a review' });
+      expect(document.activeElement).toBe(textBox());
+
+      pointer.and.returnValue(touch);
+      await open('/start');
+      await open('/unit/fit1045/review');
+      expect(document.activeElement).toBe(find('.open h1'));
+    });
+
+    it('takes the less common semesters from a list', async () => {
+      await open('/unit/fit1045/review');
+      await press('app-dropdown button');
+      await pick('Term 2');
+      expect(text('.semester .answer')).toBe('Term 2');
+      expect(text('app-dropdown')).toBe('Term 2');
+      expect(page().querySelector(':checked')).toBeNull();
+
+      await pick('Full year');
+      expect(text('.semester .answer')).toBe('Full year');
+      expect(text('app-dropdown')).toBe('Another one');
     });
 
     it('refuses special characters as soon as they are there', async () => {
-      await open('/unit/fit1045/review');
-      await type('reviewDescription', 'a/b <c>');
-      expect(errors()[1]).toBe('Remove / > <');
+      await openDraft({ description: 'Half a review' });
+      await type('a/b <c>');
+      expect(error()).toBe('Remove / > <');
+
+      await next();
+      expect(question()).toBe('Describe your experience with this unit');
     });
 
     it('counts near the limit, and refuses more without cutting it', async () => {
-      await open('/unit/fit1045/review');
-      const count = () => page().querySelector('.count')?.textContent;
-      await type('reviewTitle', 'a'.repeat(107));
-      expect(count()).toBeUndefined();
-      await type('reviewTitle', 'a'.repeat(120));
-      expect(count()).toBe('120 / 120');
-      expect(errors()[0]).toBe('');
+      await openDraft({ title: 'Fun' });
+      await type('a'.repeat(107));
+      expect(text('.open .actions')).toBe('Next');
+      await type('a'.repeat(120));
+      expect(text('.open .actions')).toBe('Next 120 of 120 characters');
+      expect(error()).toBe('');
 
-      await type('reviewTitle', 'a'.repeat(121));
-      expect(count()).toBe('121 / 120');
-      expect(errors()[0]).toBe('Too long');
-      expect(field('reviewTitle').value.length).toBe(121);
+      await type('a'.repeat(121));
+      expect(text('.open .actions')).toBe('Next 121 of 120 characters');
+      expect(error()).toBe('Too long');
+      expect(textBox().value.length).toBe(121);
     });
 
     it('lets an old review keep its long text and characters', async () => {
       const old = { ...saved, description: 'a/b'.repeat(2000) };
       reviews.getReviewsByUser.and.returnValue(of([old]));
       await open('/unit/fit1045/review/r1');
-      await type('reviewTitle', 'New title');
-      await submit();
+      await press('.title .change');
+      await type('New title');
+      await next();
+      await next();
 
       expect(reviews.editReview).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns to the last page after a change', async () => {
+      await open('/unit/fit1045/review');
+      await fillIn();
+      await press('.year .change');
+      expect(question()).toBe('What year did you take this unit?');
+
+      await pick(String(thisYear - 1));
+      await next();
+      expect(question()).toBe('Check your review');
+      expect(text('.year .answer')).toBe(String(thisYear - 1));
+    });
+
+    it('opens the question that still needs an answer instead of posting', async () => {
+      await open('/unit/fit1045/review');
+      await fillIn();
+      await press('.description .change');
+      await type('  ');
+      await press('.open .top button');
+      expect(question()).toBe(steps[4].asks);
+      await next();
+      await next();
+
+      expect(question()).toBe('Describe your experience with this unit');
+      expect(error()).toBe('Add a description');
+      expect(reviews.createReview).not.toHaveBeenCalled();
+    });
+
+    it('cuts a long review on the last page, until you open it', async () => {
+      await openDraft({ title: 'Fun', description: 'Lots of labs' });
+      await next();
+      expect(page().querySelector('.more')).toBeNull();
+
+      await press('.description .change');
+      await type('Lots of labs. '.repeat(200));
+      await next();
+      const cut = find('.words').clientHeight;
+      expect(text('.more')).toBe('Show more');
+
+      await press('.more');
+      expect(find('.words').clientHeight).toBeGreaterThan(cut * 2);
+      expect(text('.more')).toBe('Show less');
     });
   });
 
@@ -341,26 +476,25 @@ describe('ReviewFormComponent', () => {
       reviews.createReview.and.returnValue(answer);
       await open('/unit/fit1045/review');
       await fillIn();
-      await submit();
-      await submit();
+      await next();
+      await next();
 
-      expect(reviews.createReview).toHaveBeenCalledOnceWith(
-        'fit1045',
-        jasmine.objectContaining({
-          author: 'u1',
-          title: 'Fun',
-          description: 'Lots of labs',
-          semester: 'First semester',
-          year: thisYear,
-          grade: null,
-          contentRating: 4.5,
-          facultyRating: 0,
-          relevancyRating: 0,
-          overallRating: 4.5,
-        })
-      );
+      expect(reviews.createReview).toHaveBeenCalledOnceWith('fit1045', {
+        _id: '',
+        author: 'u1',
+        title: 'Fun',
+        description: 'Lots of labs',
+        semester: 'First semester',
+        year: thisYear,
+        grade: null,
+        contentRating: 4.5,
+        facultyRating: 2,
+        relevancyRating: 1.5,
+        overallRating: 2.7,
+      });
       expect(path()).toBe('/unit/fit1045/review');
-      expect(field('reviewTitle').closest('[inert]')).not.toBeNull();
+      await press('.title .change');
+      expect(question()).toBe('Check your review');
 
       answer.next({ _id: 'new' });
       await settle();
@@ -368,15 +502,17 @@ describe('ReviewFormComponent', () => {
       expect(toasts).toEqual(['Review submitted!']);
       expect(addReview).toHaveBeenCalledOnceWith('new');
       expect(reviews.savedId).toBe('new');
-      expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     });
 
     it('returns to the profile when an edit began there', async () => {
       reviews.getReviewsByUser.and.returnValue(of([saved]));
       await open('/user/abcd0001');
       await open('/unit/fit1045/review/r1', { back: true });
-      await type('reviewTitle', 'Better title');
-      await submit();
+      await press('.title .change');
+      await type('Better title');
+      await next();
+      await next();
       await settle();
 
       expect(reviews.editReview).toHaveBeenCalledOnceWith(
@@ -394,21 +530,21 @@ describe('ReviewFormComponent', () => {
       expect(addReview).not.toHaveBeenCalled();
     });
 
-    it('keeps the text and can try again when saving fails', async () => {
+    it('keeps the answers and can try again when saving fails', async () => {
       reviews.createReview.and.returnValue(fail(500));
       await open('/unit/fit1045/review');
       await fillIn();
-      await submit();
+      await next();
 
       expect(toasts).toEqual(['Review not posted']);
-      expect(page().querySelector('[inert]')).toBeNull();
-      expect(field('reviewDescription').value).toBe('Lots of labs');
-      expect(localStorage.getItem('reviewDraft:u1:fit1045')).toContain('labs');
+      expect(question()).toBe('Check your review');
+      expect(text('.description .answer')).toBe('Lots of labs');
+      expect(localStorage.getItem(DRAFT_KEY)).toContain('labs');
 
       const cleared = jasmine.createSpy();
       TestBed.inject(MessageService).clearObserver.subscribe(cleared);
       reviews.createReview.and.returnValue(of({ _id: 'new' }));
-      await submit();
+      await next();
       expect(cleared).toHaveBeenCalledTimes(1);
       expect(reviews.createReview).toHaveBeenCalledTimes(2);
     });
@@ -417,7 +553,7 @@ describe('ReviewFormComponent', () => {
       reviews.createReview.and.returnValue(fail(409));
       await open('/unit/fit1045/review');
       await fillIn();
-      await submit();
+      await next();
 
       expect(details).toEqual(['You have already reviewed this unit']);
     });
@@ -427,52 +563,47 @@ describe('ReviewFormComponent', () => {
       reviews.createReview.and.returnValue(answer);
       await open('/unit/fit1045/review');
       await fillIn();
-      await submit();
+      await next();
       await open('/list');
       answer.next({ _id: 'new' });
       await settle();
 
       expect(path()).toBe('/list');
       expect(toasts).toEqual(['Review submitted!']);
-      expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     });
   });
 
   describe('leaving without saving', () => {
-    const draft = () => page().querySelector('.draft');
-
-    it('brings the text back, until it is discarded', async () => {
+    it('comes back to the same question, until the draft is discarded', async () => {
       await open('/unit/fit1045/review');
-      expect(draft()).toBeNull();
-      await type('reviewDescription', 'Half a review');
+      expect(discard()).toBeNull();
+      await pick('Full year');
+      await next();
+      await pick(String(thisYear));
       await open('/start');
       await open('/unit/fit1045/review');
 
-      expect(draft()).not.toBeNull();
-      expect(field('reviewDescription').value).toBe('Half a review');
+      expect(question()).toBe('What year did you take this unit?');
+      expect(text('.semester .answer')).toBe('Full year');
+      expect(page().querySelectorAll(':checked').length).toBe(2);
 
-      find('.draft button').click();
-      await settle();
-      expect(field('reviewDescription').value).toBe('');
-      expect(draft()).toBeNull();
-      expect(document.activeElement?.tagName).toBe('H1');
-      expect(localStorage.getItem('reviewDraft:u1:fit1045')).toBeNull();
+      await press('.open .discard');
+      expect(question()).toBe(steps[0].asks);
+      expect(page().querySelector(':checked')).toBeNull();
+      expect(discard()).toBeNull();
+      expect(document.activeElement).toBe(find('.open h1'));
+      expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     });
 
     it('brings back every answer', async () => {
       await open('/unit/fit1045/review');
       await fillIn();
-      for (const [id, rating] of [
-        ['facultyRating', '2'],
-        ['relevancyRating', '1.5'],
-      ]) {
-        field(id).value = rating;
-        field(id).dispatchEvent(new Event('input'));
-      }
-      await settle();
       await open('/start');
       await open('/unit/fit1045/review');
-      await submit();
+      expect(question()).toBe('Give your review a title');
+      await next();
+      await next();
 
       expect(reviews.createReview).toHaveBeenCalledOnceWith(
         'fit1045',
@@ -491,52 +622,66 @@ describe('ReviewFormComponent', () => {
     it('does not undo what was saved on another device since', async () => {
       reviews.getReviewsByUser.and.returnValue(of([saved]));
       await open('/unit/fit1045/review/r1');
-      await type('reviewTitle', 'Better title');
+      await press('.title .change');
+      await type('Better title');
       await open('/start');
       reviews.getReviewsByUser.and.returnValue(
         of([{ ...saved, description: 'Newer text', year: 2010 }])
       );
       await open('/unit/fit1045/review/r1');
 
-      expect(field('reviewTitle').value).toBe('Better title');
-      expect(field('reviewDescription').value).toBe('Newer text');
-      expect(page().textContent).toContain('2010');
+      expect(text('.title .answer')).toBe('Better title');
+      expect(text('.description .answer')).toBe('Newer text');
+      expect(text('.year .answer')).toBe('2010');
     });
 
     it('ignores a draft that someone changed by hand', async () => {
       localStorage.setItem(
-        'reviewDraft:u1:fit1045',
+        DRAFT_KEY,
         '{"title":null,"year":2024,"description":"Mine"}'
       );
       await open('/unit/fit1045/review');
 
-      expect(field('reviewTitle').value).toBe('');
-      expect(field('reviewDescription').value).toBe('Mine');
+      expect(text('.title .answer')).toBe('');
+      expect(text('.year .answer')).toBe('');
+      expect(textBox().value).toBe('Mine');
     });
 
     it('keeps it through a session that ends', async () => {
       await open('/unit/fit1045/review');
-      await type('reviewDescription', 'Half a review');
+      await pick('Full year');
       user$.next(null);
       await settle();
       expect(path()).toBe('/auth');
 
       user$.next(student);
       await open('/unit/fit1045/review');
-      expect(field('reviewDescription').value).toBe('Half a review');
+      expect(text('.semester .answer')).toBe('Full year');
     });
 
     it('never shows it to another account or on another unit', async () => {
-      await open('/unit/fit1045/review');
-      await type('reviewDescription', 'Half a review');
+      await openDraft({ description: 'Half a review' });
+      expect(discard()).not.toBeNull();
       await open('/start');
       await open('/unit/fit2004/review');
-      expect(draft()).toBeNull();
+      expect(discard()).toBeNull();
 
       user$.next({ _id: 'u2' });
       await open('/start');
       await open('/unit/fit1045/review');
-      expect(draft()).toBeNull();
+      expect(discard()).toBeNull();
+    });
+
+    it('says that a draft is saved, if there is one', async () => {
+      await open('/unit/fit1045/review');
+      await press('.open .exit');
+      expect(path()).toBe('/unit/fit1045');
+      expect(toasts).toEqual([]);
+
+      await open('/unit/fit1045/review');
+      await pick('Full year');
+      await press('.open .exit');
+      expect(toasts).toEqual(['Draft saved']);
     });
   });
 });

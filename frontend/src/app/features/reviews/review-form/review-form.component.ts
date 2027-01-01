@@ -27,7 +27,6 @@ import { BASE_URL } from '@shared/constants';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { MessageService } from 'primeng/api';
-import { SkeletonModule } from 'primeng/skeleton';
 import {
   catchError,
   distinctUntilChanged,
@@ -55,6 +54,62 @@ import { Answers } from './review-form.types';
 
 const FORBIDDEN = ['{', '}', '/', '>', '<', '+', '\\', '*'];
 
+const [COMMON, ...OTHERS] = SEMESTER_GROUPS;
+
+const QUESTIONS = [
+  {
+    field: 'semester',
+    name: 'Semester',
+    text: 'What semester did you take this unit?',
+    missing: 'Pick a semester',
+    robot: 'default-640',
+  },
+  {
+    field: 'year',
+    name: 'Year',
+    text: 'What year did you take this unit?',
+    missing: 'Pick a year',
+    robot: 'study-256',
+  },
+  {
+    field: 'contentRating',
+    name: 'Enjoyment',
+    text: 'How much did you enjoy this unit?',
+    missing: 'Pick a rating',
+    robot: 'default-640',
+  },
+  {
+    field: 'facultyRating',
+    name: 'Simplicity',
+    text: 'How manageable was the unit content?',
+    missing: 'Pick a rating',
+    robot: 'default-640',
+  },
+  {
+    field: 'relevancyRating',
+    name: 'Usefulness',
+    text: 'How useful was it for your future career or studies?',
+    missing: 'Pick a rating',
+    robot: 'default-640',
+  },
+  {
+    field: 'description',
+    name: 'Your review',
+    text: 'Describe your experience with this unit',
+    missing: 'Add a description',
+    robot: 'study-256',
+    maxLength: REVIEW_MAX_LENGTHS.description,
+  },
+  {
+    field: 'title',
+    name: 'Title',
+    text: 'Give your review a title',
+    missing: 'Add a title',
+    robot: 'nerd-256',
+    maxLength: REVIEW_MAX_LENGTHS.title,
+  },
+] as const;
+
 const toAnswers = (review?: IReviewFullyPopulated): Answers => ({
   title: review?.title ?? '',
   description: review?.description ?? '',
@@ -73,16 +128,26 @@ const toAnswers = (review?: IReviewFullyPopulated): Answers => ({
     FormsModule,
     NgTemplateOutlet,
     RatingComponent,
-    SkeletonModule,
     UpperCasePipe,
   ],
   templateUrl: './review-form.component.html',
   styleUrl: './review-form.component.scss',
+  host: { '(window:resize)': 'measure()' },
 })
 export class ReviewFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   unitCode = (this.route.snapshot.paramMap.get('unitcode') ?? '').toLowerCase();
   reviewId = this.route.snapshot.paramMap.get('reviewId');
+
+  readonly questions = QUESTIONS;
+  readonly semesters = COMMON.items;
+  readonly otherSemesters = OTHERS;
+  readonly years = Array.from({ length: 11 }, (_, ago) =>
+    String(new Date().getFullYear() - ago)
+  );
+
+  step = signal(this.reviewId ? QUESTIONS.length : 0);
+  private furthestStep = 0;
 
   answers = signal<Answers | undefined>(undefined);
   private original = toAnswers();
@@ -91,32 +156,33 @@ export class ReviewFormComponent implements OnInit {
 
   loadFailed = signal(false);
   draftRestored = signal(false);
-  submitted = signal(false);
+  nextPressed = signal(false);
   saving = signal(false);
+  isLong = signal(false);
+  expanded = signal(false);
 
-  errors = computed((): Partial<Record<keyof Answers, string>> => {
-    const answers = this.answers();
-    if (!answers) return {};
-    const { title, description, semester, year } = answers;
-    const missing = (answer: string, error: string) =>
-      this.submitted() && !answer.trim() ? error : undefined;
-    return {
-      title: this.textError('title', title) ?? missing(title, 'Add a title'),
-      description:
-        this.textError('description', description) ??
-        missing(description, 'Add a description'),
-      semester: missing(semester, 'Pick a semester'),
-      year: missing(year, 'Pick a year'),
-    };
+  otherSemester = computed(() => {
+    const semester = this.answers()?.semester;
+    return COMMON.items.some((item) => item === semester) ? '' : semester;
   });
 
-  readonly maxLengths = REVIEW_MAX_LENGTHS;
-  readonly semesters = SEMESTER_GROUPS;
-  readonly years = Array.from({ length: 11 }, (_, ago) =>
-    String(new Date().getFullYear() - ago)
-  );
+  error = computed(() => {
+    const question = QUESTIONS.at(this.step());
+    const problem = question && this.problemWith(question);
+    return problem !== question?.missing || this.nextPressed() ? problem : '';
+  });
 
-  private heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  count = computed(() => {
+    const question = QUESTIONS.at(this.step());
+    if (!question || !('maxLength' in question)) return '';
+    const { field, maxLength } = question;
+    const length = this.answers()?.[field].length ?? 0;
+    return length >= maxLength * 0.9
+      ? `${length} of ${maxLength} characters`
+      : '';
+  });
+
+  private words = viewChild<ElementRef<HTMLElement>>('words');
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
@@ -138,7 +204,6 @@ export class ReviewFormComponent implements OnInit {
       this.destroyed = true;
       this.seo.clear();
     });
-    afterNextRender(() => this.focusHeading());
     this.route.paramMap
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => this.document.location.reload());
@@ -211,9 +276,19 @@ export class ReviewFormComponent implements OnInit {
     }
 
     this.original = toAnswers(this.saved);
-    const draft = readDraft(this.draftKey, this.original);
+    this.begin(readDraft(this.draftKey, this.original));
+  }
+
+  private begin(draft: Partial<Answers> | null) {
+    const answers = { ...this.original, ...draft };
+    const lastAnswered = QUESTIONS.map(
+      ({ field }) => !!answers[field]
+    ).lastIndexOf(true);
+
+    this.answers.set(answers);
+    this.furthestStep = 0;
+    this.open(this.saved ? QUESTIONS.length : Math.max(lastAnswered, 0));
     this.draftRestored.set(!!draft);
-    this.answers.set({ ...this.original, ...draft });
   }
 
   private signIn() {
@@ -234,42 +309,88 @@ export class ReviewFormComponent implements OnInit {
     this.router.navigate(['/not-found'], { skipLocationChange: true });
   }
 
-  answer(change: Partial<Answers>) {
+  open(step: number) {
+    if (this.saving()) return;
+    this.step.set(step);
+    this.furthestStep = Math.max(this.furthestStep, step);
+    this.nextPressed.set(false);
+    this.draftRestored.set(false);
+    this.expanded.set(false);
+    afterNextRender(
+      () => {
+        this.measure();
+        this.focusPage();
+      },
+      { injector: this.injector }
+    );
+  }
+
+  next() {
+    this.nextPressed.set(true);
+    if (this.error()) this.focusPage();
+    else this.open(Math.max(this.step() + 1, this.furthestStep));
+  }
+
+  answer<Field extends keyof Answers>(field: Field, value: Answers[Field]) {
     const answers = this.answers();
     if (!answers) return;
-    const changed = { ...answers, ...change };
+    const changed = { ...answers, [field]: value };
     this.answers.set(changed);
+    this.draftRestored.set(false);
     storeDraft(this.draftKey, changed, this.original);
   }
 
   discardDraft() {
     dropDraft(this.draftKey);
-    this.answers.set(this.original);
-    this.draftRestored.set(false);
-    this.submitted.set(false);
-    this.focusHeading();
+    this.begin(null);
   }
 
-  private textError(field: 'title' | 'description', text: string) {
-    const before = this.original[field];
+  robot({ field, robot }: (typeof QUESTIONS)[number]) {
+    const answer = this.answers()?.[field];
+    if (typeof answer !== 'number' || !answer) return robot;
+    return answer > 3 ? 'cool-448' : 'fine-448';
+  }
+
+  measure() {
+    const words = this.words()?.nativeElement;
+    if (!words || this.expanded()) return;
+    this.isLong.set(words.scrollHeight > words.clientHeight + 4);
+  }
+
+  private focusPage() {
+    const page = this.host.nativeElement.querySelector('.open');
+    const field = page?.querySelector<HTMLElement>('input, textarea');
+    const canType =
+      field?.matches('.text') && matchMedia('(pointer: fine)').matches;
+    const target =
+      this.error() || canType ? field : page?.querySelector<HTMLElement>('h1');
+    target?.focus({ preventScroll: !this.error() });
+  }
+
+  private problemWith(question: (typeof QUESTIONS)[number]) {
+    const answer = this.answers()?.[question.field];
+    const before = this.original[question.field];
+    if (this.saved && answer === before) return '';
+    if (typeof answer !== 'string') return answer ? '' : question.missing;
+    if (!answer.trim()) return question.missing;
+
     const added = FORBIDDEN.filter(
-      (char) => text.includes(char) && !before.includes(char)
+      (char) => answer.includes(char) && !String(before).includes(char)
     );
     if (added.length) return `Remove ${added.join(' ')}`;
-    if (text !== before && text.length > this.maxLengths[field])
-      return 'Too long';
-    return undefined;
+    return 'maxLength' in question && answer.length > question.maxLength
+      ? 'Too long'
+      : '';
   }
 
   submit() {
     const answers = this.answers();
     if (this.saving() || !answers) return;
-    this.submitted.set(true);
     const { semester } = answers;
-    if (!semester || Object.values(this.errors()).some(Boolean)) {
-      afterNextRender(() => this.focusFirstError(), {
-        injector: this.injector,
-      });
+    const wrong = QUESTIONS.findIndex((question) => this.problemWith(question));
+    if (!semester || wrong >= 0) {
+      this.open(Math.max(wrong, 0));
+      this.nextPressed.set(true);
       return;
     }
 
@@ -339,23 +460,23 @@ export class ReviewFormComponent implements OnInit {
     };
   }
 
+  exit() {
+    if (!this.saving() && readDraft(this.draftKey, this.original))
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Draft saved',
+        detail: this.reviewId
+          ? 'Your review stays as it was until you save the changes'
+          : 'You can finish it later in this browser',
+      });
+    this.leave();
+  }
+
   leave() {
     if (this.canGoBack) this.location.back();
     else
       this.router.navigate(['/unit', this.unitCode], {
         replaceUrl: true,
       });
-  }
-
-  private focusHeading() {
-    this.heading().nativeElement.focus({ preventScroll: true });
-  }
-
-  private focusFirstError() {
-    const block = this.host.nativeElement.querySelector('.block.invalid');
-    block?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    block
-      ?.querySelector<HTMLElement>('input, textarea, button')
-      ?.focus({ preventScroll: true });
   }
 }

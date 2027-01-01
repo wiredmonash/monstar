@@ -74,6 +74,7 @@ export const routes: Routes = [
       import('@features/reviews/review-form/review-form.component').then(
         (m) => m.ReviewFormComponent
       ),
+    resolve: { robot: () => loadPageAssets(['emotes/emote-default-640.webp']) },
     data: { hideFooter: true },
   },
   {
@@ -82,6 +83,7 @@ export const routes: Routes = [
       import('@features/reviews/review-form/review-form.component').then(
         (m) => m.ReviewFormComponent
       ),
+    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-448.webp']) },
     data: { hideFooter: true },
   },
   {
