@@ -13,9 +13,11 @@ import (
 )
 
 var (
-	unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
-	inlineTag   = regexp.MustCompile(`(?i)</?(a|abbr|b|em|font|i|s|small|span|strong|sub|sup|u)(\s[^>]*)?>`)
-	otherTag    = regexp.MustCompile(`</?[a-zA-Z][^>]*>`)
+	unitPattern      = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
+	inlineTag        = regexp.MustCompile(`(?i)</?(a|abbr|b|em|font|i|s|small|span|strong|sub|sup|u)(\s[^>]*)?>`)
+	otherTag         = regexp.MustCompile(`</?[a-zA-Z][^>]*>`)
+	lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
+	listItem         = regexp.MustCompile(`<li>(.*?)</li>`)
 )
 
 func pullHandbookRequisites(handbookDict map[string]interface{}) map[string]bool {
@@ -238,6 +240,35 @@ func possiblyExam(assessment map[string]interface{}) string {
 	return examType.(string)
 }
 
+func assessmentName(assessment map[string]interface{}) string {
+	own, _ := assessment["name"].(string)
+	words := strings.Fields(lengthInBrackets.ReplaceAllString(own, " "))
+	if len(words) > 0 {
+		return strings.Join(words, " ")
+	}
+	assessmentType, _ := assessment["assessment_type"].(map[string]interface{})
+	label, _ := assessmentType["label"].(string)
+	return label
+}
+
+func assessmentWeight(assessment map[string]interface{}) interface{} {
+	text, _ := assessment["weight"].(string)
+	weight, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		return nil
+	}
+	return weight
+}
+
+func assessmentOfferings(assessment map[string]interface{}) []string {
+	var offerings []string
+	list, _ := assessment["offerings_formatted"].(string)
+	for _, item := range listItem.FindAllStringSubmatch(list, -1) {
+		offerings = append(offerings, item[1])
+	}
+	return offerings
+}
+
 func formatAssessment(raw_assessment interface{}) map[string]interface{} {
 	var assessment, ok = raw_assessment.(map[string]interface{})
 
@@ -245,14 +276,30 @@ func formatAssessment(raw_assessment interface{}) map[string]interface{} {
 		return nil
 	}
 
+	hurdle, _ := assessment["hurdle_type"].(map[string]interface{})
+
 	return map[string]interface{}{
-		"name": assessment["assessment_name"].(string),
-		"type": possiblyExam(assessment),
+		"name":      assessmentName(assessment),
+		"type":      possiblyExam(assessment),
+		"weight":    assessmentWeight(assessment),
+		"hurdle":    hurdle["value"],
+		"offerings": assessmentOfferings(assessment),
 	}
+}
+
+func assessmentNumber(raw_assessment interface{}) int {
+	assessment, _ := raw_assessment.(map[string]interface{})
+	text, _ := assessment["number"].(string)
+	number, _ := strconv.Atoi(text)
+	return number
 }
 
 func getAssessments(raw_assessments []interface{}) []map[string]interface{} {
 	var assessments []map[string]interface{}
+
+	sort.SliceStable(raw_assessments, func(i, j int) bool {
+		return assessmentNumber(raw_assessments[i]) < assessmentNumber(raw_assessments[j])
+	})
 
 	for _, assessment := range raw_assessments {
 		assessments = append(assessments, formatAssessment(assessment))

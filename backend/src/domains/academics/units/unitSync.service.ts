@@ -34,6 +34,15 @@ export interface ScrapedUnit {
     /** Rules that are only text. Units without any, and older files, lack it. */
     written?: string[];
   } | null;
+  assessments?:
+    | {
+        name: string;
+        type: string;
+        weight: number | null;
+        hurdle: string | null;
+        offerings: string[] | null;
+      }[]
+    | null;
 }
 
 // Everything loaded before the sync recorded years came from the 2024 handbook
@@ -71,6 +80,7 @@ class UnitSyncService {
       cpRequired: unit.requisites?.cp_required ?? 0,
       written: unit.requisites?.written ?? [],
     },
+    assessments: unit.assessments ?? [],
   });
 
   /**
@@ -197,6 +207,7 @@ class UnitSyncService {
       `| Renamed | ${renamed.length} |`,
       `| Offerings changed | ${changed('offerings').length} |`,
       `| Requisites changed | ${changed('requisites').length} |`,
+      `| Assessments changed | ${changed('assessments').length} |`,
       '',
       ...list(
         'Units gone from the handbook',

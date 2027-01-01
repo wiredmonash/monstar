@@ -7,8 +7,10 @@
   @if (state) {
     <app-profile-panel
       [state]="state"
+      [logoutStep]="logoutStep()"
       (usernameSaved)="onUsernameSaved($event)"
       (logoutPressed)="logout()"
+      (logoutEverywherePressed)="logout(true)"
       (deleteAccountPressed)="deleteAccount()"
     />
   } @else {
@@ -24,13 +26,19 @@
   }
 
   <!-- Contributions panel RHS -->
-  <div class="right">
+  <div #contributions class="right" tabindex="-1">
+    @if (state?.isCurrentUser) {
+      <app-grades-summary />
+    }
     <h2>
       {{
         state?.isCurrentUser ? 'Your amazing contributions' : 'Contributions'
       }}
     </h2>
     @if (state) {
+      @if (state.showFinishedUnits) {
+        <app-finished-units [reviews]="state.reviews" />
+      }
       @for (review of state.reviews; track review._id) {
         <div class="review-group">
           <div class="unit-title-header">
@@ -38,7 +46,6 @@
             <p>{{ review.unit.name }}</p>
           </div>
           <app-review-card
-            class="review"
             [review]="review"
             [unit]="review.unit"
             [variant]="'profile'"

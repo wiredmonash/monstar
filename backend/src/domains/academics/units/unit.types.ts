@@ -25,4 +25,5 @@ type Conditions<T> = { [K in keyof T]?: T[K] | QuerySelector<T[K] | null> };
 export type OfferingQuery = Conditions<IUnitLean['offerings'][number]>;
 export type UnitQuery = Conditions<IUnitLean> & {
   $or?: Conditions<IUnitLean>[];
+  $nor?: Conditions<IUnitLean>[];
 };
