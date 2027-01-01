@@ -142,17 +142,4 @@ export const CAMPUSES = [
   'Wonthaggi',
 ] as const;
 
-export const FACULTIES = [
-  'Art, Design and Architecture',
-  'Arts',
-  'Business and Economics',
-  'Education',
-  'Engineering',
-  'Information Technology',
-  'Law',
-  'Medicine, Nursing and Health Sciences',
-  'Pharmacy and Pharmaceutical Sciences',
-  'Science',
-] as const;
-
 export type IUnitCardEnum = 'most-reviews' | 'controversial' | 'wam-booster';

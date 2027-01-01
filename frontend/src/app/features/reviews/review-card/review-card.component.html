@@ -225,8 +225,6 @@
                       (click)="
                         state && !state.isAuthor ? toggleReaction('like') : null
                       "
-                      (mouseover)="hoveringLike = true"
-                      (mouseleave)="hoveringLike = false"
                       [ngStyle]="{
                         color: state?.liked
                           ? 'rgb(72, 158, 60)'
@@ -264,8 +262,6 @@
                           ? toggleReaction('dislike')
                           : null
                       "
-                      (mouseover)="hoveringDislike = true"
-                      (mouseleave)="hoveringDislike = false"
                       [style]="{
                         color: state?.disliked
                           ? 'rgb(221, 90, 124)'

@@ -38,7 +38,6 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'
 })
 export class AppComponent implements OnInit {
-  title = 'frontend';
   showFooter: boolean = true;
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
 
