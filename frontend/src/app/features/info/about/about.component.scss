@@ -217,12 +217,12 @@ path {
       color: white;
       stroke-width: 4.5;
     }
-  }
 
-  .lines {
-    color: inherit;
-    stroke-width: 1;
-    opacity: 0.5;
+    &.lines {
+      color: inherit;
+      stroke-width: 1;
+      opacity: 0.5;
+    }
   }
 
   .spark {
