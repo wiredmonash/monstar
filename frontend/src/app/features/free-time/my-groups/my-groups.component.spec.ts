@@ -47,7 +47,7 @@ describe('MyGroupsComponent', () => {
 
   it('makes the first group: a name, the timetable, and on to the group', async () => {
     const store = draw({});
-    await TestBed.inject(Router).navigateByUrl('/free-time');
+    await TestBed.inject(Router).navigateByUrl('/free-time?fbclid=1');
     store.create.and.resolveTo({ id: 'made', key: 'its-key' });
     type('[aria-label="Group name"]', '  Study group ');
     await press('Next');

@@ -62,8 +62,9 @@ export class MyGroupsComponent {
 
   protected create() {
     return this.attempt('The group was not made', async () => {
+      const { url } = this.router;
       const { id, key } = await this.store.create(this.newGroup);
-      if (this.router.url === '/free-time')
+      if (this.router.url === url)
         await this.router.navigate(['/free-time', id], { fragment: key });
     });
   }
