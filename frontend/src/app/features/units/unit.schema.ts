@@ -33,6 +33,7 @@ interface BaseUnit {
   avgRelevancyRating: number;
   avgFacultyRating: number;
   avgContentRating: number;
+  betterHandbookRatings?: number[];
 
   level: number;
   creditPoints: number;
@@ -70,6 +71,7 @@ export type UnitCardData = Pick<
   | 'name'
   | 'reviews'
   | 'avgOverallRating'
+  | 'betterHandbookRatings'
   | 'tags'
   | 'handbookYear'
   | 'discontinued'

@@ -13,6 +13,18 @@ class TagManager {
     try {
       const [top] = await Review.aggregate([
         { $group: { _id: '$unit', reviewCount: { $sum: 1 } } },
+        {
+          $unionWith: {
+            coll: Unit.collection.name,
+            pipeline: [
+              { $match: { betterHandbookRatings: { $exists: true } } },
+              {
+                $project: { reviewCount: { $size: '$betterHandbookRatings' } },
+              },
+            ],
+          },
+        },
+        { $group: { _id: '$_id', reviewCount: { $sum: '$reviewCount' } } },
         { $match: { reviewCount: { $gte: threshold } } },
         { $sort: { reviewCount: -1, _id: 1 } },
         { $limit: 1 },

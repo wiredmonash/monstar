@@ -38,6 +38,20 @@ class NotificationController {
       .status(200)
       .json({ message: 'Notification successfully deleted' });
   });
+
+  static clear = asyncHandler(async (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'You are not authenticated' });
+    }
+
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) {
+      return res.status(400).json({ error: 'ids must be a list' });
+    }
+
+    await NotificationService.deleteMany(ids, req.user.id);
+    return res.status(200).json({ message: 'Notifications cleared' });
+  });
 }
 
 export default NotificationController;

@@ -57,6 +57,14 @@ describe('unitJsonLd', () => {
     expect(JSON.stringify(data)).not.toContain('jdoe');
   });
 
+  it("gives Google only MonSTAR's own rating", () => {
+    const own = unit([{ overallRating: 4.3, createdAt: '2026-03-02' }]);
+    const data = unitJsonLd({ ...own, betterHandbookRatings: [1, 1] }, '');
+
+    expect(data.aggregateRating?.ratingValue).toBe(4.3);
+    expect(data.aggregateRating?.reviewCount).toBe(1);
+  });
+
   it('leaves out rating and reviews when the unit has none', () => {
     const data = unitJsonLd(unit([]), 'https://monstar.wired.org.au/unit/x');
 

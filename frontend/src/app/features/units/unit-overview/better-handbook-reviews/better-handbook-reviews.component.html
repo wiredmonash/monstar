@@ -1,0 +1,74 @@
+@if (reviews().length) {
+  <section aria-labelledby="better-handbook">
+    <header>
+      <img src="logos/better-handbook.svg" alt="" width="40" height="40" />
+      <h2 id="better-handbook">The Better Handbook</h2>
+      <p>Another site where students review units.</p>
+    </header>
+
+    @for (review of reviews(); track review.id) {
+      @let start = shorten(review.text);
+      @let open = openIds().includes(review.id);
+
+      <article>
+        <h3>{{ review.title }}</h3>
+        <p class="written">
+          Completed {{ review.yearCompleted }}, written
+          {{ review.createdAt | date: 'd MMM y' }}
+        </p>
+
+        <p class="text">{{ open ? review.text : start }}</p>
+        @if (start !== review.text) {
+          <button type="button" (click)="toggle(review.id)">
+            Show {{ open ? 'less' : 'more' }}
+          </button>
+        }
+
+        <dl>
+          <div>
+            <dt>Overall</dt>
+            <dd>
+              <span
+                role="img"
+                [attr.aria-label]="review.overallRating + ' out of 5'"
+              >
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <i
+                    class="bi"
+                    [class]="
+                      star > review.overallRating ? 'bi-star' : 'bi-star-fill'
+                    "
+                  ></i>
+                }
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Teaching</dt>
+            <dd>{{ review.teachingRating }} / 5</dd>
+          </div>
+          <div>
+            <dt>Content</dt>
+            <dd>{{ review.contentRating }} / 5</dd>
+          </div>
+          <div>
+            <dt>Difficulty</dt>
+            <dd>{{ difficulties[review.difficultyRating - 1] }}</dd>
+          </div>
+          <div>
+            <dt>Workload</dt>
+            <dd>{{ workloads[review.workloadRating - 1] }}</dd>
+          </div>
+        </dl>
+
+        <a
+          href="https://thebetterhandbook.com.au/universities/monash-university/units/{{
+            review.unitCode
+          }}#review-{{ review.id }}"
+          target="_blank"
+          >Read it on The Better Handbook</a
+        >
+      </article>
+    }
+  </section>
+}

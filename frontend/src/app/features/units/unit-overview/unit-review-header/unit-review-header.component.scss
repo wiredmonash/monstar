@@ -132,9 +132,8 @@
     align-items: center;
     margin: 0 auto;
 
-    p-overlayPanel {
-      display: none;
-      position: absolute;
+    .sort {
+      width: 11.5rem;
     }
   }
 
@@ -204,11 +203,11 @@
   }
 
   /* 
-    ? --- When screen width is below 1110px ---
+    ? --- When screen width is below 1180px ---
     Force the actions to wrap to a new row while keeping the header-content 
     and detailed-ratings side by side (each roughly 45% width). 
   */
-  @media (max-width: 1110px) {
+  @media (max-width: 1180px) {
     flex-wrap: wrap;
 
     .header-content {
@@ -224,7 +223,8 @@
       flex-basis: 100%;
       order: 2; // Make sure it drops below the two sections above
       margin-top: 1rem;
-      flex-direction: row;
+      flex-flow: row wrap;
+      justify-content: center;
     }
   }
 
@@ -303,8 +303,6 @@
     }
 
     .actions {
-      flex-wrap: wrap;
-      justify-content: center;
       gap: 0.5rem;
 
       ::ng-deep .p-button {
@@ -324,12 +322,12 @@
   }
 
   /*
-    ? --- When the screen width is between 976px and 1110px ---
+    ? --- When the screen width is between 976px and 1180px ---
     - We make the actions buttons centered and show them in a row format.
     - We also make sure that the detailed ratings have a smaller gap between 
     them.
   */
-  @media (min-width: 976px) and (max-width: 1110px) {
+  @media (min-width: 976px) and (max-width: 1180px) {
     // Make sure the detailed ratings have a smaller gap
     .detailed-ratings {
       gap: 2.5rem;

@@ -47,9 +47,7 @@ export class SponsorsComponent implements AfterViewInit, OnDestroy {
         if (!changes.some((change) => change.isIntersecting)) return;
         this.sponsorsInView = true;
         this.sponsorsObserver?.disconnect();
-      },
-      // In view once its top is above the bottom 15% of the screen
-      { rootMargin: '0px 0px -15% 0px' }
+      }
     );
     this.sponsorsObserver.observe(this.sponsorsSection.nativeElement);
   }
