@@ -45,7 +45,6 @@ jobs:
         run: |
           go run main.go --choice scrape --content units
           go run main.go --choice format --content units
-          go run main.go --choice scrape --content requisites
           go run main.go --choice scrape --content electives
           go run main.go --choice process
 

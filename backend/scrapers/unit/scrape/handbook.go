@@ -27,7 +27,7 @@ var (
 )
 
 func init() {
-	// No request to the handbook or MonPlan may hang a worker forever.
+	// No request to the handbook may hang a worker forever.
 	http.DefaultClient.Timeout = time.Minute
 }
 
