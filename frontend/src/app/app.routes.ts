@@ -1,6 +1,7 @@
 import { Routes, UrlMatcher } from '@angular/router';
 
 // Home and the 404 page load with the app. Every other page is its own download.
+import { heroResolver } from '@features/home/hero/hero.resolver';
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
@@ -16,7 +17,7 @@ const jobsPages: UrlMatcher = (segments) => {
 };
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  { path: '', component: HomeComponent, resolve: { hero: heroResolver } },
   {
     path: 'auth',
     title: 'Sign in | MonSTAR',
