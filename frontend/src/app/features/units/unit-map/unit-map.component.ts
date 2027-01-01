@@ -99,7 +99,7 @@ export class UnitMapComponent implements OnInit, OnDestroy {
    */
   fetchAndBuildUnitGraph() {
     // Get the current unit's unitcode from the url
-    const unitCode = this.router.url.split('/')[2];
+    const unitCode = this.router.url.split(/[/?#]/)[2];
 
     this.getUnitService
       .getUnitMap(unitCode)

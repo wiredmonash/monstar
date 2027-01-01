@@ -79,6 +79,19 @@ describe('UnitMapComponent', () => {
     expect(page().textContent).toContain('This map could not be loaded');
   });
 
+  it('takes only the unit code from an address with more behind it', async () => {
+    const getUnitMap = spyOn(
+      TestBed.inject(GetUnitService),
+      'getUnitMap'
+    ).and.callThrough();
+
+    for (const url of ['/map/fit2004?fbclid=abc', '/map/fit2004#top']) {
+      await harness.navigateByUrl('/elsewhere');
+      await harness.navigateByUrl(url);
+      expect(getUnitMap.calls.mostRecent().args).toEqual(['fit2004']);
+    }
+  });
+
   it('ignores an answer that comes after leaving the page', async () => {
     await harness.navigateByUrl('/elsewhere');
     response.error(new HttpErrorResponse({ status: 404 }));
