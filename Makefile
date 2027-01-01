@@ -28,7 +28,7 @@ dev-frontend: ## Start only the frontend server
 	@echo "$(GREEN)Starting frontend server...$(NC)"
 	cd frontend && npm start
 
-dev-key-service: ## Start the key service with a test key (the grade calculator needs it)
+dev-key-service: ## Start the key service with a test key for Worker development
 	@echo "$(YELLOW)Starting key service...$(NC)"
 	cd key-service && MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= npx wrangler dev --var SITE:http://localhost:4200
 
