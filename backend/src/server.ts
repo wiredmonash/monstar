@@ -14,7 +14,7 @@ import errorMiddleware from '@shared/middleware/error.middleware';
 import { dbConnect } from '@infrastructure/database/mongodb';
 import { unitsV2Router } from '@domains/academics/units';
 import { getUnitPage } from '@domains/academics/units/unitPage.controller';
-import { reviewsV2Router } from '@domains/academics/reviews';
+import { ReviewController, reviewsV2Router } from '@domains/academics/reviews';
 import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
@@ -49,6 +49,10 @@ app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(cookieParser());
 
 app.get('/unit/:unitcode', getUnitPage);
+app.get(
+  '/api/v2/reviews/better-handbook',
+  ReviewController.getFromBetterHandbook
+);
 
 /* ---------------------------------- CSRF ---------------------------------- */
 app.use(
