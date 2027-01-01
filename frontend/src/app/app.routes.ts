@@ -182,7 +182,7 @@ export const routes: Routes = [
       import('@features/info/changelog/changelog.component').then((m) => [
         { path: '', component: m.ChangelogComponent },
       ]),
-    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
+    resolve: { fonts: () => loadPageAssets([]) },
   },
 
   // 404 Not Found for all other routes
