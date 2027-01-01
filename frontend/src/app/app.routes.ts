@@ -108,6 +108,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'free-time',
+    title: 'Free time | MonSTAR',
+    loadChildren: () =>
+      Promise.all([
+        import('@features/free-time/free-time.component'),
+        import('@features/free-time/my-groups/my-groups.component'),
+        import('@features/free-time/change-timetable/change-timetable.component'),
+        import('@features/free-time/group/group.component'),
+      ]).then(([page, groups, timetable, group]) => [
+        {
+          path: '',
+          component: page.FreeTimeComponent,
+          children: [
+            {
+              path: '',
+              component: groups.MyGroupsComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: 'timetable',
+              component: timetable.ChangeTimetableComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: ':groupId',
+              component: group.GroupComponent,
+              canActivate: [authGuard],
+              data: { openToVisitors: true },
+            },
+          ],
+        },
+      ]),
+  },
+  {
     path: 'about',
     title: 'Contributions | MonSTAR',
     loadComponent: () =>

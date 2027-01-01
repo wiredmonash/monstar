@@ -1,0 +1,197 @@
+@import '../free-time.mixins';
+
+h1 {
+  @include title;
+
+  @media (max-width: $phone) {
+    font-size: min(2.1rem, 8vw);
+  }
+}
+
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+
+  button {
+    @include pill;
+    @include outlined;
+    display: none;
+    flex-shrink: 0;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+  }
+
+  @media (max-width: $narrow) {
+    button {
+      display: inline-flex;
+    }
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18.5rem;
+  gap: 2.75rem;
+  align-items: start;
+  margin-top: 1.25rem;
+
+  @media (max-width: $narrow) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.answer {
+  @include answer-card;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 1rem;
+  padding: 1.25rem 1.9rem 1.4rem;
+  border-bottom-right-radius: 90px;
+  overflow: hidden;
+
+  strong {
+    font-size: 3.1rem;
+  }
+
+  &:not(.now, .most, .none)::before {
+    content: '';
+    position: absolute;
+    top: -70%;
+    right: -3%;
+    width: min(17rem, 45%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: $lilac-deep;
+  }
+
+  > * {
+    position: relative;
+  }
+
+  @media (max-width: $phone) {
+    padding: 1.1rem 1.4rem 1.25rem;
+    border-bottom-right-radius: 64px;
+
+    strong {
+      font-size: 2.1rem;
+    }
+  }
+}
+
+.note {
+  margin: 0 0 1rem;
+  color: $quiet;
+}
+
+.says {
+  @include says;
+
+  b {
+    color: white;
+    font-weight: 600;
+  }
+}
+
+.main {
+  @include pill;
+  min-height: 60px;
+  padding: 0 2.2rem;
+  font-size: 1.1rem;
+
+  @media (max-width: $phone) {
+    width: 100%;
+  }
+}
+
+section {
+  padding: 1.5rem;
+  border-radius: 24px;
+  background: $fg-dark-color;
+
+  p,
+  small {
+    margin: 0;
+    color: $quiet;
+    font-size: 0.9rem;
+  }
+}
+
+ul {
+  margin: 0.7rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.45rem 0;
+  overflow-wrap: anywhere;
+
+  b {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: 50%;
+    background: $lilac;
+    color: $ink;
+    font-weight: 700;
+  }
+
+  &:nth-child(4n + 2) b {
+    background: $yellow;
+  }
+
+  &:nth-child(4n + 3) b {
+    background: $peach;
+  }
+
+  &:nth-child(4n) b {
+    background: $mint;
+  }
+}
+
+.send {
+  @include pill;
+  width: 100%;
+  margin-top: 1.4rem;
+}
+
+.leave {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  margin-top: 1.1rem;
+
+  button {
+    @include text-button;
+    color: $leave;
+  }
+
+  .stay {
+    color: white;
+  }
+
+  + p {
+    margin-top: 0.15rem;
+    text-align: center;
+  }
+}
+
+.loading {
+  display: grid;
+  gap: 1.5rem;
+  animation: appear 0.3s 0.4s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

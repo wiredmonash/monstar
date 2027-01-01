@@ -1,0 +1,44 @@
+<p-toast />
+
+<div class="notices" role="status">
+  @if (store.save.status() === 'unreached') {
+    <p>
+      <span>Your timetable could not be loaded.</span>
+      <button type="button" (click)="store.save.retry()">Try again</button>
+    </p>
+  }
+  @if (isNotSaved()) {
+    <p>
+      <span>Your changes are not saved to your account yet.</span>
+      <button type="button" (click)="store.save.retry()">Try again</button>
+    </p>
+  }
+  @if (store.groupsFailed()) {
+    <p>
+      <span>Your groups could not be loaded.</span>
+      <button type="button" (click)="store.load()">Try again</button>
+    </p>
+  }
+  @if (store.linkProblem(); as problem) {
+    <p>
+      @if (problem === 'unreached') {
+        <span>Allocate+ didn't answer. Your classes are from last time.</span>
+        <button type="button" (click)="store.load()">Try again</button>
+      } @else {
+        <span
+          >Your link from Allocate+ stopped working, so your classes may be out
+          of date.</span
+        >
+        <a routerLink="/free-time/timetable">Paste a new one</a>
+      }
+    </p>
+  }
+  @if (store.notShared()) {
+    <p>
+      <span>Your friends don't have your latest times yet.</span>
+      <button type="button" (click)="store.share()">Try again</button>
+    </p>
+  }
+</div>
+
+<router-outlet />
