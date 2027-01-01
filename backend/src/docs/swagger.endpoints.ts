@@ -19,6 +19,13 @@ app.get(
   (_req, res) => res.json({ csrfToken: '' })
 );
 
+app.get(
+  '/api/v2/reviews/better-handbook',
+  // #swagger.tags = ['Reviews']
+  // #swagger.summary = 'Get the reviews of Monash units from The Better Handbook'
+  (_req, res) => res.json([])
+);
+
 app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);

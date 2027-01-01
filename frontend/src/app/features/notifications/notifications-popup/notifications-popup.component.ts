@@ -9,7 +9,6 @@ import { MessageService } from 'primeng/api';
 import {
   catchError,
   distinctUntilChanged,
-  forkJoin,
   of,
   Subscription,
   throwError,
@@ -71,8 +70,10 @@ export class NotificationsPopupComponent {
   ngOnInit(): void {
     this.userSubscription = this.userService.currentUser$
       .pipe(
-        // A like changes the user too, but not whose notifications these are
-        distinctUntilChanged((a, b) => a?._id === b?._id)
+        // Only reload for another user, or when this user's review count changes
+        distinctUntilChanged(
+          (a, b) => a?._id === b?._id && a?.reviews.length === b?.reviews.length
+        )
       )
       .subscribe({
         next: (currentUser: IUser | null) => {
@@ -117,7 +118,8 @@ export class NotificationsPopupComponent {
   }
 
   clearAll() {
-    forkJoin(this.notifications.map((n) => this.deleteById(n._id))).subscribe({
+    const ids = this.notifications.map((n) => n._id);
+    this.notificationService.clear(ids).subscribe({
       next: () => {
         this.notifications = [];
         this.keepFocus();

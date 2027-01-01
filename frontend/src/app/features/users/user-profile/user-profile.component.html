@@ -46,11 +46,9 @@
             <p>{{ review.unit.name }}</p>
           </div>
           <app-review-card
-            class="review"
             [review]="review"
             [unit]="review.unit"
             [variant]="'profile'"
-            (reviewEdited)="onEditReview($event)"
             (reviewDeleted)="onDeleteReview($event)"
           />
         </div>

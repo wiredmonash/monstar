@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { dropDraftsOf } from '@features/reviews/review-form/review-draft.helper';
 import { MAX_SESSION_WAIT } from './session-lock.interceptor';
 import { StudentKeyService } from './student-key.service';
 import { AuthState, IUser } from './user.schema';
@@ -370,14 +371,27 @@ export class UserService {
       .delete<{
         message: string;
       }>(`${this.url}/delete/${userId}`, { withCredentials: true })
-      .pipe(tap(() => this.changeSession(null)));
+      .pipe(
+        tap(() => {
+          dropDraftsOf(userId);
+          this.changeSession(null);
+        })
+      );
   }
 
   logout(everywhere = false): Observable<{ message: string }> {
+    const userId = this.getId();
     return this.http
       .post<{
         message: string;
       }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
-      .pipe(tap(() => this.changeSession(null)));
+      .pipe(
+        tap({
+          next: () => this.changeSession(null),
+          finalize: () => {
+            if (userId && !this.getId()) dropDraftsOf(userId);
+          },
+        })
+      );
   }
 }

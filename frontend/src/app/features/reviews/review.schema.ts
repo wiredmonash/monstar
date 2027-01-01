@@ -49,22 +49,19 @@ export interface IUpdateReview extends ICreateReview {
   _id: string;
 }
 
+export interface IBetterHandbookReview {
+  id: number;
+  unitCode: string;
+  title: string;
+  text: string;
+  yearCompleted: number;
+  overallRating: number;
+  teachingRating: number;
+  contentRating: number;
+  difficultyRating: number;
+  workloadRating: number;
+  createdAt: string;
+}
+
 /** The same limits as in the backend's review.model.ts */
 export const REVIEW_MAX_LENGTHS = { title: 120, description: 5000 };
-
-/**
- * A blank review for the write-review form to start from.
- */
-export const emptyReview = (): IUpdateReview => ({
-  _id: '',
-  author: '',
-  title: 'Enter your title',
-  description: 'Enter your description',
-  semester: 'First semester',
-  grade: null,
-  year: new Date().getFullYear(),
-  overallRating: 0,
-  relevancyRating: 0,
-  facultyRating: 0,
-  contentRating: 0,
-});

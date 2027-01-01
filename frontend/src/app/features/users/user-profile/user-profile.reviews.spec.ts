@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
-import { emptyReview } from '@features/reviews/review.schema';
 import { ReviewService } from '@features/reviews/review.service';
 import { of, throwError } from 'rxjs';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
@@ -38,10 +37,7 @@ describe('UserProfileComponent review actions', () => {
           },
         },
         { provide: AutoSaveService, useValue: {} },
-        {
-          provide: ReviewService,
-          useValue: { editReview: fail, deleteById: fail },
-        },
+        { provide: ReviewService, useValue: { deleteById: fail } },
       ],
     });
     TestBed.overrideComponent(UserProfileComponent, {
@@ -50,11 +46,6 @@ describe('UserProfileComponent review actions', () => {
     });
     fixture = TestBed.createComponent(UserProfileComponent);
     fixture.detectChanges();
-  });
-
-  it('says an edit was not saved', () => {
-    fixture.componentInstance.onEditReview(emptyReview());
-    expect(toast()).toContain('Review not saved');
   });
 
   it('says a review was not deleted', () => {

@@ -40,7 +40,9 @@
 @if (review && review.author) {
   <!-- Container for the whole review card -->
   <div
+    #card
     class="container review-card-container"
+    tabindex="-1"
     [class.mt-5]="variant !== 'profile'"
     [class.compact]="variant === 'compact'"
     [class.profile]="variant === 'profile'"
@@ -63,7 +65,6 @@
       }
 
       <div class="row">
-        <!-- * Left Side (Anonymous, Semester, Overall Rating) -->
         <div class="col-md-4 review-column header-container">
           <div class="main-details">
             <!-- Title -->
@@ -171,11 +172,9 @@
               <!-- Category header -->
               <h6 class="category-header">Enjoyment</h6>
               <!-- Circles for Content Rating -->
-              <div>
-                <app-rating-circles
-                  [rating]="review.contentRating"
-                ></app-rating-circles>
-              </div>
+              <app-rating-circles
+                [rating]="review.contentRating"
+              ></app-rating-circles>
             </div>
 
             <!-- Faculty Category -->
@@ -225,8 +224,6 @@
                       (click)="
                         state && !state.isAuthor ? toggleReaction('like') : null
                       "
-                      (mouseover)="hoveringLike = true"
-                      (mouseleave)="hoveringLike = false"
                       [ngStyle]="{
                         color: state?.liked
                           ? 'rgb(72, 158, 60)'
@@ -241,7 +238,6 @@
                             ? 'Login to like'
                             : ''
                       "
-                      fitContent="true"
                     ></button>
                     <!-- Dislike count -->
                     <span
@@ -264,8 +260,6 @@
                           ? toggleReaction('dislike')
                           : null
                       "
-                      (mouseover)="hoveringDislike = true"
-                      (mouseleave)="hoveringDislike = false"
                       [style]="{
                         color: state?.disliked
                           ? 'rgb(221, 90, 124)'
@@ -290,12 +284,4 @@
       </div>
     </div>
   </div>
-
-  <!-- === Child component: Edit Review -->
-  <app-write-review-unit
-    [unit]="unit"
-    [review]="reviewEdit"
-    [editMode]="true"
-    (reviewUpdate)="submitEdit($event)"
-  ></app-write-review-unit>
 }

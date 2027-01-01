@@ -1,27 +1,30 @@
-<div class="rating-container">
-  <!-- Reset Icon (hidden unless hovered) -->
-  <div class="reset-icon">
-    <i class="bi bi-x" (click)="resetRating($event)"></i>
-  </div>
-
-  <!-- Stars Container -->
-  <div
-    class="rating"
-    (mousemove)="onContainerHover($event)"
-    (mouseleave)="onContainerLeave()"
-  >
-    @for (star of starsArray; track $index) {
-      <div
-        class="star"
-        (click)="onStarClick($event, $index)"
-        (touchend)="onTouchEnd($event, $index)"
-        (touchmove)="$event.preventDefault(); $event.stopPropagation()"
-        (touchstart)="$event.preventDefault(); $event.stopPropagation()"
-      >
-        <i *ngIf="getStarType($index) === 'full'" class="bi bi-star-fill"></i>
-        <i *ngIf="getStarType($index) === 'half'" class="bi bi-star-half"></i>
-        <i *ngIf="getStarType($index) === 'empty'" class="bi bi-star"></i>
-      </div>
-    }
-  </div>
-</div>
+<input
+  #range
+  type="range"
+  min="0"
+  max="5"
+  step="0.5"
+  [attr.aria-label]="label()"
+  [attr.aria-valuetext]="rating() ? rating() + ' out of 5' : 'Not rated'"
+  [value]="rating()"
+  (input)="rating.set(range.valueAsNumber)"
+/>
+<span
+  #stars
+  class="stars"
+  aria-hidden="true"
+  (click)="onClick($event, stars); range.focus({ preventScroll: true })"
+  (pointermove)="onHover($event, stars)"
+  (pointerleave)="hovered.set(0)"
+>
+  @for (star of [1, 2, 3, 4, 5]; track star) {
+    <i class="bi {{ starType(star) }}"></i>
+  }
+</span>
+<p aria-hidden="true">
+  @if (rating()) {
+    <b>{{ rating() }}</b> out of 5
+  } @else {
+    Half stars count too
+  }
+</p>

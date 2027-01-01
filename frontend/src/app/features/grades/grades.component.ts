@@ -10,9 +10,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
+import { catchError, delay, filter, first, of, takeUntil } from 'rxjs';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { CountingNumberComponent } from './counting-number/counting-number.component';
@@ -25,7 +27,9 @@ import {
   wamWeight,
 } from './engine/grade-math';
 import {
+  EMPTY_RECORD,
   finalResult,
+  isOnlyReviewed,
   MOST_UNITS,
   splitUnits,
   tasksWhatIf,
@@ -33,7 +37,7 @@ import {
   wamNeed,
   whatIfResult,
 } from './engine/grade-record';
-import { GradeRecord, RecordUnit } from './engine/grade-record.types';
+import { RecordUnit } from './engine/grade-record.types';
 import { GradeUnitComponent } from './grade-unit/grade-unit.component';
 import {
   META_GRADES_DESCRIPTION,
@@ -44,17 +48,19 @@ import { GradesService } from './grades.service';
 import { Group } from './grades.types';
 import { holdStill, isFolding } from './hold-still.helper';
 import { NumberBoxComponent } from './number-box/number-box.component';
+import { ReviewedUnitsService } from './reviewed-units.service';
 import { dotRows, dotSize, placeOf, SCALE_BANDS } from './scale.helper';
 import { StartCardComponent } from './start-card/start-card.component';
 import { UnitSearchComponent } from './unit-search/unit-search.component';
 import { FoundUnit } from './unit-search/unit-search.types';
 
 const REGROUP_AFTER = 300;
+const REVIEWS_WAIT = 3000;
 const LEAST_SEEN = 60;
 
 function groupOf(unit: RecordUnit): Group {
   const result = finalResult(unit);
-  if (result === null) return 'now';
+  if (result === null) return isOnlyReviewed(unit) ? 'reviewed' : 'now';
   if (result === 'uncounted') return 'none';
   return unit.level === 1 ? 'half' : 'done';
 }
@@ -100,11 +106,39 @@ export class GradesComponent implements DoCheck, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly score = viewChild.required<ElementRef<HTMLElement>>('score');
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
-  private drawn?: GradeRecord;
+  private drawn?: RecordUnit[];
   private growing?: Animation;
 
   protected readonly returnHere = { returnTo: '/grades' };
-  protected readonly record = this.store.record;
+  private readonly reviewed = toSignal(
+    inject(ReviewedUnitsService).units$.pipe(
+      takeUntil(
+        toObservable(this.save.status).pipe(
+          filter((status) => status !== 'checking'),
+          delay(REVIEWS_WAIT)
+        )
+      ),
+      first(Boolean, []),
+      catchError(() => of<RecordUnit[]>([]))
+    )
+  );
+  protected readonly loading = computed(
+    () =>
+      this.save.status() === 'checking' ||
+      (this.save.ready() && !this.reviewed())
+  );
+  protected readonly ready = computed(
+    () => this.save.ready() && !this.loading()
+  );
+  protected readonly record = computed(() =>
+    this.loading() ? EMPTY_RECORD : this.store.record()
+  );
+  protected readonly listed = computed(() => {
+    const { units, removed } = this.record();
+    const known = [...removed, ...units.map(({ code }) => code)];
+    const waiting = this.ready() ? (this.reviewed() ?? []) : [];
+    return [...waiting.filter(({ code }) => !known.includes(code)), ...units];
+  });
   protected readonly openUnit = signal<string | null>(null);
   protected readonly clearing = signal(false);
   protected readonly repeated = signal<FoundUnit | null>(null);
@@ -158,11 +192,18 @@ export class GradesComponent implements DoCheck, OnDestroy {
     const held = this.held();
     const placed = (unit: RecordUnit) => held.get(unit.id) ?? unit;
     const of = (group: Group) =>
-      this.record().units.filter((unit) => groupOf(placed(unit)) === group);
+      this.listed().filter((unit) => groupOf(placed(unit)) === group);
     const bestFirst = (group: Group) =>
       of(group).sort((a, b) => markOf(placed(b)) - markOf(placed(a)));
     return [
       { id: 'now', title: 'This semester', units: of('now') },
+      {
+        id: 'reviewed',
+        title: 'Reviewed, no mark yet',
+        units: of('reviewed').sort((a, b) =>
+          (a.code[3] + a.code).localeCompare(b.code[3] + b.code)
+        ),
+      },
       { id: 'done', title: 'Finished', units: bestFirst('done') },
       { id: 'half', title: 'Finished, level 1', units: bestFirst('half') },
       { id: 'none', title: 'Not counted', units: of('none') },
@@ -236,12 +277,12 @@ export class GradesComponent implements DoCheck, OnDestroy {
 
   ngDoCheck() {
     const { drawn } = this;
-    const record = (this.drawn = this.record());
-    if (record === drawn || this.sliding()) return;
-    if (drawn?.units.length && record.units.length === 0)
+    const listed = (this.drawn = this.listed());
+    if (listed === drawn || this.sliding()) return;
+    if (drawn?.length && listed.length === 0)
       window.scrollTo({ top: 0, behavior: 'instant' });
     const start = this.host.nativeElement.querySelector('app-start-card');
-    if (!start && record.units.length !== drawn?.units.length) return;
+    if (!start && listed.length !== drawn?.length) return;
     const { top, height } = (
       start ?? this.card().nativeElement
     ).getBoundingClientRect();
@@ -293,9 +334,8 @@ export class GradesComponent implements DoCheck, OnDestroy {
   }
 
   protected add(found: FoundUnit) {
-    const { units } = this.record();
     this.repeated.set(
-      units.some(({ code }) => code === found.code) ? found : null
+      this.listed().some(({ code }) => code === found.code) ? found : null
     );
     if (!this.repeated()) this.addAnyway(found);
   }
@@ -309,7 +349,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
 
   protected showRepeated({ code }: FoundUnit) {
     this.repeated.set(null);
-    const unit = this.record().units.find((other) => other.code === code);
+    const unit = this.listed().find((other) => other.code === code);
     if (unit) this.show(unit.id, REGROUP_AFTER);
   }
 
@@ -380,13 +420,11 @@ export class GradesComponent implements DoCheck, OnDestroy {
   }
 
   protected undo(tapped: boolean) {
-    const change = this.store.undoable();
-    const back =
-      change?.old.units.filter((unit) => !change.now.units.includes(unit)) ??
-      [];
-    const seen = back.some(({ id }) => !isOutOfSight(this.rowOf(id)));
+    const before = this.listed();
     this.store.undo();
+    const back = this.listed().filter((unit) => !before.includes(unit));
     if (back.length === 0) return;
+    const seen = back.some(({ id }) => !isOutOfSight(this.rowOf(id)));
     afterNextRender(
       () => {
         const unit = this.rowOf(back[0].id);

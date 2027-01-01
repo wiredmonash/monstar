@@ -21,7 +21,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
-import { TooltipModule } from 'primeng/tooltip';
 import { take } from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
@@ -31,6 +30,7 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
+import { StarSignsComponent } from './star-signs/star-signs.component';
 import { UnitDiscoveryService } from './unit-discovery.service';
 
 // The unit the list was left for. Outlives the component, which the router destroys.
@@ -42,7 +42,6 @@ let openedUnit: string | undefined;
   imports: [
     UnitCardComponent,
     ButtonModule,
-    TooltipModule,
     InputTextModule,
     FormsModule,
     PaginatorModule,
@@ -51,6 +50,7 @@ let openedUnit: string | undefined;
     InputSwitchModule,
     DropdownComponent,
     ScrollTopModule,
+    StarSignsComponent,
   ],
   providers: [UnitDiscoveryService],
   templateUrl: './unit-list.component.html',
@@ -96,6 +96,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
   get filterData() {
     return this.discovery.filterData;
+  }
+
+  get placeholders() {
+    return Array.from({ length: this.filterData.limit });
   }
 
   constructor(
@@ -251,9 +255,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         'twitter:title': META_BASIC_TWITTER_TITLE,
         'twitter:description': META_BASIC_DESCRIPTION,
       },
-      this.filterData.search
-        ? `${pageUrl}?search=${encodeURIComponent(this.filterData.search)}`
-        : pageUrl
+      pageUrl
     );
   }
 }

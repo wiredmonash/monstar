@@ -1,11 +1,14 @@
 import { Fraction } from './fraction';
 import {
   averageOf,
+  canMissHurdle,
   gpa,
   gradeFor,
   markRange,
+  missedHurdle,
   needForMark,
   needForWam,
+  passedHurdle,
   resultFor,
   resultFromTasks,
   unitProgress,
@@ -213,9 +216,13 @@ describe('needForMark', () => {
     expect(average(needForMark(tasks, 80))).toBe(69);
   });
 
-  it('takes a hurdle with no minimum as no hurdle', () => {
+  it('waits for a hurdle whose minimum is not known', () => {
     const tasks = [task(80, 90), task(20, null, 100, 0)];
-    expect(needForMark(tasks, 70)).toEqual({ status: 'certain' });
+    expect(average(needForMark(tasks, 70))).toBe(0);
+    const known = task(20, null, 100, 50);
+    const unknown = quizzes(20, [10, null], 0);
+    const both = [task(60, 90), known, unknown];
+    expect(average(needForMark(both, 50))).toBe(33.334);
   });
 
   it('has no answer for weights over 100', () => {
@@ -330,6 +337,27 @@ describe('an assessment with several marks', () => {
   });
 });
 
+describe('a hurdle whose minimum is not known', () => {
+  it('is passed for sure with full marks, and missed for sure with none', () => {
+    const says = (mark: number | null) => {
+      const exam = task(40, mark, 100, 0);
+      return [passedHurdle(exam), missedHurdle(exam), canMissHurdle(exam)];
+    };
+    expect(says(null)).toEqual([false, false, true]);
+    expect(says(0)).toEqual([false, true, true]);
+    expect(says(1)).toEqual([false, false, false]);
+    expect(says(99)).toEqual([false, false, false]);
+    expect(says(100)).toEqual([true, false, false]);
+  });
+
+  it('counts as passed once its mark is in, unless that is zero', () => {
+    const result = (mark: number) =>
+      resultFromTasks([task(60, 90), task(40, mark, 100, 0)]);
+    expect(result(20)).toEqual({ mark: 62, grade: 'C' });
+    expect(result(0)).toEqual({ mark: 45, grade: 'NH' });
+  });
+});
+
 describe('markRange', () => {
   it('runs from nothing more to everything more', () => {
     expect(markRange([])).toEqual({ low: 0, high: 100 });
@@ -343,7 +371,7 @@ describe('markRange', () => {
     const open = [task(80, 90), task(20, null, 100, 50)];
     expect(markRange(open)).toEqual({ low: 45, high: 92 });
     open[1].hurdle = 0;
-    expect(markRange(open)).toEqual({ low: 72, high: 92 });
+    expect(markRange(open)).toEqual({ low: 45, high: 92 });
   });
 
   it('knows nothing from weights over 100', () => {

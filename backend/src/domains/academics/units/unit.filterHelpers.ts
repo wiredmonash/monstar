@@ -47,12 +47,12 @@ function buildFilterQuery({
   if (semesters || campuses) query.offerings = { $elemMatch: offering };
 
   // Reviewed/Unreviewed filters
-  if (showReviewed === 'true') {
-    query.reviews = { $exists: true, $not: { $size: 0 } };
-  }
-  if (showUnreviewed === 'true') {
-    query.reviews = { $exists: true, $size: 0 };
-  }
+  const noReviews: UnitQuery = {
+    reviews: { $size: 0 },
+    betterHandbookRatings: { $exists: false },
+  };
+  if (showReviewed === 'true') query.$nor = [noReviews];
+  if (showUnreviewed === 'true') Object.assign(query, noReviews);
 
   // Hide units with no offerings
   if (hideNoOfferings === 'true' && !query.offerings) {
