@@ -185,10 +185,12 @@ describe('ReviewFormComponent', () => {
       imports: [NoopAnimationsModule],
       providers: [
         provideRouter([
-          { path: 'unit/:unitcode/review', component: ReviewFormComponent },
           {
-            path: 'unit/:unitcode/review/:reviewId',
-            component: ReviewFormComponent,
+            path: 'unit/:unitcode/review',
+            children: [
+              { path: '', component: ReviewFormComponent },
+              { path: ':reviewId', component: ReviewFormComponent },
+            ],
           },
           { path: 'not-found', component: NotFoundComponent },
           { path: '**', component: OtherPageComponent },

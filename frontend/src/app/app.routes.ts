@@ -70,20 +70,20 @@ export const routes: Routes = [
   },
   {
     path: 'unit/:unitcode/review',
-    loadComponent: () =>
+    loadChildren: () =>
       import('@features/reviews/review-form/review-form.component').then(
-        (m) => m.ReviewFormComponent
+        ({ ReviewFormComponent: component }) => [
+          { path: '', component },
+          { path: ':reviewId', component },
+        ]
       ),
-    resolve: { robot: () => loadPageAssets(['emotes/emote-default-640.webp']) },
-    data: { hideFooter: true },
-  },
-  {
-    path: 'unit/:unitcode/review/:reviewId',
-    loadComponent: () =>
-      import('@features/reviews/review-form/review-form.component').then(
-        (m) => m.ReviewFormComponent
-      ),
-    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-448.webp']) },
+    resolve: {
+      robots: () =>
+        loadPageAssets([
+          'emotes/emote-default-640.webp',
+          'emotes/emote-cool-448.webp',
+        ]),
+    },
     data: { hideFooter: true },
   },
   {
