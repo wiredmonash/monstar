@@ -56,14 +56,15 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
   </tr>
   <tr>
     <td width="50%"><b>Elective Finder</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Electives by campus and semester, with what each task counts for. Leave out the ones with exams, tests or hurdles</td>
+    <td width="50%"><b>Free Time</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>See when you and your friends are all free. Send them one link, and everyone adds their Allocate+ calendar or picks their busy hours. Friends see when you're busy, never which class or where</td>
+  </tr>
+  <tr>
     <td width="50%"><b>Reviews from The Better Handbook</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Another site where students review units. Its reviews show on unit pages and count in the overall rating</td>
+    <td width="50%"><b>MSA Partnership</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Official partnership with the Monash Student Association</td>
   </tr>
   <tr>
     <td width="50%"><b>Global Chat</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Real-time chat with other Monash students</td>
     <td width="50%"><b>Course Planner</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Map out your degree and plan units semester by semester</td>
-  </tr>
-  <tr>
-    <td colspan="2"><b>MSA Partnership</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Official partnership with the Monash Student Association</td>
   </tr>
 </table>
 
