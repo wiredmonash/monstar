@@ -4,9 +4,10 @@ import mongoose from 'mongoose';
 import { Review } from '@domains/academics/reviews';
 import {
   Notification,
+  NotificationRepository,
   NotificationService,
 } from '@domains/identity/notifications';
-import { User } from '@domains/identity/users';
+import { User, UserRepository } from '@domains/identity/users';
 import {
   accessTokenCookie,
   expectPublicUserFields,
@@ -50,6 +51,64 @@ describe('DELETE /api/v2/reviews/delete/:reviewId', () => {
     const second = await del();
     expect(second.status).toBe(404);
   });
+
+  it('removes the notifications, likes and dislikes that point to the review', async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    const otherReview = new mongoose.Types.ObjectId();
+    const [, kept] = await Notification.create(
+      [reviewId, otherReview].map((review) => ({
+        data: { message: 'liked your review' },
+        navigateTo: '/unit/acb2420',
+        review,
+        user: authorId,
+      }))
+    );
+    await User.updateOne(
+      { _id: authorId },
+      { dislikedReviews: [reviewId, otherReview] }
+    );
+    await User.updateOne(
+      { _id: reactorId },
+      { likedReviews: [reviewId, otherReview] }
+    );
+
+    const { token, cookies } = await getCsrf(global.app);
+    const res = await request(global.app)
+      .delete(`/api/v2/reviews/delete/${reviewId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(authorId)].join('; '))
+      .set('x-csrf-token', token);
+
+    expect(res.status).toBe(200);
+    const notifications = await Notification.find({ user: authorId });
+    expect(notifications.map((n) => n.id)).toEqual([kept.id]);
+    const author = await User.findById(authorId);
+    expect(author!.dislikedReviews.map(String)).toEqual([String(otherReview)]);
+    const reactor = await User.findById(reactorId);
+    expect(reactor!.likedReviews.map(String)).toEqual([String(otherReview)]);
+  });
+
+  it('succeeds even when cleaning up its likes and notifications fails', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const failure = new Error('connection lost');
+    vi.spyOn(UserRepository, 'removeReviewReactions').mockRejectedValueOnce(
+      failure
+    );
+    vi.spyOn(NotificationRepository, 'deleteByReview').mockRejectedValueOnce(
+      failure
+    );
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await sendAs(
+      userId,
+      'delete',
+      `/api/v2/reviews/delete/${reviewId}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(await Review.findById(reviewId)).toBeNull();
+    expect(logged).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
 });
 
 describe('GET /api/v2/reviews/popular', () => {
@@ -88,9 +147,9 @@ describe('the unit on a listed review', () => {
 // Send a mutating request as userId, with the CSRF token the app requires
 const sendAs = async (
   userId: string,
-  method: 'patch' | 'post' | 'put',
+  method: 'delete' | 'patch' | 'post' | 'put',
   url: string,
-  body: object
+  body?: object
 ) => {
   const { token, cookies } = await getCsrf(global.app);
   return request(global.app)
