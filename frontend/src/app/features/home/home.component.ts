@@ -1,5 +1,7 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, effect, OnDestroy, OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { fromEvent, map } from 'rxjs';
 
 // Constants
 import {
@@ -57,7 +59,13 @@ import { SeoService } from '@shared/seo.service';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+export class HomeComponent implements OnInit, OnDestroy {
+  private readonly narrow = matchMedia('(max-width: 440px)');
+  protected readonly phone = toSignal(
+    fromEvent(this.narrow, 'change').pipe(map(() => this.narrow.matches)),
+    { initialValue: this.narrow.matches }
+  );
+
   // Loading status of popular units fetching
   loading: boolean = true;
 
@@ -82,15 +90,15 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private getUnitService: GetUnitService,
     private seo: SeoService
-  ) {}
+  ) {
+    effect(() => {
+      if (!this.phone() && this.loading) this.getPopularUnits();
+    });
+  }
 
   ngOnInit() {
     // Set meta tags for SEO
     this.updateMetaTags();
-  }
-
-  ngAfterViewInit() {
-    this.getPopularUnits();
   }
 
   ngOnDestroy(): void {

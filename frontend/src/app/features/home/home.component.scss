@@ -29,19 +29,3 @@ h2 {
   padding-top: 0.5rem;
   padding-bottom: 1rem;
 }
-
-// === Media Queries ===
-// Hide the Popular Units header and carousel on small screens
-@media screen and (max-width: 440px) {
-  .popular-units-header {
-    display: none;
-  }
-
-  .first-divider {
-    display: none;
-  }
-
-  :host ::ng-deep .custom-carousel {
-    display: none;
-  }
-}
