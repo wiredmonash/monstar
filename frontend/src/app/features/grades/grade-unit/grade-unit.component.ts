@@ -19,10 +19,10 @@ import { Fraction } from '../engine/fraction';
 import {
   averageOf,
   BANDS,
-  canMissHurdle,
   isOpen,
   markRange,
   missedHurdle,
+  passedHurdle,
   resultFromTasks,
   SET_FAILS,
   unitProgress,
@@ -111,8 +111,8 @@ export class GradeUnitComponent {
   protected readonly placeOf = placeOf;
   protected readonly mostMarks = MOST_MARKS;
   protected readonly averageOf = averageOf;
-  protected readonly canMissHurdle = canMissHurdle;
   protected readonly missedHurdle = missedHurdle;
+  protected readonly passedHurdle = passedHurdle;
   protected readonly isOpen = isOpen;
   protected readonly canTry = canTry;
 
@@ -207,9 +207,14 @@ export class GradeUnitComponent {
       return { title: 'What you need', line: this.needed() };
     }
     const { mark, grade } = result;
+    const unsure = this.unit().tasks.some(
+      (task) =>
+        task.hurdle !== null && !passedHurdle(task) && !missedHurdle(task)
+    );
+    const line = unsure ? 'if you passed the hurdle' : 'all marks are in';
     return {
       title: `You finish on ${mark}, ${this.article(grade)} ${grade}`,
-      line: grade === 'NH' ? 'because of a missed hurdle' : 'all marks are in',
+      line: grade === 'NH' ? 'because of a missed hurdle' : line,
     };
   });
 

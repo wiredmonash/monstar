@@ -253,12 +253,14 @@
                 @if (task.hurdle !== null) {
                   <span
                     ><i class="pi pi-flag" aria-hidden="true"></i>
-                    @if (missedHurdle(task)) {
-                      needed {{ task.hurdle }}%
-                    } @else if (canMissHurdle(task)) {
-                      at least {{ task.hurdle }}%
-                    } @else {
+                    @if (passedHurdle(task)) {
                       passed
+                    } @else if (!missedHurdle(task)) {
+                      at least {{ task.hurdle || '?' }}%
+                    } @else if (task.hurdle) {
+                      needed {{ task.hurdle }}%
+                    } @else {
+                      missed
                     }
                   </span>
                 }
@@ -422,7 +424,8 @@
                       <app-number-box
                         required
                         [label]="'Hurdle minimum, per cent, ' + name"
-                        [value]="task.hurdle"
+                        placeholder="?"
+                        [value]="task.hurdle || null"
                         (changed)="setTask(task, { hurdle: $event })"
                       />
                       <span aria-hidden="true">%</span>

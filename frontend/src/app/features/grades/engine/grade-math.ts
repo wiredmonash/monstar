@@ -25,6 +25,8 @@ export const SET_FAILS = [
 
 const HUNDRED = Fraction.of(100);
 const HALF = Fraction.of(0.5);
+const STRICTEST_MINIMUM = 100;
+const MILDEST_MINIMUM = 0.01;
 
 export const gradeFor = (mark: number): BandGrade =>
   BANDS.find((band) => mark >= band.from)!.grade;
@@ -53,13 +55,20 @@ export function averageOf(task: Task): Fraction | null {
   return marks.length === 0 ? null : percentIf({ ...task, marks }, 0);
 }
 
-const missesHurdle = (task: Task, rest: number): boolean =>
+const reaches = (task: Task, rest: number, minimum: number): boolean =>
+  percentIf(task, rest).atLeast(Fraction.of(minimum));
+
+export const passedHurdle = (task: Task): boolean =>
+  task.hurdle !== null && reaches(task, 0, task.hurdle || STRICTEST_MINIMUM);
+
+export const missedHurdle = (task: Task): boolean =>
   task.hurdle !== null &&
-  !percentIf(task, rest).atLeast(Fraction.of(task.hurdle));
+  !reaches(task, task.outOf, task.hurdle || MILDEST_MINIMUM);
 
-export const canMissHurdle = (task: Task) => missesHurdle(task, 0);
-
-export const missedHurdle = (task: Task) => missesHurdle(task, task.outOf);
+export const canMissHurdle = (task: Task): boolean =>
+  isOpen(task)
+    ? task.hurdle !== null && !passedHurdle(task)
+    : missedHurdle(task);
 
 function openWeight({ weight, marks }: Task): Fraction {
   const open = marks.filter((mark) => mark === null).length;
@@ -122,9 +131,10 @@ export function needForMark(tasks: Task[], target: number): Need | null {
     ? Fraction.ZERO
     : Fraction.sum(
         openHurdles.map((task) =>
-          Fraction.of(task.hurdle ?? 0)
-            .minus(percentIf(task, 0))
-            .times(Fraction.of(task.weight))
+          Fraction.max(
+            Fraction.ZERO,
+            Fraction.of(task.hurdle ?? 0).minus(percentIf(task, 0))
+          ).times(Fraction.of(task.weight))
         )
       ).over(open);
   return {
