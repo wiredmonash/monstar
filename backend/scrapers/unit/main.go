@@ -16,7 +16,7 @@ func main() {
 
 	// unify into scrape [aos, courses, units] format [units courses]
 	actionFlag := flag.String("choice", "scrape", "scrape, format, process")
-	contentFlag := flag.String("content", "courses", "aos, courses, units")
+	contentFlag := flag.String("content", "courses", "aos, courses, units, electives")
 	flag.Parse()
 
 	if _, err := os.Stat("data"); os.IsNotExist(err) {
@@ -27,7 +27,11 @@ func main() {
 
 	switch *actionFlag {
 	case "scrape":
-		scrape.HandbookScrape(*contentFlag, true) // Make separate function to save instead of doing it at once
+		if *contentFlag == "electives" {
+			scrape.RefreshElectives()
+		} else {
+			scrape.HandbookScrape(*contentFlag, true) // Make separate function to save instead of doing it at once
+		}
 
 	// Single responsibility into file -> saves to file in there
 	case "format":
@@ -81,7 +85,7 @@ func main() {
 		fmt.Println("Succesfully formatted " + *contentFlag + "\n")
 	case "process":
 		fmt.Print("Processing units")
-		processed := process.ProcessHandbook()
+		processed := process.ProcessHandbook(scrape.LoadElectives())
 
 		// Indented, with Go's sorted keys, so a refresh shows up in git as a line diff.
 		data, err := json.MarshalIndent(processed, "", "    ")

@@ -2,6 +2,7 @@ package format
 
 import (
 	"fmt"
+	"html"
 	"log"
 	"regexp"
 	"sort"
@@ -12,6 +13,7 @@ import (
 var unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
 var lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
 var listItem = regexp.MustCompile(`<li>(.*?)</li>`)
+var htmlTag = regexp.MustCompile(`<[^>]+>`)
 
 // containerUnits lists the unit codes in a requisite container, sorted. With
 // nested set it includes the containers inside it.
@@ -88,6 +90,18 @@ func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} 
 		"prerequisites": prerequisites,
 		"corequisites":  corequisites,
 	}
+}
+
+func enrolmentRules(raw_unit map[string]interface{}) string {
+	var rules []string
+	list, _ := raw_unit["enrolment_rules"].([]interface{})
+	for _, item := range list {
+		rule, _ := item.(map[string]interface{})
+		description, _ := rule["description"].(string)
+		text := html.UnescapeString(htmlTag.ReplaceAllString(description, " "))
+		rules = append(rules, strings.Join(strings.Fields(text), " "))
+	}
+	return strings.Join(rules, "\n")
 }
 
 func formatOffering(data interface{}) map[string]interface{} {
@@ -270,6 +284,7 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 		"assessments":  getAssessments((raw_unit["assessments"].([]interface{}))),
 		// Merged into the requisites by the process step
 		"handbook_requisites": handbookRequisites(raw_unit),
+		"enrolment_rules":     enrolmentRules(raw_unit),
 	}
 	// Add in enrolment rules and requisites here
 }

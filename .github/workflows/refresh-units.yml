@@ -17,6 +17,7 @@ concurrency: refresh-unit-data
 
 env:
   DATA: backend/src/docs/sample-data/processed_units.json
+  ELECTIVES: backend/scrapers/unit/electives.txt
   BRANCH: refresh-unit-data
 
 jobs:
@@ -44,6 +45,7 @@ jobs:
         run: |
           go run main.go --choice scrape --content units
           go run main.go --choice format --content units
+          go run main.go --choice scrape --content electives
           go run main.go --choice process
 
       - name: Open or update the pull request
@@ -70,7 +72,7 @@ jobs:
           # from main's, so the data commit goes on top of the latest main.
           git fetch --depth=1 origin main
           git checkout -B "$BRANCH" FETCH_HEAD
-          git commit -m "chore(data): refresh unit data from the $year handbook" -- "$DATA"
+          git commit -m "chore(data): refresh unit data from the $year handbook" -- "$DATA" "$ELECTIVES"
           git push --force origin "$BRANCH"
 
           # One refresh pull request at a time: a later run updates the open one
