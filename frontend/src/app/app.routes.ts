@@ -53,6 +53,14 @@ export const routes: Routes = [
       ]).then(([m]) => m.UnitListComponent),
   },
   {
+    path: 'electives',
+    loadComponent: () =>
+      Promise.all([
+        import('@features/units/electives/electives.component'),
+        loadPageAssets([]),
+      ]).then(([m]) => m.ElectivesComponent),
+  },
+  {
     path: 'user/:username',
     title: 'Profile | MonSTAR',
     loadComponent: () =>
@@ -136,10 +144,10 @@ export const routes: Routes = [
   {
     path: 'changelog',
     title: 'Changelog | MonSTAR',
-    loadComponent: () =>
-      import('@features/info/changelog/changelog.component').then(
-        (m) => m.ChangelogComponent
-      ),
+    loadChildren: () =>
+      import('@features/info/changelog/changelog.component').then((m) => [
+        { path: '', component: m.ChangelogComponent },
+      ]),
     resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
 

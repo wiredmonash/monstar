@@ -178,6 +178,10 @@ $padding: 40px;
   }
 }
 
+.electives {
+  display: none;
+}
+
 // Ten names no longer fit: short codes, in tiles that scroll sideways
 @media (max-width: 1150px) {
   .tiles {
@@ -188,6 +192,17 @@ $padding: 40px;
     margin: 1.4rem (-$padding) 0 -6px;
     padding: 12px $padding 8px 6px;
     overflow-x: auto;
+  }
+
+  .tile.electives {
+    --tone: #{$bg-dark-color};
+
+    display: flex;
+    padding-inline: 0.5rem;
+    border-color: $primary-color;
+    background: $primary-color;
+    color: $bg-dark-color;
+    text-decoration: none;
   }
 
   .tile {

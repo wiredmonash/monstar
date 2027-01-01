@@ -2,7 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApplicationRef, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
 import { GetUnitService } from '../get-unit.service';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { UnitDiscoveryService } from './unit-discovery.service';
@@ -10,7 +15,7 @@ import { UnitListComponent } from './unit-list.component';
 
 describe('UnitListComponent', () => {
   let unitService: jasmine.SpyObj<GetUnitService>;
-  let router: jasmine.SpyObj<Router>;
+  let navigate: jasmine.Spy<Router['navigate']>;
   let component: UnitListComponent;
 
   beforeEach(() => {
@@ -20,17 +25,13 @@ describe('UnitListComponent', () => {
     ]);
     unitService.getUnitsFiltered.and.returnValue(of({ units: [], total: 100 }));
     unitService.getReviewedPerFaculty.and.returnValue(NEVER);
-    router = jasmine.createSpyObj<Router>('Router', [
-      'navigate',
-      'getCurrentNavigation',
-    ]);
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(),
+        provideRouter([]),
         UnitDiscoveryService,
         { provide: GetUnitService, useValue: unitService },
-        { provide: Router, useValue: router },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -40,11 +41,12 @@ describe('UnitListComponent', () => {
         },
       ],
     });
+    navigate = spyOn(TestBed.inject(Router), 'navigate');
     component = new UnitListComponent(
       TestBed.inject(UnitDiscoveryService),
       jasmine.createSpyObj('SeoService', ['set']),
       null!,
-      router,
+      TestBed.inject(Router),
       TestBed.inject(Injector)
     );
   });
@@ -108,7 +110,7 @@ describe('UnitListComponent', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();
     const tiles: HTMLElement[] = Array.from(
-      page.nativeElement.querySelectorAll('.tile')
+      page.nativeElement.querySelectorAll('button.tile')
     );
     const frame = window.frameElement as HTMLElement;
     const shownAt = (width: string) => {
@@ -139,10 +141,10 @@ describe('UnitListComponent', () => {
     page.detectChanges();
     const said = (tile: number) =>
       page.nativeElement
-        .querySelectorAll('.tile')
+        .querySelectorAll('button.tile')
         [tile].textContent.replace(/\s+/g, ' ');
     const placeholders = () =>
-      page.nativeElement.querySelectorAll('.tile .p-skeleton').length;
+      page.nativeElement.querySelectorAll('button.tile .p-skeleton').length;
     expect(said(5)).not.toContain('reviews');
     expect(placeholders()).toBe(10);
 
@@ -162,7 +164,7 @@ describe('UnitListComponent', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();
 
-    expect(page.nativeElement.querySelectorAll('.tile').length).toBe(10);
+    expect(page.nativeElement.querySelectorAll('button.tile').length).toBe(10);
     expect(page.nativeElement.querySelector('.reviewed')).toBeNull();
   });
 
@@ -202,7 +204,7 @@ describe('UnitListComponent', () => {
   it('has a star sign for each faculty, and lights up the picked one at the top', () => {
     const page = TestBed.createComponent(UnitListComponent);
     page.detectChanges();
-    const tiles = page.nativeElement.querySelectorAll('.tile');
+    const tiles = page.nativeElement.querySelectorAll('button.tile');
     const signs = () => page.nativeElement.querySelectorAll('.sign');
     const tone = (el: HTMLElement) => el.style.getPropertyValue('--tone');
 
@@ -241,7 +243,7 @@ describe('UnitListComponent', () => {
     component.onPageChange({ first: 48, rows: 24 });
     TestBed.inject(ApplicationRef).tick();
 
-    expect(router.navigate.calls.mostRecent().args[1]?.queryParams).toEqual(
+    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual(
       jasmine.objectContaining({ page: 3 })
     );
   });

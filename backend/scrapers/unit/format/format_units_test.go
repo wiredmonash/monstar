@@ -83,3 +83,18 @@ func TestGetAssessments(t *testing.T) {
 		t.Errorf("getAssessments() = %v, want %v", got, want)
 	}
 }
+
+func TestEnrolmentRules(t *testing.T) {
+	var unit map[string]interface{}
+	if err := json.Unmarshal([]byte(`{"enrolment_rules": [
+		{"description": "<p>Students must be enrolled in an&nbsp;<a href=\"x\">eligible</a> degree.</p>\n<p>6 credit points &amp; more</p>"},
+		{"description": "PROHIBITION: FIT1008"}
+	]}`), &unit); err != nil {
+		t.Fatal(err)
+	}
+
+	want := "Students must be enrolled in an eligible degree. 6 credit points & more\nPROHIBITION: FIT1008"
+	if got := enrolmentRules(unit); got != want {
+		t.Errorf("enrolmentRules() = %q, want %q", got, want)
+	}
+}
