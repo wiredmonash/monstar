@@ -1,0 +1,113 @@
+<ng-template #nameForm>
+  <form (submit)="$event.preventDefault(); nameGroup(group.value)">
+    <input
+      #group
+      required
+      pattern=".*\S.*"
+      autocomplete="off"
+      aria-label="Group name"
+      placeholder="Group name, like FIT2099 team"
+      [maxLength]="longest"
+      [value]="newGroup"
+    />
+    <button [disabled]="busy()">
+      {{ store.isAdded() ? 'Make the group' : 'Next' }}
+    </button>
+  </form>
+</ng-template>
+
+@if (store.save.status() === 'signedOut') {
+  <h1>Free time</h1>
+  <p>
+    You are signed out.
+    <a routerLink="/auth" [state]="returnHere"
+      >Sign in again to see your groups</a
+    >
+  </p>
+} @else if (store.save.status() === 'deleted') {
+  <h1>Free time</h1>
+  <p>This account was deleted. Your timetable is gone from this browser too.</p>
+} @else if (!store.save.ready()) {
+  <h1>Free time</h1>
+  @if (store.save.status() === 'checking') {
+    <div class="cards loading">
+      <p-skeleton height="8.25rem" borderRadius="24px" />
+      <p-skeleton height="8.25rem" borderRadius="24px" />
+    </div>
+  }
+} @else if (adding() && (!store.isAdded() || busy())) {
+  <app-add-timetable
+    action="Make the group"
+    [busy]="busy()"
+    (done)="create()"
+  />
+} @else if (!store.isAdded()) {
+  <app-free-time-hero>
+    <p class="says">
+      Make a group and send your friends one link. You all see when everyone's
+      free.
+    </p>
+    <ng-container [ngTemplateOutlet]="nameForm" />
+  </app-free-time-hero>
+} @else {
+  <header>
+    <h1>Free time</h1>
+    @if (naming() || store.groups()?.length === 0) {
+      <ng-container [ngTemplateOutlet]="nameForm" />
+    } @else {
+      <button type="button" class="new" (click)="naming.set(true)">
+        <i class="pi pi-plus" aria-hidden="true"></i> New group
+      </button>
+    }
+  </header>
+
+  <div class="cards">
+    @for (card of cards(); track card.id) {
+      <a
+        [class]="card.tone"
+        [routerLink]="['/free-time', card.id]"
+        [fragment]="card.key"
+      >
+        <span>{{ card.title }}</span>
+        <strong>{{ card.when }}</strong>
+        <span>{{ card.who }}</span>
+      </a>
+    }
+    @for (group of locked(); track group.id) {
+      <div class="none">
+        <span>A group this browser can't open</span>
+        <span>Open its invite link again, or leave it.</span>
+        <button type="button" [disabled]="busy()" (click)="leave(group)">
+          Leave group
+        </button>
+      </div>
+    }
+    @if (!store.groups() && !store.groupsFailed()) {
+      <p-skeleton class="loading" height="8.25rem" borderRadius="24px" />
+    }
+  </div>
+
+  <section>
+    <h2>My week</h2>
+    <app-my-week />
+    <p class="change">
+      @if (deleting()) {
+        <span
+          >Delete your timetable? You leave every group, and your friends no
+          longer see your times.</span
+        >
+        <button type="button" [disabled]="busy()" (click)="remove()">
+          Yes, delete it
+        </button>
+        <button type="button" (click)="deleting.set(false)">Keep it</button>
+      } @else {
+        <a routerLink="/free-time/timetable">Change my link or name</a>
+        @if (store.groups()) {
+          <button type="button" (click)="deleting.set(true)">
+            Delete my timetable
+          </button>
+        }
+      }
+    </p>
+  </section>
+}

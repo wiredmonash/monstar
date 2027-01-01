@@ -53,6 +53,14 @@ export const routes: Routes = [
       ]).then(([m]) => m.UnitListComponent),
   },
   {
+    path: 'electives',
+    loadComponent: () =>
+      Promise.all([
+        import('@features/units/electives/electives.component'),
+        loadPageAssets([]),
+      ]).then(([m]) => m.ElectivesComponent),
+  },
+  {
     path: 'user/:username',
     title: 'Profile | MonSTAR',
     loadComponent: () =>
@@ -126,6 +134,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'free-time',
+    title: 'Free time | MonSTAR',
+    loadChildren: () =>
+      Promise.all([
+        import('@features/free-time/free-time.component'),
+        import('@features/free-time/my-groups/my-groups.component'),
+        import('@features/free-time/change-timetable/change-timetable.component'),
+        import('@features/free-time/group/group.component'),
+      ]).then(([page, groups, timetable, group]) => [
+        {
+          path: '',
+          component: page.FreeTimeComponent,
+          children: [
+            {
+              path: '',
+              component: groups.MyGroupsComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: 'timetable',
+              component: timetable.ChangeTimetableComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: ':groupId',
+              component: group.GroupComponent,
+              canActivate: [authGuard],
+              data: { openToVisitors: true },
+            },
+          ],
+        },
+      ]),
+  },
+  {
     path: 'about',
     title: 'Contributions | MonSTAR',
     loadComponent: () =>
@@ -136,10 +178,10 @@ export const routes: Routes = [
   {
     path: 'changelog',
     title: 'Changelog | MonSTAR',
-    loadComponent: () =>
-      import('@features/info/changelog/changelog.component').then(
-        (m) => m.ChangelogComponent
-      ),
+    loadChildren: () =>
+      import('@features/info/changelog/changelog.component').then((m) => [
+        { path: '', component: m.ChangelogComponent },
+      ]),
     resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
 

@@ -2,6 +2,8 @@ import mongoose, { Schema } from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
+import { leaveGroups } from '@domains/freeTime/group.model';
+import Timetable from '@domains/freeTime/timetable.model';
 import Grades from '@domains/grades/grades.model';
 import Notification from '@domains/identity/notifications/notification.model';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
@@ -127,6 +129,8 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
       await Notification.deleteMany({ user }).session(session);
 
       await Grades.deleteOne({ _id: user._id }).session(session);
+      await Timetable.deleteOne({ _id: user._id }).session(session);
+      await leaveGroups(user._id, {}, session);
 
       // Delete reviews from units and update averages. One write at a time:
       // the driver doesn't support parallel operations in a transaction.
@@ -209,8 +213,8 @@ async function unitAverages(
   };
 }
 
-export const softDeleteUser = (userId: mongoose.Types.ObjectId) =>
-  mongoose.connection.transaction(async (session) => {
+export const softDeleteUser = async (userId: mongoose.Types.ObjectId) => {
+  await mongoose.connection.transaction(async (session) => {
     const reviews = await Review.collection
       .find({ author: userId }, { session })
       .toArray();
@@ -225,6 +229,7 @@ export const softDeleteUser = (userId: mongoose.Types.ObjectId) =>
         { session }
       );
     }
+    await leaveGroups(userId, {}, session);
     await User.updateOne(
       { _id: userId },
       {
@@ -234,6 +239,8 @@ export const softDeleteUser = (userId: mongoose.Types.ObjectId) =>
       { session }
     );
   });
+  await leaveGroups(userId);
+};
 
 export const restoreUser = (userId: mongoose.Types.ObjectId) =>
   mongoose.connection.transaction(async (session) => {

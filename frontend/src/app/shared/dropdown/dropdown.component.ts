@@ -47,6 +47,7 @@ export class DropdownComponent implements ControlValueAccessor {
   icon = input('');
   placeholder = input('');
   multiple = input(false, { transform: booleanAttribute });
+  look = input<'pill' | 'sticker'>('pill');
 
   isOpen = signal(false);
   disabled = signal(false);

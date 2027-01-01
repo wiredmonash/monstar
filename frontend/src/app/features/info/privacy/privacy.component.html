@@ -46,6 +46,19 @@
           API shows them to anyone else, not even to admins (section 4).
         </li>
         <li class="list-item">
+          <b>Your timetable</b>, if you add it to Free time: your calendar link
+          from Allocate+, your classes and the ones you skip, the hours you mark
+          as busy and your name in your groups. Your browser encrypts it like
+          your marks.
+        </li>
+        <li class="list-item">
+          <b>Your Free time groups</b>: their names, and the name and busy times
+          of everyone in them, so you see when you are all free. They are
+          encrypted for the group (section 4). We can only see which accounts
+          share a group, when each of them last updated their times and when
+          someone last opened it.
+        </li>
+        <li class="list-item">
           <b>A hash of a session token for each device</b>, which keeps you
           signed in there. No one can see it.
         </li>
@@ -75,6 +88,14 @@
         notification.
       </p>
       <p>
+        <b>Free time.</b> People in your group see the name you chose and when
+        you are busy, but never which class or where. Anyone with the group's
+        invite link can see its name and who made it, and can join after signing
+        in. Our server loads your calendar from Allocate+ with your link and
+        passes it on to your browser. It doesn't save or log the link or the
+        calendar.
+      </p>
+      <p>
         <b>Reviews from The Better Handbook.</b> Unit pages also show reviews
         that students wrote on
         <a href="https://thebetterhandbook.com.au" target="_blank"
@@ -89,10 +110,10 @@
         It sets no cookies. For each page view Vercel records the time, the page
         address, the referring site, a location derived from the request
         (country, region and city), and your device type, operating system and
-        browser. Profile page addresses reach Vercel with the username replaced
-        by a placeholder. Vercel tells visitors apart with a hash of the
-        request, discards that hash after 24 hours, and shows us only aggregate
-        figures.
+        browser. Addresses of profiles and groups reach Vercel with the username
+        or group replaced by a placeholder. Vercel tells visitors apart with a
+        hash of the request, discards that hash after 24 hours, and shows us
+        only aggregate figures.
       </p>
       <p>
         <b>Cookies and browser storage.</b> The site sets three cookies: two for
@@ -104,12 +125,12 @@
       </p>
       <p>
         While you are signed in, local storage also holds your account's ID, so
-        that your other tabs notice when you sign out. When you change a mark,
-        it holds a readable copy of your marks until your account has saved the
-        change or you sign out. Your browser also keeps the key that opens your
-        marks until you sign out. If your session expires, or you end it from
-        another device, the key and any unsaved marks stay in that browser until
-        you sign in and out there again.
+        that your other tabs notice when you sign out. When you change your
+        marks or timetable, it holds a readable copy of them until your account
+        has saved the change or you sign out. Your browser also keeps the key
+        that opens both until you sign out. If your session expires, or you end
+        it from another device, the key and any unsaved changes stay in that
+        browser until you sign in and out there again.
       </p>
     </div>
 
@@ -118,12 +139,18 @@
       <ul class="list-items">
         <li class="list-item">
           <b>MongoDB Atlas</b> (AWS Sydney) is our main database and holds
-          everything above. It gets your marks only in encrypted form.
+          everything above. It gets your marks, your timetable and what is in
+          your groups only in encrypted form.
         </li>
         <li class="list-item">
           <b>Vercel</b> (Sydney) serves the site, runs our API and counts page
-          views. It handles all API traffic in transit, server logs and
-          page-view analytics.
+          views. It handles all API traffic in transit, including your calendar,
+          server logs and page-view analytics.
+        </li>
+        <li class="list-item">
+          <b>Allocate+</b>, Monash's timetable site, gives our server your
+          calendar when you use Free time. It only gets the link it made for
+          you.
         </li>
         <li class="list-item">
           <b>Cloudinary</b> (United States) stores the profile pictures you
@@ -135,8 +162,8 @@
         </li>
         <li class="list-item">
           <b>Cloudflare</b> runs our key service, which gives your browser the
-          key to your marks. When you sign in, it gets the same details from
-          Google as we do. It checks them and stores nothing.
+          key to your marks and timetable. When you sign in, it gets the same
+          details from Google as we do. It checks them and stores nothing.
         </li>
         <li class="list-item">
           <b>Google Gemini</b> writes the AI overview on each unit page. It gets
@@ -153,7 +180,8 @@
         Your browser asks some services directly, so they see its network
         address: Google for the site's font, the sign-in script and Google
         profile photos, Cloudinary for uploaded pictures, Cloudflare for the key
-        to your marks, and GitHub for the contributor list on the About page.
+        to your marks and timetable, and GitHub for the contributor list on the
+        About page.
       </p>
       <p>
         Review text is whatever its author wrote, so it can mention people.
@@ -183,9 +211,13 @@
         </li>
         <li class="list-item">
           <b>You</b>, when signed in, can see your own email address, votes,
-          notifications and marks. You can change your username and profile
-          picture, edit or delete your reviews, and delete your account. You
-          can't change anyone else's data.
+          notifications, marks, timetable and groups. You can change your
+          username and profile picture, edit or delete your reviews, and delete
+          your account. You can't change anyone else's data.
+        </li>
+        <li class="list-item">
+          <b>People in your Free time groups</b> can see the name you use there,
+          when you are busy, and when your timetable was last checked.
         </li>
         <li class="list-item">
           <b>Admins</b> moderate the site. They can list every user, including
@@ -195,8 +227,9 @@
         <li class="list-item">
           <b>People who manage MonSTAR's service accounts</b> on Atlas, Vercel,
           Cloudinary, Upstash and Google Cloud, or can change the live site's
-          code, can reach the data those services hold. Your marks are encrypted
-          there, and those services don't have the key.
+          code, can reach the data those services hold. Your marks, timetable
+          and groups are encrypted there, and those services don't have the
+          keys.
         </li>
       </ul>
     </div>
@@ -228,18 +261,25 @@
           your account.
         </li>
         <li class="list-item">
-          <b>Marks.</b> Your browser encrypts your marks with AES-256. The key
-          comes from our key service, which makes it when you sign in with
-          Google and gives it only to your browser. Someone who breaks into our
-          database can't read your marks, and no page or tool shows them to our
+          <b>Marks and timetable.</b> Your browser encrypts both with AES-256.
+          The key comes from our key service, which makes it when you sign in
+          with Google and gives it only to your browser. Someone who breaks into
+          our database can't read them, and no page or tool shows them to our
           team. The people who run the key service, or can change its code or
-          this website, could still see your marks, but only on purpose. That
-          code is public on GitHub.
+          this website, could still see them, but only on purpose. That code is
+          public on GitHub.
+        </li>
+        <li class="list-item">
+          <b>Groups.</b> Each Free time group has a key of its own. It is the
+          part of the invite link after the #, which browsers never send to a
+          server, so we don't get it. Only share the link with people you want
+          in the group: anyone who has it can join, and someone who can also
+          read our database could open the group without joining.
         </li>
         <li class="list-item">
           <b>Secrets.</b> API keys and the token-signing secret live in Vercel's
-          environment settings, and the master key for marks in Cloudflare's.
-          Our public code holds only placeholders.
+          environment settings, and the key service's master key in
+          Cloudflare's. Our public code holds only placeholders.
         </li>
         <li class="list-item">
           <b>Breaches.</b> If we suspect a breach, we contain it first, then
@@ -253,10 +293,12 @@
     <div class="content-section">
       <h2 class="subsection-heading">5. How Long We Keep It</h2>
       <p>
-        We keep your account, reviews, votes, notifications and marks until you
-        delete them or your account. A deleted account stays hidden for 7 days
-        before MonSTAR erases it. Only sessions expire on their own: access
-        tokens after 15 minutes and refresh tokens after 180 days.
+        We keep your account, reviews, votes, notifications, marks and timetable
+        until you delete them or your account. A deleted account stays hidden
+        for 7 days before MonSTAR erases it. Only sessions and groups expire on
+        their own: access tokens after 15 minutes, refresh tokens after 180
+        days, and a Free time group 180 days after someone in it last opened it.
+        When you leave a group, your times in it are deleted straight away.
       </p>
       <p>Some copies outlast the original:</p>
       <ul class="list-items">
@@ -285,18 +327,20 @@
       <p>
         <b>Deleting your account.</b> Use the <i>Delete account</i> button on
         your profile page, then confirm. MonSTAR signs you out, hides your
-        profile and reviews at once, and recalculates the average ratings of the
-        units you reviewed. Your marks stay saved, but the site shows them to
-        nobody, not even you. Sign in again within 7 days and your account,
-        reviews and marks come back as they were. Until then your likes and
-        dislikes still count on other people's reviews, and nobody else can take
-        your username.
+        profile and reviews and takes you out of every group at once, and
+        recalculates the average ratings of the units you reviewed. Your marks
+        and timetable stay saved, but the site shows them to nobody, not even
+        you. Sign in again within 7 days and your account, reviews, marks and
+        timetable come back as they were, but you need a new invite to each
+        group. Until then your likes and dislikes still count on other people's
+        reviews, and nobody else can take your username.
       </p>
       <p>After 7 days, a daily job erases the account. It:</p>
       <ol class="list-items" style="list-style-type: decimal">
         <li class="list-item">deletes all your reviews;</li>
         <li class="list-item">
-          deletes the notifications addressed to you, and your marks;
+          deletes the notifications addressed to you, your marks and your
+          timetable;
         </li>
         <li class="list-item">
           removes your likes and dislikes from other people's reviews;
@@ -321,19 +365,20 @@
       <ul class="list-items">
         <li class="list-item">
           <b>See it.</b> When signed in, you can see your profile, reviews,
-          notifications and marks on the site. For a full copy, email
+          notifications, marks, timetable and groups on the site. For a full
+          copy, email
           <a href="mailto:monstarapp@gmail.com">monstarapp&commat;gmail.com</a>
           from your Monash address. We reply within 30 days with your account
-          record, reviews and notifications. We only have your marks in
-          encrypted form, so the copy leaves them out.
+          record, reviews and notifications. We only have your marks, timetable
+          and groups in encrypted form, so the copy leaves them out.
         </li>
         <li class="list-item">
           <b>Correct it.</b> Change your username and picture on your profile
           page, and edit your reviews at any time.
         </li>
         <li class="list-item">
-          <b>Delete it.</b> Delete single reviews, or your whole account
-          (section 5).
+          <b>Delete it.</b> Delete single reviews, your timetable at the bottom
+          of the Free time page, or your whole account (section 5).
         </li>
       </ul>
     </div>

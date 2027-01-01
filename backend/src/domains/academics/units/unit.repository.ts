@@ -15,6 +15,8 @@ const NOT_ON_CARDS = {
   description: 0,
   requisites: 0,
   assessments: 0,
+  elective: 0,
+  conditions: 0,
   aiOverview: 0,
   school: 0,
   academicOrg: 0,
@@ -149,6 +151,30 @@ class UnitRepository {
       { $sort: { reviewCount: -1 } },
       { $limit: n },
       { $project: NOT_ON_CARDS },
+    ]);
+  }
+
+  static async findElectives() {
+    return await Unit.aggregate([
+      { $match: { elective: { $ne: null }, offerings: { $ne: null } } },
+      {
+        $project: {
+          _id: 0,
+          unitCode: 1,
+          name: 1,
+          level: 1,
+          creditPoints: 1,
+          school: 1,
+          academicOrg: 1,
+          elective: 1,
+          conditions: 1,
+          assessments: 1,
+          'offerings.location': 1,
+          'offerings.period': 1,
+          reviewCount: REVIEW_COUNT,
+          overallRating: OVERALL_RATING,
+        },
+      },
     ]);
   }
 

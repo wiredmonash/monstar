@@ -24,7 +24,7 @@ describe('HandbookTasksService', () => {
     name: string,
     weight: number | null,
     hurdle: string | null = null
-  ): IAssessment => ({ name, weight, hurdle });
+  ): IAssessment => ({ name, type: 'written', weight, hurdle });
 
   beforeEach(() => {
     TestBed.configureTestingModule({

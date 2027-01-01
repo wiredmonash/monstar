@@ -1,4 +1,4 @@
-export type SaveName = 'grades';
+export type SaveName = 'grades' | 'timetable';
 
 export type Side = 'mine' | 'theirs';
 
