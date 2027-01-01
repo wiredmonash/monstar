@@ -1,6 +1,6 @@
 # Free time
 
-Friends see when they are all free, without seeing each other's classes. [ADR 0024](../../../../.docs/adr/0024-share-busy-times-encrypted.md) says why it works this way.
+Friends see when they are all free, without seeing each other's classes. [ADR 0025](../../../../.docs/adr/0025-share-busy-times-encrypted.md) says why it works this way.
 Routes: `/api/v2/users/:userId/timetable`, `/calendar` and `/groups` for the student themselves, `/api/v2/groups/:groupId` for an invite
 
 - **Timetable** ([timetable.model.ts](timetable.model.ts)): one [save](../saves/README.md) per student, with their link from Allocate+, their classes, and the keys of their groups.

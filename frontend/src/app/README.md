@@ -10,7 +10,7 @@ Angular 18, standalone components only (no NgModules). Code is grouped by featur
   - [notifications/](features/notifications/): the popup in the navbar and its cards.
   - [jobs/](features/jobs/): the noticeboard of paid jobs, volunteering and student teams. The list is in [places.ts](features/jobs/places.ts), and [ADR 0022](../../../.docs/adr/0022-noticeboard-in-the-repo.md) says how to keep it current.
   - [grades/](features/grades/): the grade calculator. [auto-save/](features/auto-save/) keeps the marks; the maths is in [grade-math.ts](features/grades/engine/grade-math.ts).
-  - [free-time/](features/free-time/): groups of friends who see when they are all free. [auto-save/](features/auto-save/) keeps the student's own timetable, and [free-time.service.ts](features/free-time/free-time.service.ts) encrypts what the group sees. [ADR 0024](../../../.docs/adr/0024-share-busy-times-encrypted.md) says why.
+  - [free-time/](features/free-time/): groups of friends who see when they are all free. [auto-save/](features/auto-save/) keeps the student's own timetable, and [free-time.service.ts](features/free-time/free-time.service.ts) encrypts what the group sees. [ADR 0025](../../../.docs/adr/0025-share-busy-times-encrypted.md) says why.
   - [home/](features/home/): the landing page.
   - [info/](features/info/): the about, changelog, terms, privacy and 404 pages.
 - [layout/](layout/): what surrounds every page: navbar, footer and click burst.
