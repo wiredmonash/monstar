@@ -144,7 +144,7 @@ func main() {
 		fmt.Println("Succesfully formatted " + *contentFlag + "\n")
 	case "process":
 		fmt.Print("Processing units")
-		processed := process.ProcessHandbook()
+		processed := process.ProcessHandbook(scrape.LoadElectives())
 
 		// Indented, with Go's sorted keys, so a refresh shows up in git as a line diff.
 		data, err := json.MarshalIndent(processed, "", "    ")

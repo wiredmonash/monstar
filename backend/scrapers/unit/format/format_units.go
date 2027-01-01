@@ -3,6 +3,7 @@ package format
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"log"
 	"os"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 var unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
 var lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
 var listItem = regexp.MustCompile(`<li>(.*?)</li>`)
+var htmlTag = regexp.MustCompile(`<[^>]+>`)
 
 func pullHandbookRequisites(handbookDict map[string]interface{}) map[string]bool {
 	prohibitions := make(map[string]bool)
@@ -132,6 +134,18 @@ func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} 
 		"prerequisites": prerequisites,
 		"corequisites":  corequisites,
 	}
+}
+
+func enrolmentRules(raw_unit map[string]interface{}) string {
+	var rules []string
+	list, _ := raw_unit["enrolment_rules"].([]interface{})
+	for _, item := range list {
+		rule, _ := item.(map[string]interface{})
+		description, _ := rule["description"].(string)
+		text := html.UnescapeString(htmlTag.ReplaceAllString(description, " "))
+		rules = append(rules, strings.Join(strings.Fields(text), " "))
+	}
+	return strings.Join(rules, "\n")
 }
 
 func formatOffering(data interface{}) map[string]interface{} {
@@ -314,6 +328,7 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 		"assessments":  getAssessments((raw_unit["assessments"].([]interface{}))),
 		// Merged into the requisites by the process step
 		"handbook_requisites": handbookRequisites(raw_unit),
+		"enrolment_rules":     enrolmentRules(raw_unit),
 	}
 	// Add in enrolment rules and requisites here
 }

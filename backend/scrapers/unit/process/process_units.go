@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -247,7 +248,7 @@ func mergeRequisites(unitCode string, requisites *RefinedRequisite, handbook map
 	return requisites
 }
 
-func ProcessHandbook() map[string]interface{} {
+func ProcessHandbook(electives []string) map[string]interface{} {
 
 	processesdRequisites := ProcessRequisites()
 
@@ -268,7 +269,15 @@ func ProcessHandbook() map[string]interface{} {
 		handbook, _ := unit["handbook_requisites"].(map[string]interface{})
 		delete(unit, "handbook_requisites")
 
-		unit["requisites"] = mergeRequisites(unitCode, processesdRequisites[unitCode], handbook)
+		requisites := mergeRequisites(unitCode, processesdRequisites[unitCode], handbook)
+		unit["requisites"] = requisites
+
+		rules, _ := unit["enrolment_rules"].(string)
+		delete(unit, "enrolment_rules")
+		if elective, conditions := electiveOf(unit, requisites, rules, slices.Contains(electives, unitCode)); elective != "" {
+			unit["elective"] = elective
+			unit["conditions"] = conditions
+		}
 	}
 
 	return processedHandbook
