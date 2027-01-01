@@ -178,7 +178,9 @@ export function unitNeeds(tasks: RecordTask[]): UnitNeeds | null {
   const task = rest.length === 1 && listed ? rest[0] : null;
   const hurdles = tasks.filter(
     (other) =>
-      canMissHurdle(other) && other !== task && !guessed.includes(other)
+      canMissHurdle(other) &&
+      (other !== task || !other.hurdle) &&
+      !guessed.includes(other)
   );
   return { task, hurdles, guessed, rows };
 }

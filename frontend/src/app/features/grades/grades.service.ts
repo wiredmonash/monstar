@@ -31,7 +31,7 @@ export class GradesService {
 
   addUnit(unit: FoundUnit) {
     const id = crypto.randomUUID();
-    this.updateUnit({ ...unit, ...BLANK, id });
+    this.updateUnit({ ...BLANK, ...unit, id });
     return id;
   }
 
@@ -50,8 +50,10 @@ export class GradesService {
 
   removeTask(unit: RecordUnit, task: RecordTask) {
     const tasks = unit.tasks.filter(({ id }) => id !== task.id);
+    const handbookYear =
+      unit.handbookYear && tasks.length === 0 ? null : unit.handbookYear;
     this.replace(
-      this.withUnit({ ...unit, tasks }),
+      this.withUnit({ ...unit, tasks, handbookYear }),
       `${task.name || 'Assessment'} removed`
     );
   }

@@ -12,6 +12,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { MessageService, PrimeNGConfig } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
@@ -30,6 +31,7 @@ export const maskPrivateUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   url: event.url
     .replace(/#.*/, '')
     .replace(/\/user\/[^/?]+/g, '/user/[username]')
+    .replace(/\/review\/[^/?]+/g, '/review/[id]')
     .replace(/\/free-time\/[^/?]+/, '/free-time/[group]'),
 });
 
@@ -41,6 +43,7 @@ export const maskPrivateUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
     NavbarComponent,
     FooterComponent,
     ClickBurstComponent,
+    ToastModule,
   ],
   providers: [MessageService],
   templateUrl: './app.component.html',
