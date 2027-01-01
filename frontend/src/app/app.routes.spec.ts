@@ -110,7 +110,8 @@ describe('Pages that wait before they open', () => {
 
   routes
     .filter(
-      ({ path, canActivate }) => canActivate || path === 'unit/:unitcode/review'
+      ({ canActivate, resolve, component }) =>
+        canActivate || (resolve && !component)
     )
     .forEach((route) =>
       it(`shows /${route.path} when its download ends during the wait`, async () => {
