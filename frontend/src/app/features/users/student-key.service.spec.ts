@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { environment } from 'environments/environment';
-import { StudentKeyService } from './student-key.service';
+import { environment as development } from 'environments/environment.development';
+import { environment as preview } from 'environments/environment.preview';
+import { STUDENT_KEY_SOURCE, StudentKeyService } from './student-key.service';
 
 const { subtle } = crypto;
 const marks = { units: [{ code: 'FIT2004', mark: 80 }] };
@@ -52,6 +54,26 @@ describe('StudentKeyService', () => {
   afterEach(async () => {
     await studentKey.forget('ann');
     await studentKey.forget('bob');
+  });
+
+  it('opens local Worker saves across development and preview without fetching a key', async () => {
+    const token = (sub: string) =>
+      'header.' + btoa(JSON.stringify({ sub })) + '.signature';
+    const saved =
+      'c2F2ZWQgYmVmb3Jl.iCMg3JhcxQeaAShjetBpsBkoDi-Y4wg2j2zyc2I8ayR9EPspnj6XKq6ma9g6GmBKcl8oGGivzwM';
+    for (const source of [development, preview]) {
+      TestBed.resetTestingModule();
+      TestBed.overrideProvider(STUDENT_KEY_SOURCE, { useValue: source });
+      studentKey = TestBed.inject(StudentKeyService);
+      await studentKey.signedIn({ userId: 'ann', idToken: token('123456789') });
+      expect(await studentKey.decrypt('ann', saved)).toEqual(marks);
+      const encrypted = await studentKey.encrypt('ann', marks);
+      await studentKey.signedIn({ userId: 'bob', idToken: token('987654321') });
+      await expectAsync(studentKey.decrypt('bob', encrypted)).toBeRejected();
+      await studentKey.forget('ann');
+      await studentKey.forget('bob');
+    }
+    expect(service).not.toHaveBeenCalled();
   });
 
   it('lets Google sign its lock and its secret, and keeps the secret from the key service', async () => {
