@@ -1,0 +1,139 @@
+@import '../free-time.mixins';
+
+$radius: 11px;
+$name: 3.4rem;
+
+:host {
+  display: grid;
+  gap: 0.5rem;
+  container-type: inline-size;
+}
+
+p {
+  margin: 0 0 0.5rem;
+  color: $quiet;
+}
+
+.axis {
+  @include hour-axis;
+  margin: 0 0 -0.5rem $name;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: $name 1fr;
+  min-height: 3.5rem;
+}
+
+.name {
+  @include day-name;
+  align-self: center;
+  justify-self: start;
+}
+
+.track {
+  @include day-track(var(--hours));
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+button {
+  border: 0;
+  color: $ink;
+  font: 700 0.95rem/1.25 $poppins;
+
+  &:focus-visible {
+    z-index: 1;
+    outline: 2px solid $primary-color;
+    outline-offset: -2px;
+  }
+}
+
+.hour {
+  position: relative;
+  padding: 0;
+  background: none;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &[aria-pressed='true'] {
+    background: $peach;
+
+    &:first-child,
+    .hour[aria-pressed='false'] + & {
+      border-radius: $radius 0 0 $radius;
+
+      &::before {
+        content: 'Busy';
+        position: absolute;
+        top: 50%;
+        left: 0.8rem;
+        transform: translateY(-50%);
+      }
+    }
+
+    &:not(:has(+ .hour[aria-pressed='true'])) {
+      border-start-end-radius: $radius;
+      border-end-end-radius: $radius;
+    }
+  }
+}
+
+.class {
+  position: absolute;
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  padding: 0;
+  overflow: hidden;
+  border: solid $bg-dark-color;
+  border-width: 0 1px;
+  border-radius: $radius;
+  background: $lilac;
+  text-align: left;
+
+  b,
+  span {
+    padding-left: 0.8rem;
+  }
+
+  span {
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  @container (max-width: 5rem) {
+    b {
+      flex: 1;
+      padding: 0;
+      font-size: min(0.72rem, 35cqi);
+      text-align: center;
+    }
+
+    span {
+      display: none;
+    }
+  }
+
+  &[aria-pressed='true'] {
+    border: 1.5px dashed $line;
+    background: $bg-dark-color;
+    color: $quiet;
+    text-decoration: line-through;
+  }
+}
+
+@media (max-width: $phone) {
+  .hour {
+    font-size: 0.72rem;
+  }
+
+  .hour[aria-pressed='true']::before {
+    left: 0.15rem;
+  }
+}

@@ -15,7 +15,7 @@ import {
 import { AutoSave, readUnsent, remove, unsentKey } from './auto-save';
 import { Known, SaveApi, SaveKind, SaveName } from './auto-save.types';
 
-const NAMES: SaveName[] = ['grades'];
+const NAMES: SaveName[] = ['grades', 'timetable'];
 const MOST_WAIT = 20_000;
 
 const answerOf = <T>(request: Observable<T>) =>
