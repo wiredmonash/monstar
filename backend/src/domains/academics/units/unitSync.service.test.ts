@@ -45,6 +45,8 @@ const scrapedUnit = (overrides: Partial<ScrapedUnit> = {}): ScrapedUnit => ({
       offerings: null,
     },
   ],
+  elective: 'open',
+  conditions: ['After 2 units'],
   ...overrides,
 });
 
@@ -70,6 +72,8 @@ describe(UnitSyncService.name, () => {
         name: 'Data structures and algorithms 1',
         level: 2,
         scaBand: '2',
+        elective: 'open',
+        conditions: ['After 2 units'],
         handbookYear: 2027,
         discontinued: false,
       });
@@ -91,11 +95,16 @@ describe(UnitSyncService.name, () => {
       expect(after.aiOverview).toEqual(before.aiOverview);
     });
 
-    it('should clear the requisites and assessments of a unit that no longer has any', async () => {
+    it('should clear what a unit no longer has', async () => {
       // arrange
       const scrape = await scrapeOfDatabase();
       await UnitSyncService.sync(scrape, { write: true });
-      scrape['ACB1120'] = scrapedUnit({ requisites: null, assessments: null });
+      scrape['ACB1120'] = scrapedUnit({
+        requisites: null,
+        assessments: null,
+        elective: undefined,
+        conditions: undefined,
+      });
       // act
       await UnitSyncService.sync(scrape, { write: true });
       // assert
@@ -103,6 +112,8 @@ describe(UnitSyncService.name, () => {
       expect(after.requisites!.prerequisites).toEqual([]);
       expect(after.requisites!.cpRequired).toBe(0);
       expect(after.assessments).toEqual([]);
+      expect(after.elective).toBeNull();
+      expect(after.conditions).toEqual([]);
     });
 
     it('should store written rules and loosened groups, and clear them', async () => {
@@ -232,6 +243,7 @@ describe(UnitSyncService.name, () => {
         FIT3175: scrapedUnit({
           title: 'Usability and design',
           assessments: [],
+          elective: undefined,
         }),
       };
       // act
@@ -244,6 +256,7 @@ describe(UnitSyncService.name, () => {
       expect(summary).toContain('| Gone from the handbook | 2 |');
       expect(summary).toContain('| Renamed | 1 |');
       expect(summary).toContain('| Assessments changed | 1 |');
+      expect(summary).toContain('| Electives changed | 1 |');
       expect(summary).toContain('- FIT1008 Fundamentals of algorithms');
       expect(summary).toContain('- FIT2081 Mobile application development');
       expect(summary).toContain('- FIT2115 Data structures and algorithms 1');

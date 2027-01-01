@@ -69,6 +69,8 @@ const UnitSchema = new Schema({
     },
   ],
   assessments: [AssessmentSchema],
+  elective: { type: String, enum: ['open', 'ask'] },
+  conditions: { type: [String], default: undefined },
 
   // Written by the handbook sync (unitSync.service), never by the app.
   // The handbook year the fields above were last read from

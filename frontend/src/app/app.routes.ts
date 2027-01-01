@@ -69,6 +69,24 @@ export const routes: Routes = [
     data: { hideFooter: true },
   },
   {
+    path: 'unit/:unitcode/review',
+    loadChildren: () =>
+      import('@features/reviews/review-form/review-form.component').then(
+        ({ ReviewFormComponent: component }) => [
+          { path: '', component },
+          { path: ':reviewId', component },
+        ]
+      ),
+    resolve: {
+      robots: () =>
+        loadPageAssets([
+          'emotes/emote-default-640.webp',
+          'emotes/emote-cool-448.webp',
+        ]),
+    },
+    data: { hideFooter: true },
+  },
+  {
     path: 'map/:unitcode',
     title: 'Unit map | MonSTAR',
     loadComponent: () =>
@@ -124,8 +142,6 @@ export const routes: Routes = [
       ),
     resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
-
-  { path: 'unit/:unitcode/review', redirectTo: 'unit/:unitcode' },
 
   // 404 Not Found for all other routes
   {

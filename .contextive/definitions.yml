@@ -8,6 +8,14 @@ contexts:
         definition: A subject offered for a course at Monash University.
         examples: 
           - FIT1045 Introduction to Programming.
+      - name: elective
+        definition: A unit a student can take in the free part of their course. MonSTAR takes the ones on Monash Enrich, Monash's own elective finder, that need no other unit first.
+        examples:
+          - MON2200 is an elective. MON2300 is on Monash Enrich too, but it needs MON2200 first.
+      - name: condition
+        definition: What a student has to meet before they can take an elective, in two to four words of our own.
+        examples:
+          - '"After 8 units" means that a student needs 48 credit points first.'
       - name: course
         definition: A course offered at Monash University.
         examples:
@@ -90,6 +98,10 @@ contexts:
         definition: A student's subjective, star-rated evaluation of a unit posted on MonSTAR.
         examples:
           - A review belongs to exactly one unit and one verified student.
+      - name: draft
+        definition: The answers of a review a student has started but not posted, or changed but not saved. The browser keeps them until the review is saved, the draft is discarded, or the student logs out.
+        examples:
+          - Open the review form again and it shows your draft.
       - name: better handbook review
         definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
         examples:
