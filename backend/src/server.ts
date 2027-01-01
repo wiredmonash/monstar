@@ -19,6 +19,7 @@ import {
 } from '@domains/academics/units/unitPage.controller';
 import { reviewsV2Router } from '@domains/academics/reviews';
 import { getBetterHandbookReviews } from '@domains/academics/reviews/betterHandbook.controller';
+import { freeTimeRouter, inviteRouter } from '@domains/freeTime';
 import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
@@ -90,6 +91,8 @@ app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);
 app.use('/api/v2/users', gradesRouter);
+app.use('/api/v2/users', freeTimeRouter);
+app.use('/api/v2/groups', inviteRouter);
 app.use('/api/v2/notifications', notificationsRouter);
 if (isDevelopment && !isProductionMachine) {
   app.use('/api/admin', adminV1Router);

@@ -1,0 +1,122 @@
+@let end = deadEnd();
+@let invite = openInvite();
+@if (joined(); as group) {
+  <header>
+    <h1>{{ group.title }}</h1>
+    <button type="button" (click)="sendInvite(group.url)">
+      <i class="pi pi-upload" aria-hidden="true"></i> Invite
+    </button>
+  </header>
+
+  <div class="columns">
+    <div>
+      @if (group.people.length === 1) {
+        <p class="answer">
+          <span>Only you so far</span>
+          <strong>Send your friends the invite</strong>
+        </p>
+      } @else {
+        <p class="answer" [class]="group.tone">
+          <span>{{ group.label }}</span>
+          <strong>{{ group.when }}</strong>
+        </p>
+      }
+      @if (group.waitingFor) {
+        <p class="note">
+          Some classes are still missing for {{ group.waitingFor }}.
+        </p>
+      } @else if (group.tone === 'most') {
+        <p class="note">No time suits all {{ group.people.length }} of you.</p>
+      }
+      @if (group.starts) {
+        <p class="note">
+          Classes start on {{ group.starts }}, so this is that week.
+        </p>
+      }
+      <h2 class="visually-hidden">Day by day</h2>
+      <app-group-week
+        [week]="group.week"
+        [names]="group.names"
+        [today]="store.today()"
+      />
+    </div>
+
+    <section aria-label="People">
+      <p>Everyone here sees when the others are busy.</p>
+      <ul>
+        @for (person of group.people; track $index) {
+          <li>
+            <b aria-hidden="true">{{ person.letter }}</b>
+            <span
+              >{{ person.name }}
+              @if (person.me) {
+                <small>(you)</small>
+              }
+            </span>
+            <small>{{ person.checked }}</small>
+          </li>
+        }
+      </ul>
+      <p>The dates show when each timetable was last checked.</p>
+      <button type="button" class="send" (click)="sendInvite(group.url)">
+        <i class="pi pi-upload" aria-hidden="true"></i> Send the invite
+      </button>
+      <div class="leave">
+        @if (leaving()) {
+          <button type="button" [disabled]="busy()" (click)="leave()">
+            Yes, leave
+          </button>
+          <button type="button" class="stay" (click)="leaving.set(false)">
+            Stay
+          </button>
+        } @else {
+          <button type="button" (click)="leaving.set(true)">Leave group</button>
+        }
+      </div>
+      <p>This deletes your times here straight away.</p>
+    </section>
+  </div>
+} @else if (end) {
+  <h1>{{ end.title }}</h1>
+  <p class="says">{{ end.text }}</p>
+  <a class="main" routerLink="/free-time">Make your own group</a>
+} @else if (adding() && store.save.ready() && (!store.isAdded() || busy())) {
+  <app-add-timetable
+    action="See when we're free"
+    [busy]="busy()"
+    (done)="join()"
+  />
+} @else if (invite) {
+  <app-free-time-hero [locked]="true">
+    <p class="says">
+      {{ invite.from }} wants to find a time for <b>{{ invite.name }}</b
+      >.
+      {{ store.isAdded() ? 'Join with' : 'Add' }}
+      your timetable to see when everyone's free.
+    </p>
+    @if (isVisitor()) {
+      @if (isInApp) {
+        <p class="note">
+          Google doesn't let you sign in inside this app. Open this page in your
+          browser first.
+        </p>
+      }
+      <a class="main" routerLink="/auth" [state]="returnHere"
+        >Add my timetable</a
+      >
+    } @else {
+      <button type="button" class="main" [disabled]="busy()" (click)="start()">
+        {{ store.isAdded() ? 'Join' : 'Add my timetable' }}
+      </button>
+    }
+  </app-free-time-hero>
+} @else if (failed()) {
+  <h1>Free time</h1>
+  <p class="says">This invite could not be loaded.</p>
+  <button type="button" class="main" (click)="loadInvite()">Try again</button>
+} @else {
+  <div class="loading">
+    <p-skeleton height="3.4rem" width="60%" borderRadius="16px" />
+    <p-skeleton height="7.5rem" borderRadius="24px" />
+  </div>
+}

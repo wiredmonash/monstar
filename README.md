@@ -80,7 +80,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
 ### System context
 ![System Context](.docs/1_System_Context.png)
 ### Container diagram
-![Container Diagram](.docs/2_Container_Diagram.png?v=4)
+![Container Diagram](.docs/2_Container_Diagram.png?v=5)
 
 ## Contributing
 
