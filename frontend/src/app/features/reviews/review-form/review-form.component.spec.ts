@@ -403,13 +403,13 @@ describe('ReviewFormComponent', () => {
     it('counts near the limit, and refuses more without cutting it', async () => {
       await openDraft({ title: 'Fun' });
       await type('a'.repeat(107));
-      expect(text('.open .actions')).toBe('Next');
+      expect(page().querySelector('.open .actions p')).toBeNull();
       await type('a'.repeat(120));
-      expect(text('.open .actions')).toBe('Next 120 of 120 characters');
+      expect(text('.open .actions p')).toBe('120 of 120 characters');
       expect(error()).toBe('');
 
       await type('a'.repeat(121));
-      expect(text('.open .actions')).toBe('Next 121 of 120 characters');
+      expect(text('.open .actions p')).toBe('121 of 120 characters');
       expect(error()).toBe('Too long');
       expect(textBox().value.length).toBe(121);
     });
