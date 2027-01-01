@@ -101,7 +101,8 @@ describe('UnitOverviewComponent with many reviews', () => {
     open();
     paramMap.next(params('fit1049'));
     expect(shownAfter(ANSWER)).toBe(5);
-    expect(shownAfter(FRAME)).toBe(10);
+    expect(shownAfter(FRAME - 1)).toBe(5);
+    expect(shownAfter(1)).toBe(10);
     fixture.destroy();
   }));
 
