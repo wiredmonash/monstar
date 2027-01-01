@@ -58,6 +58,10 @@ class NotificationRepository {
 
   /* --------------------------------- Removal -------------------------------- */
 
+  static async deleteByReview(reviewId: Id) {
+    return await Notification.deleteMany({ review: reviewId });
+  }
+
   /**
    * Delete a notification by ID
    */

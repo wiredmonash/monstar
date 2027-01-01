@@ -71,8 +71,10 @@ export class NotificationsPopupComponent {
   ngOnInit(): void {
     this.userSubscription = this.userService.currentUser$
       .pipe(
-        // A like changes the user too, but not whose notifications these are
-        distinctUntilChanged((a, b) => a?._id === b?._id)
+        // Only reload for another user, or when this user's review count changes
+        distinctUntilChanged(
+          (a, b) => a?._id === b?._id && a?.reviews.length === b?.reviews.length
+        )
       )
       .subscribe({
         next: (currentUser: IUser | null) => {
