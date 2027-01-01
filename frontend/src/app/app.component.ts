@@ -1,4 +1,10 @@
-import { Component, ElementRef, OnInit, viewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -42,7 +48,6 @@ export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   styleUrls: ['./app.component.scss'], // Fixed the typo from 'styleUrl' to 'styleUrls'
 })
 export class AppComponent implements OnInit {
-  title = 'frontend';
   showFooter: boolean = true;
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
 
@@ -50,6 +55,7 @@ export class AppComponent implements OnInit {
     private primengConfig: PrimeNGConfig,
     private router: Router,
     private route: ActivatedRoute,
+    private changeDetector: ChangeDetectorRef,
     seo: SeoService
   ) {
     injectAnalytics({ beforeSend: maskProfileUrl });
@@ -63,6 +69,7 @@ export class AppComponent implements OnInit {
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         this.showFooter = !this.route.firstChild?.snapshot.data['hideFooter'];
+        this.changeDetector.detectChanges();
       });
 
     this.router.events

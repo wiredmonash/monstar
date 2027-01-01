@@ -25,7 +25,11 @@ describe('NotificationsPopupComponent', () => {
   const failed = () => throwError(() => new Error('500'));
 
   let currentUser$: BehaviorSubject<IUser | null>;
-  let api: { getByUser: jasmine.Spy; deleteById: jasmine.Spy };
+  let api: {
+    getByUser: jasmine.Spy;
+    deleteById: jasmine.Spy;
+    clear: jasmine.Spy;
+  };
   let toast: jasmine.Spy;
   let fixture: ComponentFixture<NotificationsPopupComponent>;
 
@@ -47,6 +51,7 @@ describe('NotificationsPopupComponent', () => {
     api = {
       getByUser: jasmine.createSpy('getByUser'),
       deleteById: jasmine.createSpy('deleteById'),
+      clear: jasmine.createSpy('clear'),
     };
     TestBed.configureTestingModule({
       imports: [NotificationsPopupComponent],
@@ -113,6 +118,7 @@ describe('NotificationsPopupComponent', () => {
     const press = (selector: string) => {
       const answer = new Subject<null>();
       api.deleteById.and.returnValue(answer);
+      api.clear.and.returnValue(answer);
       page().querySelector<HTMLElement>(selector)?.focus();
       click(selector);
       answer.next(null);
@@ -139,7 +145,7 @@ describe('NotificationsPopupComponent', () => {
 
   it('shows a toast when clearing all fails', () => {
     open(of([like]));
-    api.deleteById.and.returnValue(failed());
+    api.clear.and.returnValue(failed());
     click('.clear');
 
     expect(toast).toHaveBeenCalledOnceWith(

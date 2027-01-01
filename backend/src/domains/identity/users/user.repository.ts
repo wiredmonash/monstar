@@ -260,6 +260,13 @@ class UserRepository {
       { new: true }
     );
   }
+
+  static async removeNotifications(userId: Id, notificationIds: Id[]) {
+    return await User.updateOne(
+      { _id: userId },
+      { $pull: { notifications: { $in: notificationIds } } }
+    );
+  }
 }
 
 export default UserRepository;

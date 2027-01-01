@@ -110,7 +110,7 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{191824a} on the \texttt{main} branch and the review drafts added in
+\texttt{c4ddd11} on the \texttt{main} branch and the review drafts added in
 pull request 640.  A few facts, such as hosting regions, come from the
 running services instead.
 
@@ -313,8 +313,11 @@ where Google's terms let it use prompts to improve its products and allow
 human reviewers to read them.\footnote{Google, \emph{Gemini API Additional
 Terms of Service}, \url{https://ai.google.dev/gemini-api/terms}.}
 
-One more service feeds MonSTAR but holds no user data: GitHub supplies the
-contributor list on the About page.
+Two more services feed MonSTAR but hold no user data.  GitHub supplies the
+contributor list on the About page.  The Better Handbook, another site where
+students review units, supplies the reviews that unit pages show below
+MonSTAR's own.  It sends them without names.  The database keeps only their
+star ratings, and Vercel keeps the reviews for up to two days.
 
 The visitor's browser asks some services directly, so they see its network
 address: Google for the site's font, the sign-in script and Google profile

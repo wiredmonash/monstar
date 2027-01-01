@@ -46,15 +46,11 @@
       [numVisible]="3"
       [numScroll]="1"
       [circular]="true"
-      [showNavigators]="true"
-      [showIndicators]="true"
       [responsiveOptions]="responsiveOptions"
       styleClass="custom-carousel"
     >
       <ng-template let-unit pTemplate="item">
-        <div class="carousel-item-wrapper">
-          <app-unit-card [unit]="unit"></app-unit-card>
-        </div>
+        <app-unit-card [unit]="unit"></app-unit-card>
       </ng-template>
     </p-carousel>
   } @else {
@@ -80,6 +76,12 @@
   <app-grade-stairs></app-grade-stairs>
 
   <p-divider [style]="{ 'margin-bottom': '3rem' }"></p-divider>
+
+  <app-job-stalls></app-job-stalls>
+
+  <p-divider
+    [style]="{ 'margin-top': '0', 'margin-bottom': '3rem' }"
+  ></p-divider>
 
   <app-faq></app-faq>
 </div>

@@ -9,7 +9,6 @@ import { MessageService } from 'primeng/api';
 import {
   catchError,
   distinctUntilChanged,
-  forkJoin,
   of,
   Subscription,
   throwError,
@@ -119,7 +118,8 @@ export class NotificationsPopupComponent {
   }
 
   clearAll() {
-    forkJoin(this.notifications.map((n) => this.deleteById(n._id))).subscribe({
+    const ids = this.notifications.map((n) => n._id);
+    this.notificationService.clear(ids).subscribe({
       next: () => {
         this.notifications = [];
         this.keepFocus();

@@ -1,16 +1,11 @@
-@if (!unit) {
-  <!-- Show skeleton while unit is loading -->
-  <p-skeleton height="12rem" borderRadius="16px" />
-} @else if (aiOverview && aiOverview.summary?.trim()) {
+@if (aiOverview && aiOverview.summary?.trim()) {
   <!-- Show AI overview card when data exists -->
   <div class="ai-overview-highlight">
     <p-card class="ai-overview-card">
       <ng-template pTemplate="header">
         <div class="ai-overview-header">
-          <!-- Icon -->
           <i class="pi pi-sparkles ai-overview-icon"></i>
 
-          <!-- Title -->
           <div class="ai-overview-title">
             <h3>AI Overview</h3>
 
@@ -28,9 +23,7 @@
           <!-- Model Badge -->
           @if (aiOverview.model) {
             <div class="ai-model-badge">
-              <!-- Model icon -->
               <i [class]="getModelIcon()"></i>
-              <!-- Model name -->
               <span>{{ aiOverview.model.replaceAll('-', ' ') }}</span>
             </div>
           }
@@ -43,4 +36,3 @@
     </p-card>
   </div>
 }
-<!-- If unit exists but no AI overview, show nothing -->

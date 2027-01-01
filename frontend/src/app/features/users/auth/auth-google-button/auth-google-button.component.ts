@@ -3,9 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   EventEmitter,
-  HostBinding,
   inject,
-  Input,
   OnInit,
   Output,
   signal,
@@ -26,12 +24,6 @@ import { ButtonModule } from 'primeng/button';
 })
 export class AuthGoogleButtonComponent implements OnInit {
   @Output() credentialResponse = new EventEmitter<string>();
-
-  @Input() size: string = '1.3rem';
-  @HostBinding('style.--font-size')
-  get fontSize() {
-    return this.size;
-  }
 
   @ViewChild('hiddenGoogleBtn', { static: true }) hiddenGoogleBtn!: ElementRef;
 
