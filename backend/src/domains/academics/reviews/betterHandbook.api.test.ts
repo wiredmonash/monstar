@@ -96,11 +96,11 @@ describe('GET /api/v2/reviews/better-handbook', () => {
     }
   );
 
-  it('leaves out a review that is also on MonSTAR', async () => {
+  it('leaves out a review that is also on MonSTAR with small changes', async () => {
     const ours = (await Review.findOne({
       unit: (await Unit.findOne({ unitCode: 'fit2095' }))!._id,
     }))!;
-    const copy = ours.description.replaceAll(' ', '\r\n');
+    const copy = `${ours.description.toUpperCase().replaceAll(' ', '\r\n- ')} And one more sentence.`;
     answerWith([
       unit('FIT2095', [{ ...review, text: copy }, review]),
       unit('FIT1049', [{ ...review, text: copy }]),

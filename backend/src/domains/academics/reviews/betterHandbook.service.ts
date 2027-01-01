@@ -3,7 +3,11 @@ import CacheProvider from '@infrastructure/cache/cache';
 
 import { fetchBetterHandbookReviews } from './betterHandbook.gateway';
 
-const withoutSpaces = (text: string) => text.replace(/\s/g, '');
+const firstLetters = (text: string) =>
+  text
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .slice(0, 50)
+    .toLowerCase();
 
 const reviewsNotOnMonstar = async () => {
   const reviews = await fetchBetterHandbookReviews();
@@ -13,13 +17,13 @@ const reviewsNotOnMonstar = async () => {
   const onMonstar = new Set(
     units.flatMap((unit) =>
       unit.reviews.map(
-        (review) => unit.unitCode + withoutSpaces(review.description)
+        (review) => unit.unitCode + firstLetters(review.description)
       )
     )
   );
   return reviews.filter(
     (review) =>
-      !onMonstar.has(review.unitCode.toLowerCase() + withoutSpaces(review.text))
+      !onMonstar.has(review.unitCode.toLowerCase() + firstLetters(review.text))
   );
 };
 

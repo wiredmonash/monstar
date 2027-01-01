@@ -9,7 +9,7 @@ tags: [frontend, backend, product]
 
 ## Context
 
-The Better Handbook is another site where students review units. On 1 January 2027 it had 53 reviews of 31 Monash units, and nine of those units had no review on MonSTAR. Its owner lets us show them if the cards look different from ours and link to that site.
+The Better Handbook is another site where students review units. On 1 January 2027 it had 53 reviews of 31 Monash units, and nine of those units had no review on MonSTAR. Ten of the reviews are on MonSTAR too, seven of them with changes. Its owner lets us show them if the cards look different from ours and link to that site.
 
 ## Decision
 
@@ -19,7 +19,7 @@ They count like our own reviews: towards a unit's number of reviews and its over
 
 Search engines only get our own rating as structured data. [Google's rules](https://developers.google.com/search/docs/appearance/structured-data/review-snippet) for it say "Don't aggregate reviews or ratings from other websites."
 
-The backend asks The Better Handbook's API for all of its Monash reviews, and Vercel's CDN keeps the answer for a day. The browser picks out the reviews of its unit. Each time the backend asks, it also saves the star ratings on the units, because the database sorts and filters the unit list. It leaves out a review that is also on MonSTAR, so that one counts once.
+The backend asks The Better Handbook's API for all of its Monash reviews, and Vercel's CDN keeps the answer for a day. The browser picks out the reviews of its unit. Each time the backend asks, it also saves the star ratings on the units, because the database sorts and filters the unit list. It leaves out a review that starts with the same 50 letters as one of ours for that unit, so a review on both sites counts once.
 
 We rejected these:
 
@@ -35,4 +35,4 @@ We rejected these:
 - If The Better Handbook closes, the cards disappear by themselves, but somebody has to remove the saved ratings.
 - Without a key the backend shows and saves nothing. Previews have no key.
 - A unit's rating on MonSTAR can differ from the one Google shows.
-- Every unit page downloads all the reviews, about 15 KB for the first 53. If there are many hundreds one day, the page should ask for its own unit only.
+- Every unit page downloads all the reviews, about 9 KB for the first 43. If there are many hundreds one day, the page should ask for its own unit only.
