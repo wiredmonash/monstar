@@ -103,12 +103,9 @@ func conditionsIn(rules string) []string {
 
 func conditionsFor(requisites *RefinedRequisite, rules string) []string {
 	conditions := conditionsIn(rules)
-	if creditPoints := requisites.CPRequired; creditPoints > 0 {
-		sameNumber := fmt.Sprintf("After %d ", creditPoints/6)
-		if !slices.ContainsFunc(conditions, func(words string) bool { return strings.HasPrefix(words, sameNumber) }) {
-			conditions = slices.DeleteFunc(conditions, func(words string) bool { return strings.HasPrefix(words, "After ") })
-			conditions = slices.Insert(conditions, 0, afterUnits(creditPoints, ""))
-		}
+	saysHowMany := slices.ContainsFunc(conditions, func(words string) bool { return strings.HasPrefix(words, "After ") })
+	if requisites.CPRequired > 0 && !saysHowMany {
+		conditions = slices.Insert(conditions, 0, afterUnits(requisites.CPRequired, ""))
 	}
 	if requisites.Permission {
 		conditions = slices.Insert(conditions, 0, "Ask the faculty first")
