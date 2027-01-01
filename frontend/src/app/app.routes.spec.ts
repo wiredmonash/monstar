@@ -20,6 +20,7 @@ import { ElectivesComponent } from '@features/units/electives/electives.componen
 import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
 import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
 import { BASE_URL } from '@shared/constants';
+import { MessageService } from 'primeng/api';
 import { concat, ignoreElements, of } from 'rxjs';
 import { routes } from './app.routes';
 
@@ -106,23 +107,26 @@ describe('The unit list and its fonts', () => {
   });
 });
 
-describe('Pages behind the sign-in check', () => {
-  const check = () =>
+describe('Pages that wait before they open', () => {
+  const wait = () =>
     concat(inject(RouterPreloader).preload().pipe(ignoreElements()), of(true));
 
   routes
-    .filter((route) => route.canActivate)
+    .filter(
+      ({ path, canActivate }) => canActivate || path === 'unit/:unitcode/review'
+    )
     .forEach((route) =>
-      it(`shows /${route.path} when its download ends during the check`, async () => {
+      it(`shows /${route.path} when its download ends during the wait`, async () => {
         TestBed.configureTestingModule({
           providers: [
             provideRouter(
-              [{ ...route, canActivate: [check] }],
+              [{ ...route, canActivate: [wait] }],
               withPreloading(PreloadAllModules)
             ),
             provideHttpClient(),
             provideHttpClientTesting(),
             provideNoopAnimations(),
+            MessageService,
           ],
         });
         const harness = await RouterTestingHarness.create();

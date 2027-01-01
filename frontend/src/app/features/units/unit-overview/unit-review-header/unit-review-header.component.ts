@@ -7,25 +7,20 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
-  ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserService } from '@features/users/user.service';
-import { ICreateReview } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { IUser } from '@features/users/user.schema';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { KnobModule } from 'primeng/knob';
 import { RippleModule } from 'primeng/ripple';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
-import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
 import { overallRatingOf } from '../../overall-rating.helper';
 
 @Component({
@@ -34,22 +29,16 @@ import { overallRatingOf } from '../../overall-rating.helper';
   imports: [
     CommonModule,
     ButtonModule,
-    WriteReviewUnitComponent,
     FormsModule,
-    ToastModule,
     TooltipModule,
     KnobModule,
     RippleModule,
     DropdownComponent,
   ],
-  providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
   styleUrls: ['./unit-review-header.component.scss'],
 })
 export class UnitReviewHeaderComponent implements OnChanges {
-  @ViewChild(WriteReviewUnitComponent)
-  writeReviewDialog!: WriteReviewUnitComponent;
-
   Math = Math;
   protected readonly overallRatingOf = overallRatingOf;
 
@@ -65,7 +54,6 @@ export class UnitReviewHeaderComponent implements OnChanges {
   }
 
   @Output() sortBy = new EventEmitter<string>();
-  @Output() reviewAdded = new EventEmitter<ICreateReview>();
 
   isUnitMapButtonEnabled: boolean = true;
 
@@ -85,7 +73,6 @@ export class UnitReviewHeaderComponent implements OnChanges {
 
   private userService = inject(UserService);
   private getUnitService = inject(GetUnitService);
-  private messageService = inject(MessageService);
   private router = inject(Router);
   private viewportService = inject(ViewportService);
 
@@ -162,21 +149,10 @@ export class UnitReviewHeaderComponent implements OnChanges {
 
   /* --------------------------------- Helpers -------------------------------- */
 
-  showDialog() {
-    const user = this.userService.currentUserValue;
-    if (user == null) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Not Logged In!',
-        detail: 'You must be logged in to write a review.',
-      });
-    }
-
-    if (this.writeReviewDialog && user) {
-      this.writeReviewDialog.openDialog();
-    } else {
-      console.error('Could not open dialog for some reason');
-    }
+  writeReview() {
+    this.router.navigate(['/unit', this.unit.unitCode, 'review'], {
+      state: { back: true },
+    });
   }
 
   navigateToUnitMap() {

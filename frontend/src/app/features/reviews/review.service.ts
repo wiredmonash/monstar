@@ -17,6 +17,8 @@ export class ReviewService {
   private url = `${environment.apiV2Url}/reviews`;
   private http = inject(HttpClient);
 
+  savedId?: string;
+
   getMostLiked(): Observable<Array<IReviewFullyPopulated>> {
     return this.http.get<Array<IReviewFullyPopulated>>(`${this.url}/popular`);
   }
