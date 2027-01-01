@@ -42,6 +42,13 @@ router.get(
 );
 
 router.get(
+  '/new',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get every unit that Monash teaches for the first time this year'
+  UnitController.getNewUnits
+);
+
+router.get(
   '/:unitCode',
   // #swagger.tags = ['Units V2']
   // #swagger.summary = 'Get a unit by unit code'

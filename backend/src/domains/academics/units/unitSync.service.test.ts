@@ -163,6 +163,59 @@ describe(UnitSyncService.name, () => {
       expect(listed.map((unit) => unit.unitCode)).not.toContain('fit1049');
     });
 
+    it('should mark units that are taught for the first time, until the next handbook', async () => {
+      // arrange
+      const newCode = (title: string, more: Partial<ScrapedUnit> = {}) =>
+        scrapedUnit({ title, new_code: true, requisites: null, ...more });
+      const excludes = (...prohibitions: string[]) => ({
+        requisites: { ...scrapedUnit().requisites!, prohibitions },
+      });
+      const { FIT1049: _gone, ...older } = await scrapeOfDatabase();
+      const scrape = {
+        ...older,
+        LAW4575: newCode('Outer space law'),
+        LAW5575: newCode('Outer space law', excludes('LAW4575')),
+        ATS2999: newCode('Ghost towns'),
+        FIT2115: newCode('Data structures & algorithms 1'),
+        FIT2173: newCode('IT Professional Practice'),
+        FIT3234: newCode('Algorithms', excludes('FIT2095 ')),
+        FIT3235: newCode('Quantum computing', { offerings: null }),
+      };
+      const marked = async () => {
+        const units = await Unit.find({ newIn: { $ne: null } })
+          .sort('unitCode')
+          .lean();
+        return units.map(({ unitCode, newIn }) => `${unitCode} ${newIn}`);
+      };
+      // act + assert
+      await UnitSyncService.sync(scrape, { write: true });
+      expect(await marked()).toEqual([
+        'ats2999 2027',
+        'law4575 2027',
+        'law5575 2027',
+      ]);
+
+      const { ATS2999: _dropped, ...refreshed } = scrape;
+      await UnitSyncService.sync(refreshed, { write: true });
+      expect(await marked()).toEqual(['law4575 2027', 'law5575 2027']);
+
+      const nextHandbook = Object.fromEntries(
+        Object.entries(refreshed).map(([code, { new_code: _old, ...unit }]) => [
+          code,
+          { ...unit, handbook_year: 2028 },
+        ])
+      );
+      await UnitSyncService.sync(
+        {
+          ...nextHandbook,
+          SCI1001: newCode('Dinosaurs', { handbook_year: 2028 }),
+          SCI1002: newCode('Outer space law', { handbook_year: 2028 }),
+        },
+        { write: true }
+      );
+      expect(await marked()).toEqual(['sci1001 2028']);
+    });
+
     it('should refuse a scrape far smaller than the catalogue', async () => {
       // act + assert
       await expect(
