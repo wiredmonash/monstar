@@ -110,9 +110,9 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{3401b45} on the \texttt{main} branch and the reviews from The Better
-Handbook added in pull request 668.  A few facts, such as hosting regions,
-come from the running services instead.
+\texttt{c4ddd11} on the \texttt{main} branch and the review drafts added in
+pull request 640.  A few facts, such as hosting regions, come from the
+running services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -237,8 +237,9 @@ Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
 one that lets the backend reject requests that other sites fake in the user's
 name.  It also keeps display preferences for the unit list, such as sort order
-and filters, in the browser's local storage.  MonSTAR does not store those
-preferences on its servers.
+and filters, and the draft of a review that is not posted yet, in the browser's
+local storage.  MonSTAR does not store those on its servers.  Signing out or
+deleting the account deletes the draft in that browser.
 
 While a user is signed in, local storage also holds the account's ID, so that
 other tabs notice a sign-out.  When the user changes a mark, it holds a

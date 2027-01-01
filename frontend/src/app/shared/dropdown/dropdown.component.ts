@@ -46,6 +46,7 @@ export class DropdownComponent implements ControlValueAccessor {
   >();
   icon = input('');
   placeholder = input('');
+  describedBy = input<string>();
   multiple = input(false, { transform: booleanAttribute });
 
   isOpen = signal(false);
