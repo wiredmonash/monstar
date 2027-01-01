@@ -62,42 +62,42 @@ const QUESTIONS = [
     name: 'Semester',
     text: 'What semester did you take this unit?',
     missing: 'Pick a semester',
-    robot: 'default-640',
+    picture: 'emotes/emote-default-640.webp',
   },
   {
     field: 'year',
     name: 'Year',
     text: 'What year did you take this unit?',
     missing: 'Pick a year',
-    robot: 'study-256',
+    picture: 'emotes/emote-study-256.webp',
   },
   {
     field: 'contentRating',
     name: 'Enjoyment',
     text: 'How much did you enjoy this unit?',
     missing: 'Pick a rating',
-    robot: 'default-640',
+    picture: 'art/ice-cream.svg',
   },
   {
     field: 'facultyRating',
     name: 'Simplicity',
     text: 'How manageable was the unit content?',
     missing: 'Pick a rating',
-    robot: 'default-640',
+    picture: 'art/kettlebell.svg',
   },
   {
     field: 'relevancyRating',
     name: 'Usefulness',
     text: 'How useful was it for your future career or studies?',
     missing: 'Pick a rating',
-    robot: 'default-640',
+    picture: 'art/pocket-tool.svg',
   },
   {
     field: 'description',
     name: 'Your review',
     text: 'Describe your experience with this unit',
     missing: 'Add a description',
-    robot: 'study-256',
+    picture: 'emotes/emote-study-256.webp',
     maxLength: REVIEW_MAX_LENGTHS.description,
   },
   {
@@ -105,7 +105,7 @@ const QUESTIONS = [
     name: 'Title',
     text: 'Give your review a title',
     missing: 'Add a title',
-    robot: 'nerd-256',
+    picture: 'emotes/emote-nerd-256.webp',
     maxLength: REVIEW_MAX_LENGTHS.title,
   },
 ] as const;
@@ -345,10 +345,9 @@ export class ReviewFormComponent implements OnInit {
     this.begin(null);
   }
 
-  robot({ field, robot }: (typeof QUESTIONS)[number]) {
+  litStars({ field }: (typeof QUESTIONS)[number]) {
     const answer = this.answers()?.[field];
-    if (typeof answer !== 'number' || !answer) return robot;
-    return answer > 3 ? 'cool-448' : 'fine-448';
+    return typeof answer === 'number' ? Math.ceil(answer) : null;
   }
 
   measure() {

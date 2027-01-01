@@ -86,10 +86,13 @@ export const routes: Routes = [
         ]
       ),
     resolve: {
-      robots: () =>
+      pictures: () =>
         loadPageAssets([
           'emotes/emote-default-640.webp',
           'emotes/emote-cool-448.webp',
+          'art/ice-cream.svg',
+          'art/kettlebell.svg',
+          'art/pocket-tool.svg',
         ]),
     },
     data: { hideFooter: true },
