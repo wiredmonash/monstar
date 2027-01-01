@@ -119,7 +119,12 @@ describe('FreeTimeService', () => {
       ...more,
     });
     const ready = signal(true);
-    const save = { data, ready, set: (next: Timetable) => data.set(next) };
+    const save = {
+      data,
+      ready,
+      set: (next: Timetable) => data.set(next),
+      load: async () => {},
+    };
     const store = createEnvironmentInjector(
       [
         FreeTimeService,
@@ -141,7 +146,7 @@ describe('FreeTimeService', () => {
       TestBed.flushEffects();
       await until(() => store.groups() !== null);
     };
-    return { store, data, switchTo };
+    return { store, data, save, switchTo };
   }
 
   const peopleIn = ({ store }: { store: FreeTimeService }, group = 0) =>
@@ -344,6 +349,16 @@ describe('FreeTimeService', () => {
       undefined,
     ]);
     expect(sent(/^PUT .*group-2/)).toBe(0);
+  });
+
+  it('finds the key of a group that was joined on another device', async () => {
+    const { store, data, save } = await arrive('Mia');
+    await store.create('One');
+    const latest = data();
+    data.set({ ...EMPTY_TIMETABLE, name: 'Mia' });
+    save.load = async () => data.set(latest);
+    await store.load();
+    expect(store.groups()?.[0].title?.name).toBe('One');
   });
 
   it('sends nothing to a group after leaving it', async () => {

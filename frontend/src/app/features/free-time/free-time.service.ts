@@ -258,11 +258,11 @@ export class FreeTimeService implements OnDestroy {
       const groups = await answerOf(
         this.http.get<IGroup[]>(this.urlOf('groups'))
       );
-      const keys = new Map(
-        this.timetable().groups.map(({ id, key }) => [id, key])
-      );
+      const keyOf = (id: string) =>
+        this.timetable().groups.find((group) => group.id === id)?.key ?? '';
+      if (!groups.every(({ id }) => keyOf(id))) await this.save.load();
       const opened = await Promise.all(
-        groups.map((group) => this.decrypt(group, keys.get(group.id) ?? ''))
+        groups.map((group) => this.decrypt(group, keyOf(group.id)))
       );
       if (turn !== this.turn) return;
       this.groups.set(opened);
