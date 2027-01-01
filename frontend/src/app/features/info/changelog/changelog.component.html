@@ -1,64 +1,40 @@
-@if (years(); as years) {
-  @for (year of years; track year.year; let newest = $first) {
-    <section class="year">
-      <header>
-        @if (newest) {
-          <h1>Changelog</h1>
-        }
-        <h2>{{ year.year }}</h2>
-        @if (newest) {
-          <img
-            src="emotes/emote-cool-256.webp"
-            width="256"
-            height="261"
-            alt=""
-          />
-        }
-      </header>
-
-      @for (month of year.months; track month.name) {
-        <div class="month">
-          <h3>{{ month.name }}</h3>
-          <div class="categories">
-            @for (category of month.categories; track category.name) {
-              <h4>
-                <button
-                  type="button"
-                  [attr.aria-expanded]="category.open()"
-                  (click)="category.open.set(!category.open())"
-                >
-                  <span>{{ category.name }}</span>
-                  <sup aria-hidden="true"
-                    >&NoBreak;{{ category.open() ? '−' : '+' }}</sup
-                  >
-                </button>
-              </h4>
-              <ul [hidden]="!category.open()">
-                @for (change of category.changes; track change) {
-                  <li>{{ change }}</li>
-                }
-              </ul>
-            }
-          </div>
-        </div>
+@for (year of years; track year.year; let newest = $first) {
+  <section class="year">
+    <header>
+      @if (newest) {
+        <h1>Changelog</h1>
       }
-    </section>
-  }
-} @else {
-  <section class="year waiting">
-    <h1>Changelog</h1>
-    @if (loadFailed()) {
-      <p role="alert">Could not load the changelog.</p>
-      <p-button
-        label="Try again"
-        [rounded]="true"
-        (onClick)="loadChangelog()"
-      />
-    } @else {
-      <p-skeleton width="80%" height="6rem" borderRadius="8px" />
-      <p-skeleton width="65%" height="3rem" borderRadius="8px" />
-      <p-skeleton width="50%" height="2rem" borderRadius="8px" />
-      <p-skeleton width="55%" height="2rem" borderRadius="8px" />
+      <h2>{{ year.year }}</h2>
+      @if (newest) {
+        <img src="emotes/emote-cool-256.webp" width="256" height="261" alt="" />
+      }
+    </header>
+
+    @for (month of year.months; track month.name) {
+      <div class="month">
+        <h3>{{ month.name }}</h3>
+        <div class="categories">
+          @for (category of month.categories; track category.name) {
+            <h4>
+              <button
+                type="button"
+                [attr.aria-expanded]="category.open()"
+                (click)="category.open.set(!category.open())"
+              >
+                <span>{{ category.name }}</span>
+                <sup aria-hidden="true"
+                  >&NoBreak;{{ category.open() ? '−' : '+' }}</sup
+                >
+              </button>
+            </h4>
+            <ul [hidden]="!category.open()">
+              @for (change of category.changes; track change) {
+                <li>{{ change }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
     }
   </section>
 }

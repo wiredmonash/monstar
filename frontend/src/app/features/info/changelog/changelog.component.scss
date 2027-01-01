@@ -13,7 +13,6 @@ h1,
 h2,
 h3,
 h4,
-p,
 ul {
   margin: 0;
   padding: 0;
@@ -217,13 +216,4 @@ li {
   font-size: 0.96rem;
   font-weight: 500;
   line-height: 1.45;
-}
-
-.waiting {
-  display: grid;
-  align-content: start;
-  gap: 2rem;
-  min-height: 100vh;
-  background: none;
-  color: white;
 }

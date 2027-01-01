@@ -1,105 +1,54 @@
-import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import changelog from '../../../../../public/changelog.json';
 import { ChangelogData } from './changelog';
 import { ChangelogComponent } from './changelog.component';
 
-const CHANGELOG: ChangelogData = {
-  records: [
-    {
-      year: 2026,
-      entries: [
-        {
-          month: 2,
-          content: {
-            'Unit Map': ['See what a unit unlocks.', 'Zoom in and out.'],
-            'Handy Touches': ['Fixed a button.'],
-          },
-        },
-      ],
-    },
-    {
-      year: 2025,
-      entries: [
-        {
-          monthStart: 9,
-          monthEnd: 11,
-          content: { 'Project Genesis': ['Where it began.'] },
-        },
-      ],
-    },
-  ],
-};
+const { records }: ChangelogData = changelog;
+const contents = records.flatMap(({ entries }) =>
+  entries.map(({ content }) => content)
+);
+const names = contents.flatMap((content) => Object.keys(content));
+const changes = contents
+  .flatMap((content) => Object.values(content))
+  .flatMap((list) => list ?? []);
 
 describe('ChangelogComponent', () => {
   let fixture: ComponentFixture<ChangelogComponent>;
-  let http: HttpTestingController;
 
   const page = () => fixture.nativeElement as HTMLElement;
   const texts = (selector: string) =>
     Array.from(page().querySelectorAll(selector), (element) =>
       (element.textContent ?? '').trim()
     );
-  const press = (text: string) => {
-    Array.from(page().querySelectorAll('button'))
-      .find((button) => button.textContent?.includes(text))
-      ?.click();
-    fixture.detectChanges();
-  };
-  const answer = () => {
-    http.expectOne('changelog.json').flush(CHANGELOG);
+  const press = (index: number) => {
+    page().querySelectorAll('button')[index].click();
     fixture.detectChanges();
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [ChangelogComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
-    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ChangelogComponent);
     fixture.detectChanges();
   });
 
-  it('names every change, and opens only the newest big one', () => {
-    answer();
-
-    expect(texts('h2')).toEqual(['2026', '2025']);
-    expect(texts('h3')).toEqual(['February', 'September to November']);
-    expect(texts('h4 span')).toEqual([
-      'Unit Map',
-      'Handy Touches',
-      'Project Genesis',
-    ]);
-    expect(texts('ul:not([hidden]) li')).toEqual([
-      'See what a unit unlocks.',
-      'Zoom in and out.',
-    ]);
+  it('shows everything in the file', () => {
+    expect(texts('h2')).toEqual(records.map(({ year }) => `${year}`));
+    expect(texts('h3').at(-1)).toBe('September to November');
+    expect(texts('h4 span')).toEqual(names);
+    expect(texts('li')).toEqual(changes);
   });
 
-  it('opens and closes each name by itself', () => {
-    answer();
+  it('opens only the newest big change, and each name by itself', () => {
+    const open = () => texts('h4:has([aria-expanded="true"]) span');
+    const shown = () => page().querySelectorAll('ul:not([hidden])').length;
+    expect(open()).toEqual([names[0]]);
+    expect(shown()).toBe(1);
 
-    press('Handy Touches');
-    press('Unit Map');
-    expect(texts('ul:not([hidden]) li')).toEqual(['Fixed a button.']);
-    expect(texts('[aria-expanded="true"] span')).toEqual(['Handy Touches']);
-  });
+    press(2);
+    expect(open()).toEqual([names[0], names[2]]);
+    expect(shown()).toBe(2);
 
-  it('can load again after a failure', () => {
-    http
-      .expectOne('changelog.json')
-      .flush('', { status: 503, statusText: 'Service Unavailable' });
-    fixture.detectChanges();
-    expect(texts('[role="alert"]')).toEqual(['Could not load the changelog.']);
-
-    press('Try again');
-    expect(texts('[role="alert"]')).toEqual([]);
-
-    answer();
-    expect(texts('h2')).toEqual(['2026', '2025']);
+    press(0);
+    expect(open()).toEqual([names[2]]);
+    expect(shown()).toBe(1);
   });
 });
