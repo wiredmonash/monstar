@@ -1,3 +1,5 @@
+import { formatDate } from '@angular/common';
+import { PLACES } from '@features/jobs/places';
 import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 
 Object.assign(globalThis, {
@@ -251,5 +253,67 @@ describe('renderElectivesPage', () => {
 
     expect(page.querySelector('img')).toBeNull();
     expect(textOf(page, 'li')[0]).toContain(attack);
+  });
+});
+
+describe('renderJobsPages', () => {
+  const render = async () => {
+    const { renderJobsPages } = await import('./render');
+    return renderJobsPages().map(({ path, html }) => ({
+      path,
+      page: new DOMParser().parseFromString(html, 'text/html'),
+    }));
+  };
+
+  it('gives each address its own title, tags and canonical link', async () => {
+    const pages = await render();
+
+    expect(pages.map(({ path, page }) => [path, page.title])).toEqual([
+      ['/jobs', 'Monash Student Jobs, Volunteering and Teams | MonSTAR'],
+      [
+        '/jobs/paid',
+        'Monash Student Jobs: Casual and Part-Time Work | MonSTAR',
+      ],
+      [
+        '/jobs/volunteering',
+        'Monash Volunteering Opportunities for Students | MonSTAR',
+      ],
+      [
+        '/jobs/student-teams',
+        'Monash Student Teams and When They Recruit | MonSTAR',
+      ],
+    ]);
+    for (const { path, page } of pages) {
+      expect(
+        page.querySelector('[property="og:title"]')?.getAttribute('content')
+      ).toBe(page.title);
+      expect(
+        page.querySelector('link[rel="canonical"]')?.getAttribute('href')
+      ).toBe(`https://monstar.wired.org.au${path}`);
+    }
+  });
+
+  it('lists every place of its kind, with its roles and closing dates', async () => {
+    for (const { path, page } of await render()) {
+      const places = PLACES.filter(
+        ({ kind }) => path === '/jobs' || path === `/jobs/${kind}`
+      );
+      const lines = Array.from(
+        page.querySelectorAll('app-root main li'),
+        (line) => line.textContent ?? ''
+      );
+
+      expect(lines.length).toBe(places.length);
+      for (const place of places) {
+        const line = lines.find((text) => text.startsWith(`${place.name} `));
+        for (const { name, closes } of place.roles) {
+          expect(line).toContain(
+            closes
+              ? `${name} (closes ${formatDate(closes, 'd MMMM y', 'en')})`
+              : name
+          );
+        }
+      }
+    }
   });
 });
