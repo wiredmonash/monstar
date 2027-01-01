@@ -1,5 +1,9 @@
 import request from 'supertest';
 
+import { Review } from '@domains/academics/reviews';
+import { Unit } from '@domains/academics/units';
+import CacheProvider from '@infrastructure/cache/cache';
+
 const review = {
   id: 25,
   title: 'Challenging but useful',
@@ -24,6 +28,13 @@ const answerWith = (...pages: object[][]) => {
 };
 
 const load = () => request(global.app).get('/api/v2/reviews/better-handbook');
+
+const savedRatings = async () =>
+  Object.fromEntries(
+    (await Unit.find({ betterHandbookRatings: { $exists: true } })).map(
+      (saved) => [saved.unitCode, saved.betterHandbookRatings]
+    )
+  );
 
 describe('GET /api/v2/reviews/better-handbook', () => {
   beforeEach(() => vi.stubEnv('BETTER_HANDBOOK_API_KEY', 'test-key'));
@@ -85,14 +96,45 @@ describe('GET /api/v2/reviews/better-handbook', () => {
     }
   );
 
-  it('asks for nothing without a key', async () => {
+  it('leaves out a review that is also on MonSTAR', async () => {
+    const ours = (await Review.findOne({
+      unit: (await Unit.findOne({ unitCode: 'fit2095' }))!._id,
+    }))!;
+    const copy = ours.description.replaceAll(' ', '\r\n');
+    answerWith([
+      unit('FIT2095', [{ ...review, text: copy }, review]),
+      unit('FIT1049', [{ ...review, text: copy }]),
+    ]);
+
+    const res = await load();
+
+    expect(res.body).toEqual([
+      { ...review, unitCode: 'FIT2095' },
+      { ...review, text: copy, unitCode: 'FIT1049' },
+    ]);
+    expect(await savedRatings()).toEqual({ fit2095: [4], fit1049: [4] });
+  });
+
+  it('forgets the ratings of a unit that has no review there any more', async () => {
+    answerWith([unit('FIT2095', [review]), unit('FIT1049', [review])]);
+    await load();
+    answerWith([unit('FIT1049', [review])]);
+    await load();
+
+    expect(await savedRatings()).toEqual({ fit1049: [4] });
+  });
+
+  it('asks for nothing without a key, and keeps the saved ratings', async () => {
+    answerWith([unit('FIT2095', [review])]);
+    await load();
     vi.stubEnv('BETTER_HANDBOOK_API_KEY', '');
-    const fetchStub = answerWith([unit('FIT2004', [review])]);
+    const fetchStub = answerWith([]);
 
     const res = await load();
 
     expect(res.body).toEqual([]);
     expect(fetchStub).not.toHaveBeenCalled();
+    expect(await savedRatings()).toEqual({ fit2095: [4] });
   });
 
   it.each([403, 500])(
@@ -107,4 +149,75 @@ describe('GET /api/v2/reviews/better-handbook', () => {
       expect(res.headers['cache-control']).toBeUndefined();
     }
   );
+});
+
+describe('a unit with reviews on The Better Handbook', () => {
+  const rated = (...ratings: number[]) =>
+    ratings.map((overallRating, id) => ({ ...review, id, overallRating }));
+
+  const codes = async (query: string) => {
+    const res = await request(global.app).get(
+      `/api/v2/units/filter?limit=100&${query}`
+    );
+    return (res.body.units ?? []).map(
+      (listed: { unitCode: string }) => listed.unitCode
+    );
+  };
+
+  beforeEach(async () => {
+    vi.stubEnv('BETTER_HANDBOOK_API_KEY', 'test-key');
+    await Unit.updateOne(
+      { unitCode: 'mon2750' },
+      { reviews: [], avgOverallRating: 0 }
+    );
+    answerWith([
+      unit('FIT1049', rated(5, 5, 5, 5, 5, 5, 5)),
+      unit('ACC1100', rated(1)),
+      unit('MON2750', rated(3)),
+    ]);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('is sorted by the reviews and ratings of both sites', async () => {
+    await load();
+
+    expect((await codes('sort=Most%20Reviews')).slice(0, 2)).toEqual([
+      'fit1049',
+      'acb1120',
+    ]);
+    expect((await codes('sort=Highest%20Overall')).slice(0, 4)).toEqual([
+      'fit1049',
+      'fit5145',
+      'mon2750',
+      'acc1100',
+    ]);
+    const popular = await request(global.app).get('/api/v2/units/popular');
+    expect(popular.body[0].unitCode).toBe('fit1049');
+  });
+
+  it('counts as reviewed when MonSTAR itself has no review of it', async () => {
+    expect(await codes('showUnreviewed=true')).toEqual(['mon2750']);
+
+    await load();
+
+    expect(await codes('showUnreviewed=true')).toEqual([]);
+    expect(await codes('showReviewed=true')).toContain('mon2750');
+  });
+
+  it('gets the tag for the most reviews, also on the home page', async () => {
+    const invalidate = vi.spyOn(CacheProvider, 'invalidate');
+
+    await load();
+    const [tagged, ...others] = await Unit.find({ tags: 'most-reviews' });
+    expect([tagged.unitCode, others]).toEqual(['fit1049', []]);
+    expect(invalidate).toHaveBeenCalledWith('units:popular-cards');
+
+    invalidate.mockClear();
+    await load();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
 });

@@ -1,9 +1,5 @@
 import asyncHandler from '@shared/utilities/asyncHandler';
-import { fetchBetterHandbookReviews } from './betterHandbook.gateway';
 import ReviewService from './review.service';
-
-const ONE_DAY_IN_THE_CDN =
-  'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
 
 class ReviewController {
   /**
@@ -31,14 +27,6 @@ class ReviewController {
 
     const reviews = await ReviewService.fetchByUnit(unitCode);
     return res.status(200).json(reviews);
-  });
-
-  static getFromBetterHandbook = asyncHandler(async (req, res) => {
-    const reviews = await fetchBetterHandbookReviews();
-    return res
-      .status(200)
-      .set('Cache-Control', ONE_DAY_IN_THE_CDN)
-      .json(reviews);
   });
 
   /**

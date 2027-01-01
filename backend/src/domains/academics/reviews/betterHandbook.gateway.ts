@@ -66,8 +66,6 @@ const fetchMostReviewedUnits = async (page: number) => {
 };
 
 export const fetchBetterHandbookReviews = async () => {
-  if (!process.env.BETTER_HANDBOOK_API_KEY) return [];
-
   const reviews: BetterHandbookReview[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const units = await fetchMostReviewedUnits(page);
