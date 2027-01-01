@@ -1,0 +1,104 @@
+import { Contributor, Drawing, SkyShape, Star } from '../about.types';
+
+const DOT_STYLES = [0, 1, 2, 3, 4, 5];
+const MOST_CONNECTED_STARS = 100;
+const SEED_LIMIT = 2 ** 31 - 1;
+
+type Random = () => number;
+
+function randomFrom(login: string): Random {
+  let seed = [...login].reduce(
+    (sum, letter) => (sum * 31 + letter.charCodeAt(0)) % SEED_LIMIT,
+    1
+  );
+  return () => {
+    seed = (seed * 48271) % SEED_LIMIT;
+    return seed / SEED_LIMIT;
+  };
+}
+
+const aroundZero = (random: Random) => random() + random() + random() - 1.5;
+
+const distance = (a: Star, b: Star) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const nearest = (star: Star, others: Star[]) =>
+  others.reduce((best, other) =>
+    distance(star, other) < distance(star, best) ? other : best
+  );
+
+const PLACE_NEXT: Record<SkyShape, (random: Random, stars: Star[]) => Star> = {
+  'milky-way': (random) => {
+    const along = random();
+    const width = 8 + 12 * Math.sin(along * Math.PI);
+    return {
+      x: along * 100,
+      y: 80 - along * 64 + aroundZero(random) * width * (0.4 + random()),
+    };
+  },
+  galaxy: (random) => {
+    const radius = random() ** 0.62 * 48;
+    const arm = random() < 0.5 ? 0 : Math.PI;
+    const angle =
+      random() < 0.25
+        ? random() * 2 * Math.PI
+        : arm + radius / 7.5 + aroundZero(random) * 0.7;
+    return {
+      x: 50 + radius * Math.cos(angle),
+      y: 50 + radius * Math.sin(angle),
+    };
+  },
+  constellation: (random, stars) => {
+    if (!stars.length) return { x: 50, y: 50 };
+    const room = (spot: Star) => distance(spot, nearest(spot, stars));
+    return Array.from({ length: 6 }, () => ({
+      x: 5 + random() * 90,
+      y: 5 + random() * 90,
+    })).reduce((best, spot) => (room(spot) > room(best) ? spot : best));
+  },
+};
+
+const point = ({ x, y }: Star) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+
+function connect(stars: Star[]): string {
+  const [middle] = stars;
+  const outwards = [...stars].sort(
+    (a, b) => distance(a, middle) - distance(b, middle)
+  );
+  return outwards
+    .slice(1)
+    .map((star, i) => {
+      const neighbour = nearest(star, outwards.slice(0, i + 1));
+      return `M${point(star)}L${point(neighbour)}`;
+    })
+    .join('');
+}
+
+function shapeOf(contributions: number, rank: number): SkyShape {
+  if (rank === 0) return 'milky-way';
+  return contributions > MOST_CONNECTED_STARS ? 'galaxy' : 'constellation';
+}
+
+export function drawStars(
+  { login, contributions }: Contributor,
+  rank: number
+): Drawing {
+  const shape = shapeOf(contributions, rank);
+  const random = randomFrom(login);
+  const stars: Star[] = [];
+  while (stars.length < contributions) {
+    stars.push(PLACE_NEXT[shape](random, stars));
+  }
+
+  const sparkEvery = shape === 'constellation' ? 5 : 50;
+  return {
+    shape,
+    lines: shape === 'constellation' ? connect(stars) : '',
+    dots: DOT_STYLES.map((style) =>
+      stars
+        .filter((_, i) => i % sparkEvery && i % DOT_STYLES.length === style)
+        .map((star) => `M${point(star)}h.01`)
+        .join('')
+    ),
+    sparks: stars.filter((_, i) => i % sparkEvery === 0),
+  };
+}
