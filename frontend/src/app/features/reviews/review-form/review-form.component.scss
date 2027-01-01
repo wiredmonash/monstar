@@ -2,8 +2,8 @@
 
 $ink: #1c1822;
 $field: rgb(255 255 255 / 50%);
-$field-line: rgb(28 24 34 / 45%);
-$error: #b3261e;
+$field-line: rgb(28 24 34 / 55%);
+$error: #8f1d17;
 
 .stack {
   --line: 12px;
@@ -630,7 +630,7 @@ label {
   }
 
   h1 {
-    --size: clamp(2.1rem, 9.4vw, 3rem);
+    --size: clamp(1.85rem, 8.5vw, 3rem);
 
     .relevancyRating & {
       font-size: var(--size);
