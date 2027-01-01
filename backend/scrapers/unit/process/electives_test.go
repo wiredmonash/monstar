@@ -62,8 +62,12 @@ func TestElectiveOf(t *testing.T) {
 			"open", []string{"Also OHS1000", "Ask the faculty first"},
 		},
 		{
-			"the enrolment system asks for more than the handbook", arts,
-			RefinedRequisite{CPRequired: 72}, "48 credit points", true, "open", []string{"After 12 units"},
+			"the handbook names another number than MonPlan did", arts,
+			RefinedRequisite{CPRequired: 72}, "48 credit points", true, "open", []string{"After 8 units"},
+		},
+		{
+			"only MonPlan knew the number", arts,
+			RefinedRequisite{CPRequired: 48}, "Prohibition: ATS2287", true, "open", []string{"After 8 units"},
 		},
 		{
 			"the handbook says at which level", arts,
