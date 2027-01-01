@@ -96,6 +96,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
     return this.discovery.filterData;
   }
 
+  get placeholders() {
+    return Array.from({ length: this.filterData.limit });
+  }
+
   constructor(
     public discovery: UnitDiscoveryService,
     private seo: SeoService,

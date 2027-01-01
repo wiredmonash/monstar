@@ -1,13 +1,14 @@
 import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
+  Injector,
   Input,
-  NgZone,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -18,8 +19,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
-
-let unmeasured: UnitCardComponent[] = [];
 
 @Component({
   selector: 'app-unit-card',
@@ -70,7 +69,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   };
 
   private cdr = inject(ChangeDetectorRef);
-  private zone = inject(NgZone);
+  private injector = inject(Injector);
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -79,15 +78,14 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    if (unmeasured.push(this) > 1) return;
-    this.zone.runOutsideAngular(() =>
-      requestAnimationFrame(() => {
-        const cards = unmeasured;
-        unmeasured = [];
-        cards
-          .filter((card) => card.overflows())
-          .forEach((card) => card.hideOverflow());
-      })
+    afterNextRender(
+      {
+        earlyRead: () => this.overflows(),
+        write: (overflows) => {
+          if (overflows) this.hideOverflow();
+        },
+      },
+      { injector: this.injector }
     );
   }
 

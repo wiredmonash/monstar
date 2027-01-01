@@ -7,9 +7,9 @@ import {
   catchError,
   debounceTime,
   distinctUntilChanged,
-  EMPTY,
   filter,
   map,
+  of,
   Subject,
   Subscription,
 } from 'rxjs';
@@ -46,7 +46,7 @@ export class UnitDiscoveryService {
   loading: boolean = true;
   loadFailed = false;
   reviewedPerFaculty = toSignal(
-    this.unitService.getReviewedPerFaculty().pipe(catchError(() => EMPTY))
+    this.unitService.getReviewedPerFaculty().pipe(catchError(() => of(null)))
   );
 
   /** Emits each time units arrive, once the fields above hold them. */
