@@ -5,7 +5,7 @@ describe('HeroComponent', () => {
     jasmine.clock().install();
     // Draws the first candidate, which must not be the subheader already shown
     spyOn(Math, 'random').and.returnValue(0);
-    const hero = new HeroComponent(null!);
+    const hero = new HeroComponent();
     hero.ngOnInit();
 
     jasmine.clock().tick(4000);
@@ -24,7 +24,7 @@ describe('HeroComponent', () => {
 
   it('shows every subheader once before one comes back', () => {
     jasmine.clock().install();
-    const hero = new HeroComponent(null!);
+    const hero = new HeroComponent();
     hero.ngOnInit();
     jasmine.clock().tick(500);
 
