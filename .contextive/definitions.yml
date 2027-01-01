@@ -98,6 +98,10 @@ contexts:
         definition: A student's subjective, star-rated evaluation of a unit posted on MonSTAR.
         examples:
           - A review belongs to exactly one unit and one verified student.
+      - name: draft
+        definition: The answers of a review a student has started but not posted, or changed but not saved. The browser keeps them until the review is saved, the draft is discarded, or the student logs out.
+        examples:
+          - Open the review form again and it shows your draft.
       - name: better handbook review
         definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
         examples:
