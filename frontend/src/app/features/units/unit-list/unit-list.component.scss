@@ -132,6 +132,12 @@ $padding: 40px;
     color: #a0a0a0;
     font-weight: 500;
     line-height: 22px;
+
+    &.p-skeleton {
+      width: 1.1rem;
+      height: 0.75rem;
+      margin-top: 5px;
+    }
   }
 
   &.on {
@@ -142,6 +148,10 @@ $padding: 40px;
 
     .reviewed {
       color: inherit;
+
+      &.p-skeleton {
+        background: rgb(0 0 0 / 15%);
+      }
     }
 
     i {
@@ -269,6 +279,14 @@ $padding: 40px;
   margin-top: 2rem;
   padding-top: 1.4rem;
   border-top: 1px solid #3d3d3d;
+
+  h2 {
+    min-width: 8.25rem;
+
+    &.p-skeleton {
+      color: transparent;
+    }
+  }
 
   .clear {
     padding: 0;

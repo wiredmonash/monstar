@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  IBetterHandbookReview,
   ICreateReview,
   IMyReview,
   IReview,
@@ -19,11 +20,8 @@ export class ReviewService {
 
   savedId?: string;
 
-  getMostLiked(n: number = 10): Observable<Array<IReviewFullyPopulated>> {
-    const params = new HttpParams().set('n', n.toString());
-    return this.http.get<Array<IReviewFullyPopulated>>(`${this.url}/popular`, {
-      params,
-    });
+  getMostLiked(): Observable<Array<IReviewFullyPopulated>> {
+    return this.http.get<Array<IReviewFullyPopulated>>(`${this.url}/popular`);
   }
 
   getMyReviews(): Observable<Array<IMyReview>> {
@@ -35,6 +33,12 @@ export class ReviewService {
   getReviewsByUser(userId: string): Observable<Array<IReviewFullyPopulated>> {
     return this.http.get<Array<IReviewFullyPopulated>>(
       `${this.url}/user/${userId}`
+    );
+  }
+
+  getBetterHandbookReviews(): Observable<IBetterHandbookReview[]> {
+    return this.http.get<IBetterHandbookReview[]>(
+      `${this.url}/better-handbook`
     );
   }
 

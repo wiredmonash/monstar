@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
+import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
+import { PLACES } from '@features/jobs/places';
 import { GetUnitService } from '@features/units/get-unit.service';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 import { IUnit } from '@features/units/unit.schema';
@@ -48,6 +50,30 @@ describe('HomeComponent popular units', () => {
 
     expect(page.querySelector('p-skeleton')).toBeNull();
     expect(page.textContent).toContain('No popular units to show right now.');
+  });
+
+  it('still links to the noticeboard and each kind of place when units fail to load', () => {
+    const page = render(throwError(() => new Error('500')));
+    const links = page.querySelectorAll('app-job-stalls a');
+
+    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+      '/jobs',
+      ...KIND_PAGES.map(({ kind }) => `/jobs/${kind}`),
+    ]);
+    for (const { kind, phrase } of KIND_PAGES) {
+      const stall = page.querySelector(
+        `app-job-stalls a[href="/jobs/${kind}"]`
+      );
+      expect(stall?.textContent?.toLowerCase()).toContain(phrase.toLowerCase());
+      const logos = PLACES.filter((place) => place.kind === kind).map(
+        (place) => place.logo
+      );
+      const images = Array.from(stall?.querySelectorAll('.logos img') ?? []);
+      expect(images.length).toBe(4);
+      for (const image of images) {
+        expect(logos).toContain(image.getAttribute('src') ?? '');
+      }
+    }
   });
 
   it('shows the units when they arrive', () => {

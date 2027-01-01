@@ -98,6 +98,10 @@ contexts:
         definition: How many reviews of a unit have each grade (HD, D, C, P or N). The unit page shows them as bars once at least five reviews have a grade and those are not all the same, so nobody can read off one student's grade.
         examples:
           - 4 HD, 8 D, 2 C, 0 P, 1 N
+      - name: better handbook review
+        definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
+        examples:
+          - A unit whose only review is a better handbook review has one review.
       - name: finished unit
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:

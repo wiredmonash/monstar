@@ -80,7 +80,7 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
 ### System context
 ![System Context](.docs/1_System_Context.png)
 ### Container diagram
-![Container Diagram](.docs/2_Container_Diagram.png?v=3)
+![Container Diagram](.docs/2_Container_Diagram.png?v=4)
 
 ## Contributing
 
@@ -109,6 +109,8 @@ You can contribute by:
 MonSTAR's unit catalog and SETU data are sourced using tools developed by **Sai Kumar Murali Krishnan**:
 - [monash-handbook-scraper](https://github.com/saikumarmk/monash-handbook-scraper) - Unit metadata extraction
 - [unit-outcome-miner](https://github.com/saikumarmk/unit-outcome-miner) - SETU survey data aggregation
+
+Unit pages also show reviews from [The Better Handbook](https://thebetterhandbook.com.au), another site where students review units.
 
 ## Contact
 

@@ -53,5 +53,19 @@ export interface IUpdateReview extends ICreateReview {
   _id: string;
 }
 
+export interface IBetterHandbookReview {
+  id: number;
+  unitCode: string;
+  title: string;
+  text: string;
+  yearCompleted: number;
+  overallRating: number;
+  teachingRating: number;
+  contentRating: number;
+  difficultyRating: number;
+  workloadRating: number;
+  createdAt: string;
+}
+
 /** The same limits as in the backend's review.model.ts */
 export const REVIEW_MAX_LENGTHS = { title: 120, description: 5000 };
