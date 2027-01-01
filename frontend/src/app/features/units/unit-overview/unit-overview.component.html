@@ -47,6 +47,8 @@
           }
         </div>
 
+        <app-better-handbook-reviews [unit]="unit" />
+
         <!-- Show end of reviews message  -->
         @if (unit.reviews.length > 0) {
           <h3
@@ -72,7 +74,7 @@
               'margin-bottom': '1rem',
             }"
           >
-            No reviews for this unit...
+            No MonSTAR reviews for this unit yet...
           </h3>
           <h4
             class="text-center prevent-select"

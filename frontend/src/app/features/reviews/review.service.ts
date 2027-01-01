@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  IBetterHandbookReview,
   ICreateReview,
   IReview,
   IReviewFullyPopulated,
@@ -23,6 +24,12 @@ export class ReviewService {
   getReviewsByUser(userId: string): Observable<Array<IReviewFullyPopulated>> {
     return this.http.get<Array<IReviewFullyPopulated>>(
       `${this.url}/user/${userId}`
+    );
+  }
+
+  getBetterHandbookReviews(): Observable<IBetterHandbookReview[]> {
+    return this.http.get<IBetterHandbookReview[]>(
+      `${this.url}/better-handbook`
     );
   }
 
