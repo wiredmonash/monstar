@@ -129,7 +129,7 @@ contexts:
       - name: invite
         definition: The link that lets someone join a group. It holds the group's key behind the `#`, which browsers don't send to a server.
         examples:
-          - Someone who opens an invite sees the group's name and who sent it, and has to sign in to join.
+          - Someone who opens an invite sees the group's name and who made it, and has to sign in to join.
       - name: session
         definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
         examples:
