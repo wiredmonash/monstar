@@ -1,10 +1,12 @@
 import { Routes, UrlMatcher } from '@angular/router';
 
 // Home and the 404 page load with the app. Every other page is its own download.
+import { heroResolver } from '@features/home/hero/hero.resolver';
 import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { authGuard } from '@features/users/auth.guard';
+import { loadPageAssets } from '@shared/page-assets.helper';
 
 const jobsPages: UrlMatcher = (segments) => {
   const [page, kind] = segments;
@@ -15,8 +17,25 @@ const jobsPages: UrlMatcher = (segments) => {
     : null;
 };
 
+const UNIT_LIST_FONTS = [
+  ...[400, 500, 600, 700, 800].map((weight) => `${weight} 1em Poppins`),
+  '1em "Inter Latin"',
+  '1em Ryzes',
+  '1em primeicons',
+  '1em bootstrap-icons-used',
+];
+const LONGEST_FONT_WAIT = 3000;
+
+const unitListFonts = () =>
+  Promise.race([
+    Promise.allSettled(
+      UNIT_LIST_FONTS.map((font) => document.fonts.load(font))
+    ),
+    new Promise((done) => setTimeout(done, LONGEST_FONT_WAIT)),
+  ]);
+
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  { path: '', component: HomeComponent, resolve: { hero: heroResolver } },
   {
     path: 'auth',
     title: 'Sign in | MonSTAR',
@@ -28,9 +47,10 @@ export const routes: Routes = [
   {
     path: 'list',
     loadComponent: () =>
-      import('@features/units/unit-list/unit-list.component').then(
-        (m) => m.UnitListComponent
-      ),
+      Promise.all([
+        import('@features/units/unit-list/unit-list.component'),
+        unitListFonts(),
+      ]).then(([m]) => m.UnitListComponent),
   },
   {
     path: 'user/:username',
@@ -46,6 +66,24 @@ export const routes: Routes = [
       import('@features/units/unit-overview/unit-overview.component').then(
         (m) => m.UnitOverviewComponent
       ),
+    data: { hideFooter: true },
+  },
+  {
+    path: 'unit/:unitcode/review',
+    loadChildren: () =>
+      import('@features/reviews/review-form/review-form.component').then(
+        ({ ReviewFormComponent: component }) => [
+          { path: '', component },
+          { path: ':reviewId', component },
+        ]
+      ),
+    resolve: {
+      robots: () =>
+        loadPageAssets([
+          'emotes/emote-default-640.webp',
+          'emotes/emote-cool-448.webp',
+        ]),
+    },
     data: { hideFooter: true },
   },
   {
@@ -102,9 +140,8 @@ export const routes: Routes = [
       import('@features/info/changelog/changelog.component').then(
         (m) => m.ChangelogComponent
       ),
+    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
-
-  { path: 'unit/:unitcode/review', redirectTo: 'unit/:unitcode' },
 
   // 404 Not Found for all other routes
   {

@@ -6,14 +6,12 @@ import {
   trigger,
 } from '@angular/animations';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { ShinyMonstarTitleComponent } from '../shiny-monstar-title/shiny-monstar-title.component';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-hero',
   standalone: true,
-  imports: [ButtonModule, ShinyMonstarTitleComponent],
+  imports: [RouterLink],
   animations: [
     // * Animation for subheader text fade in/out
     trigger('fadeInOut', [
@@ -53,45 +51,12 @@ export class HeroComponent implements OnInit, OnDestroy {
   subheaderChangeSecondsBuffer: number = 0.5;
   private intervalId?: ReturnType<typeof setInterval>;
 
-  // Emotes
-  emotes: string[] = [];
-  loadedEmotes: number = 0;
-
-  constructor(private router: Router) {}
-
   ngOnInit() {
     this.startSubheaderRotation();
-    this.preloadEmotes();
   }
 
   ngOnDestroy(): void {
     if (this.intervalId) clearInterval(this.intervalId);
-  }
-
-  private preloadEmotes(): void {
-    const emoteList = [
-      'emotes/emote-angry.webp',
-      'emotes/emote-cool.webp',
-      'emotes/emote-fine.webp',
-      'emotes/emote-nerd.webp',
-      'emotes/emote-study.webp',
-    ];
-
-    // Only populate emotes array after all images are loaded
-    emoteList.forEach((emotePath) => {
-      const img = new Image();
-      img.onload = () => {
-        this.loadedEmotes++;
-        if (this.loadedEmotes === emoteList.length) {
-          this.emotes = emoteList;
-        }
-      };
-      img.onerror = () => {
-        // Still count errors to avoid hanging if images fail to load
-        this.loadedEmotes++;
-      };
-      img.src = emotePath;
-    });
   }
 
   private startSubheaderRotation() {
@@ -113,9 +78,5 @@ export class HeroComponent implements OnInit, OnDestroy {
         this.subheaderState = 'in';
       }, this.subheaderChangeSecondsBuffer * 1000);
     }, this.subheaderChangeSeconds * 1000);
-  }
-
-  navigateTo(nav: string) {
-    this.router.navigate([nav]);
   }
 }

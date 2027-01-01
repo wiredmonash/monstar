@@ -16,6 +16,12 @@ export interface IOffering {
   period: string;
 }
 
+export interface IAssessment {
+  name: string;
+  weight: number | null;
+  hurdle: string | null;
+}
+
 export interface AiOverview {
   summary?: string;
   generatedAt?: Date;
@@ -33,6 +39,7 @@ interface BaseUnit {
   avgRelevancyRating: number;
   avgFacultyRating: number;
   avgContentRating: number;
+  betterHandbookRatings?: number[];
 
   level: number;
   creditPoints: number;
@@ -48,6 +55,7 @@ interface BaseUnit {
     cpRequired: number;
   };
   offerings: IOffering[];
+  assessments?: IAssessment[];
 
   // Written by the backend's handbook sync. Units it has not reached yet have
   // none of these.
@@ -70,6 +78,7 @@ export type UnitCardData = Pick<
   | 'name'
   | 'reviews'
   | 'avgOverallRating'
+  | 'betterHandbookRatings'
   | 'tags'
   | 'handbookYear'
   | 'discontinued'

@@ -138,6 +138,8 @@ make rebuild    # docker compose down -v && docker compose up --build -d
 3. Commit using [conventional commit messages](https://gist.github.com/Zekfad/f51cb06ac76e2457f11c80ed705c95a3). A `commit-msg` hook enforces this locally — enable it with `make hooks` (or `make install`, which runs it for you). Without make, run `git config core.hooksPath .githooks`.
 4. Open a pull request and fill in its template. For UI changes, add screenshots in a comment.
 
+After the merge you show up on the [contributions page](https://monstar.wired.org.au/about) with your GitHub login. To show your name instead, add yourself to [contributors.ts](frontend/src/app/features/info/about/contributors.ts) in the same pull request.
+
 If you use Claude Code, install [ponytail](https://github.com/DietrichGebert/ponytail) once in your clone. It keeps your agent's changes small, and `.claude/settings.json` already sets its level:
 
 ```shell

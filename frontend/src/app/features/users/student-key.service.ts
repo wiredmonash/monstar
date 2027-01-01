@@ -1,6 +1,13 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { environment } from 'environments/environment';
-import { GoogleSignIn, KeyLock } from './student-key.types';
+import { GoogleSignIn, KeyLock, StudentKeySource } from './student-key.types';
+
+export const STUDENT_KEY_SOURCE = new InjectionToken<StudentKeySource>(
+  'Student key source',
+  {
+    factory: () => environment,
+  }
+);
 
 const { subtle } = crypto;
 const LOCK = 'RSA-OAEP';
@@ -75,6 +82,7 @@ async function keyStore<T>(
 @Injectable({ providedIn: 'root' })
 export class StudentKeyService {
   readonly secret = toText(crypto.getRandomValues(new Uint8Array(32)));
+  private readonly source = inject(STUDENT_KEY_SOURCE);
   private lock?: Promise<KeyLock>;
   private signIn?: GoogleSignIn;
   private readonly keys = new Map<string, CryptoKey>();
@@ -142,8 +150,19 @@ export class StudentKeyService {
 
   private async fetchKey(signIn: GoogleSignIn): Promise<CryptoKey> {
     const { userId, idToken } = signIn;
+    const key =
+      'localStudentKey' in this.source
+        ? await this.source.localStudentKey(idToken)
+        : await this.requestKey(idToken, this.source.keyServiceUrl);
+    if (this.signIn !== signIn) throw new Error('Signed out in the meantime');
+    this.keys.set(userId, key);
+    await keyStore('readwrite', (keys) => keys.put(key, userId));
+    return key;
+  }
+
+  private async requestKey(idToken: string, url: string): Promise<CryptoKey> {
     const { publicKey, privateKey } = await this.getLock();
-    const response = await fetch(environment.keyServiceUrl, {
+    const response = await fetch(url, {
       method: 'POST',
       body: JSON.stringify({ idToken, publicKey }),
       signal: AbortSignal.timeout(MOST_WAIT),
@@ -151,7 +170,7 @@ export class StudentKeyService {
     if (!response.ok) throw new Error('The key service gave no key');
 
     const { studentKey }: { studentKey: string } = await response.json();
-    const key = await subtle.unwrapKey(
+    return subtle.unwrapKey(
       'raw',
       toBytes(studentKey),
       privateKey,
@@ -160,9 +179,5 @@ export class StudentKeyService {
       false,
       ['encrypt', 'decrypt']
     );
-    if (this.signIn !== signIn) throw new Error('Signed out in the meantime');
-    this.keys.set(userId, key);
-    await keyStore('readwrite', (keys) => keys.put(key, userId));
-    return key;
   }
 }

@@ -1,6 +1,7 @@
 @import 'variables';
 
 $ink: #1b1b1b;
+$picture-placeholder: #cdcdcd;
 
 .navbar {
   --count-background: #{$primary-color};
@@ -130,6 +131,7 @@ $ink: #1b1b1b;
     width: 40px;
     height: 40px;
     border-radius: 50%;
+    background-color: $picture-placeholder;
     object-fit: cover;
   }
 
@@ -270,6 +272,7 @@ $rail-expanded-width: 260px;
     width: 36px;
     height: 36px;
     border-radius: 50%;
+    background-color: $picture-placeholder;
     object-fit: cover;
   }
 }

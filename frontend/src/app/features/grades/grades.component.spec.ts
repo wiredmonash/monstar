@@ -1,5 +1,10 @@
 import { ApplicationRef, NgZone } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  fakeAsync,
+  TestBed,
+  tick,
+} from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -12,7 +17,7 @@ import { GetUnitService } from '@features/units/get-unit.service';
 import { FilterData } from '@features/units/unit.model';
 import { StudentKeyService } from '@features/users/student-key.service';
 import { UserService } from '@features/users/user.service';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { EMPTY_RECORD } from './engine/grade-record';
 import {
   GradeRecord,
@@ -26,6 +31,7 @@ interface UnitSearch {
   getUnitsFiltered(
     filter: FilterData
   ): Observable<{ total: number; units: object[] }>;
+  getByUnitcode(code: string): Observable<object>;
 }
 type TaskChange = Partial<RecordTask> & { mark?: number | null };
 
@@ -101,13 +107,20 @@ describe('GradesComponent', () => {
   const noWamYet = 'Shows up once a unit has a final mark.';
   const http = () => TestBed.inject(HttpTestingController);
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
+  const forReviews = ({ url }: { url: string }) =>
+    url.includes('/reviews/user/');
+  const reviewsOf = (codes: string[]) =>
+    codes.map((unitCode) => ({
+      unit: { unitCode, name: 'A unit', creditPoints: 6 },
+    }));
 
-  async function signIn(data: GradeRecord) {
+  async function signIn(data: GradeRecord, ...reviewed: string[]) {
     TestBed.inject(UserService).me().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/me'))
       .flush({ _id: 'b' });
     fixture.detectChanges();
+    http().expectOne(forReviews).flush(reviewsOf(reviewed));
     http().expectOne(forSaves).flush({ version: 1, data });
     await settle(20);
   }
@@ -158,7 +171,11 @@ describe('GradesComponent', () => {
     localStorage.clear();
     sessionStorage.clear();
     window.scrollTo({ top: 0, behavior: 'instant' });
-    units = jasmine.createSpyObj('GetUnitService', ['getUnitsFiltered']);
+    units = jasmine.createSpyObj('GetUnitService', [
+      'getUnitsFiltered',
+      'getByUnitcode',
+    ]);
+    units.getByUnitcode.and.returnValue(of({}));
     units.getUnitsFiltered.and.callFake(({ search }) =>
       of({
         total: 1,
@@ -199,6 +216,7 @@ describe('GradesComponent', () => {
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
       .flush({ data: { _id: 'a' } });
+    http().expectOne(forReviews).flush([]);
     http().expectOne(forSaves).flush({ version: 0, data: null });
     await settle();
     expect(find('.units').inert).toBeFalse();
@@ -1574,7 +1592,7 @@ describe('GradesComponent', () => {
     fixture.autoDetectChanges();
     enter('[aria-label="Final mark, FIT2004"]', '70');
     button('Clear');
-    expect(text('.files')).toContain('Remove FIT2004?');
+    expect(text('.files')).toContain('Clear FIT2004?');
     await settle();
     expect(document.activeElement).toBe(find('.keep'));
     button('Keep it');
@@ -1595,7 +1613,7 @@ describe('GradesComponent', () => {
     expect(document.activeElement).toBe(find('.summary'));
     show([unit('FIT2004'), unit('FIT2099')]);
     button('Clear');
-    expect(text('.files')).toContain('Remove all 2 units?');
+    expect(text('.files')).toContain('Clear all 2 units?');
   });
 
   it('folds a removed unit away before it is gone', async () => {
@@ -1619,6 +1637,349 @@ describe('GradesComponent', () => {
     click('.undo button');
     expect(page.querySelectorAll('article').length).toBe(2);
     expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+  });
+
+  describe('with assessments in the handbook', () => {
+    const handbook = {
+      handbookYear: 2027,
+      assessments: [
+        { name: 'In-class tests', weight: 5, hurdle: null },
+        { name: 'Assignment', weight: 40, hurdle: null },
+        { name: 'Final exam', weight: 55, hurdle: 'threshold' },
+      ],
+    };
+    const filled = [
+      'In-class tests 5% Add mark',
+      'Assignment 40% Add mark',
+      'Final exam 55% at least ?% Add mark',
+    ];
+    const source = 'From the 2027 handbook. Check them in Moodle.';
+    const tiles = () =>
+      Array.from(page.querySelectorAll('.assessment'), wordsOf);
+    const tiled = () => find('.line').classList.contains('blank');
+    const now = () => TestBed.inject(GradesService).record().units[0];
+
+    beforeEach(() => units.getByUnitcode.and.returnValue(of(handbook)));
+
+    it('fills them in with the unit, in one change', async () => {
+      const store = TestBed.inject(GradesService);
+      const change = spyOn(store.save, 'set').and.callThrough();
+      await add('FIT2014');
+      expect(tiles()).toEqual(filled);
+      expect(text('.tiles + .hint')).toBe(source);
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+      expect(units.getByUnitcode.calls.mostRecent().args[0]).toBe('FIT2014');
+    });
+
+    it('leaves the name and the final mark in the row until the first mark', async () => {
+      await add('FIT2014');
+      expect(text('.summary .name')).toBe('A unit');
+      expect(tiled()).toBeFalse();
+      enter('[aria-label="Final mark, FIT2014"]', '80');
+      expect(tiles()).toEqual([]);
+      expect(page.querySelector('.hint')).toBeNull();
+      enter('[aria-label="Final mark, FIT2014"]', '');
+      expect(tiles()).toEqual(filled);
+
+      openTile('Assignment');
+      enter('[aria-label="Your mark, Assignment"]', '50');
+      expect(text('.summary .name')).toBe('You can still finish on 20 to 80');
+      expect(tiled()).toBeTrue();
+      click('.release');
+      enter('.release input', '80');
+      expect(text('.hint')).toContain('Your 3 assessments are still saved.');
+    });
+
+    it('waits for them before it adds the unit', async () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      await add('FIT2014');
+      expect(page.querySelector('article')).toBeNull();
+      expect(find('[role="option"] [aria-label="Adding"]')).toBeTruthy();
+      await add('FIT2099');
+      click('[role="option"]');
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(2);
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(Array.from(page.querySelectorAll('.code'), wordsOf)).toEqual([
+        'FIT2099',
+      ]);
+      expect(tiles()).toEqual(filled);
+      expect(input('[role="combobox"]').value).toBe('');
+    });
+
+    it('adds a unit our list does not have without asking', async () => {
+      units.getUnitsFiltered.and.returnValue(of({ total: 0, units: [] }));
+      await add('ABC1234');
+      expect(text('.code')).toBe('ABC1234');
+      expect(units.getByUnitcode).not.toHaveBeenCalled();
+    });
+
+    it('fills in a unit of the list with one tap', () => {
+      show([unit('FIT2014'), unit('FIT2099', { tasks: [task()] })]);
+      expect(tiles()).toEqual([]);
+      fixture.autoDetectChanges();
+      click('.pill');
+      expect(tiles()).toEqual(filled);
+      expect(document.activeElement).toBe(tile('In-class tests'));
+      expect(text('.tiles + .hint')).toBe(source);
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+    });
+
+    it('fills in nothing once the student typed something', () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      show([unit('FIT2014')]);
+      click('.pill');
+      click('.pill');
+      expect(find('.pill .pi-spinner')).toBeTruthy();
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+      enter('[aria-label="Final mark, FIT2014"]', '80');
+      const typed = now();
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(now()).toBe(typed);
+      expect(typed.tasks).toEqual([]);
+    });
+
+    it('leaves a student alone who went on to another unit', () => {
+      const answer = new Subject<object>();
+      units.getByUnitcode.and.returnValue(answer);
+      show([unit('FIT2014'), unit('FIT2099')]);
+      click('.pill');
+      const box = find('[aria-label="Final mark, FIT2099"]');
+      box.focus();
+      answer.next(handbook);
+      fixture.detectChanges();
+      expect(now().tasks.length).toBe(3);
+      expect(page.querySelector('.panel .tiles')).toBeNull();
+      expect(document.activeElement).toBe(box);
+    });
+
+    it('does not bring back what a student removed', async () => {
+      await add('FIT2014');
+      for (const name of ['In-class tests', 'Assignment', 'Final exam']) {
+        openTile(name);
+        click('.drop');
+        await settle();
+      }
+      expect(tiles()).toEqual([]);
+      click('.panel .add');
+      expect(tiles()).toEqual(['Assessment 1 0% Add mark']);
+      expect(page.querySelector('.tiles + .hint')).toBeNull();
+      expect(units.getByUnitcode).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the minimum of a hurdle, and does not guess it', async () => {
+      await add('FIT2014');
+      const minimum = '[aria-label="Hurdle minimum, per cent, Final exam"]';
+      const exam = () => wordsOf(tile('Final exam'));
+      const line = () => text('.needs small');
+      for (const name of ['In-class tests', 'Assignment']) {
+        openTile(name);
+        enter(`[aria-label="Your mark, ${name}"]`, '60');
+      }
+      expect(line()).toBe('on Final exam, and pass the hurdle');
+      openTile('Final exam');
+      expect(input(minimum).value).toBe('');
+      expect(input(minimum).placeholder).toBe('?');
+
+      enter('[aria-label="Your mark, Final exam"]', '42');
+      expect(exam()).toBe('Final exam 55% at least ?% 42');
+      expect(text('.needs h3')).toBe(
+        'You finish on 50, a P if you passed the hurdle'
+      );
+      enter('[aria-label="Your mark, Final exam"]', '0');
+      expect(exam()).toBe('Final exam 55% missed 0');
+      enter('[aria-label="Your mark, Final exam"]', '42');
+      enter(minimum, '45');
+      expect(exam()).toBe('Final exam 55% needed 45% 42');
+      expect(line()).toBe('because of a missed hurdle');
+      enter(minimum, '40');
+      expect(exam()).toBe('Final exam 55% passed 42');
+      expect(line()).toBe('all marks are in');
+    });
+  });
+
+  describe('with reviewed units', () => {
+    const waiting = 'Reviewed, no mark yet Type your final mark and it counts';
+    const markOf = (code: string) => `[aria-label="Final mark, ${code}"]`;
+    const list = () =>
+      Array.from(page.querySelectorAll('h3, article .code'), wordsOf);
+    const taken = { ...EMPTY_RECORD, units: [unit('FIT2099', { mark: 70 })] };
+
+    const visit = () => {
+      fixture.destroy();
+      fixture = TestBed.createComponent(GradesComponent);
+      page = fixture.nativeElement;
+      fixture.autoDetectChanges();
+    };
+    const visitWith = async (data: GradeRecord, ...reviewed: string[]) => {
+      await signIn(data, ...reviewed);
+      visit();
+    };
+    const visitUnanswered = () => {
+      TestBed.inject(UserService).me().subscribe();
+      http()
+        .expectOne((request) => request.url.endsWith('/users/me'))
+        .flush({ _id: 'b' });
+      visit();
+    };
+
+    it('lists those that are not in the list yet, and counts none', async () => {
+      await visitWith(taken, 'fit2004', 'fit1008', 'fit2099');
+      expect(list()).toEqual([
+        waiting,
+        'FIT1008',
+        'FIT2004',
+        'Finished',
+        'FIT2099',
+      ]);
+      expect(input(markOf('FIT2004')).value).toBe('');
+      expect(text('.wam dd')).toBe('70.000');
+      expect(input('.left input').value).toBe('');
+      expect(TestBed.inject(GradesService).record()).toEqual(taken);
+    });
+
+    it('shows them instead of the start card', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004');
+      expect(page.querySelector('app-start-card')).toBeNull();
+      expect(list()).toEqual([waiting, 'FIT2004']);
+      expect(text('.wam dd')).toBe(noWamYet);
+      expect(text('.status')).toBe('Only you can see your marks.');
+      expect(find('.clear').matches(':disabled')).toBeTrue();
+    });
+
+    it('moves one to Finished once its mark is typed, and back without it', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      const box = input(markOf('FIT2004'));
+      box.focus({ preventScroll: true });
+      for (const typed of ['7', '74']) {
+        enter(markOf('FIT2004'), typed, 'input');
+        expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+        expect(document.activeElement).toBe(box);
+      }
+      expect(text('.wam dd')).toBe('74.000');
+      box.blur();
+      await settle(350);
+      expect(list()).toEqual([waiting, 'FIT1008', 'Finished', 'FIT2004']);
+
+      enter(markOf('FIT2004'), '');
+      await settle(350);
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+      expect(text('.wam dd')).toBe(noWamYet);
+      expect(input('.left input').value).toBe('');
+    });
+
+    it('keeps a removed one away, until an undo or a clear', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      const remove = async () => {
+        click('.remove');
+        find('app-grade-unit:has(.remove)')
+          .getAnimations()
+          .forEach((folding) => folding.finish());
+        await settle(50);
+        expect(list()).toEqual([waiting, 'FIT1008']);
+      };
+      named('.summary', 'FIT2004').click();
+      fixture.detectChanges();
+      await remove();
+      click('.undo button');
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+      expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+      await remove();
+      enter(markOf('FIT1008'), '70');
+      button('Clear');
+      button('Yes, clear');
+      await settle();
+      expect(text('.undo span')).toBe('All units cleared');
+      expect(list()).toEqual([waiting, 'FIT1008', 'FIT2004']);
+    });
+
+    it('finds one in the list when it is searched for', async () => {
+      await visitWith(EMPTY_RECORD, 'fit2004', 'fit1008');
+      await add('FIT2004');
+      expect(text('.notices span')).toBe('FIT2004 is in your list already.');
+      button('Show it');
+      await settle();
+      expect(document.activeElement).toBe(named('.summary', 'FIT2004'));
+      await add('FIT2004');
+      button('Add it again');
+      expect(list()).toEqual(['This semester', 'FIT2004', waiting, 'FIT1008']);
+    });
+
+    it('has room for a mark in the row on a phone', async () => {
+      resize('width: 390px; height: 800px');
+      await visitWith({ ...EMPTY_RECORD, units: [unit('FIT2099')] }, 'fit2004');
+      expect(find(markOf('FIT2004')).offsetHeight).toBeGreaterThan(0);
+      expect(find(markOf('FIT2099')).offsetHeight).toBe(0);
+    });
+
+    it('waits for the reviews once, and goes on without them if they fail', async () => {
+      const answer = (reviews: object[] | null, status = 200) =>
+        http()
+          .expectOne(forReviews)
+          .flush(reviews, { status, statusText: `${status}` });
+      visitUnanswered();
+      http().expectOne(forSaves).flush({ version: 1, data: taken });
+      await settle(20);
+      expect(page.querySelector('.units p-skeleton')).not.toBeNull();
+      expect(list()).toEqual([]);
+      answer(null, 500);
+      await settle();
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+
+      visit();
+      expect(list()).toEqual([]);
+      answer(reviewsOf(['fit2004']));
+      await settle();
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+
+      visit();
+      http().expectNone(forReviews);
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+    });
+
+    it('keeps one in its place while its assessments are filled in', async () => {
+      const assessments = [{ name: 'Exam', weight: 100, hurdle: null }];
+      units.getByUnitcode.and.returnValue(of({ assessments }));
+      await visitWith(EMPTY_RECORD, 'fit2004');
+      click('.pill');
+      expect(text('.assessment')).toBe('Exam 100% Add mark');
+      expect(list()).toEqual([waiting, 'FIT2004', 'What you need on Exam']);
+      find('[role="combobox"]').focus();
+      await settle(350);
+      expect(list()[0]).toContain('This semester');
+      expect(text('.assessment')).toBe('Exam 100% Add mark');
+    });
+
+    it('gives up on the reviews three seconds after the marks are in', fakeAsync(() => {
+      const wait = (ms: number) => {
+        tick(ms);
+        fixture.detectChanges();
+      };
+      visitUnanswered();
+      const reviews = http().expectOne(forReviews);
+      wait(5000);
+      http().expectOne(forSaves).flush({ version: 1, data: taken });
+      wait(2900);
+      expect(list()).toEqual([]);
+      wait(100);
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+
+      reviews.flush(reviewsOf(['fit2004']));
+      wait(0);
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+      visit();
+      wait(0);
+      expect(list()).toEqual([waiting, 'FIT2004', 'Finished', 'FIT2099']);
+    }));
+
+    it('adds none to a page that is open already', async () => {
+      await signIn(taken, 'fit2004');
+      expect(list()).toEqual(['Finished', 'FIT2099']);
+    });
   });
 
   it('answers what the target WAM takes', () => {

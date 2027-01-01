@@ -109,6 +109,18 @@ describe('unit results', () => {
     expect(open.length).toBe(2);
     expect(guessed.map((u) => u.result.mark)).toEqual([85]);
   });
+
+  it('leaves a reviewed unit out until there is something in it', () => {
+    const counts = (change: Partial<RecordUnit>) => {
+      const reviewed = unit({ id: 'FIT2004', ...change });
+      const { done, open } = splitUnits([reviewed]);
+      return [done.length, open.length];
+    };
+    expect(counts({})).toEqual([0, 0]);
+    expect(counts({ mark: 70 })).toEqual([1, 0]);
+    expect(counts({ guess: 70 })).toEqual([0, 1]);
+    expect(counts({ tasks: [task()] })).toEqual([0, 1]);
+  });
 });
 
 describe('unitNeeds', () => {
@@ -176,6 +188,13 @@ describe('unitNeeds', () => {
     expect(result?.hurdles).toEqual([hurdle]);
     expect(result?.task).toBe(final);
     expect(needs([half, hurdle, final])['D']).toBe(69);
+  });
+
+  it('names the hurdle of the last task while its minimum is not known', () => {
+    const last = task({ id: 2, weight: 50, hurdle: 0 });
+    expect(unitNeeds([half, last])?.task).toBe(last);
+    expect(unitNeeds([half, last])?.hurdles).toEqual([last]);
+    expect(needs([half, last])).toEqual({ P: 29, C: 49, D: 69, HD: 89 });
   });
 
   it('forgets the hurdle of a set once it is safe', () => {
@@ -283,6 +302,11 @@ describe('readRecord', () => {
         .withContext(JSON.stringify(value))
         .toThrow();
     }
+  });
+
+  it('reads a save from before it listed removed units', () => {
+    const { removed: _, ...old } = record({ targetWam: 80 });
+    expect(readRecord(old)).toEqual(record({ targetWam: 80 }));
   });
 });
 

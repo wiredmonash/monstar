@@ -1,4 +1,5 @@
 import { BASE_URL } from '@shared/constants';
+import { overallRatingOf } from '../overall-rating.helper';
 import { IUnitDeeplyPopulated } from '../unit.schema';
 
 // Title
@@ -47,8 +48,8 @@ const getMetaUnitOverviewTwitterDescription = (
   `See what Monash students think about ${unitCode} (${unitName}). Average rating: ${averageRating}/5.`;
 
 export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
-  const reviewCount = unit.reviews.length;
-  const averageRating = +unit.avgOverallRating.toFixed(1);
+  const { count: reviewCount, average } = overallRatingOf(unit);
+  const averageRating = +average.toFixed(1);
   const unitCode = unit.unitCode.toUpperCase();
   const unitName = unit.name;
   const url = `${BASE_URL}/unit/${unit.unitCode}`;
