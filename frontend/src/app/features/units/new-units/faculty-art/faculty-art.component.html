@@ -1,0 +1,106 @@
+<svg viewBox="0 0 200 146">
+  @switch (code()) {
+    @case ('MADA') {
+      <circle class="colour" cx="58" cy="58" r="50" />
+      <path d="M116 12h74v74h-74z" />
+      <path d="M62 146l52-84 52 84z" fill="white" />
+    }
+    @case ('Arts') {
+      <path
+        class="colour"
+        d="M14 18h74v58c0 38-20 60-58 66v-29c16-5 24-16 24-35H14z"
+      />
+      <path d="M110 18h74v58c0 38-20 60-58 66v-29c16-5 24-16 24-35h-40z" />
+    }
+    @case ('BusEco') {
+      <path
+        class="colour"
+        d="M14 92h38v54H14zM60 72h38v74H60zM106 84h38v62h-38z"
+      />
+      <path d="M152 34h38v112h-38z" />
+      <path class="line" stroke-width="8" d="M10 72L72 40l46 18 62-50" />
+    }
+    @case ('Edu') {
+      <path class="colour" d="M44 76v44c34 28 78 28 112 0V76z" />
+      <path d="M100 10l104 46-104 46L-4 56z" />
+      <path class="line" stroke-width="6" d="M176 62v56" />
+      <circle cx="176" cy="122" r="9" />
+    }
+    @case ('Eng') {
+      <g transform="translate(132 86)">
+        <circle
+          class="teeth colour"
+          r="72"
+          stroke-dasharray="30 26.55"
+          stroke-dashoffset="-13"
+        />
+        <circle class="colour" r="64" />
+        <circle r="27" />
+        <circle class="light" r="11" />
+      </g>
+      <g transform="translate(34 48)">
+        <circle class="teeth" r="36" stroke-dasharray="18 19.7" />
+        <circle r="34" />
+        <circle class="light" r="14" />
+      </g>
+    }
+    @case ('FIT') {
+      <circle class="colour" cx="138" cy="66" r="72" />
+      <path
+        class="line"
+        stroke-width="22"
+        stroke-linecap="butt"
+        stroke-linejoin="miter"
+        d="M22 22l56 46-56 46"
+      />
+      <path d="M94 104h84v21H94z" />
+    }
+    @case ('Law') {
+      <circle class="colour" cx="100" cy="80" r="66" />
+      <path d="M95 20h10v124H95zM30 31h140v9H30z" />
+      <circle cx="100" cy="16" r="10" />
+      <path d="M8 88h66a33 33 0 0 1-66 0zM126 88h66a33 33 0 0 1-66 0z" />
+      <path
+        class="line"
+        stroke-width="3.6"
+        d="M41 38L11 90M41 38l30 52M159 38l-30 52M159 38l30 52"
+      />
+    }
+    @case ('MNHS') {
+      <path
+        class="colour"
+        d="M100 144C38 106 8 78 12 42c4-38 62-50 88-12 26-38 84-26 88 12 4 36-26 64-88 102z"
+      />
+      <path
+        class="line"
+        stroke-width="10"
+        d="M-6 74h58l16-38 28 76 18-52 10 14h84"
+      />
+    }
+    @case ('Pharm') {
+      <g transform="rotate(-24 100 74)">
+        <path class="colour" d="M100 34h54a40 40 0 0 1 0 80h-54z" />
+        <path d="M100 34H46a40 40 0 0 0 0 80h54z" />
+      </g>
+    }
+    @case ('Sci') {
+      <path
+        class="colour"
+        d="M78 10h44v40l50 78a12 12 0 0 1-10 18H38a12 12 0 0 1-10-18l50-78z"
+      />
+      <path d="M49 95h102l21 33a12 12 0 0 1-10 18H38a12 12 0 0 1-10-18z" />
+      <path d="M70 4h60v11H70z" />
+      <circle cx="94" cy="74" r="8" />
+      <circle cx="110" cy="52" r="5" />
+      <circle class="light" cx="76" cy="118" r="7" />
+      <circle class="light" cx="118" cy="124" r="5" />
+    }
+    @default {
+      <path
+        class="colour"
+        d="M100-4l22 48 53 6-40 35 11 52-46-26-46 26 11-52-40-35 53-6z"
+      />
+      <path d="M100 40l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" />
+    }
+  }
+</svg>

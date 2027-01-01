@@ -48,6 +48,7 @@ describe('NavbarComponent', () => {
     expect(await visit('/list?search=fit')).toEqual(['Units', false]);
     expect(await visit('/unit/FIT2004')).toEqual(['Units', false]);
     expect(await visit('/map/FIT2004')).toEqual(['Units', false]);
+    expect(await visit('/new-units')).toEqual(['Units', false]);
     expect(await visit('/electives?campus=Clayton')).toEqual([
       'Electives',
       false,

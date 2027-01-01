@@ -60,7 +60,11 @@ export class NavbarComponent {
   ];
 
   readonly pageLinks = [
-    { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
+    {
+      label: 'Units',
+      route: '/list',
+      pages: ['list', 'unit', 'map', 'new-units'],
+    },
     { label: 'Electives', route: '/electives', pages: ['electives'] },
     { label: 'Grades', route: '/grades', pages: ['grades'] },
     { label: 'Jobs & teams', route: '/jobs', pages: ['jobs'] },
