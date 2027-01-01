@@ -1,11 +1,9 @@
 package format
 
 import (
-	"encoding/json"
 	"fmt"
 	"html"
 	"log"
-	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -16,43 +14,6 @@ var unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
 var lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
 var listItem = regexp.MustCompile(`<li>(.*?)</li>`)
 var htmlTag = regexp.MustCompile(`<[^>]+>`)
-
-func pullHandbookRequisites(handbookDict map[string]interface{}) map[string]bool {
-	prohibitions := make(map[string]bool)
-
-	if manualRules, exists := handbookDict["enrolment_rules"]; exists {
-
-		for _, rule := range manualRules.([]interface{}) {
-			description := rule.(map[string]interface{})["description"]
-			if strings.Contains(strings.ToUpper(description.(string)), "PROHIBITION") {
-
-				matches := unitPattern.FindAllString(description.(string), -1)
-				for _, match := range matches {
-					prohibitions[match] = true
-				}
-			}
-		}
-	}
-
-	if boxedRules, exists := handbookDict["requisites"]; exists {
-		for _, ruleBox := range boxedRules.([]interface{}) {
-			switch ruleType := ruleBox.(map[string]interface{})["requisite_type"].(map[string]interface{})["value"].(string); ruleType {
-			case "prohibitions":
-				container := ruleBox.(map[string]interface{})["container"].([]interface{})
-				// Check if container is not empty before accessing [0]
-				if len(container) > 0 {
-					relationships := container[0].(map[string]interface{})["relationships"].([]interface{})
-					for _, unitSpec := range relationships {
-						unitValue := strings.Fields(unitSpec.(map[string]interface{})["academic_item"].(map[string]interface{})["value"].(string))[1]
-						prohibitions[unitValue] = true
-					}
-				}
-			}
-		}
-	}
-
-	return prohibitions
-}
 
 // containerUnits lists the unit codes in a requisite container, sorted. With
 // nested set it includes the containers inside it.
@@ -76,10 +37,9 @@ func containerUnits(container map[string]interface{}, nested bool) []string {
 	return units
 }
 
-// requisiteGroups flattens a requisite container into the groups MonPlan's
-// messages produce: every group has to be met, each by NumReq of its units.
-// An OR over nested containers cannot be written that way, so it is loosened
-// to "one of all the units in it".
+// requisiteGroups flattens a requisite container into groups: every group has
+// to be met, each by NumReq of its units. An OR over nested containers cannot
+// be written that way, so it is loosened to "one of all the units in it".
 func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
 	group := func(numReq int, units []string) []map[string]interface{} {
 		if len(units) == 0 {
@@ -102,11 +62,7 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 	return groups
 }
 
-// handbookRequisites reads the requisite blocks the handbook itself shows for
-// a unit. MonPlan stays the first source, but it has two gaps these fill:
-//   - It only confirms prohibitions between units that are both still in the
-//     handbook, so one against a unit that has since gone is missing.
-//   - It knows nothing about a unit that is new in next year's handbook.
+// handbookRequisites reads the requisite blocks the handbook shows for a unit.
 func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} {
 	prohibitions := make([]string, 0)
 	prerequisites := make([]map[string]interface{}, 0)
@@ -334,12 +290,9 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 }
 
 // raw_unit["level"].(map[string]interface{})["value"],
-// Generates two artefacts, one is IO'd
-// Returns: (formatted_unit_data, detected_year)
-func FormatUnits(raw_units []map[string]interface{}) (map[string]interface{}, string) {
+func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 
 	var formatted_unit_data = make(map[string]interface{})
-	var prohibition_candidates [][]string
 
 	// Extract implementation year from first unit with the field
 	var detectedYear string
@@ -367,35 +320,6 @@ func FormatUnits(raw_units []map[string]interface{}) (map[string]interface{}, st
 
 	}
 
-	for _, unit := range raw_units {
-		code, ok := unit["code"].(string)
-		if !ok {
-			continue
-		}
-		prelim_candidate := pullHandbookRequisites(unit)
-		var prohibition_candidate = make([]string, 0)
-		prohibition_candidate = append(prohibition_candidate, code)
-
-		// Get only existing units
-		for candidate := range prelim_candidate {
-			if _, ok := formatted_unit_data[candidate]; ok {
-				prohibition_candidate = append(prohibition_candidate, candidate)
-			}
-		}
-		if len(prohibition_candidate) > 1 {
-			prohibition_candidates = append(prohibition_candidates, prohibition_candidate)
-		}
-	}
-
-	data, err := json.Marshal(prohibition_candidates)
-
-	if err != nil {
-		fmt.Println("Encountered an error with prohibition JSON marshalling:", err)
-	}
-	if err := os.WriteFile("data/prohibition_candidates.json", data, 0644); err != nil {
-		fmt.Println("Encountered an error writing:", err)
-	}
-
-	return formatted_unit_data, detectedYear
+	return formatted_unit_data
 
 }
