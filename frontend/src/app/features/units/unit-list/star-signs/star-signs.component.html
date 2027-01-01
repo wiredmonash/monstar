@@ -1,0 +1,30 @@
+@for (sign of signs(); track sign.code) {
+  <div
+    class="sign"
+    [class.picked]="picked().includes(sign.value)"
+    [style.--tone]="sign.tone"
+  >
+    @defer (on viewport) {
+      <svg viewBox="0 0 100 100">
+        @for (stroke of strokes[sign.code]; track $index) {
+          <polyline [attr.points]="stroke" />
+        }
+      </svg>
+      @for (stroke of strokes[sign.code]; track $index) {
+        @for (x of stroke; track $index) {
+          @if ($even) {
+            <i
+              [class.big]="$first"
+              [style.--x]="x"
+              [style.--y]="stroke[$index + 1]"
+              [style.--turn]="$index"
+            ></i>
+          }
+        }
+      }
+      <span>{{ sign.code }}</span>
+    } @placeholder {
+      <i class="foot"></i>
+    }
+  </div>
+}
