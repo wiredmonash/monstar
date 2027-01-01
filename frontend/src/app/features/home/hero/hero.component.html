@@ -1,4 +1,4 @@
-<div class="hero">
+<div class="hero prevent-select">
   <span class="star"></span>
   <span class="star"></span>
   <span class="star"></span>
@@ -36,8 +36,8 @@
     </div>
 
     <div class="words">
-      <h1 class="prevent-select" aria-label="Welcome to MonSTAR">MonSTAR</h1>
-      <p class="prevent-select" [@fadeInOut]="subheaderState">
+      <h1 aria-label="Welcome to MonSTAR">MonSTAR</h1>
+      <p [@fadeInOut]="subheaderState">
         {{ subheaders[subheaderCurrentIndex] }}
       </p>
       <a routerLink="/list" class="pill">
