@@ -6,6 +6,7 @@ import { HomeComponent } from '@features/home/home.component';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { authGuard } from '@features/users/auth.guard';
+import { loadPageAssets } from '@shared/page-assets.helper';
 
 const jobsPages: UrlMatcher = (segments) => {
   const [page, kind] = segments;
@@ -121,6 +122,7 @@ export const routes: Routes = [
       import('@features/info/changelog/changelog.component').then(
         (m) => m.ChangelogComponent
       ),
+    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
   },
 
   { path: 'unit/:unitcode/review', redirectTo: 'unit/:unitcode' },

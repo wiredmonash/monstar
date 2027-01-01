@@ -127,3 +127,20 @@ describe('Pages behind the sign-in check', () => {
       })
     );
 });
+
+describe('The changelog', () => {
+  it('opens with its title font and its robot there', async () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '@font-face { font-family: Ryzes; src: url(/fonts/Ryzes.ttf) }';
+    document.head.append(style);
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+
+    const { routeNativeElement } =
+      await RouterTestingHarness.create('/changelog');
+
+    expect(document.fonts.check('1em Ryzes')).toBeTrue();
+    expect(routeNativeElement?.querySelector('img')?.naturalWidth).toBe(256);
+    style.remove();
+  });
+});

@@ -1,3 +1,5 @@
+import { loadPageAssets } from '@shared/page-assets.helper';
+
 const PICTURES = [
   'hero/trail.svg',
   'hero/star-trail.svg',
@@ -9,25 +11,4 @@ const PICTURES = [
   'emotes/emote-nerd-256.webp',
 ];
 
-const FONTS = [
-  '1em Ryzes',
-  '500 1em Poppins',
-  '600 1em Poppins',
-  '700 1em Poppins',
-  '800 1em Poppins',
-  '1em primeicons',
-];
-
-const LONGEST_WAIT_MS = 3000;
-
-export const heroResolver = async () => {
-  const pictures = PICTURES.map((src) => Object.assign(new Image(), { src }));
-  await Promise.race([
-    Promise.allSettled([
-      ...pictures.map((picture) => picture.decode()),
-      ...FONTS.map((font) => document.fonts.load(font)),
-    ]),
-    new Promise((done) => setTimeout(done, LONGEST_WAIT_MS)),
-  ]);
-  return pictures;
-};
+export const heroResolver = () => loadPageAssets(PICTURES);
