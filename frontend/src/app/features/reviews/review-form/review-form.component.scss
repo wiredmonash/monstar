@@ -25,6 +25,7 @@ $error: #8f1d17;
 .page {
   position: relative;
   flex: 0 0 var(--line);
+  margin-top: -1px;
   overflow: clip;
 }
 
