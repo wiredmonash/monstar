@@ -16,6 +16,7 @@ import { ChangelogComponent } from '@features/info/changelog/changelog.component
 import { PrivacyComponent } from '@features/info/privacy/privacy.component';
 import { TermsAndCondsComponent } from '@features/info/terms-and-conds/terms-and-conds.component';
 import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
+import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
 import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
 import { BASE_URL } from '@shared/constants';
 import { concat, ignoreElements, of } from 'rxjs';
@@ -71,6 +72,34 @@ describe('Canonical links of the pages', () => {
 
     await harness.navigateByUrl('/elsewhere');
     expect(canonicals()).toEqual([BASE_URL + '/']);
+  });
+});
+
+describe('The unit list and its fonts', () => {
+  const list = routes.find((route) => route.path === 'list')!;
+
+  beforeEach(() => jasmine.clock().install());
+
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('opens once they are there', async () => {
+    spyOn(document.fonts, 'load').and.resolveTo([]);
+
+    expect(await list.loadComponent!()).toBe(UnitListComponent);
+  });
+
+  it('waits three seconds for them at most', async () => {
+    spyOn(document.fonts, 'load').and.returnValue(new Promise(() => {}));
+    const opened = jasmine.createSpy();
+    const opening = Promise.resolve(list.loadComponent!()).then(opened);
+
+    jasmine.clock().tick(2999);
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(opened).not.toHaveBeenCalled();
+
+    jasmine.clock().tick(1);
+    await opening;
+    expect(opened).toHaveBeenCalledWith(UnitListComponent);
   });
 });
 
