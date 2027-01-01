@@ -289,6 +289,19 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 	// Add in enrolment rules and requisites here
 }
 
+func firstYear(raw_unit map[string]interface{}) int {
+	first := 0
+	years, _ := raw_unit["yearSwitcher"].([]interface{})
+	for _, item := range years {
+		option, _ := item.(map[string]interface{})
+		text, _ := option["value"].(string)
+		if year, err := strconv.Atoi(text); err == nil && (first == 0 || year < first) {
+			first = year
+		}
+	}
+	return first
+}
+
 // raw_unit["level"].(map[string]interface{})["value"],
 func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 
@@ -316,6 +329,9 @@ func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 		}
 		formatted_unit := FormatUnit(unit)
 		formatted_unit["handbook_year"] = handbookYear
+		if firstYear(unit) == handbookYear {
+			formatted_unit["new_code"] = true
+		}
 		formatted_unit_data[code] = formatted_unit
 
 	}
