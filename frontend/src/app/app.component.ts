@@ -25,9 +25,12 @@ import type { BeforeSendEvent } from '@vercel/analytics';
 
 // Profile URLs carry usernames, which default to a student's authcate, so
 // replace them before the page view leaves the browser.
-export const maskProfileUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
+export const maskPrivateUrl = (event: BeforeSendEvent): BeforeSendEvent => ({
   ...event,
-  url: event.url.replace(/\/user\/[^/?#]+/g, '/user/[username]'),
+  url: event.url
+    .replace(/#.*/, '')
+    .replace(/\/user\/[^/?]+/g, '/user/[username]')
+    .replace(/\/free-time\/[^/?]+/, '/free-time/[group]'),
 });
 
 @Component({
@@ -54,7 +57,7 @@ export class AppComponent implements OnInit {
     private changeDetector: ChangeDetectorRef,
     seo: SeoService
   ) {
-    injectAnalytics({ beforeSend: maskProfileUrl });
+    injectAnalytics({ beforeSend: maskPrivateUrl });
     if (!document.querySelector('link[rel="canonical"]'))
       seo.setCanonical(BASE_URL + '/');
   }
