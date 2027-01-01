@@ -48,6 +48,10 @@ describe('NavbarComponent', () => {
     expect(await visit('/list?search=fit')).toEqual(['Units', false]);
     expect(await visit('/unit/FIT2004')).toEqual(['Units', false]);
     expect(await visit('/map/FIT2004')).toEqual(['Units', false]);
+    expect(await visit('/electives?campus=Clayton')).toEqual([
+      'Electives',
+      false,
+    ]);
     expect(await visit('/grades')).toEqual(['Grades', false]);
     expect(await visit('/jobs')).toEqual(['Jobs & teams', false]);
     expect(await visit('/free-time/group')).toEqual(['Free time', false]);

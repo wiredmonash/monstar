@@ -18,8 +18,10 @@ export interface IOffering {
 
 export interface IAssessment {
   name: string;
+  type: string;
   weight: number | null;
   hurdle: string | null;
+  offerings?: string[] | null;
 }
 
 export interface AiOverview {
@@ -94,3 +96,15 @@ export interface IUnitDeeplyPopulated extends BaseUnit {
  */
 export type ListedUnit = UnitCardData &
   Pick<IUnit, '_id' | 'level' | 'creditPoints'>;
+
+export interface IElective extends Pick<
+  IUnit,
+  'unitCode' | 'name' | 'level' | 'creditPoints' | 'school' | 'academicOrg'
+> {
+  elective: 'open' | 'ask';
+  conditions: string[];
+  assessments: IAssessment[];
+  offerings: Pick<IOffering, 'location' | 'period'>[];
+  reviewCount: number;
+  overallRating: number;
+}

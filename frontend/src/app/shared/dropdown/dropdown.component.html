@@ -1,7 +1,7 @@
 <button
   #trigger
   type="button"
-  class="pill"
+  [class]="look()"
   [class.set]="multiple() && value().length"
   aria-haspopup="listbox"
   [attr.aria-expanded]="isOpen()"

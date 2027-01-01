@@ -1,0 +1,52 @@
+@let unit = elective();
+<div class="top" [class.rated]="unit.reviewCount">
+  <div class="about">
+    <h3>
+      <a [routerLink]="['/unit', unit.unitCode]">{{ unit.name }}</a
+      >&nbsp;
+    </h3>
+    <p class="facts">
+      <b>{{ unit.unitCode.toUpperCase() }}</b>
+      @for (note of unit.notes; track note) {
+        <span>
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          {{ note }}
+        </span>
+      }
+    </p>
+  </div>
+  @if (unit.reviewCount) {
+    <p class="rating">
+      <i class="pi pi-star-fill" aria-hidden="true"></i>
+      <b>
+        <span class="visually-hidden">Rated</span>
+        {{ unit.rating.toFixed(1) }}
+        <span class="visually-hidden">out of 5,</span>
+      </b>
+      {{ unit.reviewCount }} {{ unit.reviewCount === 1 ? 'review' : 'reviews' }}
+    </p>
+  }
+</div>
+
+<ul class="wall">
+  @for (task of unit.tasks; track $index) {
+    <li
+      [class]="task.kind"
+      [style.flex-grow]="task.weight"
+      [style.--studs]="studs(task.weight)"
+    >
+      <span class="name">{{ task.name }}</span>
+      <b>
+        {{ task.weight }}%
+        @if (task.hurdle) {
+          <svg viewBox="0 0 24 22" aria-hidden="true">
+            <path d="M2.5 3h19v6h-19zM6 9v11M18 9v11" />
+          </svg>
+          <span class="visually-hidden">, hurdle</span>
+        }
+      </b>
+    </li>
+  } @empty {
+    <li class="none" [style.--studs]="20">No marks in the handbook</li>
+  }
+</ul>

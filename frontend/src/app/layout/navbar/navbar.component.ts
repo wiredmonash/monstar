@@ -51,6 +51,7 @@ export class NavbarComponent {
   readonly railLinks: RailLink[] = [
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
+    { label: 'Electives', icon: 'pi pi-objects-column', route: '/electives' },
     { label: 'Jobs & teams', icon: 'pi pi-briefcase', route: '/jobs' },
     { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
     { label: 'Free time', icon: 'pi pi-clock', route: '/free-time' },
@@ -61,6 +62,7 @@ export class NavbarComponent {
 
   readonly pageLinks = [
     { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
+    { label: 'Electives', route: '/electives', pages: ['electives'] },
     { label: 'Grades', route: '/grades', pages: ['grades'] },
     { label: 'Jobs & teams', route: '/jobs', pages: ['jobs'] },
     { label: 'Free time', route: '/free-time', pages: ['free-time'] },
