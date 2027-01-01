@@ -72,6 +72,22 @@ func TestElectiveOf(t *testing.T) {
 		{"not listed, nothing against it", arts, none, "Prohibition: ATS2287", false, "ask", []string{}},
 		{"not listed, with a condition", arts, none, "48 credit points", false, "", nil},
 		{"not listed, for that faculty's students", unit(2, "Faculty of Law", taught), none, "", false, "", nil},
+		{
+			"not listed, its rules name another unit", arts, none,
+			"PREREQUISITE : CHM1011 or CHM1051 and CHM1022 or CHM1052", false, "", nil,
+		},
+		{
+			"listed, its rules name another unit", arts, none,
+			"Pre-requisite: one of the following units: ATS1279, ATS1280 PROHIBITION : ATS2287", true, "", nil,
+		},
+		{
+			"listed, its rules recommend another unit", arts, none,
+			"COREQUISITE : Recommended: MTH1020 or ENG1090", true, "open", []string{},
+		},
+		{
+			"listed, another unit or school maths", arts, none,
+			"Prerequisite: MTH1010 or VCE Mathematics Methods.", true, "open", []string{"Check the handbook"},
+		},
 		{"not listed, an exchange unit", unit(2, "Faculty of Arts", nil), none, "", false, "", nil},
 	} {
 		elective, conditions := electiveOf(test.unit, &test.requisites, test.rules, test.listed)
