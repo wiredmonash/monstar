@@ -3,28 +3,30 @@ import CacheProvider from '@infrastructure/cache/cache';
 
 import { fetchBetterHandbookReviews } from './betterHandbook.gateway';
 
-const firstLetters = (text: string) =>
-  text
-    .replace(/[^\p{L}\p{N}]/gu, '')
-    .slice(0, 50)
-    .toLowerCase();
+const lettersOf = (text: string) =>
+  text.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+
+const isCopy = (theirs: string, ours: string) =>
+  theirs === ours ||
+  ours.match(/.{50}/g)?.some((passage) => theirs.includes(passage));
 
 const reviewsNotOnMonstar = async () => {
   const reviews = await fetchBetterHandbookReviews();
   const units = await UnitRepository.findWithReviewTexts(
     reviews.map((review) => review.unitCode.toLowerCase())
   );
-  const onMonstar = new Set(
-    units.flatMap((unit) =>
-      unit.reviews.map(
-        (review) => unit.unitCode + firstLetters(review.description)
-      )
-    )
+  const onMonstar = new Map(
+    units.map((unit) => [
+      unit.unitCode,
+      unit.reviews.map((review) => lettersOf(review.description)),
+    ])
   );
-  return reviews.filter(
-    (review) =>
-      !onMonstar.has(review.unitCode.toLowerCase() + firstLetters(review.text))
-  );
+  return reviews.filter((review) => {
+    const theirs = lettersOf(review.text);
+    return !onMonstar
+      .get(review.unitCode.toLowerCase())
+      ?.some((ours) => isCopy(theirs, ours));
+  });
 };
 
 export const updateFromBetterHandbook = async () => {

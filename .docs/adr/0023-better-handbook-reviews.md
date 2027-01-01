@@ -19,7 +19,7 @@ They count like our own reviews: towards a unit's number of reviews and its over
 
 Search engines only get our own rating as structured data. [Google's rules](https://developers.google.com/search/docs/appearance/structured-data/review-snippet) for it say "Don't aggregate reviews or ratings from other websites."
 
-The backend asks The Better Handbook's API for all of its Monash reviews, and Vercel's CDN keeps the answer for a day. The browser picks out the reviews of its unit. Each time the backend asks, it also saves the star ratings on the units, because the database sorts and filters the unit list. It leaves out a review that starts with the same 50 letters as one of ours for that unit, so a review on both sites counts once.
+The backend asks The Better Handbook's API for all of its Monash reviews, and Vercel's CDN keeps the answer for a day. The browser picks out the reviews of its unit. Each time the backend asks, it also saves the star ratings on the units, because the database sorts and filters the unit list. It also compares the texts, and leaves out a review that shares a passage of 50 letters with one of ours for that unit, so a review on both sites counts once.
 
 We rejected these:
 
