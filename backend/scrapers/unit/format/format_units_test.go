@@ -45,27 +45,41 @@ func TestHandbookRequisites(t *testing.T) {
 	}
 }
 
-func TestFormatAssessment(t *testing.T) {
-	var assessment map[string]interface{}
-	json.Unmarshal([]byte(`{
-		"assessment_name": "2 - Project", "name": "Assignment 2", "weight": "12.5",
-		"assessment_type": {"value": "project"}, "hurdle_type": {"value": "threshold"},
-		"hurdle_supplementary_assessment": "<p>A hurdle.</p>",
-		"offerings_formatted": "<ul><li>First semester, Clayton</li></ul>"
-	}`), &assessment)
-
-	want := map[string]interface{}{
-		"name": "2 - Project", "type": "project", "title": "Assignment 2", "weight": "12.5",
-		"offerings": "<ul><li>First semester, Clayton</li></ul>",
-		"hurdle":    "threshold", "hurdle_text": "<p>A hurdle.</p>",
+func TestGetAssessments(t *testing.T) {
+	var raw []interface{}
+	if err := json.Unmarshal([]byte(`[
+		{
+			"number": "10", "assessment_name": "10 - Examination", "weight": "55",
+			"name": " Scheduled final  assessment – (3 hours and 10 minutes) ",
+			"assessment_type": {"value": "examination", "label": "Examination"},
+			"hurdle_type": {"value": "threshold"}, "offerings_formatted": ""
+		},
+		{
+			"number": "2", "assessment_name": "2 - Written", "weight": "12.5", "name": "",
+			"assessment_type": {"value": "written", "label": "Written"}, "hurdle_type": {"value": null},
+			"offerings_formatted": "<ul><li>First semester, Clayton</li><li>Second semester, Malaysia</li></ul>"
+		},
+		{
+			"number": "3", "assessment_name": "3", "weight": "", "name": "Oral (group)",
+			"assessment_type": {"value": null, "label": null}, "hurdle_type": {"value": null}
+		}
+	]`), &raw); err != nil {
+		t.Fatal(err)
 	}
 
-	if got := formatAssessment(assessment); !reflect.DeepEqual(got, want) {
-		t.Errorf("formatAssessment() = %v, want %v", got, want)
+	want := []map[string]interface{}{
+		{
+			"name": "Written", "type": "written", "weight": 12.5, "hurdle": nil,
+			"offerings": []string{"First semester, Clayton", "Second semester, Malaysia"},
+		},
+		{"name": "Oral (group)", "type": "unknown", "weight": nil, "hurdle": nil, "offerings": []string(nil)},
+		{
+			"name": "Scheduled final assessment", "type": "examination", "weight": 55.0, "hurdle": "threshold",
+			"offerings": []string(nil),
+		},
 	}
 
-	delete(assessment, "hurdle_type")
-	if got := formatAssessment(assessment)["hurdle"]; got != nil {
-		t.Errorf("an assessment without a hurdle type has hurdle %v", got)
+	if got := getAssessments(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("getAssessments() = %v, want %v", got, want)
 	}
 }
