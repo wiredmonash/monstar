@@ -16,7 +16,7 @@ func main() {
 
 	// unify into scrape [aos, courses, units, requisites] format [units courses]
 	actionFlag := flag.String("choice", "scrape", "scrape, format, process")
-	contentFlag := flag.String("content", "courses", "aos, courses, units, requisites")
+	contentFlag := flag.String("content", "courses", "aos, courses, units, requisites, electives")
 	flag.Parse()
 
 	if _, err := os.Stat("data"); os.IsNotExist(err) {
@@ -73,6 +73,9 @@ func main() {
 				log.Fatalln("Error decoding JSON:", err)
 			}
 			scrape.RequisiteScrape(prohibitionCandidates, "prohibitions", year)
+
+		case "electives":
+			scrape.RefreshElectives()
 
 		default:
 
