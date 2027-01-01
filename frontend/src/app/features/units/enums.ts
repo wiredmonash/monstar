@@ -142,4 +142,77 @@ export const CAMPUSES = [
   'Wonthaggi',
 ] as const;
 
+export const FACULTIES = [
+  {
+    value: 'Art, Design and Architecture',
+    label: 'Art, Design & Architecture',
+    code: 'MADA',
+    tone: '#ffd3c2',
+    shade: '#ff9f7d',
+  },
+  {
+    value: 'Arts',
+    label: 'Arts',
+    code: 'Arts',
+    tone: '#ffd6e7',
+    shade: '#ff9cc8',
+  },
+  {
+    value: 'Business and Economics',
+    label: 'Business & Economics',
+    code: 'BusEco',
+    tone: '#fff0a3',
+    shade: '#f2c530',
+  },
+  {
+    value: 'Education',
+    label: 'Education',
+    code: 'Edu',
+    tone: '#c8eed9',
+    shade: '#6fd09b',
+  },
+  {
+    value: 'Engineering',
+    label: 'Engineering',
+    code: 'Eng',
+    tone: '#ffc9a8',
+    shade: '#ff9a5c',
+  },
+  {
+    value: 'Information Technology',
+    label: 'Information Technology',
+    code: 'FIT',
+    tone: '#dad4ff',
+    shade: '#a894ff',
+  },
+  {
+    value: 'Law',
+    label: 'Law',
+    code: 'Law',
+    tone: '#f0dcc0',
+    shade: '#d9b98a',
+  },
+  {
+    value: 'Medicine, Nursing and Health Sciences',
+    label: 'Medicine, Nursing & Health',
+    code: 'MNHS',
+    tone: '#ffc4cc',
+    shade: '#ff8fa0',
+  },
+  {
+    value: 'Pharmacy and Pharmaceutical Sciences',
+    label: 'Pharmacy',
+    code: 'Pharm',
+    tone: '#dfe8b8',
+    shade: '#b3c765',
+  },
+  {
+    value: 'Science',
+    label: 'Science',
+    code: 'Sci',
+    tone: '#c9e4ff',
+    shade: '#7fbcff',
+  },
+];
+
 export type IUnitCardEnum = 'most-reviews' | 'controversial' | 'wam-booster';
