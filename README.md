@@ -25,9 +25,9 @@
 
 ## What is MonSTAR?
 
-MonSTAR helps Monash University students make informed decisions about their unit selections. The platform aggregates student reviews and SETU (Student Evaluation of Teaching and Units) data from 2019 onwards, providing both qualitative experiences and quantitative metrics for thousands of units.
+MonSTAR helps Monash University students make informed decisions about their unit selections. Every unit in the Monash handbook has a page where students rate and review it.
 
-Students can browse units, read peer reviews, compare SETU scores across semesters, and contribute their own experiences after completing units.
+Students can browse units, read peer reviews, find electives, work out their WAM, and contribute their own experiences after completing units.
 
 ## Features
 
@@ -52,7 +52,11 @@ MonSTAR provides several features for exploring and reviewing Monash subjects:
   </tr>
   <tr>
     <td width="50%"><b>Jobs and Teams</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Paid jobs, volunteering and student teams at Monash, with their roles and when they take people</td>
-    <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. Sign in to have your marks on every device, <a href="./key-service/README.md">encrypted in your browser</a></td>
+    <td width="50%"><b>Grade Calculator</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Your WAM and GPA, and what you need on the final. It fills in a unit's assessments from the handbook, lists the units you've reviewed, and shows your WAM and GPA on your profile. Sign in to have your marks on every device, <a href="./key-service/README.md">encrypted in your browser</a></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>Elective Finder</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Electives by campus and semester, with what each task counts for. Leave out the ones with exams, tests or hurdles</td>
+    <td width="50%"><b>Reviews from The Better Handbook</b> <img alt="new" src="https://img.shields.io/badge/new-2da44e?style=flat-square"><br>Another site where students review units. Its reviews show on unit pages and count in the overall rating</td>
   </tr>
   <tr>
     <td width="50%"><b>Global Chat</b> <img alt="coming soon" src="https://img.shields.io/badge/coming_soon-8957e5?style=flat-square"><br>Real-time chat with other Monash students</td>
