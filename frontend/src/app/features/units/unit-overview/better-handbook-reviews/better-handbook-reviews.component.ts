@@ -3,9 +3,6 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReviewService } from '@features/reviews/review.service';
 import { catchError, EMPTY } from 'rxjs';
-import { IUnitDeeplyPopulated } from '../../unit.schema';
-
-const withoutSpaces = (text: string) => text.replace(/\s/g, '');
 
 @Component({
   selector: 'app-better-handbook-reviews',
@@ -15,7 +12,7 @@ const withoutSpaces = (text: string) => text.replace(/\s/g, '');
   styleUrl: './better-handbook-reviews.component.scss',
 })
 export class BetterHandbookReviewsComponent {
-  readonly unit = input.required<IUnitDeeplyPopulated>();
+  readonly unitCode = input.required<string>();
 
   protected readonly difficulties = [
     'Very Easy',
@@ -39,17 +36,11 @@ export class BetterHandbookReviewsComponent {
     { initialValue: [] }
   );
 
-  protected readonly reviews = computed(() => {
-    const { unitCode, reviews } = this.unit();
-    const onMonstar = reviews.map((review) =>
-      withoutSpaces(review.description)
-    );
-    return this.reviewsOfAllUnits().filter(
-      (review) =>
-        review.unitCode === unitCode.toUpperCase() &&
-        !onMonstar.includes(withoutSpaces(review.text))
-    );
-  });
+  protected readonly reviews = computed(() =>
+    this.reviewsOfAllUnits().filter(
+      (review) => review.unitCode === this.unitCode().toUpperCase()
+    )
+  );
 
   protected readonly openIds = signal<number[]>([]);
 

@@ -53,6 +53,15 @@ describe('UnitCardComponent', () => {
     );
   });
 
+  it('counts the reviews on The Better Handbook too', async () => {
+    const [card] = await draw(unit({ betterHandbookRatings: [5, 5] }));
+
+    expect(card.querySelector('.stars')!.getAttribute('aria-label')).toBe(
+      '4.2 / 5'
+    );
+    expect(card.textContent).toContain('4 reviews');
+  });
+
   it('cuts only the rows that do not fit, on every card drawn at once', async () => {
     const places = [
       'Clayton',

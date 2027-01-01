@@ -47,6 +47,7 @@ import { ReviewCardComponent } from '@features/reviews/review-card/review-card.c
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
+import { overallRatingOf } from '../overall-rating.helper';
 
 @Component({
   selector: 'app-unit-overview',
@@ -88,6 +89,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private router = inject(Router);
 
   loadFailed = false;
+
+  protected readonly overallRatingOf = overallRatingOf;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');

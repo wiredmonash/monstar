@@ -9,7 +9,7 @@ describe('BetterHandbookReviewsComponent', () => {
     id: 25,
     unitCode: 'FIT2004',
     title: 'Challenging but useful',
-    text: 'Start the assignments early.\r\n\r\nGo to class.',
+    text: 'Start the assignments early.',
     yearCompleted: 2024,
     overallRating: 4,
     teachingRating: 3,
@@ -19,10 +19,7 @@ describe('BetterHandbookReviewsComponent', () => {
     createdAt: '2025-04-22T03:12:45.123Z',
   };
 
-  const show = (
-    answer: Observable<IBetterHandbookReview[]>,
-    onMonstar: string[] = []
-  ) => {
+  const show = (answer: Observable<IBetterHandbookReview[]>) => {
     TestBed.configureTestingModule({
       imports: [BetterHandbookReviewsComponent],
       providers: [
@@ -33,10 +30,7 @@ describe('BetterHandbookReviewsComponent', () => {
       ],
     });
     const fixture = TestBed.createComponent(BetterHandbookReviewsComponent);
-    fixture.componentRef.setInput('unit', {
-      unitCode: 'fit2004',
-      reviews: onMonstar.map((description) => ({ description })),
-    });
+    fixture.componentRef.setInput('unitCode', 'fit2004');
     fixture.detectChanges();
     return fixture;
   };
@@ -64,16 +58,6 @@ describe('BetterHandbookReviewsComponent', () => {
     expect(page.querySelector('a')!.href).toBe(
       'https://thebetterhandbook.com.au/universities/monash-university/units/FIT2004#review-25'
     );
-  });
-
-  it('leaves out a review that the student also wrote on MonSTAR', () => {
-    const page: HTMLElement = show(
-      of([review, { ...review, id: 26, text: 'Another one.' }]),
-      ['Start the assignments early.\n\nGo to class. ']
-    ).nativeElement;
-
-    expect(textOf(page.querySelector('.text'))).toBe('Another one.');
-    expect(page.querySelectorAll('article').length).toBe(1);
   });
 
   it('shows nothing when they cannot be loaded', () => {
