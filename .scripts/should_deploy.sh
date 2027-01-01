@@ -35,7 +35,6 @@ if git diff "$previous" "$VERCEL_GIT_COMMIT_SHA" --quiet -- \
   ':(exclude)*.md' \
   ':(exclude)*.spec.ts' \
   ':(exclude)*.test.ts' \
-  ':(exclude)backend/scrapers/**' \
   ':(exclude,glob)**/Dockerfile.dev' \
   ':(exclude,glob)**/.dockerignore' \
   ':(exclude,glob)**/.gitignore' \

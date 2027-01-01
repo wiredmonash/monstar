@@ -15,12 +15,12 @@ Monash has its own elective finder, [Monash Enrich](https://enrich.monash.edu). 
 
 ## Decision
 
-Each refresh of the unit data reads that sitemap once and keeps the unit codes in [electives.txt](../../backend/scrapers/unit/electives.txt). We take nothing else from the site. From the codes and the handbook, the scraper gives a unit one of two marks:
+Each refresh of the unit data reads that sitemap once and keeps the unit codes in [electives.txt](../../handbook-scraper/electives.txt). We take nothing else from the site. From the codes and the handbook, the scraper gives a unit one of two marks:
 
 - `open`: it is on the list, at level 1 to 3, and needs no other unit first.
 - `ask`: it isn't on the list, but the handbook shows nothing against it. Education, Law and Pharmacy are left out, because they only take their own students.
 
-A condition is in two to four words of our own, such as "After 8 units", because the handbook's sentences belong to Monash. [electives.go](../../backend/scrapers/unit/process/electives.go) turns a rule into these words. A rule it doesn't know in full becomes "Check the handbook", so no rule is half told and nobody has to keep the wording up to date.
+A condition is in two to four words of our own, such as "After 8 units", because the handbook's sentences belong to Monash. [electives.go](../../handbook-scraper/process/electives.go) turns a rule into these words. A rule it doesn't know in full becomes "Check the handbook", so no rule is half told and nobody has to keep the wording up to date.
 
 Monash Enrich refused one of the 26 GitHub computers we tried. When a refresh can't read the list, or gets less than half of it, it keeps the last `electives.txt`.
 

@@ -17,7 +17,7 @@ concurrency: refresh-unit-data
 
 env:
   DATA: backend/src/docs/sample-data/processed_units.json
-  ELECTIVES: backend/scrapers/unit/electives.txt
+  ELECTIVES: handbook-scraper/electives.txt
   BRANCH: refresh-unit-data
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: backend/scrapers/unit/go.mod
+          go-version-file: handbook-scraper/go.mod
           cache: false # the scraper has no dependencies to cache
       - uses: actions/setup-node@v7
         with:
@@ -41,7 +41,7 @@ jobs:
       # Every step exits non-zero if the scrape is incomplete, so a broken
       # scrape never reaches a pull request.
       - name: Scrape the handbook
-        working-directory: backend/scrapers/unit
+        working-directory: handbook-scraper
         run: |
           go run main.go --choice scrape --content units
           go run main.go --choice format --content units
@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "$DATA" "$RUNNER_TEMP/before.json"
-          cp backend/scrapers/unit/data/processed_units.json "$DATA"
+          cp handbook-scraper/data/processed_units.json "$DATA"
           if git diff --quiet -- "$DATA"; then
             echo "The handbook has not changed since the last refresh." >> "$GITHUB_STEP_SUMMARY"
             exit 0
