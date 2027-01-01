@@ -31,9 +31,4 @@ export interface GroupAnswer {
 
 export type Invite = (GroupTitle & { full: boolean }) | 'gone' | 'cut off';
 
-export type LinkProblem =
-  | 'wrong'
-  | 'old'
-  | 'dead'
-  | 'unreadable'
-  | 'unreached';
+export type LinkProblem = 'wrong' | 'old' | 'dead' | 'unreadable' | 'unreached';
