@@ -150,6 +150,20 @@
         }
       }
     },
+    "/api/v2/units/electives": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get every elective that is taught this year",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [

@@ -307,6 +307,50 @@ describe('GET /api/v2/units/reviewed-per-faculty', () => {
   });
 });
 
+describe('GET /api/v2/units/electives', () => {
+  it('sends the electives that are taught, and only what the page shows', async () => {
+    const mark = {
+      elective: 'open',
+      conditions: ['Beginners only'],
+      assessments: [
+        {
+          name: 'Final exam',
+          type: 'examination',
+          weight: 100,
+          hurdle: null,
+          offerings: null,
+        },
+      ],
+    };
+    await Unit.collection.updateOne(
+      { unitCode: 'fit2095' },
+      { $set: { ...mark, betterHandbookRatings: [5] } }
+    );
+    await Unit.collection.updateOne(
+      { unitCode: 'fit1049' },
+      { $set: { ...mark, offerings: null } }
+    );
+
+    const res = await request(global.app).get('/api/v2/units/electives');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      {
+        ...mark,
+        unitCode: 'fit2095',
+        name: 'Full stack development',
+        level: 2,
+        creditPoints: 6,
+        school: 'Faculty of Information Technology',
+        academicOrg: 'Faculty of Information Technology',
+        offerings: [{ location: 'Clayton', period: 'Second semester' }],
+        reviewCount: 3,
+        overallRating: 2.5,
+      },
+    ]);
+  });
+});
+
 describe('GET /api/v2/units/:unitCode', () => {
   it('returns a single unit by code', async () => {
     const res = await request(global.app).get('/api/v2/units/acb2420');

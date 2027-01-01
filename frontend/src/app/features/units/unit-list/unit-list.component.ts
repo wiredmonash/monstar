@@ -9,7 +9,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
@@ -49,6 +49,7 @@ let openedUnit: string | undefined;
     CommonModule,
     InputSwitchModule,
     DropdownComponent,
+    RouterLink,
     ScrollTopModule,
     StarSignsComponent,
   ],
