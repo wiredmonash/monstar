@@ -199,6 +199,23 @@ describe('UnitListComponent', () => {
     expect(new Set(periods).size).toBe(periods.length);
   });
 
+  it('has a star sign for each faculty, and lights up the picked one at the top', () => {
+    const page = TestBed.createComponent(UnitListComponent);
+    page.detectChanges();
+    const tiles = page.nativeElement.querySelectorAll('.tile');
+    const signs = () => page.nativeElement.querySelectorAll('.sign');
+    const tone = (el: HTMLElement) => el.style.getPropertyValue('--tone');
+
+    expect(signs().length).toBe(tiles.length);
+    expect(signs()[0].classList).not.toContain('picked');
+
+    tiles[6].click();
+    page.detectChanges();
+
+    expect(signs()[0].classList).toContain('picked');
+    expect(tone(signs()[0])).toBe(tone(tiles[6]));
+  });
+
   it('fetches the first page again after visiting page 2', () => {
     const offsets: number[] = [];
     unitService.getUnitsFiltered.and.callFake((filters) => {

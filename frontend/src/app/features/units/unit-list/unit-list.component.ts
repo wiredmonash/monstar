@@ -30,6 +30,7 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
+import { StarSignsComponent } from './star-signs/star-signs.component';
 import { UnitDiscoveryService } from './unit-discovery.service';
 
 // The unit the list was left for. Outlives the component, which the router destroys.
@@ -49,6 +50,7 @@ let openedUnit: string | undefined;
     InputSwitchModule,
     DropdownComponent,
     ScrollTopModule,
+    StarSignsComponent,
   ],
   providers: [UnitDiscoveryService],
   templateUrl: './unit-list.component.html',
