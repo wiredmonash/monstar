@@ -13,34 +13,36 @@ if [[ "$VERCEL_GIT_COMMIT_REF" == dependabot/* ]]; then
   exit 0
 fi
 
-# If there's no previous deployment SHA, always deploy.
-if [[ -z "$VERCEL_GIT_PREVIOUS_SHA" ]]; then
-  echo "No previous deployment found. Proceeding with deployment."
+previous="$VERCEL_GIT_PREVIOUS_SHA"
+
+# A branch's first push has no previous deployment, so compare it with main.
+if [[ -z "$previous" && "$VERCEL_ENV" == preview ]] &&
+  git fetch --quiet --depth=1 https://github.com/wiredmonash/monstar.git main; then
+  previous="$(git rev-parse FETCH_HEAD)"
+fi
+
+if [[ -z "$previous" ]]; then
+  echo "Nothing to compare with. Proceeding with deployment."
   exit 1
 fi
 
-echo "Comparing $VERCEL_GIT_PREVIOUS_SHA (previous) with $VERCEL_GIT_COMMIT_SHA (current)..."
+echo "Comparing $previous (previous) with $VERCEL_GIT_COMMIT_SHA (current)..."
 
-# Check if anything that Vercel builds was changed.
+# Only these paths reach the site. A new folder at the repo root never deploys.
 # A plain name matches only at the repo root; glob and **/ match any folder.
-if git diff "$VERCEL_GIT_PREVIOUS_SHA" "$VERCEL_GIT_COMMIT_SHA" --quiet -- . \
+if git diff "$previous" "$VERCEL_GIT_COMMIT_SHA" --quiet -- \
+  frontend backend vercel.json \
   ':(exclude)*.md' \
-  ':(exclude)*.drawio' \
-  ':(exclude)*.dio' \
-  ':(exclude,glob)**/LICENSE' \
+  ':(exclude)*.spec.ts' \
+  ':(exclude)*.test.ts' \
+  ':(exclude)backend/scrapers/**' \
+  ':(exclude,glob)**/Dockerfile.dev' \
+  ':(exclude,glob)**/.dockerignore' \
   ':(exclude,glob)**/.gitignore' \
-  ':(exclude).gitattributes' \
-  ':(exclude).prettierrc*' \
   ':(exclude,glob)**/.prettierignore' \
-  ':(exclude).editorconfig' \
   ':(exclude,glob)**/processed_units.json' \
   ':(exclude,glob)**/.env.template' \
-  ':(exclude).mcp.json' \
-  ':(exclude).claude/**' \
-  ':(exclude,glob)**/.vscode/**' \
-  ':(exclude).idea/**' \
-  ':(exclude).docs/**' \
-  ':(exclude)key-service/**'; then
+  ':(exclude,glob)**/.vscode/**'; then
   echo "Nothing that Vercel builds has changed. Skipping deployment."
   exit 0
 else
