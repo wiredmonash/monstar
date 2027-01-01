@@ -1,15 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { useCanonical } from '@shared/seo.service';
-import { MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
 import { FreeTimeService } from './free-time.service';
 
 @Component({
   selector: 'app-free-time',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, ToastModule],
-  providers: [FreeTimeService, MessageService],
+  imports: [RouterLink, RouterOutlet],
+  providers: [FreeTimeService],
   templateUrl: './free-time.component.html',
   styleUrl: './free-time.component.scss',
   host: { '(document:visibilitychange)': 'wake()' },

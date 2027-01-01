@@ -1,7 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { FreeTimeComponent } from './free-time.component';
 import { FreeTimeService } from './free-time.service';
 import { testStore } from './test-store.helper';
@@ -10,15 +8,10 @@ describe('FreeTimeComponent', () => {
   it('says what went wrong, with a way to fix it', () => {
     const store = testStore();
     TestBed.configureTestingModule({
-      providers: [provideNoopAnimations(), provideRouter([])],
+      providers: [provideRouter([])],
     });
     TestBed.overrideComponent(FreeTimeComponent, {
-      set: {
-        providers: [
-          MessageService,
-          { provide: FreeTimeService, useValue: store },
-        ],
-      },
+      set: { providers: [{ provide: FreeTimeService, useValue: store }] },
     });
     const fixture = TestBed.createComponent(FreeTimeComponent);
     fixture.detectChanges();
