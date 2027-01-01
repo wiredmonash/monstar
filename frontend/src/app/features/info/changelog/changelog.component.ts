@@ -1,80 +1,56 @@
+import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { useCanonical } from '@shared/seo.service';
+import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ChangelogData, ChangelogEntry } from './changelog';
 
 @Component({
   selector: 'app-changelog',
   standalone: true,
-  imports: [SkeletonModule],
+  imports: [ButtonModule, SkeletonModule],
   templateUrl: './changelog.component.html',
   styleUrl: './changelog.component.scss',
 })
-export class ChangelogComponent implements OnInit {
-  changelogData: ChangelogData | null = null;
-  loading: boolean = false;
-  error: string = '';
+export class ChangelogComponent {
+  private readonly http = inject(HttpClient);
+  private readonly changelog = signal<ChangelogData | null>(null);
 
-  constructor(private http: HttpClient) {
+  protected readonly loadFailed = signal(false);
+  protected readonly years = computed(() =>
+    this.changelog()?.records.map(({ year, entries }, yearIndex) => ({
+      year,
+      months: entries.map((entry, monthIndex) => ({
+        name: this.monthName(entry),
+        categories: Object.entries(entry.content).map(
+          ([name, changes], index) => ({
+            name,
+            changes,
+            open: signal(!yearIndex && !monthIndex && !index),
+          })
+        ),
+      })),
+    }))
+  );
+
+  constructor() {
     useCanonical('/changelog');
-  }
-
-  ngOnInit(): void {
     this.loadChangelog();
   }
 
-  loadChangelog(): void {
-    this.loading = true;
-    this.error = '';
+  protected loadChangelog(): void {
+    this.loadFailed.set(false);
     this.http.get<ChangelogData>('changelog.json').subscribe({
-      next: (data) => {
-        this.changelogData = data;
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Failed to load changelog. Please try again.';
-        this.loading = false;
-      },
+      next: (changelog) => this.changelog.set(changelog),
+      error: () => this.loadFailed.set(true),
     });
   }
 
-  getMonthName(monthNum: number): string {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return months[monthNum - 1];
-  }
-
-  getMonthHeader(entry: ChangelogEntry, year: number): string {
-    if (entry.monthStart && entry.monthEnd) {
-      return `${this.getMonthName(entry.monthStart)} – ${this.getMonthName(entry.monthEnd)} ${year}`;
-    } else if (entry.month) {
-      return `${this.getMonthName(entry.month)} ${year}`;
-    }
-    return '';
-  }
-
-  isCategorized(content: ChangelogEntry['content']): boolean {
-    return !Array.isArray(content);
-  }
-
-  getCategories(content: ChangelogEntry['content']): string[] {
-    return Object.keys(content);
-  }
-
-  getItems(content: ChangelogEntry['content'], category = ''): string[] {
-    return Array.isArray(content) ? content : content[category];
+  private monthName({ month, monthStart, monthEnd }: ChangelogEntry): string {
+    return [month, monthStart, monthEnd]
+      .filter((number) => number !== undefined)
+      .map((number) => formatDate(new Date(2000, number - 1), 'LLLL', 'en'))
+      .join(' to ');
   }
 }

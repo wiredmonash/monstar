@@ -1,72 +1,64 @@
-<div class="changelog-container">
-  <div class="content-wrapper">
-    <h1 class="section-heading">Changelog</h1>
-
-    @if (loading) {
-      <div class="timeline-container">
-        @for (_ of [1, 2, 3]; track $index) {
-          <div class="timeline-item">
-            <div class="timeline-marker"></div>
-            <div class="timeline-content">
-              <div class="skeleton-month-heading">
-                <p-skeleton width="14rem" height="1.75rem" borderRadius="8px" />
-              </div>
-              <div class="skeleton-list">
-                <p-skeleton width="90%" height="1rem" borderRadius="8px" />
-                <p-skeleton width="80%" height="1rem" borderRadius="8px" />
-                <p-skeleton width="85%" height="1rem" borderRadius="8px" />
-              </div>
-            </div>
-          </div>
+@if (years(); as years) {
+  @for (year of years; track year.year; let newest = $first) {
+    <section class="year">
+      <header>
+        @if (newest) {
+          <h1>Changelog</h1>
         }
-      </div>
-    }
-    @if (error && !loading) {
-      <div class="error-section">
-        <p class="text-white text-center">{{ error }}</p>
-        <button class="retry-btn" (click)="loadChangelog()">Retry</button>
-      </div>
-    }
-    @if (!loading && !error && changelogData) {
-      <div class="timeline-container">
-        @for (yearData of changelogData.records; track yearData.year) {
-          @for (entry of yearData.entries; track $index) {
-            <div class="timeline-item">
-              <div class="timeline-marker"></div>
-              <div class="timeline-content">
-                <h2 class="month-heading">
-                  {{ getMonthHeader(entry, yearData.year) }}
-                </h2>
+        <h2>{{ year.year }}</h2>
+        @if (newest) {
+          <img
+            src="emotes/emote-cool-256.webp"
+            width="256"
+            height="261"
+            alt=""
+          />
+        }
+      </header>
 
-                @if (isCategorized(entry.content)) {
-                  @for (
-                    category of getCategories(entry.content);
-                    track $index
-                  ) {
-                    <div class="category-section">
-                      <h3 class="category-heading">{{ category }}</h3>
-                      <ul class="changelog-list">
-                        @for (
-                          item of getItems(entry.content, category);
-                          track $index
-                        ) {
-                          <li class="changelog-item">{{ item }}</li>
-                        }
-                      </ul>
-                    </div>
-                  }
-                } @else {
-                  <ul class="changelog-list">
-                    @for (item of getItems(entry.content); track $index) {
-                      <li class="changelog-item">{{ item }}</li>
-                    }
-                  </ul>
+      @for (month of year.months; track month.name) {
+        <div class="month">
+          <h3>{{ month.name }}</h3>
+          <div class="categories">
+            @for (category of month.categories; track category.name) {
+              <h4>
+                <button
+                  type="button"
+                  [attr.aria-expanded]="category.open()"
+                  (click)="category.open.set(!category.open())"
+                >
+                  <span>{{ category.name }}</span>
+                  <sup aria-hidden="true"
+                    >&NoBreak;{{ category.open() ? '−' : '+' }}</sup
+                  >
+                </button>
+              </h4>
+              <ul [hidden]="!category.open()">
+                @for (change of category.changes; track change) {
+                  <li>{{ change }}</li>
                 }
-              </div>
-            </div>
-          }
-        }
-      </div>
+              </ul>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+} @else {
+  <section class="year waiting">
+    <h1>Changelog</h1>
+    @if (loadFailed()) {
+      <p role="alert">Could not load the changelog.</p>
+      <p-button
+        label="Try again"
+        [rounded]="true"
+        (onClick)="loadChangelog()"
+      />
+    } @else {
+      <p-skeleton width="80%" height="6rem" borderRadius="8px" />
+      <p-skeleton width="65%" height="3rem" borderRadius="8px" />
+      <p-skeleton width="50%" height="2rem" borderRadius="8px" />
+      <p-skeleton width="55%" height="2rem" borderRadius="8px" />
     }
-  </div>
-</div>
+  </section>
+}
