@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 @Injectable({
@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 export class GoogleAuthButtonService {
   private _isLoaded = new BehaviorSubject<boolean>(false);
   isLoaded$: Observable<boolean> = this._isLoaded.asObservable();
+  readonly signingIn = signal(false);
 
   constructor() {
     this.loadScript();

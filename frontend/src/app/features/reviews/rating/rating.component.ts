@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-rating',
@@ -8,25 +8,13 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
   templateUrl: './rating.component.html',
   styleUrl: './rating.component.scss',
 })
-export class RatingComponent implements OnInit {
+export class RatingComponent {
   // The current rating value, e.g 3.5
   @Input() rating: number = 0;
-  // Total number of stars to display
-  @Input() stars: number = 5;
   // Emit rating change
   @Output() ratingChange = new EventEmitter<number>();
-  // Array to loop over in the template
-  starsArray: number[] = [];
   // Rating on hover
   hoverRating: number = 0;
-  /**
-   * * Initialise the stars array
-   *
-   * Create an array of length `stars` to loop over in the template
-   */
-  ngOnInit(): void {
-    this.starsArray = Array(this.stars).fill(0);
-  }
 
   /**
    * * Get the type of star to display
@@ -122,7 +110,7 @@ export class RatingComponent implements OnInit {
     const containerElem = event.currentTarget as HTMLElement;
     const rect = containerElem.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
-    const starWidth = rect.width / this.stars;
+    const starWidth = rect.width / 5;
     const starIndex = Math.floor(mouseX / starWidth);
     const positionInStar = mouseX % starWidth;
 

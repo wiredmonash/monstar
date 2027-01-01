@@ -14,6 +14,14 @@ router.get(
   NotificationController.getByUser
 );
 
+router.post(
+  '/clear',
+  userMiddleware,
+  // #swagger.tags = ['Notifications']
+  // #swagger.summary = 'Delete several notifications of the signed-in user'
+  NotificationController.clear
+);
+
 router.delete(
   '/:notificationId',
   userMiddleware,

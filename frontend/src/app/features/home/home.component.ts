@@ -24,6 +24,8 @@ import { FaqComponent } from './faq/faq.component';
 import { HeroComponent } from './hero/hero.component';
 import { SponsorsComponent } from './sponsors/sponsors.component';
 import { VisibleSlidesDirective } from './visible-slides.directive';
+import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
+import { JobStallsComponent } from '@features/jobs/job-stalls/job-stalls.component';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 
 // Modules
@@ -48,6 +50,8 @@ import { SeoService } from '@shared/seo.service';
     SkeletonModule,
     HeroComponent,
     SponsorsComponent,
+    GradeStairsComponent,
+    JobStallsComponent,
     FaqComponent,
   ],
   templateUrl: './home.component.html',

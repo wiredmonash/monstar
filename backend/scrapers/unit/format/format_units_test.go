@@ -104,3 +104,42 @@ func TestWrittenRulesGivesPlainText(t *testing.T) {
 		t.Errorf("written = %q, want %q", got, want)
 	}
 }
+
+func TestGetAssessments(t *testing.T) {
+	var raw []interface{}
+	if err := json.Unmarshal([]byte(`[
+		{
+			"number": "10", "assessment_name": "10 - Examination", "weight": "55",
+			"name": " Scheduled final  assessment – (3 hours and 10 minutes) ",
+			"assessment_type": {"value": "examination", "label": "Examination"},
+			"hurdle_type": {"value": "threshold"}, "offerings_formatted": ""
+		},
+		{
+			"number": "2", "assessment_name": "2 - Written", "weight": "12.5", "name": "",
+			"assessment_type": {"value": "written", "label": "Written"}, "hurdle_type": {"value": null},
+			"offerings_formatted": "<ul><li>First semester, Clayton</li><li>Second semester, Malaysia</li></ul>"
+		},
+		{
+			"number": "3", "assessment_name": "3", "weight": "", "name": "Oral (group)",
+			"assessment_type": {"value": null, "label": null}, "hurdle_type": {"value": null}
+		}
+	]`), &raw); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []map[string]interface{}{
+		{
+			"name": "Written", "type": "written", "weight": 12.5, "hurdle": nil,
+			"offerings": []string{"First semester, Clayton", "Second semester, Malaysia"},
+		},
+		{"name": "Oral (group)", "type": "unknown", "weight": nil, "hurdle": nil, "offerings": []string(nil)},
+		{
+			"name": "Scheduled final assessment", "type": "examination", "weight": 55.0, "hurdle": "threshold",
+			"offerings": []string(nil),
+		},
+	}
+
+	if got := getAssessments(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("getAssessments() = %v, want %v", got, want)
+	}
+}

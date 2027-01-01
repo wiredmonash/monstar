@@ -88,7 +88,6 @@ func rulesToRequisites(rules Rule) map[string][]RawRequisite {
 	return unitRequisites
 }
 
-// trimSpaces also drops what is blank, as in a message that names no unit
 func trimSpaces(units []string) []string {
 	trimmedUnits := make([]string, 0, len(units))
 	for _, unit := range units {
@@ -323,10 +322,6 @@ func ProcessHandbook() map[string]interface{} {
 		delete(unit, "handbook_requisites")
 
 		unit["requisites"] = mergeRequisites(unitCode, processesdRequisites[unitCode], handbook)
-
-		// Only what MonSTAR stores goes into the output. The assessments stay
-		// in formatted_units.json.
-		delete(unit, "assessments")
 	}
 
 	return processedHandbook

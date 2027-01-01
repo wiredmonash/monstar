@@ -42,19 +42,12 @@ import {
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
+import { BetterHandbookReviewsComponent } from './better-handbook-reviews/better-handbook-reviews.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
-import { BASE_URL } from '@shared/constants';
-import {
-  getMetaUnitOverviewDescription,
-  getMetaUnitOverviewKeywords,
-  getMetaUnitOverviewOpenGraphDescription,
-  getMetaUnitOverviewOpenGraphTitle,
-  getMetaUnitOverviewTitle,
-  getMetaUnitOverviewTwitterDescription,
-  getMetaUnitOverviewTwitterTitle,
-} from './unit-overview.seo';
+import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
+import { overallRatingOf } from '../overall-rating.helper';
 
 @Component({
   selector: 'app-unit-overview',
@@ -63,6 +56,7 @@ import { unitJsonLd } from './unit-json-ld';
     ReviewCardComponent,
     UnitReviewHeaderComponent,
     AiOverviewComponent,
+    BetterHandbookReviewsComponent,
     ToastModule,
     SkeletonModule,
     ScrollPanelModule,
@@ -73,8 +67,8 @@ import { unitJsonLd } from './unit-json-ld';
   styleUrl: './unit-overview.component.scss',
 })
 export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('headerSkeleton') headerSkeleton!: ElementRef;
   @ViewChild('unitOverviewContainer') unitOverviewContainer!: ElementRef;
+  @ViewChild('reviews') reviews?: ElementRef<HTMLElement>;
 
   isSplitView: boolean = false;
   splitViewMinWidth: number = 1414;
@@ -95,6 +89,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   private router = inject(Router);
 
   loadFailed = false;
+
+  protected readonly overallRatingOf = overallRatingOf;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');
@@ -152,6 +148,10 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
       };
     })
   );
+
+  constructor() {
+    if (this.router.navigated) this.seo.clear();
+  }
 
   ngOnInit(): void {
     this.isSplitView = window.innerWidth >= this.splitViewMinWidth;
@@ -216,6 +216,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
@@ -245,6 +246,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             summary: 'Review submitted!',
             detail: 'Review has been published publicly',
           });
+          this.reviews?.nativeElement.focus({ preventScroll: true });
           this.userService.addReview(newReview._id);
           this.refreshReviews$.next();
         })
@@ -289,22 +291,13 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
    * Updates unit overview container height
    *
    * Runs on window resize and component initialisation
-   *
-   * - If we're in split view we use 100vh
-   * - If we have 1 review then we use 100vh minus the height of the navbar and
-   * prevent scrolling.
-   * - If we have more than 2 reviews, then we use 100% to grow to full height.
    */
   updateContainerHeight() {
-    // Start of with 100vh to work with split view
-    this.unitOverviewContainer.nativeElement.style.height = '100vh';
-
     // No change if we're in split view
     if (this.isSplitView) {
       this.unitOverviewContainer.nativeElement.style.height = '';
     } else {
       this.unitOverviewContainer.nativeElement.style.height = '100%';
-      this.unitOverviewContainer.nativeElement.style.overflow = '';
     }
   }
 
@@ -337,41 +330,8 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   /* -------------------------------- Meta tags ------------------------------- */
 
   updateMetaTags(unit: IUnitDeeplyPopulated): void {
-    const unitReviewsCount: number = unit.reviews.length;
-    const unitAverageRating: number = +unit.avgOverallRating.toFixed(1);
-    const unitCode: string = unit.unitCode.toUpperCase();
-    const unitName: string = unit.name;
-    const pageUrl: string = `${BASE_URL}/unit/${unit.unitCode}`;
-
-    this.seo.set(
-      getMetaUnitOverviewTitle(unitCode, unitName),
-      {
-        description: getMetaUnitOverviewDescription(
-          unitReviewsCount,
-          unitCode,
-          unitName
-        ),
-        keywords: getMetaUnitOverviewKeywords(unitCode, unitName),
-        'og:title': getMetaUnitOverviewOpenGraphTitle(unitCode, unitName),
-        'og:description': getMetaUnitOverviewOpenGraphDescription(
-          unitCode,
-          unitAverageRating,
-          unitReviewsCount
-        ),
-        'og:url': pageUrl,
-        'og:type': 'website',
-        'twitter:card': 'summary',
-        'twitter:title': getMetaUnitOverviewTwitterTitle(unitCode),
-        'twitter:description': getMetaUnitOverviewTwitterDescription(
-          unitCode,
-          unitName,
-          unitAverageRating
-        ),
-      },
-      // Canonical URL pointing at this unit (overrides the homepage default in
-      // index.html) so Google indexes each unit page as its own page.
-      pageUrl
-    );
-    this.seo.setJsonLd(unitJsonLd(unit, pageUrl));
+    const { title, tags, url } = getUnitPageMeta(unit);
+    this.seo.set(title, tags, url);
+    this.seo.setJsonLd(unitJsonLd(unit, url));
   }
 }

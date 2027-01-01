@@ -11,18 +11,16 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
 import { CAMPUSES, SEMESTER_GROUPS } from '../enums';
 import { ButtonModule } from 'primeng/button';
-import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
-import { MultiSelectModule } from 'primeng/multiselect';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ScrollTopModule } from 'primeng/scrolltop';
 import { SkeletonModule } from 'primeng/skeleton';
-import { TooltipModule } from 'primeng/tooltip';
 import { take } from 'rxjs';
 import {
   META_BASIC_DESCRIPTION,
@@ -32,6 +30,7 @@ import {
 } from './unit-list.seo';
 import { BASE_URL, META_BASIC_TWITTER_TITLE } from '@shared/constants';
 import { SORT_OPTIONS_LIST } from './sort-options';
+import { StarSignsComponent } from './star-signs/star-signs.component';
 import { UnitDiscoveryService } from './unit-discovery.service';
 
 // The unit the list was left for. Outlives the component, which the router destroys.
@@ -43,24 +42,22 @@ let openedUnit: string | undefined;
   imports: [
     UnitCardComponent,
     ButtonModule,
-    TooltipModule,
     InputTextModule,
     FormsModule,
     PaginatorModule,
     SkeletonModule,
     CommonModule,
     InputSwitchModule,
-    DropdownModule,
-    MultiSelectModule,
+    DropdownComponent,
     ScrollTopModule,
+    StarSignsComponent,
   ],
   providers: [UnitDiscoveryService],
   templateUrl: './unit-list.component.html',
   styleUrl: './unit-list.component.scss',
 })
 export class UnitListComponent implements OnInit, OnDestroy {
-  @ViewChild('sortByDropdown') sortByDropdown!: Dropdown;
-  isSortByFocused: boolean = false;
+  @ViewChild('sortByDropdown') sortByDropdown!: DropdownComponent;
   isSearchFocused: boolean = false;
 
   // Sort options list for dropdown
@@ -99,6 +96,10 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
   get filterData() {
     return this.discovery.filterData;
+  }
+
+  get placeholders() {
+    return Array.from({ length: this.filterData.limit });
   }
 
   constructor(
@@ -159,12 +160,6 @@ export class UnitListComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** A picker's words in the sentence: the first pick, then how many more. */
-  phrase(picked: string[] | null, none: string) {
-    if (!picked?.length) return none;
-    return picked.length > 1 ? `${picked[0]} +${picked.length - 1}` : picked[0];
-  }
-
   /**
    * Handle paginator page change.
    */
@@ -209,7 +204,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
    *
    * - CTRL + K: Focuses on search bar
    * - CTRL + F: Focuses on sort by dropdown
-   * - Escape: Unfocuses all elements
+   * - Escape: Leaves the search bar
    * - Enter: Searches if focused on search bar
    *
    * @HostListener
@@ -225,26 +220,15 @@ export class UnitListComponent implements OnInit, OnDestroy {
       event.preventDefault();
       if (searchInput) {
         searchInput.focus();
-        this.sortByDropdown.hide();
       }
     }
     if (event.ctrlKey && event.key === 'f') {
       event.preventDefault();
-      if (this.sortByDropdown) {
-        if (!this.isSortByFocused) {
-          this.sortByDropdown.focus();
-          this.sortByDropdown.show();
-          this.isSortByFocused = true;
-        } else {
-          this.sortByDropdown.hide();
-          this.isSortByFocused = false;
-        }
-      }
+      this.sortByDropdown.toggle();
     }
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && document.activeElement === searchInput) {
       event.preventDefault();
-      const activeElement = document.activeElement as HTMLElement;
-      if (activeElement) activeElement.blur();
+      searchInput.blur();
     }
     if (event.key == 'Enter') {
       if (this.isSearchFocused && this.filterData.search) {
@@ -271,9 +255,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
         'twitter:title': META_BASIC_TWITTER_TITLE,
         'twitter:description': META_BASIC_DESCRIPTION,
       },
-      this.filterData.search
-        ? `${pageUrl}?search=${encodeURIComponent(this.filterData.search)}`
-        : pageUrl
+      pageUrl
     );
   }
 }

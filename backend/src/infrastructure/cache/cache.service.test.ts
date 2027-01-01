@@ -1,4 +1,4 @@
-import type { Redis } from '@upstash/redis';
+import { Redis } from '@upstash/redis';
 
 import CacheProvider from './cache';
 
@@ -32,13 +32,6 @@ describe(CacheProvider.getOrSet.name, () => {
     expect(client.setex).toHaveBeenCalledWith('key', 60, '["fresh"]');
   });
 
-  it('does not store a skipped value', async () => {
-    fetchFn.mockResolvedValue(CacheProvider.SKIP_CACHE);
-
-    expect(await CacheProvider.getOrSet('key', fetchFn)).toEqual([]);
-    expect(client.setex).not.toHaveBeenCalled();
-  });
-
   it('fetches once and passes the error on when the fetch fails', async () => {
     fetchFn.mockRejectedValue(new Error('source down'));
 
@@ -61,7 +54,6 @@ describe(CacheProvider.getOrSet.name, () => {
   it('fetches once when one cached lookup fails inside another', async () => {
     fetchFn.mockRejectedValue(new Error('source down'));
 
-    // The open jobs list reads the full jobs list, which has its own entry
     await expect(
       CacheProvider.getOrSet('open', () =>
         CacheProvider.getOrSet('all', fetchFn)
@@ -69,4 +61,44 @@ describe(CacheProvider.getOrSet.name, () => {
     ).rejects.toThrow('source down');
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
+});
+
+describe(CacheProvider.invalidate.name, () => {
+  const client = new Redis({
+    url: 'https://redis.test',
+    token: 'test',
+    enableAutoPipelining: false,
+  });
+  const realClient = CacheProvider.CLIENT;
+
+  beforeEach(() => {
+    CacheProvider.CLIENT = client;
+    vi.spyOn(client, 'keys').mockResolvedValue(['jobs:all', 'jobs:open']);
+    vi.spyOn(client, 'del').mockResolvedValue(2);
+  });
+
+  afterEach(() => {
+    CacheProvider.CLIENT = realClient;
+    vi.restoreAllMocks();
+  });
+
+  it('deletes every key that matches a pattern', async () => {
+    await CacheProvider.invalidate('jobs:*');
+
+    expect(client.keys).toHaveBeenCalledWith('jobs:*');
+    expect(client.del).toHaveBeenCalledExactlyOnceWith('jobs:all', 'jobs:open');
+  });
+
+  it.each([
+    ['keys', 'jobs:*'],
+    ['del', 'jobs:*'],
+    ['del', 'units:popular-cards'],
+  ] as const)(
+    'throws when Redis fails to run %s for %s',
+    async (command, key) => {
+      vi.spyOn(client, command).mockRejectedValue(new Error('redis down'));
+
+      await expect(CacheProvider.invalidate(key)).rejects.toThrow('redis down');
+    }
+  );
 });

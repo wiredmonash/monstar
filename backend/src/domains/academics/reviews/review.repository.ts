@@ -41,7 +41,7 @@ class ReviewRepository {
   static async findByUserId(userId: Id) {
     return await Review.find({ author: userId }).populate(
       'unit',
-      'unitCode name'
+      'unitCode name creditPoints'
     );
   }
 
