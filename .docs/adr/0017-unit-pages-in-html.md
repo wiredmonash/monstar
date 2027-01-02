@@ -26,6 +26,7 @@ The Express function answers `/unit/:code` with the built `index.html`, filled w
 - An unknown code gets the plain app with status 404, and the app then shows its 404 page. When the database fails, the plain app goes out with status 503 and stays out of the CDN, so a crawler comes back later.
 - The CDN keeps a page for five minutes. The route comes before the CSRF middleware, because the CDN keeps nothing that sets a cookie.
 - `/electives` gets the same, with every elective and what it is marked on. After five minutes the CDN sends the old copy once more while it fetches a new one, so visitors rarely wait for the function. Unit pages don't do that, because a deleted review would stay longer.
+- `/jobs` and its three kinds are files that the build writes, because their places are in the code. They need no function. A file doesn't know today's date, so its text gives closing dates and the day a role was seen open, not what is open now. A new kind also needs its address in `vercel.json`.
 - Reviews go out without their authors, because a username defaults to a student's authcate and search engines keep what they read. The structured data says "Anonymous", since Google requires an author.
 
 ## Consequences
@@ -36,4 +37,4 @@ The Express function answers `/unit/:code` with the built `index.html`, filled w
 - Text goes into the HTML through `element` or `escapeHtml`. Nothing else may put it there.
 - A deleted or edited review can stay in the HTML for up to five minutes. A search engine's own copy lasts until it visits again.
 - If the function cannot start, unit pages and `/electives` fail, where the static page used to load.
-- `ng serve` still serves the empty page, because only `backend/index.js` loads the renderer.
+- `ng serve` still serves the empty page, because it runs neither `backend/index.js` nor the step after `ng build`.

@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { buildSync } from 'esbuild';
+
+const site = 'dist/frontend/browser';
 
 buildSync({
   entryPoints: ['src/unit-page/render.ts'],
@@ -9,7 +12,15 @@ buildSync({
   platform: 'node',
   define: {
     BUILT_INDEX_HTML: JSON.stringify(
-      readFileSync('dist/frontend/browser/index.html', 'utf8')
+      readFileSync(`${site}/index.html`, 'utf8')
     ),
   },
 });
+
+const require = createRequire(import.meta.url);
+const { renderJobsPages } = require('../../dist/unit-page.js');
+
+mkdirSync(`${site}/jobs`, { recursive: true });
+for (const { path, html } of renderJobsPages()) {
+  writeFileSync(`${site}${path}.html`, html);
+}

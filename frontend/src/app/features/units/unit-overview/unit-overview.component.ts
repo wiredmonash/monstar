@@ -19,18 +19,24 @@ import { SeoService } from '@shared/seo.service';
 import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '../unit.schema';
 import { MessageService } from 'primeng/api';
-import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import {
+  animationFrames,
   BehaviorSubject,
   catchError,
   combineLatest,
+  delay,
+  distinctUntilChanged,
+  endWith,
   map,
   Observable,
   of,
+  scan,
   shareReplay,
+  startWith,
   switchMap,
+  takeWhile,
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
@@ -42,6 +48,9 @@ import { unitJsonLd } from './unit-json-ld';
 import { isNewUnit } from '../new-unit.helper';
 import { overallRatingOf } from '../overall-rating.helper';
 
+const REVIEWS_PER_STEP = 5;
+const REVIEW_MIN_HEIGHT = 320;
+
 @Component({
   selector: 'app-unit-overview',
   standalone: true,
@@ -52,7 +61,6 @@ import { overallRatingOf } from '../overall-rating.helper';
     BetterHandbookReviewsComponent,
     ToastModule,
     SkeletonModule,
-    ScrollPanelModule,
     CommonModule,
   ],
   providers: [MessageService],
@@ -140,6 +148,24 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
         ...unit,
         reviews: this.sortReviews(unit.reviews, criteria),
       };
+    })
+  );
+
+  shownCount$: Observable<number> = this.rawUnit$.pipe(
+    distinctUntilChanged((before, now) => before?.unitCode === now?.unitCode),
+    switchMap((unit) => {
+      const fitting = Math.ceil(window.innerHeight / REVIEW_MIN_HEIGHT);
+      const first = Math.max(REVIEWS_PER_STEP, fitting);
+      return animationFrames().pipe(
+        delay(0),
+        scan((shown) => shown + REVIEWS_PER_STEP, first),
+        startWith(first),
+        takeWhile(
+          (shown) =>
+            !this.reviewService.savedId && shown < (unit?.reviews.length ?? 0)
+        ),
+        endWith(Infinity)
+      );
     })
   );
 
@@ -251,9 +277,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
     document.documentElement.scrollTop = 0;
 
     // Reset any scroll panels
-    const scrollContainers = document.querySelectorAll(
-      '.p-scrollpanel-content, .p-scrollpanel-wrapper'
-    );
+    const scrollContainers = document.querySelectorAll('.scroll-area');
     scrollContainers.forEach((container) => {
       if (container instanceof HTMLElement) {
         container.scrollTop = 0;

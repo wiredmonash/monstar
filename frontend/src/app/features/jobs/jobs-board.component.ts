@@ -9,14 +9,9 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BASE_URL } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { hasSkill, noticeboard } from './engine/noticeboard';
-import {
-  KIND_PAGES,
-  META_JOBS_DESCRIPTION,
-  META_JOBS_TITLE,
-} from './jobs-board.seo';
+import { getJobsPageMeta, KIND_PAGES } from './jobs-board.seo';
 import { PlaceKind, Skill } from './jobs.types';
 import { LAST_CHECKED, PLACES } from './places';
 
@@ -39,9 +34,7 @@ export class JobsBoardComponent {
   protected readonly page = computed(() =>
     KIND_PAGES.find(({ kind }) => kind === this.params()?.get('kind'))
   );
-  protected readonly intro = computed(
-    () => this.page()?.description ?? META_JOBS_DESCRIPTION
-  );
+  protected readonly meta = computed(() => getJobsPageMeta(this.page()));
   private readonly places = computed(() => {
     const page = this.page();
     return PLACES.filter(({ kind }) => !page || kind === page.kind);
@@ -56,22 +49,8 @@ export class JobsBoardComponent {
 
   constructor() {
     effect(() => {
-      const page = this.page();
-      const title = page?.title ?? META_JOBS_TITLE;
-      const description = this.intro();
-      const url = BASE_URL + (page ? `/jobs/${page.kind}` : '/jobs');
-      this.seo.set(
-        title,
-        {
-          description,
-          'og:title': title,
-          'og:description': description,
-          'og:url': url,
-          'twitter:title': title,
-          'twitter:description': description,
-        },
-        url
-      );
+      const { title, tags, url } = this.meta();
+      this.seo.set(title, tags, url);
     });
     inject(DestroyRef).onDestroy(() => this.seo.clear());
   }
