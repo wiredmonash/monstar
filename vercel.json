@@ -3,7 +3,9 @@
   "ignoreCommand": "bash .scripts/should_deploy.sh",
   "git": {
     "deploymentEnabled": {
-      "dependabot/**": false
+      "**": false,
+      "main": true,
+      "preview/**": true
     }
   },
   "builds": [
