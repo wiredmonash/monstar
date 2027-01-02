@@ -1,48 +1,115 @@
-<!-- FAQ Title -->
-<h2 class="FAQ prevent-select">FAQ</h2>
-<p-accordion [multiple]="true">
-  <p-accordionTab header="What is MonSTAR?">
-    <p>
-      MonSTAR is an online platform designed for Monash University students to
-      browse, review, and share feedback on academic units, helping others make
-      informed decisions.
-    </p>
-    <div class="flex justify-content-center mt-3">
-      <p-button
-        label="Terms and Conditions"
-        icon="pi pi-shield"
-        [rounded]="true"
-        [raised]="true"
-        (click)="navigateTo('/terms-and-conditions')"
-      ></p-button>
+<header>
+  <h2>Ask the stars</h2>
+  <p>Pick a card to turn it over</p>
+</header>
+
+<div class="deck">
+  <article>
+    <details>
+      <summary class="prevent-select">
+        <h3>
+          <img
+            loading="lazy"
+            src="art/tarot-star.svg"
+            width="212"
+            height="284"
+            alt=""
+          />
+          What is MonSTAR?
+        </h3>
+      </summary>
+    </details>
+    <div class="answer">
+      <b aria-hidden="true">What is MonSTAR?</b>
+      <p>
+        MonSTAR is an online platform designed for Monash University students to
+        browse, review, and share feedback on academic units, helping others
+        make informed decisions.
+      </p>
+      <a routerLink="/terms-and-conditions">
+        Terms and Conditions&nbsp;<i
+          class="pi pi-arrow-right"
+          aria-hidden="true"
+        ></i>
+      </a>
     </div>
-  </p-accordionTab>
-  <p-accordionTab header="How do I write a review for a unit?">
-    <p>
-      1. To be able to write a review you must first login with your Monash
-      Google Account<br />
-      2. Go to the explore page and find a unit you want to review. <br />
-      3. Click on the 'Review' button.
-    </p>
-  </p-accordionTab>
-  <p-accordionTab
-    header="How do I update or delete a review that I previously submitted?"
-  >
-    <p>
-      To update your review, go to your profile then go to the reviews tab, you
-      can update or delete it there.
-    </p>
-  </p-accordionTab>
-  <p-accordionTab header="Who made MonSTAR?">
-    <p>MonSTAR was developed by a team of students from WIRED Monash.</p>
-    <div class="flex justify-content-center mt-3">
-      <p-button
-        label="Meet the Team"
-        icon="pi pi-users"
-        [rounded]="true"
-        [raised]="true"
-        (click)="navigateTo('/about')"
-      ></p-button>
+  </article>
+
+  <article>
+    <details>
+      <summary class="prevent-select">
+        <h3>
+          <img
+            loading="lazy"
+            src="art/tarot-pencil.svg"
+            width="212"
+            height="284"
+            alt=""
+          />
+          How do I write a review for a unit?
+        </h3>
+      </summary>
+    </details>
+    <div class="answer">
+      <b aria-hidden="true">How do I write a review for a unit?</b>
+      <ol>
+        <li>
+          To be able to write a review you must first login with your Monash
+          Google Account
+        </li>
+        <li>Go to the explore page and find a unit you want to review.</li>
+        <li>Click on the 'Review' button.</li>
+      </ol>
     </div>
-  </p-accordionTab>
-</p-accordion>
+  </article>
+
+  <article>
+    <details>
+      <summary class="prevent-select">
+        <h3>
+          <img
+            loading="lazy"
+            src="art/tarot-eraser.svg"
+            width="212"
+            height="284"
+            alt=""
+          />
+          How do I update or delete a review that I previously submitted?
+        </h3>
+      </summary>
+    </details>
+    <div class="answer">
+      <b aria-hidden="true">
+        How do I update or delete a review that I previously submitted?
+      </b>
+      <p>
+        To update your review, go to your profile then go to the reviews tab,
+        you can update or delete it there.
+      </p>
+    </div>
+  </article>
+
+  <article>
+    <details>
+      <summary class="prevent-select">
+        <h3>
+          <img
+            loading="lazy"
+            src="art/tarot-sun.svg"
+            width="212"
+            height="284"
+            alt=""
+          />
+          Who made MonSTAR?
+        </h3>
+      </summary>
+    </details>
+    <div class="answer">
+      <b aria-hidden="true">Who made MonSTAR?</b>
+      <p>MonSTAR was developed by a team of students from WIRED Monash.</p>
+      <a routerLink="/about">
+        Meet the Team&nbsp;<i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </article>
+</div>
