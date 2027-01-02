@@ -45,6 +45,7 @@ const scrapedUnit = (overrides: Partial<ScrapedUnit> = {}): ScrapedUnit => ({
       offerings: null,
     },
   ],
+  classes: [{ type: 'Workshops', hours: 24 }],
   elective: 'open',
   conditions: ['After 2 units'],
   ...overrides,
@@ -100,6 +101,7 @@ describe(UnitSyncService.name, () => {
         'FIT1053',
       ]);
       expect(after.assessments).toEqual(scrapedUnit().assessments);
+      expect(after.classes).toEqual(scrapedUnit().classes);
 
       expect(after._id).toEqual(before._id);
       expect(after.reviews).toHaveLength(7);
@@ -116,6 +118,7 @@ describe(UnitSyncService.name, () => {
       scrape['ACB1120'] = scrapedUnit({
         requisites: null,
         assessments: null,
+        classes: undefined,
         elective: undefined,
         conditions: undefined,
       });
@@ -126,6 +129,7 @@ describe(UnitSyncService.name, () => {
       expect(after.requisites!.prerequisites).toEqual([]);
       expect(after.requisites!.cpRequired).toBe(0);
       expect(after.assessments).toEqual([]);
+      expect(after.classes).toEqual([]);
       expect(after.elective).toBeNull();
       expect(after.conditions).toEqual([]);
     });
@@ -262,6 +266,40 @@ describe(UnitSyncService.name, () => {
         { write: true }
       );
       expect(await marked()).toEqual(['sci1001 2028']);
+    });
+
+    it('should link a unit with its prerequisites and with the units it leads to', async () => {
+      // arrange
+      const needs = (units: string[], rule?: string) =>
+        scrapedUnit({
+          requisites: {
+            ...scrapedUnit().requisites!,
+            prerequisites: [{ NumReq: 1, units, rule }],
+          },
+        });
+      const rule = 'FIT1049 or (FIT2095 and FIT9999)';
+      const { FIT1049: _gone, ...older } = await scrapeOfDatabase();
+      const scrape = {
+        ...older,
+        FIT3155: needs(['FIT1049', 'FIT2095 ', 'FIT9999'], rule),
+        FIT3171: needs(['FIT2095', 'ACB1…']),
+      };
+      const stored = async (unitCode: string) =>
+        (await Unit.findOne({ unitCode }).lean())!;
+      // act
+      await UnitSyncService.sync(scrape, { write: true });
+      // assert
+      const fit3155 = await stored('fit3155');
+      const fit3171 = await stored('fit3171');
+      expect(fit3155.requisites!.prerequisites![0].rule).toBe(rule);
+      expect(fit3155.knownPrerequisites).toEqual(['fit1049', 'fit2095']);
+      expect(fit3171.knownPrerequisites).toEqual(['fit2095']);
+      expect((await stored('fit2095')).leadsTo).toEqual(['fit3155', 'fit3171']);
+      expect((await stored('fit1049')).leadsTo).toEqual(['fit3155']);
+
+      const { FIT3171: _dropped, ...refreshed } = scrape;
+      await UnitSyncService.sync(refreshed, { write: true });
+      expect((await stored('fit2095')).leadsTo).toEqual(['fit3155']);
     });
 
     it('should link a unit with the older one it took over from, until that one is back', async () => {
@@ -414,6 +452,7 @@ describe(UnitSyncService.name, () => {
           title: 'Usability and design',
           ...accepts('FIT1008', 'FIT2115'),
           assessments: [],
+          classes: undefined,
           elective: undefined,
         }),
       };
@@ -427,6 +466,7 @@ describe(UnitSyncService.name, () => {
       expect(summary).toContain('| Gone from the handbook | 2 |');
       expect(summary).toContain('| Renamed | 1 |');
       expect(summary).toContain('| Assessments changed | 1 |');
+      expect(summary).toContain('| Classes changed | 1 |');
       expect(summary).toContain('| Electives changed | 1 |');
       expect(summary).toContain('- FIT1008 Fundamentals of algorithms');
       expect(summary).toContain('- FIT2081 Mobile application development');
