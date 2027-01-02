@@ -2,16 +2,13 @@ import { getJobsPageMeta, KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { KindPage, Place, Role } from '@features/jobs/jobs.types';
 import { LAST_CHECKED, PLACES } from '@features/jobs/places';
 import { META_ELECTIVES } from '@features/units/electives/electives.seo';
-import {
-  Elective,
-  Part,
-  Task,
-} from '@features/units/electives/electives.types';
+import { Elective, Part } from '@features/units/electives/electives.types';
 import { CAMPUSES, TIMES } from '@features/units/electives/engine/choices';
 import {
   electivesAt,
   partsOf,
 } from '@features/units/electives/engine/find-electives';
+import { Task } from '@features/units/engine/tasks.types';
 import { overallRatingOf } from '@features/units/overall-rating.helper';
 import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
