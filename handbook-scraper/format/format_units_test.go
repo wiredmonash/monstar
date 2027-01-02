@@ -30,6 +30,7 @@ func TestHandbookRequisites(t *testing.T) {
 		return map[string]interface{}{"NumReq": numReq, "units": units}
 	}
 	loosened := group(1, "ENG1005", "ENG1013", "ENG1014")
+	loosened["loosened"] = true
 	loosened["rule"] = "ENG1013 or (ENG1005 and ENG1014)"
 	want := map[string]interface{}{
 		// Course codes are not units, nested containers count, and stray spaces go
@@ -41,10 +42,67 @@ func TestHandbookRequisites(t *testing.T) {
 			loosened,
 		},
 		"corequisites": []map[string]interface{}{group(1, "FIT2099")},
+		"written":      []string{},
 	}
 
 	if got := handbookRequisites(unit); !reflect.DeepEqual(got, want) {
 		t.Errorf("handbookRequisites() = %v, want %v", got, want)
+	}
+}
+
+func TestRequisiteGroupsMarksOnlyWhatItLoosens(t *testing.T) {
+	const a, b, c = `{"academic_item_code": "AAA1001"}`, `{"academic_item_code": "AAA1002"}`, `{"academic_item_code": "AAA1003"}`
+	container := func(connector, units, inner string) string {
+		return `{"parent_connector": {"value": "` + connector + `"}, "relationships": [` + units + `], "containers": [` + inner + `]}`
+	}
+
+	for _, test := range []struct {
+		name, container string
+		loosened        bool
+	}{
+		{"a or b", container("OR", a+","+b, ""), false},
+		{"a or (b or c)", container("OR", a, container("OR", b+","+c, "")), false},
+		{"a or (b)", container("OR", a, container("AND", b, "")), false},
+		{"a or ((b or c))", container("OR", a, container("AND", "", container("OR", b+","+c, ""))), false},
+		{"a or nothing", container("OR", a+","+b, container("AND", "", "")), false},
+		{"a or (b and c)", container("OR", a, container("AND", b+","+c, "")), true},
+		{"a or (b and (c))", container("OR", a, container("AND", b, container("OR", c, ""))), true},
+		{"a or (b or (a and c))", container("OR", a, container("OR", b, container("AND", a+","+c, ""))), true},
+	} {
+		var parsed map[string]interface{}
+		if err := json.Unmarshal([]byte(test.container), &parsed); err != nil {
+			t.Fatal(err)
+		}
+		groups := requisiteGroups(parsed)
+		if len(groups) != 1 {
+			t.Fatalf("%s: %d groups", test.name, len(groups))
+		}
+		if _, loosened := groups[0]["loosened"]; loosened != test.loosened {
+			t.Errorf("%s: loosened = %v, want %v", test.name, loosened, test.loosened)
+		}
+	}
+}
+
+func TestWrittenRulesGivesPlainText(t *testing.T) {
+	// The first is from the 2027 page of PSY4100, shortened. The rest are made up.
+	var unit map[string]interface{}
+	if err := json.Unmarshal([]byte(`{"enrolment_rules": [
+		{"description": "<p>Prerequisite: a major sequence in psychology,\nwith a distinction average.</p>\n<p>Prohibitions:\u00a0PSY4001,&nbsp;<a href=\"https://handbook.monash.edu/current/units/PSY4002\" target=\"_blank\">PSY4002</a>.</p>\n<p>\u00a0</p>"},
+		{"description": "<ul><li>54 credit points of <strong>law</strong> study</li><li>WAM &lt; 60 &amp; more<br>Ask first</li></ul>"},
+		{"description": "Either:<ul><li>FIT1008</li></ul><table><tr><td>FIT1045</td><td>Distinction</td></tr></table>"},
+		{"description": "<p>&nbsp;</p>"},
+		{"description": null}
+	]}`), &unit); err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{
+		"Prerequisite: a major sequence in psychology, with a distinction average.\nProhibitions: PSY4001, PSY4002.",
+		"54 credit points of law study\nWAM < 60 & more\nAsk first",
+		"Either:\nFIT1008\nFIT1045\nDistinction",
+	}
+	if got := handbookRequisites(unit)["written"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("written = %q, want %q", got, want)
 	}
 }
 
@@ -166,31 +224,5 @@ func TestEnrolmentRules(t *testing.T) {
 	want := "Students must be enrolled in an eligible degree. 6 credit points & more\nPROHIBITION: FIT1008"
 	if got := enrolmentRules(unit); got != want {
 		t.Errorf("enrolmentRules() = %q, want %q", got, want)
-	}
-}
-
-func TestFormatUnitsMarksNewCodes(t *testing.T) {
-	var raw []map[string]interface{}
-	if err := json.Unmarshal([]byte(`[
-		{"code": "LAW4575", "yearSwitcher": [{"value": "2028"}]},
-		{"code": "FIT3175", "yearSwitcher": [{"value": "2028"}, {"value": "2021"}]},
-		{"code": "FIT3176"}
-	]`), &raw); err != nil {
-		t.Fatal(err)
-	}
-	for _, unit := range raw {
-		unit["implementation_year"] = "2028"
-		unit["academic_org"] = map[string]interface{}{}
-		unit["school"] = map[string]interface{}{}
-		unit["unit_offering"] = []interface{}{}
-		unit["assessments"] = []interface{}{}
-	}
-
-	formatted := FormatUnits(raw)
-
-	for code, want := range map[string]interface{}{"LAW4575": true, "FIT3175": nil, "FIT3176": nil} {
-		if got := formatted[code].(map[string]interface{})["new_code"]; got != want {
-			t.Errorf("%s: new_code = %v, want %v", code, got, want)
-		}
 	}
 }

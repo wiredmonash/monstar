@@ -21,6 +21,7 @@ The output is `data/processed_units.json`. The "Refresh unit data" workflow runs
 - **Unit list:** `handbook.monash.edu/sitemap.xml`, current year only.
 - **Unit pages:** the handbook's Next.js data URLs. Their build id changes on every handbook deploy, so each pass reads it from a live page.
 - **Requisites:** the requisite blocks on the handbook page. [monplan.json](monplan.json) fills in what a page has no block for: the last answers, from December 2026, of Monash's old course planner MonPlan. Monash has switched MonPlan off, so that file never changes.
+- **Written rules:** what no other field can hold goes into `requisites.written` as text: the handbook's enrolment rules. A group marked `loosened` asks for less than the handbook does.
 - **Electives:** [Monash Enrich](https://enrich.monash.edu), Monash's own elective finder. Its sitemap names every elective, and [electives.txt](electives.txt) keeps the unit codes. The process step marks these units unless they need another unit first, and puts their enrolment rules in two to four words of our own. [ADR 0024](../.docs/adr/0024-electives-from-monash-enrich.md) says why.
 
 ## When it fails

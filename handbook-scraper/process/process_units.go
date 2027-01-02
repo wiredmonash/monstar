@@ -6,9 +6,20 @@ import (
 	"encoding/json"
 	"log"
 	"os"
+	"regexp"
 	"slices"
 	"sort"
+	"strings"
 )
+
+var (
+	unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
+	// What is left of "Prohibitions: FIT1008 and FIT1054" without its codes
+	prohibitionOnly = regexp.MustCompile(`(?i)^\W*prohibit(ion|ions|ed)(\W|\b(and|or|units?)\b)*$`)
+)
+
+// The most characters of written rules kept for a unit. The handbook has the rest.
+const maxWritten = 2000
 
 type RefinedRequisite struct {
 	Permission    bool                     `json:"permission"`
@@ -16,6 +27,8 @@ type RefinedRequisite struct {
 	Corequisites  []map[string]interface{} `json:"corequisites"`
 	Prerequisites []map[string]interface{} `json:"prerequisites"`
 	CPRequired    int                      `json:"cp_required"`
+	// Rules the fields above cannot hold, as text
+	Written []string `json:"written,omitempty"`
 }
 
 func lastFromMonPlan() map[string]*RefinedRequisite {
@@ -29,6 +42,32 @@ func lastFromMonPlan() map[string]*RefinedRequisite {
 		log.Fatal(err)
 	}
 	return requisites
+}
+
+// keepWritten returns the written rules that say more than the prohibitions
+// already do, cut off after maxWritten characters. A rule is dropped as a whole
+// or not at all, as its lines can depend on each other.
+func keepWritten(rules []string, prohibited map[string]bool) []string {
+	var kept []string
+	left := maxWritten
+	for _, rule := range rules {
+		codes := unitPattern.FindAllString(rule, -1)
+		known := len(codes) > 0 && prohibitionOnly.MatchString(unitPattern.ReplaceAllString(rule, ""))
+		for _, code := range codes {
+			known = known && prohibited[code]
+		}
+		if known {
+			continue
+		}
+
+		text := []rune(rule)
+		if len(text) > left {
+			return append(kept, strings.TrimSpace(string(text[:left]))+"…")
+		}
+		left -= len(text)
+		kept = append(kept, rule)
+	}
+	return kept
 }
 
 // requisiteGroups reads requisite groups back from formatted_units.json
@@ -66,6 +105,13 @@ func mergeRequisites(unitCode string, requisites *RefinedRequisite, handbook map
 		requisites.Prohibitions = append(requisites.Prohibitions, code)
 	}
 	sort.Strings(requisites.Prohibitions)
+
+	var written []string
+	handbookWritten, _ := handbook["written"].([]interface{})
+	for _, rule := range handbookWritten {
+		written = append(written, rule.(string))
+	}
+	requisites.Written = keepWritten(written, prohibited)
 
 	if groups := requisiteGroups(handbook["prerequisites"]); len(groups) > 0 {
 		requisites.Prerequisites = groups

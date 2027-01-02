@@ -1,7 +1,9 @@
 package process
 
 import (
+	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -81,5 +83,54 @@ func TestMergeRequisitesWithNoSourceGivesEmptyLists(t *testing.T) {
 	}
 	if len(got.Prohibitions)+len(got.Prerequisites)+len(got.Corequisites) != 0 {
 		t.Errorf("expected no requisites: %+v", got)
+	}
+}
+
+func TestMergeRequisitesKeepsWrittenRules(t *testing.T) {
+	written := func(rules ...interface{}) []string {
+		return mergeRequisites("FIT2115", nil, map[string]interface{}{
+			"prohibitions": []interface{}{"FIT1008", "FIT1054"},
+			"written":      rules,
+		}).Written
+	}
+
+	// The first two are in the prohibitions already. The next four add something,
+	// and the one after does not say what its units are.
+	got := written(
+		"PROHIBITIONS: FIT1008, FIT1054.",
+		"Prohibited units:\nFIT1008 and\nFIT1054",
+		"Prohibition: FIT1008, FIT9999",
+		"Prohibition: FIT1008 and course E3001",
+		"Prohibitions: FIT1008,\nFIT9999",
+		"Prohibition: FIT1008\nUnless you have permission",
+		"FIT1008, FIT1054",
+		"Admission to an honours program",
+	)
+	want := []string{
+		"Prohibition: FIT1008, FIT9999",
+		"Prohibition: FIT1008 and course E3001",
+		"Prohibitions: FIT1008,\nFIT9999",
+		"Prohibition: FIT1008\nUnless you have permission",
+		"FIT1008, FIT1054",
+		"Admission to an honours program",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("written = %q, want %q", got, want)
+	}
+
+	// The length is limited, counted in characters
+	got = written("First", strings.Repeat("é", maxWritten), "Last")
+	if want := []string{"First", strings.Repeat("é", maxWritten-5) + "…"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("long rules are not cut off after %d characters", maxWritten)
+	}
+}
+
+func TestOutputWithoutWrittenRulesIsUnchanged(t *testing.T) {
+	got, err := json.Marshal(mergeRequisites("FIT2115", nil, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"permission":false,"prohibitions":[],"corequisites":[],"prerequisites":[],"cp_required":0}`; string(got) != want {
+		t.Errorf("JSON = %s, want %s", got, want)
 	}
 }

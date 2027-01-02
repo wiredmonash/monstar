@@ -10,10 +10,14 @@ import (
 	"strings"
 )
 
-var unitPattern = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
-var lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
-var listItem = regexp.MustCompile(`<li>(.*?)</li>`)
-var htmlTag = regexp.MustCompile(`<[^>]+>`)
+var (
+	unitPattern      = regexp.MustCompile(`[A-Z]{3}[0-9]{4}`)
+	inlineTag        = regexp.MustCompile(`(?i)</?(a|abbr|b|em|font|i|s|small|span|strong|sub|sup|u)(\s[^>]*)?>`)
+	otherTag         = regexp.MustCompile(`</?[a-zA-Z][^>]*>`)
+	lengthInBrackets = regexp.MustCompile(`(?i)[-–:;\s]*\([^)]*\b(hours?|minutes?|mins?|words?)\b[^)]*\)`)
+	listItem         = regexp.MustCompile(`<li>(.*?)</li>`)
+	htmlTag          = regexp.MustCompile(`<[^>]+>`)
+)
 
 // containerUnits lists the unit codes in a requisite container, sorted. With
 // nested set it includes the containers inside it.
@@ -61,8 +65,8 @@ func requisiteRule(container map[string]interface{}) string {
 
 // requisiteGroups flattens a requisite container into groups: every group has
 // to be met, each by NumReq of its units. An OR over nested containers cannot
-// be written that way, so it is loosened to "one of all the units in it" and
-// keeps the whole rule as text.
+// always be written that way. It is then loosened to "one of all the units in
+// it", marked as such, and keeps the whole rule as text.
 func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
 	group := func(numReq int, units []string) []map[string]interface{} {
 		if len(units) == 0 {
@@ -75,6 +79,7 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 	if connector["value"] == "OR" {
 		groups := group(1, containerUnits(container, true))
 		if rule := requisiteRule(container); strings.Contains(rule, " and ") {
+			groups[0]["loosened"] = true
 			groups[0]["rule"] = rule
 		}
 		return groups
@@ -87,6 +92,30 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 		groups = append(groups, requisiteGroups(container.(map[string]interface{}))...)
 	}
 	return groups
+}
+
+// writtenRules reads the rules the handbook gives as text, such as a minimum
+// WAM. Each is plain text, with a line for each paragraph or list item.
+func writtenRules(raw_unit map[string]interface{}) []string {
+	written := make([]string, 0)
+	rules, _ := raw_unit["enrolment_rules"].([]interface{})
+	for _, rule := range rules {
+		text, _ := rule.(map[string]interface{})["description"].(string)
+		text = strings.ReplaceAll(text, "\n", " ")
+		text = inlineTag.ReplaceAllString(text, "")
+		text = html.UnescapeString(otherTag.ReplaceAllString(text, "\n"))
+		var lines []string
+		for _, line := range strings.Split(text, "\n") {
+			// Empty paragraphs hold a non-breaking space, which Fields drops too
+			if line = strings.Join(strings.Fields(line), " "); line != "" {
+				lines = append(lines, line)
+			}
+		}
+		if len(lines) > 0 {
+			written = append(written, strings.Join(lines, "\n"))
+		}
+	}
+	return written
 }
 
 // handbookRequisites reads the requisite blocks the handbook shows for a unit.
@@ -116,6 +145,7 @@ func handbookRequisites(raw_unit map[string]interface{}) map[string]interface{} 
 		"prohibitions":  prohibitions,
 		"prerequisites": prerequisites,
 		"corequisites":  corequisites,
+		"written":       writtenRules(raw_unit),
 	}
 }
 
