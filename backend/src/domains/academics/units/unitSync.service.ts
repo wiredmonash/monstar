@@ -23,7 +23,7 @@ export interface ScrapedUnit {
     permission: boolean;
     prohibitions: string[];
     corequisites: { NumReq: number; units: string[] }[];
-    prerequisites: { NumReq: number; units: string[] }[];
+    prerequisites: { NumReq: number; units: string[]; rule?: string }[];
     cp_required: number;
   } | null;
   assessments?:
@@ -35,6 +35,7 @@ export interface ScrapedUnit {
         offerings: string[] | null;
       }[]
     | null;
+  classes?: { type: string; hours: number }[];
   elective?: 'open' | 'ask';
   conditions?: string[];
 }
@@ -56,6 +57,11 @@ const plainName = (name: string) =>
     .trim();
 
 const plainCode = (code: string) => code.trim().toLowerCase();
+
+const prerequisitesOf = ({ requisites }: ScrapedUnit) => {
+  const codes = (requisites?.prerequisites ?? []).flatMap(({ units }) => units);
+  return [...new Set(codes.map(plainCode))];
+};
 
 const isSimilarCode = (code: string, other: string) =>
   code.slice(0, 3) === other.slice(0, 3) || code.slice(3) === other.slice(3);
@@ -86,6 +92,7 @@ class UnitSyncService {
       cpRequired: unit.requisites?.cp_required ?? 0,
     },
     assessments: unit.assessments ?? [],
+    classes: unit.classes ?? [],
     elective: unit.elective ?? null,
     conditions: unit.conditions ?? [],
   });
@@ -205,7 +212,15 @@ class UnitSyncService {
       if (tookOver.from.some((code) => inHandbook.has(code))) continue;
       takeovers.set(unitCode, tookOver);
     }
+    const isKnown = (code: string) => known.has(code) || inHandbook.has(code);
+    const leadsTo = new Map<string, string[]>();
+    for (const { code, unit } of units) {
+      for (const prerequisite of prerequisitesOf(unit)) {
+        leadsTo.set(prerequisite, [...(leadsTo.get(prerequisite) ?? []), code]);
+      }
+    }
     const linksOf = (unitCode: string) => ({
+      leadsTo: leadsTo.get(unitCode) ?? [],
       tookOver: takeovers.get(unitCode) ?? null,
       replacedBy: [...takeovers]
         .filter(([, { from }]) => from.includes(unitCode))
@@ -219,6 +234,7 @@ class UnitSyncService {
           update: {
             $set: {
               ...this.toHandbookFields(unit),
+              knownPrerequisites: prerequisitesOf(unit).filter(isKnown),
               newIn: newUnits.has(code) ? unit.handbook_year : null,
               ...linksOf(code),
               discontinued: false,
@@ -332,6 +348,7 @@ class UnitSyncService {
       `| Offerings changed | ${changed('offerings').length} |`,
       `| Requisites changed | ${changed('requisites').length} |`,
       `| Assessments changed | ${changed('assessments').length} |`,
+      `| Classes changed | ${changed('classes').length} |`,
       `| Electives changed | ${changed('elective', 'conditions').length} |`,
       '',
       ...list(
