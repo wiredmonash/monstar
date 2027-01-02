@@ -1,7 +1,15 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 
-import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
+import { Review } from '@domains/academics/reviews';
+import { User } from '@domains/identity/users';
+import {
+  accessTokenCookie,
+  getCsrf,
+  seedReactionGraph,
+} from '@shared/testing/helpers';
+
+import NotificationService from './notification.service';
 
 /**
  * Characterization tests for the LIVE v2 notifications endpoints (used by the
@@ -11,13 +19,63 @@ import { accessTokenCookie, getCsrf } from '@shared/testing/helpers';
 describe('GET /api/v2/notifications/user/:userId', () => {
   it('returns the notifications array for the authenticated user (200)', async () => {
     const userId = new mongoose.Types.ObjectId().toString();
+    const mine = {
+      data: { message: 'someone liked your review on ACB2420' },
+      navigateTo: '/unit/acb2420',
+      isRead: false,
+    };
+    await mongoose.connection.collection('notifications').insertMany([
+      { ...mine, user: new mongoose.Types.ObjectId(userId) },
+      { ...mine, user: new mongoose.Types.ObjectId() },
+    ]);
 
     const res = await request(global.app)
       .get(`/api/v2/notifications/user/${userId}`)
       .set('Cookie', accessTokenCookie(userId));
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toEqual([
+      expect.objectContaining({ ...mine, user: userId }),
+    ]);
+  });
+
+  it('lists the newest notification first', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    await mongoose.connection.collection('notifications').insertMany(
+      ['2026-03-02', '2026-03-03', '2026-03-01'].map((day) => ({
+        data: { message: day },
+        navigateTo: '/unit/acb2420',
+        timestamp: new Date(day),
+        user: userId,
+      }))
+    );
+
+    const res = await request(global.app)
+      .get(`/api/v2/notifications/user/${userId}`)
+      .set('Cookie', accessTokenCookie(userId));
+
+    expect(
+      res.body.map((n: { data: { message: string } }) => n.data.message)
+    ).toEqual(['2026-03-03', '2026-03-02', '2026-03-01']);
+  });
+
+  it('sends the review as an id, not as a whole review', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const reviewId = new mongoose.Types.ObjectId();
+    await mongoose.connection.collection('notifications').insertOne({
+      data: { message: 'someone liked your review on ACB2420' },
+      navigateTo: '/unit/acb2420',
+      review: reviewId,
+      user: userId,
+    });
+
+    const res = await request(global.app)
+      .get(`/api/v2/notifications/user/${userId}`)
+      .set('Cookie', accessTokenCookie(userId));
+
+    expect(res.body.map((n: { review: string }) => n.review)).toEqual([
+      reviewId.toString(),
+    ]);
   });
 
   it("returns 403 when requesting another user's notifications", async () => {
@@ -37,6 +95,64 @@ describe('GET /api/v2/notifications/user/:userId', () => {
     );
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe('POST /api/v2/notifications/clear', () => {
+  const clear = async (body: object, userId?: mongoose.Types.ObjectId) => {
+    const { token, cookies } = await getCsrf(global.app);
+    if (userId) cookies.push(accessTokenCookie(userId));
+    return request(global.app)
+      .post('/api/v2/notifications/clear')
+      .set('Cookie', cookies.join('; '))
+      .set('x-csrf-token', token)
+      .send(body);
+  };
+
+  it('deletes only the listed notifications of the caller', async () => {
+    const [caller, other, first, second, unseen, foreign] = Array.from(
+      { length: 6 },
+      () => new mongoose.Types.ObjectId()
+    );
+    const users = mongoose.connection.collection('users');
+    const notifications = mongoose.connection.collection('notifications');
+    await users.insertMany([
+      { _id: caller, username: 'a', notifications: [first, second, unseen] },
+      { _id: other, username: 'b', notifications: [foreign] },
+    ]);
+    await notifications.insertMany(
+      [first, second, unseen, foreign].map((_id) => ({
+        _id,
+        data: { message: 'someone liked your review' },
+        navigateTo: '/unit/acb2420',
+        user: _id === foreign ? other : caller,
+      }))
+    );
+
+    const res = await clear({ ids: [first, second, foreign] }, caller);
+
+    expect(res.status).toBe(200);
+    const left = await notifications.find().sort({ _id: 1 }).toArray();
+    expect(left.map((n) => n._id)).toEqual([unseen, foreign]);
+    expect((await users.findOne({ _id: caller }))?.notifications).toEqual([
+      unseen,
+    ]);
+    expect((await users.findOne({ _id: other }))?.notifications).toEqual([
+      foreign,
+    ]);
+  });
+
+  it.each([{}, { ids: 'all' }, { ids: ['nope'] }, { ids: [{ $ne: null }] }])(
+    'rejects %j with 400',
+    async (body) => {
+      const res = await clear(body, new mongoose.Types.ObjectId());
+
+      expect(res.status).toBe(400);
+    }
+  );
+
+  it('returns 401 when unauthenticated', async () => {
+    expect((await clear({ ids: [] })).status).toBe(401);
   });
 });
 
@@ -62,5 +178,17 @@ describe('DELETE /api/v2/notifications/:notificationId', () => {
       .set('x-csrf-token', token);
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe('NotificationService.delete', () => {
+  it('does nothing when the review has no notification', async () => {
+    const { reactorId, reviewId } = await seedReactionGraph();
+    const liker = (await User.findById(reactorId))!;
+    const review = (await Review.findById(reviewId))!;
+
+    await expect(
+      NotificationService.delete(liker, review)
+    ).resolves.toBeUndefined();
   });
 });

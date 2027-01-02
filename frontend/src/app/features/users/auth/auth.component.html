@@ -1,7 +1,9 @@
-@let state = state$ | async;
+<p-toast></p-toast>
 
 <div class="split-container">
   @if (showLeftPanel) {
+    @let state = state$ | async;
+
     <div class="panel left">
       <div class="scroll-container">
         @if (state && state.reviews) {
@@ -18,6 +20,7 @@
             <!-- Duplicate for seamless looping -->
             @for (review of state.reviews; track 'second-' + $index) {
               <app-review-card
+                aria-hidden="true"
                 [variant]="'compact'"
                 [review]="review"
                 [unit]="review.unit"
@@ -47,8 +50,15 @@
   <div class="panel right">
     <div class="auth-card">
       <div class="mr-auto">
-        <h3>Hi, Wanna sign in?</h3>
-        <p>Please use your monash student email</p>
+        @if (locked()) {
+          <h1 class="h3">Sign in once more</h1>
+          <p>To unlock your marks and timetable in this browser</p>
+        } @else {
+          <h1 class="h3">
+            {{ forPage ? 'Sign in to use ' + forPage : 'Hi, Wanna sign in?' }}
+          </h1>
+          <p>Please use your monash student email</p>
+        }
       </div>
 
       <app-auth-google-button
@@ -62,13 +72,13 @@
 
       <div class="guest-section">
         <p-divider></p-divider>
-        <div
+        <a
+          routerLink="/list"
           class="browse-as-guest-link flex justify-content-center align-items-center gap-2"
-          (click)="onGuestLinkClick()"
         >
           <i class="pi pi-eye-slash"></i>
           <p class="mb-0">Browse as a guest</p>
-        </div>
+        </a>
       </div>
     </div>
   </div>

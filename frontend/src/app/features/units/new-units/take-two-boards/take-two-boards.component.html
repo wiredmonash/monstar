@@ -1,0 +1,25 @@
+<ul>
+  @for (board of boards(); track board.codes[0]) {
+    <li
+      [style.--tone]="board.faculty.tone"
+      [style.--shade]="board.faculty.shade"
+    >
+      <h4>
+        <a [routerLink]="['/unit', board.codes[0]]">{{ board.name }}</a>
+      </h4>
+      <p>{{ board.where }}</p>
+      <dl>
+        @for (take of [board.older, board.codes]; track $index) {
+          <div [class.several]="take.length > 1">
+            <dt>Take {{ $index + 1 }}</dt>
+            @for (code of take; track code) {
+              <dd>
+                <a [routerLink]="['/unit', code]">{{ code | uppercase }}</a>
+              </dd>
+            }
+          </div>
+        }
+      </dl>
+    </li>
+  }
+</ul>

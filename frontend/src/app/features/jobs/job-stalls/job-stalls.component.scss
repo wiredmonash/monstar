@@ -1,0 +1,278 @@
+@import 'variables';
+
+:host {
+  display: block;
+  container-type: inline-size;
+  max-width: 58rem;
+  margin: auto;
+  padding-top: 0.6rem;
+  color: white;
+  font-family: $poppins;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    border-bottom: 1px solid #9d9b9e;
+    color: inherit;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  i {
+    font-size: 0.9em;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-size: min(2.85rem, 5cqi);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  word-spacing: 0.025em;
+  line-height: 1.04;
+  text-wrap: balance;
+
+  span {
+    white-space: nowrap;
+  }
+}
+
+a {
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+  }
+}
+
+.stalls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.65cqi;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    padding-top: 1.5cqi;
+    color: #1c1822;
+  }
+}
+
+.paid {
+  --paper: #ffe59a;
+  --stripe: #ffd978;
+}
+
+.volunteering {
+  --paper: #ffcfbd;
+  --stripe: #ffb79d;
+}
+
+.student-teams {
+  --paper: #e4c9ff;
+  --stripe: #cfa6ff;
+}
+
+.awning {
+  z-index: 1;
+  display: flex;
+  aspect-ratio: 4.45;
+  filter: drop-shadow(0 5px 3px rgba(black, 0.35));
+
+  span {
+    flex: 1;
+    border-radius: 0 0 100px 100px;
+    background: var(--stripe);
+
+    &:nth-child(even) {
+      background: #fff6ea;
+    }
+  }
+}
+
+.booth {
+  display: flex;
+  align-items: end;
+  height: 15.85cqi;
+  margin: -3cqi 1.6cqi 0;
+  overflow: hidden;
+  border-inline: 0.8cqi solid #55515b;
+  background: color-mix(in srgb, var(--paper) 15%, $bg-dark-color);
+}
+
+.goods {
+  position: relative;
+  flex: 1;
+  height: 13.2cqi;
+  margin-bottom: -0.15cqi;
+  transform-origin: 80% bottom;
+
+  img {
+    object-fit: contain;
+  }
+}
+
+.counter {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.8cqi 2cqi 2.2cqi;
+  border-top: 1cqi solid #55515b;
+  border-radius: 3px 3px 0 0;
+  background: var(--paper);
+  font-weight: 500;
+
+  b {
+    font-size: 3.53cqi;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.18;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  i {
+    position: absolute;
+    top: 2cqi;
+    right: 1.9cqi;
+    display: grid;
+    place-items: center;
+    width: 3.6cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: $bg-dark-color;
+    color: var(--paper);
+    font-size: 1.45cqi;
+    -webkit-text-stroke: 0.05em;
+  }
+}
+
+.examples {
+  margin: 0.35rem 0 auto;
+  font-size: min(0.95rem, 1.77cqi);
+  line-height: 1.35;
+}
+
+.logos {
+  display: flex;
+  gap: 1cqi;
+  margin-top: 1.6cqi;
+
+  img {
+    width: 4.8cqi;
+    height: 4.8cqi;
+    border: 2px solid white;
+    border-radius: 24%;
+    background: white;
+    transform: rotate(-4deg);
+
+    &:nth-child(even) {
+      transform: rotate(4deg);
+    }
+  }
+}
+
+@media (max-width: 48em) {
+  :host {
+    max-width: 27rem;
+    padding-top: 0;
+  }
+
+  header {
+    display: block;
+    text-align: center;
+  }
+
+  h2 {
+    margin-bottom: 0.85rem;
+    font-size: min(2rem, 9cqi);
+  }
+
+  .stalls {
+    gap: 2.2cqi;
+  }
+
+  .booth {
+    height: 24cqi;
+    margin-inline: 1.3cqi;
+    border-width: 1.1cqi;
+  }
+
+  .goods {
+    height: 19.5cqi;
+  }
+
+  .counter {
+    align-items: center;
+    padding: 3.4cqi 0.5cqi 4cqi;
+    border-top-width: 1.6cqi;
+
+    b {
+      font-size: 4.73cqi;
+    }
+
+    i {
+      position: static;
+      order: 1;
+      width: 7cqi;
+      margin-top: 3.7cqi;
+      font-size: 3.3cqi;
+    }
+  }
+
+  .examples {
+    display: none;
+  }
+
+  .logos {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 1.9cqi;
+    margin-top: 3.5cqi;
+
+    img {
+      width: 10.4cqi;
+      height: 10.4cqi;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .awning,
+  .goods,
+  i {
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  header a:is(:hover, :focus-visible) i {
+    transform: translateX(0.3em);
+  }
+
+  .stalls a:is(:hover, :focus-visible) {
+    .awning {
+      transform: translateY(-20%);
+    }
+
+    .goods {
+      transform: rotate(-5deg) scale(1.08);
+    }
+
+    i {
+      transform: rotate(45deg);
+    }
+  }
+}

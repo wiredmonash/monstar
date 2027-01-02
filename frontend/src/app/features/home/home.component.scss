@@ -1,5 +1,14 @@
 @import 'variables';
 
+.content {
+  position: relative;
+  margin-top: -7.5rem;
+
+  @media (max-aspect-ratio: 1) {
+    margin-top: -5.75rem;
+  }
+}
+
 // * Popular Units Heading 2
 h2 {
   font-family: $poppins;
@@ -14,25 +23,13 @@ h2 {
   }
 }
 
+.posters-space {
+  height: 35rem;
+}
+
 .see-more-button-row {
   display: flex;
   justify-content: center;
   padding-top: 0.5rem;
   padding-bottom: 1rem;
-}
-
-// === Media Queries ===
-// Hide the Popular Units header and carousel on small screens
-@media screen and (max-width: 440px) {
-  .popular-units-header {
-    display: none;
-  }
-
-  .first-divider {
-    display: none;
-  }
-
-  :host ::ng-deep .custom-carousel {
-    display: none;
-  }
 }

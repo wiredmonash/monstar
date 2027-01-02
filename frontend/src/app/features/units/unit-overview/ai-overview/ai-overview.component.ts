@@ -5,12 +5,11 @@ import { CardModule } from 'primeng/card';
 
 // App specific models
 import { AiOverview, IUnitDeeplyPopulated } from '../../unit.schema';
-import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-ai-overview',
   standalone: true,
-  imports: [CardModule, SkeletonModule],
+  imports: [CardModule],
   templateUrl: './ai-overview.component.html',
   styleUrl: './ai-overview.component.scss',
 })
@@ -29,19 +28,7 @@ export class AiOverviewComponent {
     const date: Date = new Date(this.aiOverview.generatedAt);
 
     if (format == 'short') {
-      const yyyy = date.getFullYear().toString();
-      const mm = date.getMonth() + 1;
-      const dd = date.getDay();
-
-      let ddStr, mmStr;
-      if (dd < 10) {
-        ddStr = '0' + dd;
-      }
-      if (mm < 10) {
-        mmStr = '0' + mm;
-      }
-
-      return ddStr + '/' + mmStr + '/' + yyyy;
+      return date.toLocaleDateString('en-AU');
     }
 
     return date.toLocaleDateString('en-AU', {

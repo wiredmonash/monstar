@@ -1,7 +1,7 @@
-// Preview builds (preview-worktree skill): relative URLs so requests stay
-// same-origin and flow through the dev-server proxy to the per-slot backend.
+import { localStudentKey } from '@features/users/engine/local-student-key';
+
 export const environment = {
-  production: false,
   apiUrl: '/api/v1',
   apiV2Url: '/api/v2',
+  localStudentKey,
 };

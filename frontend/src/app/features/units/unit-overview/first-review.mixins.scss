@@ -1,0 +1,21 @@
+@mixin first-review {
+  color: white;
+  font-family: $poppins;
+  text-align: center;
+  text-wrap: balance;
+
+  h2 {
+    margin: 0;
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+
+  > p {
+    margin: 1rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+}

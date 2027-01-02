@@ -1,11 +1,12 @@
 <div class="profile-panel">
   <div class="user-header">
-    <img class="profile-img" [src]="state.profileImg" />
+    <img class="profile-img" [src]="state.profileImg" alt="" />
     <div class="name-block">
       @if (editing()) {
         <input
           #usernameInput
           class="username username-input"
+          aria-label="Username"
           [value]="draft()"
           [style.width.px]="editWidth()"
           maxlength="20"
@@ -13,18 +14,23 @@
           autocomplete="off"
           data-bwignore
           readonly
-          (input)="draft.set($any($event.target).value)"
+          (input)="draft.set(usernameInput.value)"
           (keydown.enter)="save()"
           (keydown.escape)="cancel()"
           (blur)="save()"
         />
-      } @else {
-        <span
-          #usernameSpan
-          class="username"
-          [class.editable]="state.isCurrentUser"
+      } @else if (state.isCurrentUser) {
+        <button
+          #usernameButton
+          type="button"
+          class="username editable"
+          aria-describedby="usernameHint"
           (click)="startEdit()"
         >
+          {{ state.username ?? 'username not found' }}
+        </button>
+      } @else {
+        <span class="username">
           {{ state.username ?? 'username not found' }}
         </span>
       }
@@ -36,23 +42,32 @@
   @if (state.isCurrentUser) {
     <div class="status-line">
       @if (error()) {
-        <span class="edit-error">{{ error() }}</span>
+        <span class="edit-error" role="alert">{{ error() }}</span>
       } @else if (!editing()) {
-        <span class="edit-hint">Click your username to change it.</span>
+        <span id="usernameHint" class="edit-hint"
+          >Click your username to change it.</span
+        >
       }
     </div>
   }
 
-  <!-- <p class="bio">
-    My name is jenul how are you?
-  </p>
-  <div class="field">
-    <i class="pi pi-graduation-cap"></i>
-    Bachelor of Computer Science
-  </div> -->
-
   @if (state.isCurrentUser) {
-    <app-logout-button (click)="logoutPressed.emit()"></app-logout-button>
+    <div class="logout-row" (keydown)="ignoreHeldEnter($event)">
+      <app-logout-button
+        [step]="logoutStep"
+        (click)="logoutPressed.emit()"
+      ></app-logout-button>
+      <button
+        type="button"
+        class="logout-everywhere"
+        aria-label="Logout on all devices"
+        (click)="logoutEverywherePressed.emit()"
+      >
+        <i class="pi pi-desktop"></i>
+        <i class="pi pi-mobile"></i>
+        All devices
+      </button>
+    </div>
     <app-delete-account-button
       (confirmed)="deleteAccountPressed.emit()"
     ></app-delete-account-button>

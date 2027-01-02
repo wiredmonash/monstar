@@ -1,7 +1,12 @@
+import mongoose from 'mongoose';
+
+import Review from '@domains/academics/reviews/review.model';
+import Unit from '@domains/academics/units/unit.model';
+import { leaveGroups } from '@domains/freeTime/group.model';
 import type { Id } from '@shared/types';
 
-import User from './user.model';
-import type { IUser } from './user.types';
+import User, { deletedReviews, unitAverages } from './user.model';
+import type { IUser, SessionKey } from './user.types';
 
 class UserRepository {
   /* -------------------------------- Retrieval ------------------------------- */
@@ -10,7 +15,11 @@ class UserRepository {
    * Find a user by ID
    */
   static async findById(userId: Id) {
-    return await User.findById(userId);
+    return await User.findOne({ _id: userId, deletedAt: null });
+  }
+
+  static async exists(userId: Id) {
+    return (await User.exists({ _id: userId, deletedAt: null })) !== null;
   }
 
   /**
@@ -26,14 +35,25 @@ class UserRepository {
    * Find a user by username (public profile fields only)
    */
   static async findByUsername(username: string) {
-    return await User.findOne({ username }, 'username profileImg');
+    return await User.findOne(
+      { username, deletedAt: null },
+      'username profileImg'
+    );
+  }
+
+  static async usernameTakenByOther(username: string, userId: Id) {
+    return (await User.exists({ username, _id: { $ne: userId } })) !== null;
   }
 
   /**
    * Find all users
    */
   static async findAll() {
-    return await User.find({});
+    return await User.find({ deletedAt: null });
+  }
+
+  static async findDeletedBefore(date: Date) {
+    return await User.find({ deletedAt: { $ne: null, $lte: date } });
   }
 
   /* -------------------------------- Creation -------------------------------- */
@@ -61,44 +81,173 @@ class UserRepository {
 
   /* ----------------------------- Authentication ----------------------------- */
 
-  /**
-   * Update the refresh token of a user
-   */
-  static async updateRefreshToken(
+  static async addSession(
     userId: Id,
-    hashedToken: string,
-    expiry: Date | number
+    sessionId: string,
+    tokenHash: string,
+    expires: Date
   ) {
-    return await User.findByIdAndUpdate(
-      userId,
+    return await User.updateOne(
+      { _id: userId },
       {
-        refreshToken: hashedToken,
-        refreshTokenExpires: expiry,
-      },
-      { new: true }
+        $push: {
+          sessions: {
+            $each: [{ sessionId, tokenHash, expires }],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
     );
   }
 
-  /**
-   * Find a user by their hashed refresh token
-   */
-  static async findByHashedRefreshToken(hashedRefreshToken: string) {
-    return await User.findOne({
-      refreshToken: hashedRefreshToken,
-      refreshTokenExpires: { $gt: Date.now() },
+  static async rotateSession(
+    session: SessionKey,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      this.withSession(session, { tokenHash, expires: { $gt: now } }),
+      {
+        $set: {
+          'sessions.$.tokenHash': nextTokenHash,
+          'sessions.$.previousHash': tokenHash,
+          'sessions.$.rotatedAt': now,
+          'sessions.$.expires': expires,
+        },
+      }
+    );
+  }
+
+  static async moveOldSession(
+    sessionId: string,
+    tokenHash: string,
+    nextTokenHash: string,
+    expires: Date
+  ) {
+    const now = new Date();
+    return await User.findOneAndUpdate(
+      { refreshToken: tokenHash, refreshTokenExpires: { $gt: now } },
+      {
+        $push: {
+          sessions: {
+            $each: [
+              {
+                sessionId,
+                tokenHash: nextTokenHash,
+                previousHash: tokenHash,
+                rotatedAt: now,
+                expires,
+              },
+            ],
+            $sort: { expires: 1 },
+            $slice: -10,
+          },
+        },
+        $unset: { refreshToken: 1, refreshTokenExpires: 1 },
+      }
+    );
+  }
+
+  static async findByReplacedToken(
+    session: SessionKey,
+    tokenHash: string,
+    since: Date
+  ) {
+    return await User.findOne(
+      this.withSession(session, {
+        previousHash: tokenHash,
+        rotatedAt: { $gt: since },
+      })
+    );
+  }
+
+  static async endSession(session: SessionKey) {
+    return await User.updateOne(this.withSession(session), {
+      $pull: { sessions: { sessionId: session.sessionId } },
     });
   }
 
-  /**
-   * Unsets the refreshToken and expiry fields
-   */
-  static async invalidateRefreshToken(userId: Id) {
-    return await User.findByIdAndUpdate(userId, {
-      $unset: { refreshToken: 1, refreshTokenExpires: 1 },
-    });
+  static async endOldSession(tokenHash: string) {
+    return await User.updateOne(
+      { refreshToken: tokenHash },
+      { $unset: { refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  static async endAllSessions(userId: Id) {
+    return await User.updateOne(
+      { _id: userId },
+      { $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 } }
+    );
+  }
+
+  private static withSession(
+    { userId, sessionId }: SessionKey,
+    conditions: Record<string, string | { $gt: Date }> = {}
+  ) {
+    return {
+      ...(userId && { _id: userId }),
+      sessions: { $elemMatch: { sessionId, ...conditions } },
+    };
   }
 
   /* --------------------------------- Removal -------------------------------- */
+
+  static async softDeleteById(userId: mongoose.Types.ObjectId) {
+    await mongoose.connection.transaction(async (session) => {
+      const reviews = await Review.collection
+        .find({ author: userId }, { session })
+        .toArray();
+      if (reviews.length) {
+        await deletedReviews().insertMany(reviews, { session });
+        await Review.deleteMany({ author: userId }, { session });
+      }
+      for (const { _id, unit } of reviews) {
+        await Unit.updateOne(
+          { _id: unit },
+          { $pull: { reviews: _id }, $set: await unitAverages(unit, session) },
+          { session }
+        );
+      }
+      await leaveGroups(userId, {}, session);
+      await User.updateOne(
+        { _id: userId },
+        {
+          $set: { deletedAt: new Date() },
+          $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 },
+        },
+        { session }
+      );
+    });
+    await leaveGroups(userId);
+  }
+
+  static async restoreById(userId: mongoose.Types.ObjectId) {
+    await mongoose.connection.transaction(async (session) => {
+      const reviews = await deletedReviews()
+        .find({ author: userId }, { session })
+        .toArray();
+      if (reviews.length) {
+        await Review.collection.insertMany(reviews, { session });
+        await deletedReviews().deleteMany({ author: userId }, { session });
+      }
+      for (const { _id, unit } of reviews) {
+        await Unit.updateOne(
+          { _id: unit },
+          {
+            $addToSet: { reviews: _id },
+            $set: await unitAverages(unit, session),
+          },
+          { session }
+        );
+      }
+      await User.updateOne({ _id: userId }, { deletedAt: null }, { session });
+    });
+  }
 
   /**
    * Delete a user by ID.
@@ -107,52 +256,55 @@ class UserRepository {
    * (removes the user's reviews, notifications, avatar and reaction counts).
    */
   static async deleteById(userId: Id) {
-    return await User.findOneAndDelete({ _id: userId });
+    return await User.findOneAndDelete({
+      _id: userId,
+      deletedAt: { $ne: null },
+    });
   }
 
   /* -------------------------------- Reactions ------------------------------- */
 
   /**
-   * Add a review to user's liked reviews
+   * Add a like or dislike and drop the opposite one, unless the user already
+   * reacted this way. Returns the user as they were before, or null when
+   * nothing changed.
    */
-  static async addLikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $addToSet: { likedReviews: reviewId } },
-      { new: true }
+  static async addReaction(
+    userId: Id,
+    reviewId: Id,
+    reactionType: 'like' | 'dislike'
+  ) {
+    const [added, dropped] =
+      reactionType === 'like'
+        ? ['likedReviews', 'dislikedReviews']
+        : ['dislikedReviews', 'likedReviews'];
+    return await User.findOneAndUpdate(
+      { _id: userId, [added]: { $ne: reviewId } },
+      { $addToSet: { [added]: reviewId }, $pull: { [dropped]: reviewId } }
+    );
+  }
+
+  static async removeReviewReactions(reviewId: Id) {
+    return await User.updateMany(
+      { $or: [{ likedReviews: reviewId }, { dislikedReviews: reviewId }] },
+      { $pull: { likedReviews: reviewId, dislikedReviews: reviewId } }
     );
   }
 
   /**
-   * Remove a review from user's liked reviews
+   * Remove a like or dislike, if the user still has it. Returns the user as
+   * they were before, or null when nothing changed.
    */
-  static async removeLikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $pull: { likedReviews: reviewId } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Add a review to user's disliked reviews
-   */
-  static async addDislikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $addToSet: { dislikedReviews: reviewId } },
-      { new: true }
-    );
-  }
-
-  /**
-   * Remove a review from user's disliked reviews
-   */
-  static async removeDislikedReview(userId: Id, reviewId: Id) {
-    return await User.findByIdAndUpdate(
-      userId,
-      { $pull: { dislikedReviews: reviewId } },
-      { new: true }
+  static async removeReaction(
+    userId: Id,
+    reviewId: Id,
+    reactionType: 'like' | 'dislike'
+  ) {
+    const removed =
+      reactionType === 'like' ? 'likedReviews' : 'dislikedReviews';
+    return await User.findOneAndUpdate(
+      { _id: userId, [removed]: reviewId },
+      { $pull: { [removed]: reviewId } }
     );
   }
 
@@ -177,6 +329,13 @@ class UserRepository {
       userId,
       { $pull: { notifications: notificationId } },
       { new: true }
+    );
+  }
+
+  static async removeNotifications(userId: Id, notificationIds: Id[]) {
+    return await User.updateOne(
+      { _id: userId },
+      { $pull: { notifications: { $in: notificationIds } } }
     );
   }
 }

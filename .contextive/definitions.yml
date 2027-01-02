@@ -8,6 +8,22 @@ contexts:
         definition: A subject offered for a course at Monash University.
         examples: 
           - FIT1045 Introduction to Programming.
+      - name: elective
+        definition: A unit a student can take in the free part of their course. MonSTAR takes the ones on Monash Enrich, Monash's own elective finder, that need no other unit first.
+        examples:
+          - MON2200 is an elective. MON2300 is on Monash Enrich too, but it needs MON2200 first.
+      - name: condition
+        definition: What a student has to meet before they can take an elective, in two to four words of our own.
+        examples:
+          - '"After 8 units" means that a student needs 48 credit points first.'
+      - name: new unit
+        definition: A unit that is taught this year and wasn't in any earlier handbook, neither under another code nor under the same name.
+        examples:
+          - LAW4575 Outer space law is new in 2027. FIT3234 isn't, because it is FIT2004 with another code.
+      - name: take two
+        definition: A unit with a new code that took over from an older unit, which is no longer in the handbook. It isn't a new unit.
+        examples:
+          - FIT3234 took over from FIT2004 in 2027.
       - name: course
         definition: A course offered at Monash University.
         examples:
@@ -39,6 +55,14 @@ contexts:
         definition: Grade Point Average. A 4.0 scale calculation distinct from WAM, often used for medical entry or international exchange.
         aliases:
           - grade point average
+
+      - name: cgpa
+        definition: Cumulative Grade Point Average. Monash Malaysia's version of the GPA, on the same 4.0 scale but with other points for every grade below an HD.
+        aliases:
+          - cumulative grade point average
+
+      - name: what-if
+        definition: A mark a student tries out in the grade calculator to see what it would do to their WAM. It never counts as a result.
         
       - name: hurdle
         definition: An assessment task that MUST be passed (usually 45% or 50%) to pass the unit, regardless of the total final mark.
@@ -82,6 +106,66 @@ contexts:
         definition: A student's subjective, star-rated evaluation of a unit posted on MonSTAR.
         examples:
           - A review belongs to exactly one unit and one verified student.
+      - name: draft
+        definition: The answers of a review a student has started but not posted, or changed but not saved. The browser keeps them until the review is saved, the draft is discarded, or the student logs out.
+        examples:
+          - Open the review form again and it shows your draft.
+      - name: better handbook review
+        definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
+        examples:
+          - A unit whose only review is a better handbook review has one review.
+      - name: finished unit
+        definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
+        examples:
+          - A student's own profile has a card for each finished unit, to write a review of it.
+      - name: reviewed unit
+        definition: A unit a student has written a review of. Their grade calculator lists it with an empty mark until they type one or remove it.
+        examples:
+          - A reviewed unit doesn't count towards the WAM until its final mark is typed.
+      - name: key service
+        definition: A small service outside MonSTAR's backend that gives a student's browser their student key. It makes every student key from one master key.
+        examples:
+          - The key service only answers a browser that has just signed in with Google.
+      - name: student key
+        definition: The key that encrypts one student's saved marks and timetable. It stays in their browsers and never reaches MonSTAR's backend.
+        examples:
+          - Signing out deletes the student key from that browser.
+      - name: group
+        definition: Up to ten students who want to find a time to meet. Its name and its members' names and busy times are encrypted with the group's own key.
+        examples:
+          - The four students of an FIT2099 team make a group and see that they are all free on Tuesday at 12.
+      - name: busy time
+        definition: A time when a student has a class or something else. Their group sees when it is, but never which class or where.
+        examples:
+          - A class the student skips is not a busy time.
+      - name: free time
+        definition: At least an hour between 8 am and 6 pm on a weekday when nobody in the group has a busy time. Also the name of the page that shows it.
+        examples:
+          - Two friends whose only busy times are 9 to 11 and 2 to 4 have a free time from 11 to 2.
+      - name: invite
+        definition: The link that lets someone join a group. It holds the group's key behind the `#`, which browsers don't send to a server.
+        examples:
+          - Someone who opens an invite sees the group's name and who made it, and has to sign in to join.
+      - name: session
+        definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
+        examples:
+          - Signing in on a phone leaves the session on the laptop alone.
+      - name: deleted account
+        definition: An account that its student or an admin has deleted. Nobody sees it or its reviews, and signing in within 7 days restores it. After that a daily job purges it, which erases it with its reviews, marks and timetable for good.
+        examples:
+          - Nobody can take the username of a deleted account until it is purged.
+      - name: confirmed account
+        definition: The account that the server says this browser is signed in to. Another tab's sign-in or sign-out puts it in doubt until the server has answered.
+        examples:
+          - After another tab signs out, this tab hides the marks until it has a confirmed account again.
+      - name: place
+        definition: Somewhere a Monash student can work, volunteer or join, such as a student team or a campus employer. The jobs page has one flyer for each place, with its roles as tear-off tabs.
+        examples:
+          - Monash Nova Rover is a place with nine roles.
+      - name: star sign
+        definition: The constellation that stands for a faculty beside the unit list. Picking that faculty lights it up.
+        examples:
+          - Engineering's star sign is a rocket.
       - name: ai overview
         definition: A generated summary of a unit's reviews and metrics shown on the unit page.
         aliases:

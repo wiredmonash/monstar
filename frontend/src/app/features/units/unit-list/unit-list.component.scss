@@ -4,6 +4,10 @@ $max-width: 1200px;
 $gap: 40px;
 $padding: 40px;
 
+:host {
+  position: relative;
+}
+
 .unit-list-container {
   display: grid;
   gap: $gap;
@@ -121,11 +125,38 @@ $padding: 40px;
     background: var(--tone);
   }
 
+  .code {
+    display: none;
+  }
+
+  .reviewed {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    color: #a0a0a0;
+    font-weight: 500;
+    line-height: 22px;
+
+    &.p-skeleton {
+      width: 1.1rem;
+      height: 0.75rem;
+      margin-top: 5px;
+    }
+  }
+
   &.on {
     border-color: var(--tone);
     background: var(--tone);
     color: #1b1b1b;
     transform: rotate(-2deg) translateY(-4px);
+
+    .reviewed {
+      color: inherit;
+
+      &.p-skeleton {
+        background: rgb(0 0 0 / 15%);
+      }
+    }
 
     i {
       background: #1b1b1b
@@ -147,12 +178,66 @@ $padding: 40px;
   }
 }
 
+.electives {
+  display: none;
+}
+
+// Ten names no longer fit: short codes, in tiles that scroll sideways
+@media (max-width: 1150px) {
+  .tiles {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(4.5rem, 1fr);
+    // Room for the focus ring, which scrolling would cut off
+    margin: 1.4rem (-$padding) 0 -6px;
+    padding: 12px $padding 8px 6px;
+    overflow-x: auto;
+  }
+
+  .tile.electives {
+    --tone: #{$bg-dark-color};
+
+    display: flex;
+    padding-inline: 0.5rem;
+    border-color: $primary-color;
+    background: $primary-color;
+    color: $bg-dark-color;
+    text-decoration: none;
+  }
+
+  .tile {
+    // Out of sight, but still read out before the code
+    .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .code {
+      display: inline;
+    }
+
+    // No room for the ring beside the tick
+    &.on::after {
+      display: none;
+    }
+  }
+}
+
 .refine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.4rem;
   margin-top: 1.4rem;
+
+  app-dropdown + app-dropdown {
+    flex: 1;
+    min-width: 9rem;
+    max-width: max-content;
+  }
 }
 
 .field {
@@ -205,32 +290,6 @@ $padding: 40px;
   }
 }
 
-.pill ::ng-deep {
-  .p-multiselect {
-    border: 0;
-    border-radius: 999px;
-    background: $bg-dark-color;
-    box-shadow: 0 0 0 1px #3d3d3d;
-    font-family: $poppins;
-  }
-
-  .p-multiselect-label {
-    padding: 0.55rem 0.4rem 0.55rem 1rem;
-    color: #eee;
-    font-size: 0.85rem;
-    font-weight: 500;
-
-    // PrimeNG hides the label of an unset picker; ours says "Any …"
-    &.p-multiselect-label-empty {
-      visibility: visible;
-    }
-  }
-}
-
-.pill.set ::ng-deep .p-multiselect {
-  box-shadow: 0 0 0 1.5px #fff;
-}
-
 .results {
   display: flex;
   flex-wrap: wrap;
@@ -239,6 +298,14 @@ $padding: 40px;
   margin-top: 2rem;
   padding-top: 1.4rem;
   border-top: 1px solid #3d3d3d;
+
+  h2 {
+    min-width: 8.25rem;
+
+    &.p-skeleton {
+      color: transparent;
+    }
+  }
 
   .clear {
     padding: 0;
@@ -261,30 +328,15 @@ $padding: 40px;
   .dropdown-container {
     position: relative;
 
-    ::ng-deep .p-dropdown {
+    app-dropdown {
       width: 15rem;
-      height: 2.5rem;
-      align-items: center;
-      border-radius: 3rem;
     }
   }
 
   .sortby-badge {
     right: 2.5rem;
+    pointer-events: none;
   }
-}
-
-// Make sure the dropdown panel isn't too wide
-::ng-deep .p-dropdown-panel {
-  max-width: 200px;
-}
-
-// Make sure the dropdown items are smaller font size and other styles
-::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  font-size: 0.9rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 // Pagination: a pill of page numbers, the current page filled like a picked year level
@@ -363,11 +415,6 @@ $padding: 40px;
   }
 }
 
-// Prevents user selection
-.prevent-select {
-  user-select: none;
-}
-
 @media (max-width: 768px) {
   .filters {
     padding: 1.25rem 1.25rem 0;
@@ -383,14 +430,9 @@ $padding: 40px;
     gap: 1rem;
   }
 
-  // Tiles scroll sideways instead of stacking
   .tiles {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 6.75rem;
     margin-right: -1.25rem;
-    padding: 6px 1.25rem 6px 0;
-    overflow-x: auto;
+    padding-right: 1.25rem;
   }
 
   .results .sort {
@@ -417,6 +459,16 @@ $padding: 40px;
         height: 2.1rem;
         margin-left: 0.25rem;
       }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .results .dropdown-container {
+    flex: 1;
+
+    app-dropdown {
+      width: 100%;
     }
   }
 }

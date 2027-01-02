@@ -1,18 +1,53 @@
-// Title
-export const META_JOBS_TITLE = 'Monash University Student Roles | MonSTAR';
+import { BASE_URL } from '@shared/constants';
+import { KindPage } from './jobs.types';
 
-// Description
-export const META_JOBS_DESCRIPTION =
-  'Browse roles for student teams, clubs and societies at Monash University.';
+const EVERY_KIND = {
+  title: 'Monash Student Jobs, Volunteering and Teams',
+  description:
+    'Paid jobs, volunteering and student teams at Monash University: what each one does, which roles it has and when it takes people.',
+};
 
-// Keywords
-export const META_JOBS_KEYWORDS =
-  'monash student roles, student opportunities, internships, student experience, monash university, part-time roles monash, MonSTAR roles board';
+export const KIND_PAGES: KindPage[] = [
+  {
+    kind: 'paid',
+    phrase: 'Get paid',
+    title: 'Monash Student Jobs: Casual and Part-Time Work',
+    description:
+      'Where Monash University students can find paid work: who hires, which casual and part-time roles they have and when to apply.',
+  },
+  {
+    kind: 'volunteering',
+    phrase: 'volunteer',
+    title: 'Monash Volunteering Opportunities for Students',
+    description:
+      'Where Monash University students can volunteer: what each group does, who can join and when it takes people.',
+  },
+  {
+    kind: 'student-teams',
+    phrase: 'join a team',
+    title: 'Monash Student Teams and When They Recruit',
+    description:
+      'Student teams at Monash University that build rockets, rovers, race cars and AI: which roles each one has and when it recruits.',
+  },
+];
 
-// Open Graph Description
-export const META_JOBS_OPEN_GRAPH_DESCRIPTION =
-  'Discover student roles at Monash University - student teams, clubs and societies.';
-
-// Twitter Description
-export const META_JOBS_TWITTER_DESCRIPTION =
-  'Browse roles at student teams, clubs and societies for Monash University students.';
+export function getJobsPageMeta(page?: KindPage) {
+  const { title: heading, description } = page ?? EVERY_KIND;
+  const title = `${heading} | MonSTAR`;
+  const path = page ? `/jobs/${page.kind}` : '/jobs';
+  const url = BASE_URL + path;
+  return {
+    heading,
+    title,
+    tags: {
+      description,
+      'og:title': title,
+      'og:description': description,
+      'og:url': url,
+      'twitter:title': title,
+      'twitter:description': description,
+    },
+    path,
+    url,
+  };
+}

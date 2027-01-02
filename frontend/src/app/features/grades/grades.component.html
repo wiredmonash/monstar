@@ -1,0 +1,452 @@
+@let r = record();
+@let units = listed().length;
+@let starting = ready() && units === 0;
+@let noWamYet = wam() === null && units > 0;
+<div class="page" [class.loading]="loading()">
+  <header>
+    <h1>Grades</h1>
+    @if (!full() && !starting) {
+      <app-unit-search [inert]="!ready()" (picked)="add($event)" />
+    }
+  </header>
+
+  <div class="notices" role="status">
+    @if (repeated(); as found) {
+      <p>
+        <span>{{ found.code }} is in your list already.</span>
+        <button type="button" (click)="showRepeated(found)">Show it</button>
+        <button type="button" class="quiet" (click)="addAnyway(found)">
+          Add it again
+        </button>
+      </p>
+    }
+    @if (save.status() === 'unreached') {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Your
+          marks could not be loaded.</span
+        >
+        <button type="button" (click)="save.retry()">Try again</button>
+      </p>
+    }
+    @if (save.status() === 'clash') {
+      <p class="problem">
+        <span
+          ><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          {{ save.clashes().join(', ') }} changed on another device too. Which
+          marks are right?</span
+        >
+        <button type="button" (click)="save.settle('mine')">This device</button>
+        <button type="button" (click)="save.settle('theirs')">
+          The other device
+        </button>
+      </p>
+    }
+    @if (save.status() === 'signedOut') {
+      <p>
+        <span>You are signed out.</span>
+        <a routerLink="/auth" [state]="returnHere"
+          >Sign in again to see and save your marks</a
+        >
+      </p>
+    }
+    @if (save.status() === 'deleted') {
+      <p>
+        <span
+          >This account was deleted. Your marks are gone from this browser
+          too.</span
+        >
+      </p>
+    }
+  </div>
+
+  @if (starting) {
+    <app-start-card (picked)="add($event)" />
+  }
+
+  <section
+    #card
+    class="score"
+    aria-label="Your score"
+    [hidden]="starting"
+    [inert]="!ready()"
+  >
+    <dl aria-live="polite">
+      <div class="wam">
+        <dt>Your WAM</dt>
+        <dd #score [class.later]="noWamYet">
+          @if (noWamYet) {
+            Shows up once a unit has a final mark.
+          } @else {
+            <app-counting-number
+              [fromZero]="opened()"
+              [value]="wam() === null ? '–' : (wam() | number: '1.3-3')"
+            />
+          }
+        </dd>
+        <dd class="about">
+          @if (loading()) {
+            Loading your marks…
+          } @else {
+            <span class="wide">Weighted average mark, </span
+            >{{ split().done.length }} finished
+            {{ split().done.length === 1 ? 'unit' : 'units' }}
+          }
+        </dd>
+      </div>
+      @if (!noWamYet) {
+        <div class="gpa">
+          <dt>{{ r.malaysia ? 'CGPA' : 'GPA' }}</dt>
+          <dd>
+            <app-counting-number
+              [fromZero]="opened()"
+              [value]="gpa() === null ? '–' : (gpa() | number: '1.3-3')"
+            />
+          </dd>
+          <dd class="about">out of 4</dd>
+        </div>
+      }
+    </dl>
+    @if (hasGuess() && whatIfWam() !== null) {
+      <p class="then" aria-live="polite">
+        With your what-ifs
+        <b><app-counting-number [value]="whatIfWam() | number: '1.3-3'" /></b>
+        <span class="wide"
+          >{{ r.malaysia ? 'CGPA' : 'GPA' }}
+          <app-counting-number [value]="whatIfGpa() | number: '1.3-3'"
+        /></span>
+      </p>
+    }
+
+    @if (units > 0) {
+      <div class="target">
+        <p class="sentence">
+          {{ unitsLeft() > 0 ? 'To reach' : 'For' }}
+          <span [class.wide]="unitsLeft() > 0">a WAM of </span>
+          <app-number-box
+            class="goal"
+            required
+            label="Target WAM"
+            [value]="r.targetWam"
+            (changed)="store.update({ targetWam: $event ?? r.targetWam })"
+          />
+          {{ unitsLeft() > 0 ? 'with' : 'how many units do you have left?' }}
+          <app-number-box
+            class="left"
+            whole
+            required
+            label="Units left"
+            placeholder="?"
+            [min]="unitsNow()"
+            [max]="unitsNow() + 48"
+            [value]="unitsLeft() || null"
+            (changed)="setLeft($event ?? unitsLeft())"
+          />
+          <span class="answer" aria-live="polite">
+            @if (need(); as n) {
+              {{ unitsLeft() === 1 ? 'unit' : 'units' }} left,
+              @switch (n.status) {
+                @case ('certain') {
+                  you need <b>nothing more</b>. Even zeros get you there.
+                }
+                @case ('impossible') {
+                  you would need more than 100. The best you can reach is
+                  <b
+                    ><app-counting-number
+                      [value]="n.best | number: '1.0-3'"
+                    />.</b
+                  >
+                }
+                @default {
+                  @if (n.mixed) {
+                    you need a weighted average of
+                  } @else {
+                    <span class="wide">you need to</span> average
+                  }
+                  <b><app-counting-number [value]="needAverage()" />.</b>
+                }
+              }
+            }
+          </span>
+        </p>
+        @if (unitsNow() > 0) {
+          <p class="about">
+            <span class="wide">Units left includes</span>
+            <span class="phone">Including</span> the
+            {{ unitsNow() === 1 ? 'one' : unitsNow() }} you are taking now.
+          </p>
+        }
+      </div>
+    }
+  </section>
+
+  <section
+    class="units"
+    aria-label="Your units"
+    [hidden]="starting"
+    [inert]="!ready()"
+    [style.--wam]="placeOf(wam() ?? r.targetWam)"
+    [style.--has-wam]="wam() === null ? 0 : 1"
+    [style.--target]="placeOf(r.targetWam)"
+  >
+    <div class="top">
+      <h2>Your units</h2>
+      @if (wam() !== null) {
+        <p class="wide">
+          Dots right of the white line lift your WAM. Dots left of it pull it
+          down.
+        </p>
+        <p class="phone">Dots left of the line pull your WAM down.</p>
+      }
+    </div>
+
+    @if (loading()) {
+      @for (row of [1, 2, 3, 4]; track row) {
+        <p-skeleton height="2.25rem" borderRadius="10px" />
+      }
+    }
+
+    @if (units > 0) {
+      <div
+        class="axis prevent-select"
+        [class.wide]="dots().length === 0"
+        aria-hidden="true"
+      >
+        <div class="ruler" [class.swapped]="(wam() ?? 0) > r.targetWam">
+          @if (wam() !== null) {
+            <span class="tag now"
+              >WAM <app-counting-number [value]="wam() | number: '1.1-1'"
+            /></span>
+          }
+          <span class="tag goal">Target {{ r.targetWam }}</span>
+          <div class="dots phone" [style.--levels]="dotLevels()">
+            @for (dot of dots(); track dot.id) {
+              <span
+                [class]="'dot ' + dot.grade.toLowerCase()"
+                [class.guess]="dot.guess"
+                [style.--at]="placeOf(dot.mark)"
+                [style.--level]="dot.row"
+                [style.--size.px]="dot.size"
+              ></span>
+            }
+          </div>
+          @for (band of bands; track band.grade) {
+            <span
+              [class]="'chip ' + band.grade.toLowerCase()"
+              [style.left]="placeOf(band.middle)"
+              >{{ band.grade }}</span
+            >
+            @if (band.from > 0) {
+              <span class="from" [style.left]="placeOf(band.from)">{{
+                band.from
+              }}</span>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @for (group of groups(); track group.id) {
+      <h3 class="prevent-select">
+        {{ group.title }}
+        @if (group.id === 'now' && canDrag()) {
+          <small class="wide">Drag the circle to try a mark</small>
+        } @else if (group.id === 'reviewed') {
+          <small
+            >Type your final mark<span class="wide"> and it counts</span></small
+          >
+        } @else if (group.id === 'half') {
+          <small
+            >These count half<span class="wide"
+              >, so the dots are smaller</span
+            ></small
+          >
+        }
+      </h3>
+      @for (unit of group.units; track unit.id) {
+        <app-grade-unit
+          [unit]="unit"
+          [open]="openUnit() === unit.id"
+          (openChange)="openUnit.set($event ? unit.id : null); regroupSoon()"
+          (changed)="store.updateUnit($event)"
+          (removed)="remove(unit)"
+          (taskRemoved)="store.removeTask(unit, $event)"
+          (focusin)="hold(unit)"
+          (focusout)="regroupSoon()"
+        />
+        @if (unit.id === added() && unit.id === openUnit() && !full()) {
+          <button type="button" class="another" (click)="search()?.focus()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Add another unit
+          </button>
+        }
+      }
+    }
+  </section>
+
+  <div class="foot">
+    <p class="status" aria-live="polite">
+      @switch (save.status()) {
+        @case ('account') {
+          @if (ready() && units > 0) {
+            <i class="pi pi-lock" aria-hidden="true"></i>
+            <span>{{
+              r.units.length > 0
+                ? 'Saved to your account. Only you can see this.'
+                : 'Only you can see your marks.'
+            }}</span>
+          }
+        }
+        @case ('saving') {
+          <i class="pi pi-lock" aria-hidden="true"></i>
+          <span>Saving…</span>
+        }
+        @case ('waiting') {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>Not saved to your account yet. Trying again soon.</span>
+          <button type="button" (click)="save.retry()">Try now</button>
+        }
+        @case ('refused') {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span
+            >This is too much to save to your account. Remove some units.</span
+          >
+        }
+      }
+    </p>
+    <div class="files prevent-select">
+      @if (clearing()) {
+        <span id="clear-question"
+          >Clear
+          {{
+            r.units.length === 1
+              ? r.units[0].code
+              : 'all ' + r.units.length + ' units'
+          }}?</span
+        >
+        <button type="button" class="danger" (click)="clear()">
+          Yes, clear
+        </button>
+        <button
+          type="button"
+          class="keep"
+          aria-describedby="clear-question"
+          (click)="askToClear(false)"
+        >
+          {{ r.units.length === 1 ? 'Keep it' : 'Keep them' }}
+        </button>
+      } @else if (!starting) {
+        <button
+          type="button"
+          class="clear"
+          [disabled]="!ready() || r.units.length === 0"
+          (click)="askToClear(true)"
+        >
+          <i class="pi pi-trash" aria-hidden="true"></i> Clear
+        </button>
+      }
+      <label class="malaysia">
+        <input
+          #malaysia
+          type="checkbox"
+          role="switch"
+          [checked]="r.malaysia"
+          [disabled]="!ready()"
+          (change)="store.update({ malaysia: malaysia.checked })"
+        />
+        Malaysia (CGPA)
+      </label>
+    </div>
+  </div>
+
+  <details class="rules">
+    <summary class="prevent-select">How it counts</summary>
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Grade</th>
+            <th scope="col">Mark</th>
+            <th scope="col">GPA</th>
+            <th scope="col">CGPA</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rules; track row.grade) {
+            <tr>
+              <th scope="row">{{ row.grade }}</th>
+              <td>{{ row.mark }}</td>
+              <td>{{ row.gpa }}</td>
+              <td>{{ row.cgpa | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        WAM is your weighted average mark. It weighs units by credit points.
+        Level 1 units count half.
+      </li>
+      <li>Fails and repeats count. Credit and exemptions don't.</li>
+      <li>Unit marks round to whole numbers, so 69.5 is a D.</li>
+      <li>One course at a time: leave out units from another course.</li>
+      <li>
+        This is an estimate. The Handbook sets each unit's hurdles, and your
+        transcript has the official WAM.
+      </li>
+      <li>On a shared computer, sign out when you finish.</li>
+    </ul>
+    <p>
+      Monash policy, read 25 December 2026:
+      <a
+        href="https://publicpolicydms.monash.edu/Monash/documents/1935755"
+        target="_blank"
+        rel="noopener noreferrer"
+        >grades, WAM and GPA</a
+      >,
+      <a
+        href="https://publicpolicydms.monash.edu/Monash/documents/1935752"
+        target="_blank"
+        rel="noopener noreferrer"
+        >rounding</a
+      >,
+      <a
+        href="https://publicpolicydms.monash.edu/Monash/documents/1935756"
+        target="_blank"
+        rel="noopener noreferrer"
+        >hurdles</a
+      >,
+      <a
+        href="https://publicpolicydms.monash.edu/Monash/documents/1935759"
+        target="_blank"
+        rel="noopener noreferrer"
+        >credit</a
+      >
+    </p>
+  </details>
+</div>
+
+<div class="floating">
+  <div role="status">
+    @if (store.undoable(); as change) {
+      <p class="undo">
+        <span>{{ change.what }}</span>
+        <button type="button" (click)="undo($event.detail > 0)">Undo</button>
+      </p>
+    }
+  </div>
+  @if (scoreHidden() && (wam() !== null || whatIfWam() !== null)) {
+    <div class="dock prevent-select" aria-hidden="true">
+      <span>WAM</span>
+      @if (wam() !== null) {
+        <b><app-counting-number [value]="wam() | number: '1.3-3'" /></b>
+      }
+      @if (whatIfWam() !== null) {
+        <b class="then"
+          ><i class="pi pi-arrow-right"></i>
+          <app-counting-number [value]="whatIfWam() | number: '1.3-3'"
+        /></b>
+      }
+    </div>
+  }
+</div>

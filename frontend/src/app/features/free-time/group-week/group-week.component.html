@@ -1,0 +1,60 @@
+<div class="axis" aria-hidden="true">
+  @for (hour of hours; track hour.text) {
+    <span [style.left]="hour.left">{{ hour.text }}</span>
+  }
+</div>
+
+@for (day of days(); track day.date) {
+  <section>
+    <h3>
+      <span class="name" [class.now]="day.date === today()">{{
+        day.weekday
+      }}</span>
+      @if (today()) {
+        <small>{{ day.day }}</small>
+      }
+    </h3>
+    <ul>
+      @for (person of day.people; track $index) {
+        <li>
+          {{ person.name
+          }}<span class="visually-hidden">, {{ person.text }}</span>
+        </li>
+      }
+    </ul>
+    <div class="track">
+      @for (person of day.people; track $index) {
+        <div class="lane" aria-hidden="true">
+          @for (bar of person.bars; track bar.left) {
+            <i [style.left]="bar.left" [style.width]="bar.width"></i>
+          }
+          @if (!person.isKnown) {
+            <span>not known yet</span>
+          }
+        </div>
+      }
+      @if (day.most; as most) {
+        <div
+          class="most"
+          [style.left]="most.place.left"
+          [style.width]="most.place.width"
+        ></div>
+      }
+      @for (free of day.free; track free.text) {
+        <p
+          class="free"
+          [style.left]="free.place.left"
+          [style.width]="free.place.width"
+        >
+          <span
+            ><span class="visually-hidden">Everyone is free </span
+            >{{ free.text }}</span
+          >
+        </p>
+      }
+    </div>
+    @if (day.most; as most) {
+      <p class="without">{{ most.text }}</p>
+    }
+  </section>
+}
