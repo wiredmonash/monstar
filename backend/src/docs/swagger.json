@@ -169,7 +169,7 @@
         "tags": [
           "Units V2"
         ],
-        "summary": "Get every unit that Monash teaches for the first time this year",
+        "summary": "Get every unit that is new this year or took over from an older one",
         "description": "",
         "responses": {
           "200": {
@@ -2061,6 +2061,65 @@
                 "type": {
                   "type": "string",
                   "example": "number"
+                }
+              }
+            },
+            "tookOver": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "object"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "year": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "number"
+                        }
+                      }
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "array"
+                        },
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "replacedBy": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "string"
+                    }
+                  }
                 }
               }
             },

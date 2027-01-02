@@ -179,9 +179,10 @@ class UnitRepository {
   }
 
   static async findNewUnits() {
+    const thisYear = { $gte: new Date().getFullYear() };
     return await Unit.find(
-      { newIn: { $gte: new Date().getFullYear() } },
-      '-_id unitCode name level school newIn offerings.location offerings.period'
+      { $or: [{ newIn: thisYear }, { 'tookOver.year': thisYear }] },
+      '-_id unitCode name level school newIn tookOver offerings.location offerings.period'
     ).lean();
   }
 
