@@ -15,6 +15,9 @@ const NOT_ON_CARDS = {
   description: 0,
   requisites: 0,
   assessments: 0,
+  classes: 0,
+  knownPrerequisites: 0,
+  leadsTo: 0,
   elective: 0,
   conditions: 0,
   aiOverview: 0,
@@ -152,6 +155,38 @@ class UnitRepository {
       { $limit: n },
       { $project: NOT_ON_CARDS },
     ]);
+  }
+
+  static async findElectives() {
+    return await Unit.aggregate([
+      { $match: { elective: { $ne: null }, offerings: { $ne: null } } },
+      {
+        $project: {
+          _id: 0,
+          unitCode: 1,
+          name: 1,
+          level: 1,
+          creditPoints: 1,
+          school: 1,
+          academicOrg: 1,
+          elective: 1,
+          conditions: 1,
+          assessments: 1,
+          'offerings.location': 1,
+          'offerings.period': 1,
+          reviewCount: REVIEW_COUNT,
+          overallRating: OVERALL_RATING,
+        },
+      },
+    ]);
+  }
+
+  static async findNewUnits() {
+    const thisYear = { $gte: new Date().getFullYear() };
+    return await Unit.find(
+      { $or: [{ newIn: thisYear }, { 'tookOver.year': thisYear }] },
+      '-_id unitCode name level school newIn tookOver offerings.location offerings.period'
+    ).lean();
   }
 
   static async findWithReviewTexts(unitCodes: string[]) {

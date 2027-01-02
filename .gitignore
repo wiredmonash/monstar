@@ -38,9 +38,6 @@ frontned/.mcp.json
 backend/.env
 backend/dist/
 backend/docs/swagger.json
-backend/scraper/
-backend/scrapers/*
-!backend/scrapers/unit/
 backend/.claude/
 backend/.mcp.json
 

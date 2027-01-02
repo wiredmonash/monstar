@@ -7,6 +7,7 @@ import {
 interface Requisite {
   NumReq?: number;
   units: string[];
+  rule?: string;
 }
 
 export interface IOffering {
@@ -18,8 +19,10 @@ export interface IOffering {
 
 export interface IAssessment {
   name: string;
+  type: string;
   weight: number | null;
   hurdle: string | null;
+  offerings?: string[] | null;
 }
 
 export interface AiOverview {
@@ -56,11 +59,17 @@ interface BaseUnit {
   };
   offerings: IOffering[];
   assessments?: IAssessment[];
+  classes?: { type: string; hours: number }[];
 
   // Written by the backend's handbook sync. Units it has not reached yet have
   // none of these.
   handbookYear?: number;
   discontinued?: boolean;
+  newIn?: number | null;
+  tookOver?: { year: number; from: string[] } | null;
+  replacedBy?: string[];
+  knownPrerequisites?: string[];
+  leadsTo?: string[];
 
   tags: IUnitCardEnum[];
 
@@ -82,6 +91,8 @@ export type UnitCardData = Pick<
   | 'tags'
   | 'handbookYear'
   | 'discontinued'
+  | 'newIn'
+  | 'tookOver'
 > & { offerings: Pick<IOffering, 'location' | 'period'>[] | null };
 
 export interface IUnitDeeplyPopulated extends BaseUnit {
@@ -94,3 +105,22 @@ export interface IUnitDeeplyPopulated extends BaseUnit {
  */
 export type ListedUnit = UnitCardData &
   Pick<IUnit, '_id' | 'level' | 'creditPoints'>;
+
+export interface IElective extends Pick<
+  IUnit,
+  'unitCode' | 'name' | 'level' | 'creditPoints' | 'school' | 'academicOrg'
+> {
+  elective: 'open' | 'ask';
+  conditions: string[];
+  assessments: IAssessment[];
+  offerings: Pick<IOffering, 'location' | 'period'>[];
+  reviewCount: number;
+  overallRating: number;
+}
+
+export interface INewUnit extends Pick<
+  IUnit,
+  'unitCode' | 'name' | 'level' | 'school' | 'newIn' | 'tookOver'
+> {
+  offerings: Pick<IOffering, 'location' | 'period'>[];
+}

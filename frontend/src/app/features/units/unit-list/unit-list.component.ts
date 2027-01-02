@@ -9,12 +9,12 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UnitCardComponent } from '../unit-card/unit-card.component';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { ViewportService } from '@shared/viewport.service';
-import { CAMPUSES, SEMESTER_GROUPS } from '../enums';
+import { CAMPUSES, FACULTIES, SEMESTER_GROUPS } from '../enums';
 import { ButtonModule } from 'primeng/button';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
@@ -49,6 +49,7 @@ let openedUnit: string | undefined;
     CommonModule,
     InputSwitchModule,
     DropdownComponent,
+    RouterLink,
     ScrollTopModule,
     StarSignsComponent,
   ],
@@ -65,29 +66,7 @@ export class UnitListComponent implements OnInit, OnDestroy {
 
   semesterGroups = [...SEMESTER_GROUPS];
   allCampuses: string[] = [...CAMPUSES];
-  // A shorter name, a code for small screens and a pastel each
-  facultyTiles = [
-    [
-      'Art, Design and Architecture',
-      'Art, Design & Architecture',
-      'MADA',
-      '#ffd3c2',
-    ],
-    ['Arts', 'Arts', 'Arts', '#ffd6e7'],
-    ['Business and Economics', 'Business & Economics', 'BusEco', '#fff0a3'],
-    ['Education', 'Education', 'Edu', '#c8eed9'],
-    ['Engineering', 'Engineering', 'Eng', '#ffc9a8'],
-    ['Information Technology', 'Information Technology', 'FIT', '#dad4ff'],
-    ['Law', 'Law', 'Law', '#f0dcc0'],
-    [
-      'Medicine, Nursing and Health Sciences',
-      'Medicine, Nursing & Health',
-      'MNHS',
-      '#ffc4cc',
-    ],
-    ['Pharmacy and Pharmaceutical Sciences', 'Pharmacy', 'Pharm', '#dfe8b8'],
-    ['Science', 'Science', 'Sci', '#c9e4ff'],
-  ].map(([value, label, code, tone]) => ({ value, label, code, tone }));
+  facultyTiles = FACULTIES;
   allLevels: string[] = ['1', '2', '3', '4', '5', '6'];
 
   get viewportType() {

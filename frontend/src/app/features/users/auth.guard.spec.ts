@@ -34,6 +34,12 @@ describe('authGuard', () => {
             component: PageComponent,
             canActivate: [authGuard],
           },
+          {
+            path: 'free-time/:groupId',
+            component: PageComponent,
+            canActivate: [authGuard],
+            data: { openToVisitors: true },
+          },
           { path: 'auth', component: PageComponent },
         ]),
         { provide: UserService, useValue: users },
@@ -81,6 +87,21 @@ describe('authGuard', () => {
     expect(router.url).toBe('/auth');
     expect(TestBed.inject(Location).getState()).toEqual(
       jasmine.objectContaining({ returnTo: '/grades' })
+    );
+  });
+
+  it('lets a visitor see an invite, but asks a student without a key to sign in', async () => {
+    users.sessionAnswered$.next(true);
+    await router.navigateByUrl('/free-time/group#key');
+    expect(router.url).toBe('/free-time/group#key');
+
+    await router.navigateByUrl('/auth');
+    users.getId = () => 'ann';
+    studentKey.has.and.resolveTo(false);
+    await router.navigateByUrl('/free-time/group#key');
+    expect(router.url).toBe('/auth');
+    expect(TestBed.inject(Location).getState()).toEqual(
+      jasmine.objectContaining({ returnTo: '/free-time/group#key' })
     );
   });
 

@@ -1,0 +1,20 @@
+$ribbon-text: #1e1e1e;
+
+@mixin ribbon {
+  background: linear-gradient(
+    #f7c3f7 6%,
+    #f0a9f0 0 29%,
+    #e288e2 0 78%,
+    #cd6fd0 0 93%,
+    #b65bbc 0
+  );
+  color: $ribbon-text;
+}
+
+@mixin bow {
+  aspect-ratio: 330 / 234;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 30 330 234' stroke-linejoin='round' stroke-linecap='round'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f9cdf9'/%3E%3Cstop offset='.45' stop-color='%23eb9ceb'/%3E%3Cstop offset='1' stop-color='%23cc6ccf'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f9cdf9'/%3E%3Cstop offset='.45' stop-color='%23eb9ceb'/%3E%3Cstop offset='1' stop-color='%23cc6ccf'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b65bbc'/%3E%3Cstop offset='.35' stop-color='%23e288e2'/%3E%3Cstop offset='1' stop-color='%23f0a9f0'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f9cdf9'/%3E%3Cstop offset='.6' stop-color='%23e288e2'/%3E%3Cstop offset='1' stop-color='%23c364c8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke='%231e1e1e' stroke-width='7'%3E%3Cpath fill='url(%23c)' d='M150 128C138 166 112 202 74 232L104 236L122 256C150 226 168 184 172 140Z'/%3E%3Cpath fill='url(%23c)' d='M178 128C188 168 214 204 254 230L226 238L212 258C180 230 160 186 158 140Z'/%3E%3Cpath fill='url(%23a)' d='M150 118C122 60 58 22 24 44C-4 64 4 136 36 156C72 176 124 150 152 134Z'/%3E%3Cpath fill='%238a4391' d='M138 120C112 90 70 70 50 82C34 94 38 128 58 136C82 144 116 132 138 124Z'/%3E%3Cpath fill='url(%23b)' d='M178 118C206 58 272 20 306 42C334 62 326 134 294 154C258 174 206 150 176 134Z'/%3E%3Cpath fill='%238a4391' d='M190 120C216 88 260 68 280 80C296 92 292 126 272 134C248 142 212 132 190 124Z'/%3E%3Cpath fill='url(%23d)' d='M142 108C142 96 152 92 164 92C176 92 188 96 188 108L190 140C190 152 178 156 165 156C152 156 140 152 140 140Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6'%3E%3Cpath d='M28 62C40 52 62 54 82 66'/%3E%3Cpath d='M300 60C290 52 270 52 250 62'/%3E%3C/g%3E%3Cg fill='none' stroke='%23a24fa9' stroke-width='5'%3E%3Cpath d='M152 104C156 118 156 134 152 146'/%3E%3Cpath d='M174 102C171 116 172 136 177 147'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 35%));
+  pointer-events: none;
+}

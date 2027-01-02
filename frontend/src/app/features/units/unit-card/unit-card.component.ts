@@ -16,7 +16,8 @@ import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { overallRatingOf } from '../overall-rating.helper';
+import { firstSemesterOf, isNewUnit, isTakeTwo } from '../new-unit.helper';
+import { overallRatingOf, starsOf } from '../overall-rating.helper';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
@@ -163,14 +164,27 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   get stars(): string[] {
-    const rating = this.overall.average;
-    return [1, 2, 3, 4, 5].map((star) =>
-      star <= Math.floor(rating)
-        ? 'star-fill'
-        : star <= Math.ceil(rating)
-          ? 'star-half'
-          : 'star'
-    );
+    return starsOf(this.overall.average);
+  }
+
+  get isNew() {
+    return isNewUnit(this.unit!);
+  }
+
+  get isTakeTwo() {
+    return isTakeTwo(this.unit!);
+  }
+
+  takeTwoText() {
+    const older = this.unit?.tookOver?.from ?? [];
+    const [first, second] = older.map((code) => code.toUpperCase());
+    const others = older.length > 2 ? `${older.length - 1} others` : second;
+    return `Took over from ${first}${others ? ` and ${others}` : ''}`;
+  }
+
+  newUnitText() {
+    const semester = firstSemesterOf(this.offerings);
+    return `New in ${semester ? `semester ${semester}, ` : ''}${this.unit?.newIn}`;
   }
 
   getReviewsText(): string {

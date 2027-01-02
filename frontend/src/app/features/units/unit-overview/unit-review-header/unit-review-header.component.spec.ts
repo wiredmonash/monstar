@@ -7,6 +7,8 @@ import { GetUnitService } from '../../get-unit.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { UnitReviewHeaderComponent } from './unit-review-header.component';
 
+const YEAR = new Date().getFullYear();
+
 describe('UnitReviewHeaderComponent', () => {
   let fixture: ComponentFixture<UnitReviewHeaderComponent>;
   let sorts: string[];
@@ -125,6 +127,74 @@ describe('UnitReviewHeaderComponent', () => {
 
     expect(await show([], 0)).toEqual(['4.0 out of 5', '1 review', '–']);
     expect(await show([{}], 3)).toEqual(['3.5 out of 5', '2 reviews', '3.0']);
+  });
+
+  it('has a ribbon instead of ratings while a unit is new', async () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = async (reviews: object[], period: string) => {
+      fixture.componentRef.setInput('unit', {
+        unitCode: 'law4575',
+        name: 'Outer space law',
+        avgOverallRating: 0,
+        avgContentRating: 0,
+        avgFacultyRating: 0,
+        avgRelevancyRating: 0,
+        newIn: YEAR,
+        offerings: [{ location: 'Clayton', period }],
+        reviews,
+      });
+      await settle();
+      return [
+        page.querySelector('.ribbon')?.textContent?.trim(),
+        page.querySelectorAll('.overall-rating, .detailed-ratings').length,
+      ];
+    };
+
+    expect(await show([], 'Second semester')).toEqual(['New in semester 2', 0]);
+    expect(await show([], 'Winter semester')).toEqual([`New in ${YEAR}`, 0]);
+    expect(await show([{}], 'Second semester')).toEqual([undefined, 2]);
+  });
+
+  it('links a unit with the one before or after it', async () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = async (changes: object) => {
+      fixture.componentRef.setInput('unit', {
+        unitCode: 'fit3234',
+        name: 'Data structures and algorithms 2',
+        avgOverallRating: 4,
+        avgContentRating: 4,
+        avgFacultyRating: 4,
+        avgRelevancyRating: 4,
+        reviews: [{}],
+        ...changes,
+      });
+      await settle();
+      return Array.from(page.querySelectorAll('.unit-status'), (line) =>
+        line.textContent?.replace(/\s+/g, ' ').trim()
+      );
+    };
+    const from = ['fit1008', 'fit1054', 'fit2085'];
+    const tookOver = { year: 2027, from };
+
+    expect(await show({ tookOver })).toEqual([
+      'Took over from FIT1008, FIT1054 and FIT2085',
+    ]);
+    expect(
+      Array.from(page.querySelectorAll('.unit-status a'), (link) =>
+        link.getAttribute('href')
+      )
+    ).toEqual(['/unit/fit1008', '/unit/fit1054', '/unit/fit2085']);
+
+    const gone = { tookOver, discontinued: true, replacedBy: ['fit3300'] };
+    for (const reviews of [[{}], []]) {
+      expect(await show({ ...gone, reviews })).toEqual([
+        'No longer in the handbook.',
+        'FIT3300 took its place',
+      ]);
+    }
+
+    expect(await show({ tookOver, reviews: [] })).toEqual([]);
+    expect(page.querySelector('.overall-rating, .detailed-ratings')).toBeNull();
   });
 
   it('keeps the order when the selected option is picked again', async () => {

@@ -1,0 +1,115 @@
+@import '../../take-two.mixins';
+
+$ink: #1e1e1e;
+
+ul {
+  display: grid;
+  align-items: start;
+  gap: 3.5rem 2rem;
+  margin: 3.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  @container (min-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+li {
+  --stick: 18px;
+  --stripe: 26px;
+  --tilt: -4.5deg;
+  --edge: white;
+
+  @include clapper;
+
+  position: relative;
+  padding: calc(var(--stick) + 0.85rem) 1rem 0;
+  border-radius: 4px 4px 8px 8px;
+  background: white;
+  color: $ink;
+
+  @container (min-width: 400px) and (max-width: 599px) {
+    --tilt: -3deg;
+  }
+}
+
+h4 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 3px solid $ink;
+        outline-offset: -6px;
+      }
+    }
+  }
+}
+
+p {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0.75rem -1rem 0;
+  border-top: 3px solid $ink;
+}
+
+div {
+  padding: 0.45rem 1rem 0.5rem;
+
+  & + div {
+    border-left: 3px solid $ink;
+    border-radius: 0 0 8px;
+    background: var(--tone);
+  }
+}
+
+dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+
+  a {
+    position: relative;
+    z-index: 1;
+    color: inherit;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: 3px solid $ink;
+    }
+  }
+
+  .several & {
+    font-size: 1rem;
+  }
+}

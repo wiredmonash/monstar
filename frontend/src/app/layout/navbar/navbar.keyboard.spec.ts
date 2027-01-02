@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { UserService } from '@features/users/user.service';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent, by keyboard', () => {
@@ -18,6 +19,7 @@ describe('NavbarComponent, by keyboard', () => {
         provideNoopAnimations(),
       ],
     });
+    TestBed.inject(UserService).clearSession();
     const page = TestBed.createComponent(NavbarComponent);
     page.autoDetectChanges();
     const host: HTMLElement = page.nativeElement;
@@ -34,6 +36,13 @@ describe('NavbarComponent, by keyboard', () => {
     expect(tabStops()).toContain('Sign in');
     for (const { label } of page.componentInstance.railLinks)
       expect(tabStops()).toContain(label);
+  });
+
+  it('shows every page of the rail on a short laptop window', () => {
+    const { host } = draw('1280px; height: 600px');
+    const last = host.querySelector('.rail-links a:last-child');
+
+    expect(last?.getBoundingClientRect().bottom).toBeLessThan(600);
   });
 
   it('opens and closes the rail on a phone, and focus goes along', async () => {

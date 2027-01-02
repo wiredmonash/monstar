@@ -4,7 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { defer, Observable, of, Subject, throwError } from 'rxjs';
+import {
+  BehaviorSubject,
+  defer,
+  Observable,
+  of,
+  Subject,
+  throwError,
+} from 'rxjs';
 import { StudentKeyService } from '../student-key.service';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
@@ -12,6 +19,8 @@ import { GoogleAuthButtonService } from './auth-google-button/google-auth-button
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
+  const sessionAnswered$ = new BehaviorSubject<boolean | undefined>(true);
+
   function create(answer: Observable<object>, userId?: string, hasKey = false) {
     TestBed.configureTestingModule({
       imports: [AuthComponent, NoopAnimationsModule],
@@ -20,7 +29,11 @@ describe('AuthComponent', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { getId: () => userId, googleAuthenticate: () => answer },
+          useValue: {
+            getId: () => userId,
+            googleAuthenticate: () => answer,
+            sessionAnswered$,
+          },
         },
         { provide: StudentKeyService, useValue: { has: async () => hasKey } },
         {
@@ -68,15 +81,18 @@ describe('AuthComponent', () => {
     }
   });
 
-  it('says that signing in is for Grades when that page asked for it', async () => {
+  it('says which page signing in is for when that page asked for it', () => {
     const fixture = create(of({}));
     const { nativeElement } = fixture;
     expect(nativeElement.textContent).toContain('Wanna sign in?');
-    await TestBed.inject(Router).navigateByUrl('/auth', {
-      state: { returnTo: '/grades' },
-    });
-    fixture.detectChanges();
-    expect(nativeElement.textContent).toContain('Sign in to use Grades');
+    for (const { returnTo, name } of [
+      { returnTo: '/grades', name: 'Grades' },
+      { returnTo: '/free-time/group#key', name: 'Free time' },
+    ]) {
+      TestBed.inject(Location).replaceState('/auth', '', { returnTo });
+      fixture.detectChanges();
+      expect(nativeElement.textContent).toContain(`Sign in to use ${name}`);
+    }
   });
 
   it('stays where the student went while it was signing them in', async () => {
@@ -148,12 +164,24 @@ describe('AuthComponent', () => {
   it('tells a student who is signed in why they are asked again', async () => {
     const fixture = create(of({}), 'ann');
     const { nativeElement } = fixture;
-    const reason = 'To unlock your marks in this browser';
+    const reason = 'To unlock your marks and timetable in this browser';
     expect(nativeElement.textContent).toContain(reason);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(nativeElement.textContent).toContain(reason);
     expect(nativeElement.textContent).not.toContain('Wanna sign in?');
+  });
+
+  it('says so too when it opens before the session check has ended', async () => {
+    sessionAnswered$.next(undefined);
+    const fixture = create(of({}));
+    spyOn(TestBed.inject(UserService), 'getId').and.returnValue('ann');
+    sessionAnswered$.next(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'To unlock your marks and timetable in this browser'
+    );
   });
 
   it('does not talk of locked marks when this browser has the key', async () => {

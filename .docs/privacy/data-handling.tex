@@ -46,7 +46,7 @@
 % --------------------------------- Metadata --------------------------------- %
 \title{MonSTAR\\User data handling statement}
 \author{WIRED Monash}
-\date{1 January 2027}
+\date{2 January 2027}
 
 \begin{document}
 \hypersetup{pageanchor=false}
@@ -62,7 +62,7 @@
   \vspace{0.3\baselineskip}
   {\small By the maintainer of MonSTAR \quad WIRED Monash\par}
   \vfill
-  {\small 1 January 2027\par}
+  {\small 2 January 2027\par}
   \vspace*{2\baselineskip}
 \end{titlepage}
 
@@ -86,8 +86,8 @@ review site for Monash University students.  The Projects Team at WIRED
 Monash, the student society of the Faculty of Information Technology, builds
 and runs it.  Anyone can read unit pages and reviews without an account.
 Signed-in users can write reviews, like or dislike other people's reviews, get
-a notification when someone likes theirs, and keep their marks in a grade
-calculator.
+a notification when someone likes theirs, keep their marks in a grade
+calculator, and find out when a group of friends is free between classes.
 
 Only Monash accounts can sign in: student addresses of the form
 \nolinkurl{abcd1234@student.monash.edu} and staff addresses of the form
@@ -110,9 +110,8 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{c4ddd11} on the \texttt{main} branch and the review drafts added in
-pull request 680.  A few facts, such as hosting regions, come from the
-running services instead.
+\texttt{332403a} on the \texttt{main} branch.  A few facts, such as hosting
+regions, come from the running services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -128,15 +127,21 @@ running services instead.
     photo.  Users can change both.
   \item Public pages and API responses show no account data beyond the
     username and profile picture.  Email addresses stay private.
-  \item The user's browser encrypts the marks they save, so people with
-    access to the database cannot read them there
+  \item The user's browser encrypts the marks and the timetable they save, so
+    people with access to the database cannot read them there
     (Section~\ref{sec:encryption}).
+  \item Users can share the times when they are busy with a group of friends.
+    The group never sees which class they have or where, and the database holds
+    those times encrypted (Section~\ref{sec:freetime}).
   \item MongoDB Atlas holds the data and Vercel runs the site, both in
     Sydney.  Cloudinary stores uploaded profile pictures in the United
     States (Section~\ref{sec:where}).
   \item Users can delete their account from their profile page.  MonSTAR
-    deletes their reviews, notifications, votes and uploaded picture in the
-    same step (Section~\ref{sec:retention}).
+    hides the account and its reviews at once, and 7 days later erases them
+    along with the user's marks, timetable, notifications, votes and uploaded
+    picture.
+    Signing in within those 7 days restores the account
+    (Section~\ref{sec:retention}).
   \item Section~\ref{sec:gaps} lists the gaps we found while writing this
     statement.
 \end{itemize}
@@ -188,6 +193,11 @@ discards the name.
     Marks, encrypted & What the user enters in the grade calculator
       & Give the user the same data on every device
       & The user; the API refuses everyone else, admins included \\
+    Timetable, encrypted & The calendar that Monash's Allocate+ makes for the
+      user, and the hours they mark as busy
+      & Show the user and their groups when they are free
+        (Section~\ref{sec:freetime})
+      & The user; the API refuses everyone else, admins included \\
     Session token hashes & One per device, created at sign-in
       & Keep the user signed in (Section~\ref{sec:sessions})
       & No one \\
@@ -199,7 +209,7 @@ discards the name.
 
 The record also holds housekeeping fields: a flag for Google sign-in and
 links to the user's reviews and notifications.  People with access to the
-database itself can read every field except the marks
+database itself can read every field except the marks and the timetable
 (Section~\ref{sec:infra}).
 
 Because the default username is the student's authcate, anyone who can search
@@ -212,8 +222,8 @@ from their profile page.
 % =========================================================================== %
 
 A review holds a title, the review text, the semester and year the student
-took the unit, an optional grade (HD, D, C, P or N), four ratings from 0 to
-5, like and dislike counts, and the times it was created and last edited.
+took the unit, four ratings from 0 to 5, like and dislike counts, and the
+times it was created and last edited.
 Reviews are public and show the author's username and profile picture.
 
 Like and dislike counts are public; the list of reviews a user voted on is
@@ -222,31 +232,63 @@ username and profile picture, so authors can see who liked their reviews.
 Dislikes send no notification.
 
 % =========================================================================== %
+\subsection{Timetables and groups}
+\label{sec:freetime}
+% =========================================================================== %
+
+On the Free time page, users see when they and their friends are all free.  A
+user adds the link to their own calendar that Monash's timetable site,
+Allocate+, gives every student, or marks the hours when they are busy.  Their
+timetable holds that link, their classes with unit code, type and times, the
+classes they skip, those hours, the name they use in their groups, and the keys
+of their groups.  Their browser encrypts all of it before it saves it.
+
+A user makes a group and sends friends one invite link.  Everyone in the group
+sees the others' names, when they are busy, and when their timetables were last
+checked, but never which class they have or where.  Anyone who has the link can
+see the group's name and who made it, and can join after signing in.  A group
+has up to ten people.  The database holds the group's name and its members'
+names and busy times in encrypted form (Section~\ref{sec:encryption}).  In
+readable form it holds only which accounts are in the group, when each of them
+last updated their times, and when someone last opened the group.
+
+A browser cannot read a calendar from another site, so MonSTAR's backend loads
+it from Allocate+ with the user's link and passes it on.  The backend neither
+saves nor logs the link or the calendar, and it loads nothing from any other
+address.
+
+% =========================================================================== %
 \subsection{Analytics, cookies and browser storage}
 % =========================================================================== %
 
 MonSTAR uses Vercel Web Analytics to count page views.  It sets no cookies.
 For each page view Vercel records the time, the page address, the referring
 site, a location derived from the request (country, region and city), and
-the device type, operating system and browser.  Profile page addresses reach
-Vercel with the username replaced by a placeholder.  Vercel tells visitors apart
-with a hash of the request, discards that hash after 24 hours, and shows us
+the device type, operating system and browser.  The addresses of profile and
+group pages reach Vercel with the username or the group replaced by a
+placeholder.  Vercel tells visitors apart with a hash of the request, discards that hash after 24 hours, and shows us
 only aggregate figures.\footnote{Vercel, \emph{Privacy and Compliance} (Web
 Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 
 The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
 one that lets the backend reject requests that other sites fake in the user's
-name.  It also keeps display preferences for the unit list, such as sort order
+name.  Google's sign-in script adds a fourth, \texttt{g\_state}, when someone
+opens the sign-in page.  Google uses it to remember that a user signed
+out,\footnote{Google, \emph{Automatic sign-in and sign-out},
+\url{https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out}.}
+and it expires after 180 days.
+
+The site also keeps display preferences for the unit list, such as sort order
 and filters, and the draft of a review that is not posted yet, in the browser's
 local storage.  MonSTAR does not store those on its servers.  Signing out or
 deleting the account deletes the draft in that browser.
 
 While a user is signed in, local storage also holds the account's ID, so that
-other tabs notice a sign-out.  When the user changes a mark, it holds a
-readable copy of their marks until the account has saved the change or the
-user signs out.  The browser also keeps the key to the user's marks, in
+other tabs notice a sign-in or sign-out.  When the user changes their marks or
+timetable, it holds a readable copy of them until the account has saved the
+change or the user signs out.  The browser also keeps the key to both, in
 IndexedDB, until the user signs out.  A session that expires, or that the user
-ends from another device, leaves the key and any unsaved marks in that browser
+ends from another device, leaves the key and any unsaved changes in that browser
 until the user signs in and out there again.
 
 \section{Where the data lives}
@@ -276,8 +318,9 @@ handles.
       & Everything in Section~\ref{sec:collect}
       & AWS Sydney (ap-southeast-2) \\
     Vercel & Serves the site, runs the backend API and counts page views
-      & All API traffic in transit, server logs, page-view analytics, and
-        unit pages with their reviews for up to five minutes
+      & All API traffic in transit, including users' calendars, server logs,
+        page-view analytics, and unit pages with their reviews for up to five
+        minutes
       & Sydney (syd1) \\
     Cloudinary & Stores uploaded profile pictures
       & Pictures users upload
@@ -286,13 +329,13 @@ handles.
       & Email address, account ID, name and photo, sent at sign-in
       & Google (global) \\
     Cloudflare & Runs the key service, which gives the user's browser the key
-      to their marks
+      to their marks and timetable
       & The Google sign-in token (email address, account ID, name and photo);
         it checks the token and stores nothing
       & Cloudflare (global) \\
     Google Gemini API & Writes the AI overview on each unit page
-      & Each unit's review titles, text, semesters, years, grades and
-        ratings; no usernames, emails or account IDs
+      & Each unit's review titles, text, semesters, years and ratings; no
+        usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units
       & The average rating and the review IDs of the most-reviewed units; no
@@ -313,8 +356,12 @@ where Google's terms let it use prompts to improve its products and allow
 human reviewers to read them.\footnote{Google, \emph{Gemini API Additional
 Terms of Service}, \url{https://ai.google.dev/gemini-api/terms}.}
 
+Allocate+ is Monash's own timetable site.  MonSTAR's backend asks it for a
+user's calendar with the link that Allocate+ made for that user, and sends it
+nothing else.
+
 Two more services feed MonSTAR but hold no user data.  GitHub supplies the
-contributor list on the About page.  The Better Handbook, another site where
+contributor list on the Contributions page.  The Better Handbook, another site where
 students review units, supplies the reviews that unit pages show below
 MonSTAR's own.  It sends them without names.  The database keeps only their
 star ratings, and Vercel keeps the reviews for up to two days.
@@ -322,7 +369,7 @@ star ratings, and Vercel keeps the reviews for up to two days.
 The visitor's browser asks some services directly, so they see its network
 address: Google for the site's font, the sign-in script and Google profile
 photos, Cloudinary for uploaded pictures, Cloudflare for the key to the user's
-marks, and GitHub for the contributor list.
+marks and timetable, and GitHub for the contributor list.
 
 % =========================================================================== %
 \subsection{Encryption}
@@ -335,8 +382,9 @@ every database connection and encrypts its storage and snapshots at rest with
 AES-256.\footnote{\raggedright MongoDB, \emph{Configure Security Features for Clusters},
 \url{https://www.mongodb.com/docs/atlas/setup-cluster-security/}.}
 
-Marks get a layer of their own.  The user's browser encrypts them with
-AES-256-GCM before it sends them, and the database stores only the result.
+Marks and timetables get a layer of their own.  The user's browser encrypts
+them with AES-256-GCM before it sends them, and the database stores only the
+result.
 The key comes from the key service, a small program on Cloudflare that runs
 apart from MonSTAR's backend.  At each sign-in:
 \begin{enumerate}
@@ -351,6 +399,13 @@ apart from MonSTAR's backend.  At each sign-in:
 The backend sees the same token but cannot use it to get the key, because the
 key service encrypts its answer for the browser named in the token.  The code
 is in \texttt{key-service/} in our repository.
+
+Each group has a key of its own, also for AES-256-GCM.  The browser of the user
+who makes the group creates it at random and puts it in the invite link, after
+the \texttt{\#}.  Browsers do not send that part of an address to a server, so
+the backend never gets the key.  The link is what opens the group: a friend's
+browser takes the key from it and saves it with that friend's encrypted
+timetable.
 
 \section{Who can see the data}
 \label{sec:access}
@@ -368,8 +423,9 @@ email addresses, Google account IDs, vote lists or session data.
 \subsection{Signed-in users}
 % =========================================================================== %
 
-A signed-in user can see their own email address, votes, notifications
-and marks.
+A signed-in user can see their own email address, votes, notifications,
+marks and timetable, and the names and busy times of the people in their groups
+(Section~\ref{sec:freetime}).
 They can change their username and profile picture, edit or delete their own
 reviews, and delete their account.  They cannot change anyone else's data.
 
@@ -395,13 +451,14 @@ as regenerating AI overviews.  That string's database user can read and write
 every database on the cluster.  Anyone who can push to the \texttt{main}
 branch can reach the same data, because the live site runs that code.
 
-Marks are the exception: the database holds them encrypted, and none of those
-accounts can make the key.  The key service runs in the club's Cloudflare
+Marks, timetables and groups are the exception: the database holds them
+encrypted, and none of those accounts can make the keys.  The key service runs in the club's Cloudflare
 account, which the maintainer and the club's shared account manage.  GitHub
 deploys it by itself when its code changes on the \texttt{main} branch.  So the
-maintainer could open marks on purpose.  So could anyone who can use the club's
-shared account or push to that branch, by changing the key service first
-(Section~\ref{sec:gaps}).
+maintainer could open marks and timetables on purpose.  So could anyone who can
+use the club's shared account or push to that branch, by changing the key
+service first.  Someone who can read the database and also has the invite link
+of a group could open that group without joining it (Section~\ref{sec:gaps}).
 
 Preview deployments, which Vercel builds for each branch except Dependabot's,
 run on a separate development database.  Their database user cannot open the
@@ -479,8 +536,10 @@ so that two tabs can refresh at once.  An account keeps at most ten sessions,
 one per device, each with the hash of its current secret and of the one before,
 the time of the last swap and the expiry date.
 Signing out deletes the stored hash of that device, and the
-user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
-HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
+user can also sign out of every device.  The other devices can then stay signed
+in for up to 15 minutes, until their access token expires.  Both cookies are
+Secure, so browsers send them only over HTTPS, and HttpOnly, so page scripts
+cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.
 
 % =========================================================================== %
@@ -515,9 +574,13 @@ and email affected users as soon as we know who they are.
 \subsection{Retention}
 % =========================================================================== %
 
-MonSTAR keeps account data, reviews, votes, notifications and marks until
-the user deletes them or their account.  Only sessions expire on their own: access
-tokens after 15 minutes and refresh tokens after 180 days.
+MonSTAR keeps account data, reviews, votes, notifications, marks and timetables
+until the user deletes them or their account.  A deleted account stays hidden
+for 7 days before MonSTAR erases it.  Only sessions and groups expire on their
+own: access tokens after 15 minutes, refresh tokens after 180 days, and a group
+180 days after one of its members last opened it.  A user who leaves a group, or
+deletes their timetable, deletes their name and times from it in the same step.
+The last one to leave deletes the group.
 
 Some copies outlast the original:
 \begin{itemize}
@@ -543,20 +606,32 @@ cannot be restored (Section~\ref{sec:gaps}).
 % =========================================================================== %
 
 Users delete their account with the \emph{Delete account} button on their
-profile page, then confirm.  MonSTAR then:
+profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
+account as deleted, moves their reviews to a separate archive collection, and
+takes the user out of every group.  So their profile, their reviews and their
+times in groups disappear from the site at once.  It recalculates the average
+ratings of the units they reviewed.  Their marks and timetable stay saved, but
+the API refuses to return or change them.  If the user signs in again within 7
+days, MonSTAR moves the reviews back and the account returns as it was, marks
+and timetable included, but they need a new invite to each group.  Until then
+their likes and dislikes still count on other people's reviews, and their
+username stays reserved.
+
+A daily Vercel cron job erases accounts deleted more than 7 days earlier.  For
+each one it:
 \begin{enumerate}
-  \item deletes all of the user's reviews and recalculates the average
-    ratings of the units they reviewed;
-  \item deletes the notifications addressed to the user, and their marks;
+  \item deletes all of the user's reviews, archived ones included;
+  \item deletes the notifications addressed to the user, their marks and their
+    timetable;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
   \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
-MonSTAR deletes nothing and keeps the account.  Notifications the user caused
-by liking other people's reviews survive the deletion.  They stay in those
-people's inboxes, with the user's username and picture link
+MonSTAR deletes nothing and the next day's run tries again.  Notifications the
+user caused by liking other people's reviews survive the deletion.  They stay
+in those people's inboxes, with the user's username and picture link
 (Section~\ref{sec:gaps}).
 
 \section{Users' control over their data}
@@ -573,14 +648,14 @@ Table~\ref{tab:rights} shows how users see, correct and delete their data.
     \textbf{Request} & \textbf{How users do it} \\
     \midrule
     See their data & Signed-in users see their profile, reviews,
-      notifications and marks on the site.  For a full copy, they email
+      notifications, marks, timetable and groups on the site.  For a full copy, they email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com} from their
       Monash address, and we reply within 30 days with their account record,
-      reviews and notifications.  We only have their marks in encrypted form,
-      so the copy leaves them out. \\
+      reviews and notifications.  We only have their marks, timetable and
+      groups in encrypted form, so the copy leaves them out. \\
     Correct it & Change their username and picture on the profile page, and
       edit their reviews at any time. \\
-    Delete it & Delete single reviews, or the whole account
+    Delete it & Delete single reviews, the timetable, or the whole account
       (Section~\ref{sec:retention}). \\
     Ask a question or complain & Email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com}, the contact
@@ -606,18 +681,23 @@ We found these while preparing this statement.
     user can read and write every database on the shared cluster.  Issue
     \#331 covers a least-privilege database user, and the
     GitHub, Vercel and Atlas access lists need a review.
-  \item \textbf{The team could still open marks.}  The maintainer runs the
-    key service and can reach the database (Section~\ref{sec:infra}).  The
-    other accounts that can push to \texttt{main}, and anyone with the club's
-    shared account, could change the key service so that it gives out the master
-    key.  A change through GitHub would be public, but one made in Cloudflare
-    would not.  An approval before each deployment and a shared account that
-    can only edit DNS would leave one person.  Someone outside the team could
-    also run the key service instead.
-  \item \textbf{The site's own code sees marks.}  The browser encrypts marks
-    with code that MonSTAR serves.  A change to that code, or to our hosting
+  \item \textbf{The team could still open marks and timetables.}  The
+    maintainer runs the key service and can reach the database
+    (Section~\ref{sec:infra}).  The other accounts that can push to
+    \texttt{main}, and anyone with the club's shared account, could change the
+    key service so that it gives out the master key.  A change through GitHub
+    would be public, but one made in Cloudflare would not.  An approval before
+    each deployment and a shared account that can only edit DNS would leave one
+    person.  Someone outside the team could also run the key service instead.
+  \item \textbf{The site's own code sees marks and timetables.}  The browser
+    encrypts them with code that MonSTAR serves, and the backend passes each
+    calendar on in readable form.  A change to that code, or to our hosting
     or DNS, could send them elsewhere first.  The code is public, so reviewers
     can catch a change there, but not one to the hosting or DNS.
+  \item \textbf{An invite link opens its group.}  Anyone who gets the link can
+    join until the group is full, and nobody can remove somebody else from it.
+    The group shows who is in it.  Someone who also has access to the database
+    could open the group without joining, and nobody would see it.
   \item \textbf{No database backups.}  The free Atlas tier takes none, so an
     accidental deletion or a bad write cannot be undone.  A scheduled export
     or a paid tier would fix this.

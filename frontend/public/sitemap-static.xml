@@ -13,6 +13,18 @@
     <lastmod>2026-03-03</lastmod>
   </url>
   <url>
+    <loc>https://monstar.wired.org.au/electives</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
+    <loc>https://monstar.wired.org.au/new-units</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <lastmod>2027-01-02</lastmod>
+  </url>
+  <url>
     <loc>https://monstar.wired.org.au/jobs</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

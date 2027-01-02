@@ -1,4 +1,5 @@
 @import 'variables';
+@import './first-review.mixins';
 
 :host {
   background-color: $bg-dark-color;
@@ -15,8 +16,12 @@
   height: auto;
   width: 100%;
   overflow: visible;
-  padding: 0 1rem;
   border: none;
+}
+
+.scroll-area {
+  padding: 0 1rem 18px;
+  font-family: var(--font-family);
 }
 
 /*
@@ -110,19 +115,16 @@
     }
   }
 
-  :host ::ng-deep .left-column-scroll {
-    .p-scrollpanel-wrapper .p-scrollpanel-content {
-      padding-right: 1.4rem !important;
-    }
-    .p-scrollpanel-bar-y {
-      margin-left: 0.5rem;
-      margin-top: 2rem;
-    }
-  }
+  .scroll-area {
+    height: 100%;
+    padding-right: calc(1rem - 10px);
+    overflow: hidden auto;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
 
-  :host ::ng-deep .reviews-scroll {
-    .p-scrollpanel-bar-y {
-      margin-top: 2rem;
+    &:hover {
+      scrollbar-color: #c1c1c1 transparent;
     }
   }
 }
@@ -181,4 +183,25 @@
   align-items: center;
   height: 100%;
   margin-bottom: 40px;
+}
+
+.new {
+  position: relative;
+
+  @media (min-width: 1414px) {
+    height: auto;
+    min-height: calc(100vh - #{$navbar-height});
+  }
+}
+
+.first-review {
+  @include first-review;
+
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem 0 4rem;
+
+  @media (min-width: 1414px) {
+    padding-top: 21rem;
+  }
 }

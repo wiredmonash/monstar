@@ -3,7 +3,9 @@
   "ignoreCommand": "bash .scripts/should_deploy.sh",
   "git": {
     "deploymentEnabled": {
-      "dependabot/**": false
+      "**": false,
+      "main": true,
+      "preview/**": true
     }
   },
   "builds": [
@@ -34,8 +36,13 @@
       "dest": "/backend/index.js"
     },
     {
-      "src": "/unit/[^/]+/?",
+      "src": "/(unit/[^/]+|electives)/?",
       "dest": "/backend/index.js"
+    },
+    {
+      "src": "/(jobs|jobs/paid|jobs/volunteering|jobs/student-teams)/?",
+      "caseSensitive": true,
+      "dest": "/frontend/$1.html"
     },
     {
       "src": "/(.*\\.(js|css|png|jpg|jpeg|gif|ico|svg|json|woff|woff2|ttf|eot|xml|txt|webp|avif|map|webmanifest))",
@@ -49,6 +56,12 @@
     {
       "src": "/(.*)",
       "dest": "/frontend/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v2/users/purge-deleted",
+      "schedule": "0 17 * * *"
     }
   ],
   "env": {
