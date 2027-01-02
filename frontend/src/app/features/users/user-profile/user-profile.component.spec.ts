@@ -1,16 +1,25 @@
+import { AsyncPipe } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
 import { unsentKey } from '@features/auto-save/auto-save';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { EMPTY_RECORD } from '@features/grades/engine/grade-record';
 import { GRADES } from '@features/grades/grades-save.helper';
 import { environment } from 'environments/environment';
 import { MessageService } from 'primeng/api';
+import { of } from 'rxjs';
 import { authInterceptor } from '../auth.interceptor';
 import { StudentKeyService } from '../student-key.service';
 import { IUser } from '../user.schema';
@@ -76,6 +85,17 @@ describe('UserProfileComponent logout', () => {
     expect(toast).not.toHaveBeenCalled();
   }));
 
+  it('asks the server to log out every device', fakeAsync(() => {
+    component.logout(true);
+    tick();
+    const req = httpMock.expectOne(`${users}/logout`);
+    expect(req.request.body).toEqual({ everywhere: true });
+    req.flush({ message: 'Logged out' });
+    tick();
+
+    expect(userService.currentUserValue).toBeNull();
+  }));
+
   it('leaves the page signed out when the whole session has expired', fakeAsync(() => {
     component.logout();
     tick();
@@ -119,5 +139,46 @@ describe('UserProfileComponent logout', () => {
     expect(toast).toHaveBeenCalledOnceWith(
       jasmine.objectContaining({ severity: 'error' })
     );
+  });
+});
+
+describe('UserProfileComponent page', () => {
+  it('deletes the account it shows, not one from another tab', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ username: 'ann' })) },
+        },
+        {
+          provide: AutoSaveService,
+          useValue: { open: () => ({ status: signal('unreached') }) },
+        },
+      ],
+    }).overrideComponent(UserProfileComponent, {
+      set: { imports: [AsyncPipe], schemas: [NO_ERRORS_SCHEMA] },
+    });
+    const httpMock = TestBed.inject(HttpTestingController);
+    const userService = TestBed.inject(UserService);
+    const users = `${environment.apiV2Url}/users`;
+    userService.checkSession();
+    httpMock.expectOne(`${users}/validate`).flush({
+      message: 'Authenticated',
+      data: { _id: 'u1', username: 'ann' } as IUser,
+    });
+    const fixture = TestBed.createComponent(UserProfileComponent);
+    fixture.detectChanges();
+    httpMock.expectOne((req) => req.url.includes('reviews')).flush([]);
+    fixture.detectChanges();
+
+    spyOn(userService, 'getId').and.returnValue('u2');
+    fixture.debugElement
+      .query(By.css('app-profile-panel'))
+      .triggerEventHandler('deleteAccountPressed');
+    httpMock.expectOne(`${users}/delete/u1`);
+    httpMock.verify();
   });
 });

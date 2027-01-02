@@ -1,0 +1,258 @@
+<div class="stack" [class.checking]="step() === questions.length">
+  @for (question of questions; track question.field) {
+    <form
+      class="page {{ question.field }}"
+      [class.answered]="$index < step()"
+      [class.open]="$index === step()"
+      (ngSubmit)="next()"
+    >
+      @if (answers(); as answers) {
+        <div class="strip" [attr.inert]="$index < step() ? null : ''">
+          <b>{{ question.name }}</b>
+          <div class="answer">
+            @switch (question.field) {
+              @case ('semester') {
+                {{ answers.semester }}
+              }
+              @case ('year') {
+                {{ answers.year }}
+              }
+              @case ('title') {
+                {{ answers.title }}
+              }
+              @case ('description') {
+                <p
+                  #words
+                  class="words"
+                  [class.long]="isLong()"
+                  [class.expanded]="expanded()"
+                >
+                  {{ answers.description }}
+                </p>
+                @if (isLong()) {
+                  <button
+                    type="button"
+                    class="more"
+                    [attr.aria-expanded]="expanded()"
+                    (click)="expanded.set(!expanded())"
+                  >
+                    Show {{ expanded() ? 'less' : 'more' }}
+                    <i
+                      class="pi"
+                      [class.pi-chevron-up]="expanded()"
+                      [class.pi-chevron-down]="!expanded()"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                }
+              }
+              @default {
+                @let rating = answers[question.field];
+                <span class="stars" aria-hidden="true">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <i
+                      class="bi"
+                      [class.bi-star-fill]="rating >= star"
+                      [class.bi-star-half]="rating < star && rating > star - 1"
+                      [class.bi-star]="rating <= star - 1"
+                    ></i>
+                  }
+                </span>
+                <b>{{ rating || 'Not rated' }}</b>
+              }
+            }
+          </div>
+          <button
+            type="button"
+            class="change"
+            [attr.aria-label]="'Change ' + question.name"
+            (click)="open($index)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+            <span>Change</span>
+          </button>
+        </div>
+
+        <div class="sheet" [attr.inert]="$index === step() ? null : ''">
+          <ng-container
+            *ngTemplateOutlet="top; context: { $implicit: $index }"
+          />
+          <div class="question">
+            <h1 tabindex="-1">{{ question.text }}</h1>
+            <p class="error" aria-live="polite" [id]="question.field + 'Error'">
+              @if ($index === step() && error()) {
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                {{ error() }}
+              }
+            </p>
+            @switch (question.field) {
+              @case ('semester') {
+                <div
+                  class="choices"
+                  role="radiogroup"
+                  [attr.aria-label]="question.text"
+                >
+                  @for (semester of semesters; track semester) {
+                    <label>
+                      <input
+                        type="radio"
+                        name="semester"
+                        [checked]="answers.semester === semester"
+                        (change)="answer('semester', semester)"
+                      />
+                      <span>{{ semester }}</span>
+                    </label>
+                  }
+                  <app-dropdown
+                    name="otherSemester"
+                    label="Another semester"
+                    placeholder="Another one"
+                    [class.picked]="otherSemester()"
+                    [options]="otherSemesters"
+                    [ngModel]="otherSemester()"
+                    (ngModelChange)="answer('semester', $event)"
+                  />
+                </div>
+              }
+              @case ('year') {
+                <div
+                  class="choices"
+                  role="radiogroup"
+                  [attr.aria-label]="question.text"
+                >
+                  @for (year of years; track year) {
+                    <label>
+                      <input
+                        type="radio"
+                        name="year"
+                        [checked]="answers.year === year"
+                        (change)="answer('year', year)"
+                      />
+                      <span>{{ year }}</span>
+                    </label>
+                  }
+                </div>
+              }
+              @case ('description') {
+                <textarea
+                  class="text"
+                  name="description"
+                  autocomplete="off"
+                  aria-describedby="descriptionError"
+                  [attr.aria-label]="question.text"
+                  [attr.aria-invalid]="$index === step() && !!error()"
+                  [ngModel]="answers.description"
+                  (ngModelChange)="answer('description', $event)"
+                ></textarea>
+              }
+              @case ('title') {
+                <input
+                  class="text"
+                  name="title"
+                  autocomplete="off"
+                  enterkeyhint="next"
+                  aria-describedby="titleError"
+                  [attr.aria-label]="question.text"
+                  [attr.aria-invalid]="$index === step() && !!error()"
+                  [ngModel]="answers.title"
+                  (ngModelChange)="answer('title', $event)"
+                />
+              }
+              @default {
+                <app-rating
+                  [label]="question.text"
+                  [rating]="answers[question.field]"
+                  (ratingChange)="answer(question.field, $event)"
+                />
+              }
+            }
+            <div class="actions">
+              <button class="next">Next</button>
+              <ng-container *ngTemplateOutlet="discard" />
+              @if ($index === step() && count()) {
+                <p>{{ count() }}</p>
+              }
+            </div>
+          </div>
+          @let stars = litStars(question);
+          <div
+            [class]="stars === null ? 'robot' : 'reaction'"
+            [style.--stars]="stars"
+          >
+            <img alt="" [src]="question.picture" />
+          </div>
+        </div>
+      }
+    </form>
+  }
+
+  <form
+    class="page check"
+    [class.open]="step() === questions.length"
+    (ngSubmit)="submit()"
+  >
+    @if (answers()) {
+      <div class="sheet" [attr.inert]="step() === questions.length ? null : ''">
+        <ng-container
+          *ngTemplateOutlet="top; context: { $implicit: questions.length }"
+        />
+        <div class="question">
+          <h1 tabindex="-1">{{ reviewId ? 'Edit' : 'Check' }} your review</h1>
+          <div class="actions">
+            <button class="next" [attr.aria-disabled]="saving()">
+              @if (saving()) {
+                <i class="pi pi-spinner" aria-hidden="true"></i>
+              }
+              {{ reviewId ? 'Save changes' : 'Post review' }}
+            </button>
+            <ng-container *ngTemplateOutlet="discard" />
+          </div>
+        </div>
+        <div class="robot">
+          <img alt="" src="emotes/emote-cool-448.webp" />
+        </div>
+      </div>
+    }
+  </form>
+
+  @if (loadFailed()) {
+    <p class="notice">This page could not be loaded. Please try again later.</p>
+  } @else if (!answers()) {
+    <p class="notice" role="status">
+      <i class="pi pi-spinner" aria-label="Loading"></i>
+    </p>
+  }
+</div>
+
+<ng-template #top let-page>
+  <div class="top">
+    @if (page) {
+      <button type="button" (click)="open(page - 1)">
+        <i class="pi pi-chevron-up" aria-hidden="true"></i>
+        Previous
+      </button>
+    } @else if (!reviewId) {
+      <button type="button" (click)="leave()">
+        <i class="pi pi-chevron-left" aria-hidden="true"></i>
+        Back to {{ unitCode | uppercase }}
+      </button>
+    }
+    <p>
+      @if (page || reviewId) {
+        {{ unitCode | uppercase }},
+      }
+      {{ page + 1 }} of {{ questions.length + 1 }}
+    </p>
+    <button type="button" class="exit" (click)="exit()">
+      {{ reviewId ? 'Exit' : 'Save and exit' }}
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #discard>
+  @if (draftRestored()) {
+    <button type="button" class="discard" (click)="discardDraft()">
+      Discard draft
+    </button>
+  }
+</ng-template>

@@ -16,7 +16,6 @@ import { UserService } from '@features/users/user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { MessageService } from 'primeng/api';
 import { RippleModule } from 'primeng/ripple';
-import { StyleClassModule } from 'primeng/styleclass';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter, map, startWith } from 'rxjs/operators';
@@ -34,7 +33,6 @@ interface RailLink {
   imports: [
     RouterLink,
     RippleModule,
-    StyleClassModule,
     ToastModule,
     TooltipModule,
     NotificationsPopupComponent,
@@ -53,22 +51,27 @@ export class NavbarComponent {
   readonly railLinks: RailLink[] = [
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
+    { label: 'Electives', icon: 'pi pi-objects-column', route: '/electives' },
     { label: 'Jobs & teams', icon: 'pi pi-briefcase', route: '/jobs' },
     { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
+    { label: 'Free time', icon: 'pi pi-clock', route: '/free-time' },
     { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
     { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
   ];
 
   readonly pageLinks = [
-    { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
+    {
+      label: 'Units',
+      route: '/list',
+      pages: ['list', 'unit', 'map', 'new-units'],
+    },
+    { label: 'Electives', route: '/electives', pages: ['electives'] },
     { label: 'Grades', route: '/grades', pages: ['grades'] },
     { label: 'Jobs & teams', route: '/jobs', pages: ['jobs'] },
+    { label: 'Free time', route: '/free-time', pages: ['free-time'] },
   ];
 
-  username: string | undefined = '';
-
-  private messageService = inject(MessageService);
   private userService = inject(UserService);
   private router = inject(Router);
   private injector = inject(Injector);
@@ -88,6 +91,11 @@ export class NavbarComponent {
   );
 
   user = toSignal(this.userService.currentUser$);
+  sessionChecked = toSignal(
+    this.userService.sessionAnswered$.pipe(
+      map((answered) => answered !== undefined)
+    )
+  );
   readonly defaultProfileImg = DEFAULT_PROFILE_IMG;
 
   clickedProfileIcon() {
@@ -125,26 +133,6 @@ export class NavbarComponent {
 
   private afterRender(callback: () => void) {
     afterNextRender(callback, { injector: this.injector });
-  }
-
-  /**
-   * Method to create a toast
-   *
-   * This method creates a toast with the provided event data.
-   *
-   * @param event The event data for the toast
-   * @event messageService The message service will display the toast.
-   */
-  handleToastEvent(event: {
-    severity: string;
-    summary: string;
-    detail: string;
-  }) {
-    this.messageService.add({
-      severity: event.severity,
-      summary: event.summary,
-      detail: event.detail,
-    });
   }
 
   /**

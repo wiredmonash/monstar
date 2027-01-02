@@ -16,8 +16,12 @@ import { ChangelogComponent } from '@features/info/changelog/changelog.component
 import { PrivacyComponent } from '@features/info/privacy/privacy.component';
 import { TermsAndCondsComponent } from '@features/info/terms-and-conds/terms-and-conds.component';
 import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
+import { ElectivesComponent } from '@features/units/electives/electives.component';
+import { NewUnitsComponent } from '@features/units/new-units/new-units.component';
+import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
 import { UnitMapComponent } from '@features/units/unit-map/unit-map.component';
 import { BASE_URL } from '@shared/constants';
+import { MessageService } from 'primeng/api';
 import { concat, ignoreElements, of } from 'rxjs';
 import { routes } from './app.routes';
 
@@ -44,6 +48,8 @@ describe('Canonical links of the pages', () => {
       { path: 'privacy', component: PrivacyComponent },
       { path: 'terms-and-conditions', component: TermsAndCondsComponent },
       { path: 'jobs', component: JobsBoardComponent },
+      { path: 'electives', component: ElectivesComponent },
+      { path: 'new-units', component: NewUnitsComponent },
       { path: 'map/:unitcode', component: UnitMapComponent },
       { path: '**', children: [] },
     ];
@@ -63,6 +69,8 @@ describe('Canonical links of the pages', () => {
       ['/privacy', '/privacy'],
       ['/terms-and-conditions', '/terms-and-conditions'],
       ['/jobs', '/jobs'],
+      ['/electives?campus=Malaysia', '/electives'],
+      ['/new-units', '/new-units'],
       ['/map/FIT1045', '/map/fit1045'],
     ]) {
       await harness.navigateByUrl(url);
@@ -74,27 +82,74 @@ describe('Canonical links of the pages', () => {
   });
 });
 
-describe('Pages behind the sign-in check', () => {
-  const check = () =>
+describe('The unit list and its fonts', () => {
+  const list = routes.find((route) => route.path === 'list')!;
+
+  beforeEach(() => jasmine.clock().install());
+
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('opens once they are there', async () => {
+    spyOn(document.fonts, 'load').and.resolveTo([]);
+
+    expect(await list.loadComponent!()).toBe(UnitListComponent);
+  });
+
+  it('waits three seconds for them at most', async () => {
+    spyOn(document.fonts, 'load').and.returnValue(new Promise(() => {}));
+    const opened = jasmine.createSpy();
+    const opening = Promise.resolve(list.loadComponent!()).then(opened);
+
+    jasmine.clock().tick(2999);
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(opened).not.toHaveBeenCalled();
+
+    jasmine.clock().tick(1);
+    await opening;
+    expect(opened).toHaveBeenCalledWith(UnitListComponent);
+  });
+});
+
+describe('Pages that wait before they open', () => {
+  const wait = () =>
     concat(inject(RouterPreloader).preload().pipe(ignoreElements()), of(true));
 
   routes
-    .filter((route) => route.canActivate)
+    .filter(
+      ({ canActivate, resolve, component }) =>
+        canActivate || (resolve && !component)
+    )
     .forEach((route) =>
-      it(`shows /${route.path} when its download ends during the check`, async () => {
+      it(`shows /${route.path} when its download ends during the wait`, async () => {
         TestBed.configureTestingModule({
           providers: [
             provideRouter(
-              [{ ...route, canActivate: [check] }],
+              [{ ...route, canActivate: [wait] }],
               withPreloading(PreloadAllModules)
             ),
             provideHttpClient(),
             provideHttpClientTesting(),
             provideNoopAnimations(),
+            MessageService,
           ],
         });
         const harness = await RouterTestingHarness.create();
         expect(await harness.navigateByUrl(`/${route.path}`)).not.toBeNull();
       })
     );
+});
+
+describe('The changelog', () => {
+  it('opens with its title font there', async () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '@font-face { font-family: Ryzes; src: url(/fonts/Ryzes.ttf) }';
+    document.head.append(style);
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+
+    await RouterTestingHarness.create('/changelog');
+
+    expect(document.fonts.check('1em Ryzes')).toBeTrue();
+    style.remove();
+  });
 });

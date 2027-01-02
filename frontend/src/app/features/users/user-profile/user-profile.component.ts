@@ -1,5 +1,13 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, DestroyRef, inject, Injector, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GradesSummaryComponent } from '@features/grades/grades-summary/grades-summary.component';
@@ -9,7 +17,6 @@ import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
-import { IUpdateReview } from '@features/reviews/review.schema';
 import { MessageService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
@@ -51,6 +58,8 @@ const MARKS_WAIT = 3000;
   styleUrl: './user-profile.component.scss',
 })
 export class UserProfileComponent {
+  private contributions = viewChild<ElementRef<HTMLElement>>('contributions');
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -74,6 +83,9 @@ export class UserProfileComponent {
       )
     ),
     this.refreshReviews$,
+    this.userService.sessionAnswered$.pipe(
+      first((answered) => answered !== undefined)
+    ),
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
     switchMap(([params, currUser]) => {
@@ -139,30 +151,6 @@ export class UserProfileComponent {
     );
   }
 
-  onEditReview(review: IUpdateReview) {
-    this.reviewService
-      .editReview(review)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        tap(() => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Review updated!',
-            detail: 'Your changes have been saved',
-          });
-          this.refreshReviews$.next();
-        })
-      )
-      .subscribe({
-        error: () =>
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Review not saved',
-            detail: 'Something went wrong. Please try again',
-          }),
-      });
-  }
-
   onDeleteReview(reviewId: string) {
     this.reviewService
       .deleteById(reviewId)
@@ -174,6 +162,7 @@ export class UserProfileComponent {
             summary: 'Deleted',
             detail: 'Review removed successfully',
           });
+          this.contributions()?.nativeElement.focus({ preventScroll: true });
           this.userService.removeReview(reviewId);
           this.refreshReviews$.next();
         })
@@ -197,12 +186,13 @@ export class UserProfileComponent {
     this.router.navigate(['/user', newUsername]);
   }
 
-  async logout() {
+  async logout(everywhere = false) {
     if (this.logoutStep()) return;
     this.logoutStep.set('Saving your marks…');
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
-    if (!this.userService.getId() && !this.losesUnsaved) {
+    if (this.userService.getId() !== userId) {
+      if (userId && this.losesUnsaved) await this.saves.forget(userId);
       await this.router.navigate(['/']);
       return;
     }
@@ -223,7 +213,7 @@ export class UserProfileComponent {
       if (userId) await this.saves.forget(userId);
       await this.router.navigate(['/']);
     };
-    this.userService.logout().subscribe({
+    this.userService.logout(everywhere).subscribe({
       next: forget,
       error: () => {
         if (!this.userService.currentUserValue) {
@@ -240,8 +230,7 @@ export class UserProfileComponent {
     });
   }
 
-  deleteAccount() {
-    const userId = this.userService.getId();
+  deleteAccount(userId = this.userService.getId()) {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({

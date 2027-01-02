@@ -44,6 +44,7 @@ Run `npx ng generate component features/units/unit-tag` in `frontend/` to get a 
 | `.component.ts`, `.component.html`, `.component.scss`       | A component, in its own folder                                                |
 | `.service.ts`                                               | A class with `@Injectable`, also when it only keeps state                     |
 | `.directive.ts`, `.pipe.ts`, `.guard.ts`, `.interceptor.ts` | Angular's other building blocks                                               |
+| `.resolver.ts`                                              | What a page waits for before it opens                                         |
 | `.schema.ts`                                                | The shape of what our API returns                                             |
 | `.types.ts`                                                 | Other types, named after the file or feature they belong to                   |
 | `.helper.ts`                                                | Functions that several files use. If one file uses it, keep it in that file   |
@@ -98,6 +99,11 @@ Follow the [Angular 18 style guide](https://v18.angular.dev/style-guide). Plain 
 - Write `@if`, `@for` and `@switch` in templates, and let `@for` track an id.
 - Put listeners and bindings on the component's own element in `host`, not in `@HostListener` or `@HostBinding`.
 - A component shows things and reacts to clicks. Requests go in a service.
+
+## Speed
+
+- An animation that never stops may only change `transform`, `translate`, `rotate` or `opacity`. Anything else, such as `background-position`, makes the browser redraw for as long as the page is open.
+- Use `@if` to leave out a large part that nobody sees, such as a form or a carousel. Hiding it with CSS still builds it.
 
 ## When something fails
 

@@ -18,7 +18,10 @@ export interface RecordUnit {
   mark: number | null;
   outcome: SetFail | Uncounted | null;
   guess: number | null;
+  handbookYear?: number | null;
 }
+
+export type HandbookTasks = Partial<Pick<RecordUnit, 'tasks' | 'handbookYear'>>;
 
 export interface GradeRecord {
   version: 1;
@@ -26,6 +29,7 @@ export interface GradeRecord {
   targetWam: number;
   laterUnits: number;
   malaysia: boolean;
+  removed: string[];
 }
 
 export type SizedUnit = RecordUnit & { level: number; creditPoints: number };

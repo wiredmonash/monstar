@@ -15,6 +15,13 @@ class NotificationService {
     return await NotificationRepository.findByUserId(userId);
   };
 
+  static deleteMany = async (notificationIds: Id[], userId: Id) => {
+    await Promise.all([
+      NotificationRepository.deleteManyByUser(notificationIds, userId),
+      UserRepository.removeNotifications(userId, notificationIds),
+    ]);
+  };
+
   /**
    * Delete a notification by its ID, enforcing that the requester owns it
    */

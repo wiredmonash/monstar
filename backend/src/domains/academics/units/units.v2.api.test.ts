@@ -97,6 +97,9 @@ describe('units for the unit cards', () => {
             ...averages,
             description: 'long',
             requisites: { permission: true },
+            assessments: [{ name: 'Exam', type: 'examination', weight: 100 }],
+            elective: 'open',
+            conditions: ['After 2 units'],
             aiOverview: { summary: 'long' },
             school: 'a school',
             academicOrg: 'an org',
@@ -130,6 +133,9 @@ describe('units for the unit cards', () => {
         ...Object.keys(averages),
         'description',
         'requisites',
+        'assessments',
+        'elective',
+        'conditions',
         'aiOverview',
         'school',
         'academicOrg',
@@ -298,6 +304,92 @@ describe('GET /api/v2/units/reviewed-per-faculty', () => {
         .query({ faculty, showReviewed: 'true' });
       expect(filtered.body.total).toBe(body[faculty]);
     }
+  });
+});
+
+describe('GET /api/v2/units/electives', () => {
+  it('sends the electives that are taught, and only what the page shows', async () => {
+    const mark = {
+      elective: 'open',
+      conditions: ['Beginners only'],
+      assessments: [
+        {
+          name: 'Final exam',
+          type: 'examination',
+          weight: 100,
+          hurdle: null,
+          offerings: null,
+        },
+      ],
+    };
+    await Unit.collection.updateOne(
+      { unitCode: 'fit2095' },
+      { $set: { ...mark, betterHandbookRatings: [5] } }
+    );
+    await Unit.collection.updateOne(
+      { unitCode: 'fit1049' },
+      { $set: { ...mark, offerings: null } }
+    );
+
+    const res = await request(global.app).get('/api/v2/units/electives');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      {
+        ...mark,
+        unitCode: 'fit2095',
+        name: 'Full stack development',
+        level: 2,
+        creditPoints: 6,
+        school: 'Faculty of Information Technology',
+        academicOrg: 'Faculty of Information Technology',
+        offerings: [{ location: 'Clayton', period: 'Second semester' }],
+        reviewCount: 3,
+        overallRating: 2.5,
+      },
+    ]);
+  });
+});
+
+describe('GET /api/v2/units/new', () => {
+  it("sends this year's new units and takeovers, and last year's no longer", async () => {
+    const year = new Date().getFullYear();
+    const from = ['fit1008'];
+    const marks = {
+      fit2095: { newIn: year },
+      fit1049: { newIn: year - 1 },
+      acb2420: { newIn: null, tookOver: { year, from } },
+      acb3120: { newIn: null, tookOver: { year: year - 1, from } },
+    };
+    for (const [unitCode, mark] of Object.entries(marks)) {
+      await Unit.collection.updateOne({ unitCode }, { $set: mark });
+    }
+
+    const res = await request(global.app).get('/api/v2/units/new');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        {
+          unitCode: 'fit2095',
+          name: 'Full stack development',
+          level: 2,
+          school: 'Faculty of Information Technology',
+          newIn: year,
+          offerings: [{ location: 'Clayton', period: 'Second semester' }],
+        },
+        {
+          unitCode: 'acb2420',
+          name: 'Accounting information systems',
+          level: 2,
+          school: 'Faculty of Business and Economics',
+          newIn: null,
+          tookOver: { year, from },
+          offerings: [{ location: 'Peninsula', period: 'Second semester' }],
+        },
+      ])
+    );
   });
 });
 

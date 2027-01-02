@@ -1,3 +1,8 @@
+<app-star-signs
+  [faculties]="facultyTiles"
+  [picked]="filterData.selectedFaculties"
+/>
+
 <!-- === Filters === -->
 <div class="filters">
   <div class="top">
@@ -36,6 +41,10 @@
 
   <!-- * Faculty tiles: tap to pick, tap again to drop -->
   <div class="tiles" role="group" aria-label="Faculty">
+    <a class="tile electives" routerLink="/electives">
+      <i aria-hidden="true"></i>
+      Electives
+    </a>
     @for (faculty of facultyTiles; track faculty.value) {
       <button
         type="button"
@@ -60,6 +69,8 @@
           <span class="p-hidden-accessible"
             >{{ units === 1 ? 'unit' : 'units' }} with reviews</span
           >
+        } @else if (discovery.reviewedPerFaculty() === undefined) {
+          <span class="reviewed p-skeleton"></span>
         }
       </button>
     }
@@ -90,37 +101,22 @@
       </div>
     </div>
 
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedSemesters.length"
+    <app-dropdown
+      multiple
+      label="Semester"
+      placeholder="Any semester"
       [options]="semesterGroups"
-      [group]="true"
       [(ngModel)]="filterData.selectedSemesters"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Semester"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any semester')
-      }}</ng-template>
-    </p-multiSelect>
-    <p-multiSelect
-      class="pill"
-      [class.set]="filterData.selectedCampuses.length"
+      (ngModelChange)="discovery.filterUnits()"
+    />
+    <app-dropdown
+      multiple
+      label="Campus"
+      placeholder="Any campus"
       [options]="allCampuses"
       [(ngModel)]="filterData.selectedCampuses"
-      (onChange)="discovery.filterUnits()"
-      [showHeader]="false"
-      scrollHeight="40vh"
-      appendTo="body"
-      ariaLabel="Campus"
-    >
-      <ng-template pTemplate="selectedItems" let-value>{{
-        phrase(value, 'Any campus')
-      }}</ng-template>
-    </p-multiSelect>
+      (ngModelChange)="discovery.filterUnits()"
+    />
 
     <div class="toggles">
       <div class="field">
@@ -153,7 +149,7 @@
   </div>
 
   <div class="results">
-    <h2 aria-live="polite">
+    <h2 aria-live="polite" [class.p-skeleton]="discovery.loading">
       {{
         discovery.loading || discovery.loadFailed
           ? '…'
@@ -173,21 +169,17 @@
     <div class="field sort">
       Sort by
       <div class="dropdown-container">
-        <p-dropdown
+        <app-dropdown
           #sortByDropdown
           id="sortByDropdown"
+          label="Sort units by"
           [options]="sortOptions"
           [(ngModel)]="filterData.sort"
-          placeholder="Sort By"
-          ariaLabel="Sort units by"
-          variant="filled"
-          (onChange)="discovery.onSortByChange()"
-          (onFocus)="isSortByFocused = true"
-          (onBlur)="isSortByFocused = false"
+          (ngModelChange)="discovery.onSortByChange()"
         />
         <!-- Badge to show keyboard shortcut -->
         @if (
-          !isSortByFocused &&
+          !sortByDropdown.isOpen() &&
           viewportType !== 'mobile' &&
           viewportType !== 'tablet'
         ) {
@@ -201,15 +193,11 @@
 <!-- === Skeletons for unit cards if loading === -->
 @if (discovery.loading) {
   <div class="unit-list-container">
-    <ng-container class="unit-card-wrapper">
-      <ng-container *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]">
-        <p-skeleton
-          width="20rem"
-          height="15rem"
-          styleClass="ml-4 mr-6 mx-auto"
-        />
-      </ng-container>
-    </ng-container>
+    @for (placeholder of placeholders; track $index) {
+      <div class="unit-card-wrapper">
+        <p-skeleton width="20rem" height="15rem" borderRadius="12px" />
+      </div>
+    }
   </div>
 }
 <!-- === The list of units shown in grid format === -->
@@ -281,4 +269,4 @@
   </div>
 </div>
 
-<p-scrollTop />
+<p-scrollTop buttonAriaLabel="Back to top" />

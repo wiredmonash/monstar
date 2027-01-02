@@ -1,3 +1,6 @@
+import crypto from 'node:crypto';
+
+import { Error403Forbidden } from '@shared/errors/errors';
 import asyncHandler from '@shared/utilities/asyncHandler';
 
 import TokenProvider from './token.service';
@@ -61,6 +64,20 @@ class UserController {
     return res.status(200).json({ message: 'User successfully deleted' });
   });
 
+  static purgeDeletedUsers = asyncHandler(async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    const sent = req.headers.authorization ?? '';
+    const hash = (v: string) => crypto.createHash('sha256').update(v).digest();
+    if (
+      !secret ||
+      !crypto.timingSafeEqual(hash(sent), hash(`Bearer ${secret}`))
+    )
+      throw new Error403Forbidden('Invalid cron secret');
+
+    const result = await UserService.purgeDeletedUsers();
+    return res.status(200).json(result);
+  });
+
   /**
    * Login/sign up with google oauth
    */
@@ -117,13 +134,17 @@ class UserController {
   });
 
   /**
-   * Logs out a user
+   * Logs out this device, or every device with `everywhere: true`
    */
   static logout = asyncHandler(async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: 'You are not authenticated' });
     }
-    await UserService.invalidateRefreshToken(req.user.id);
+    await UserService.logout(
+      req.user.id,
+      req.cookies.refresh_token,
+      req.body.everywhere === true
+    );
 
     res.clearCookie('access_token', {
       httpOnly: true,

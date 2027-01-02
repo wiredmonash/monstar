@@ -5,14 +5,15 @@ import { provideRouter, Router } from '@angular/router';
 import { ClickBurstComponent } from '@layout/click-burst/click-burst.component';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { NavbarComponent } from '@layout/navbar/navbar.component';
+import { DEFAULT_TITLE } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
 import { AppComponent } from './app.component';
 
-@Component({ standalone: true, template: '<input />' })
+@Component({ standalone: true, template: '<input [class.drawn]="true" />' })
 class PageComponent {}
 
 describe('AppComponent focus', () => {
-  it('moves to a new page, and stays put when only the query changes', async () => {
+  it('moves to a new page once it is drawn, and stays put when only the query changes', async () => {
     TestBed.overrideComponent(AppComponent, {
       remove: {
         imports: [NavbarComponent, FooterComponent, ClickBurstComponent],
@@ -28,7 +29,6 @@ describe('AppComponent focus', () => {
       ],
     });
     const title = TestBed.inject(Title);
-    const defaultTitle = title.getTitle();
     const page = TestBed.createComponent(AppComponent);
     page.autoDetectChanges();
     const router = TestBed.inject(Router);
@@ -44,11 +44,16 @@ describe('AppComponent focus', () => {
     await router.navigateByUrl('/a?search=fit');
     expect(focused()).toBe('input');
 
+    let drawn: Element | null = null;
+    page.nativeElement.querySelector('main').addEventListener('focus', () => {
+      drawn = page.nativeElement.querySelector('.drawn');
+    });
     await router.navigateByUrl('/b');
     expect(focused()).toBe('main');
+    expect(drawn).not.toBeNull();
     expect(title.getTitle()).toBe('B');
 
     TestBed.inject(SeoService).clear();
-    expect(title.getTitle()).toBe(defaultTitle);
+    expect(title.getTitle()).toBe(DEFAULT_TITLE);
   });
 });

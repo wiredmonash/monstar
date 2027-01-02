@@ -1,72 +1,75 @@
-<div class="changelog-container">
-  <div class="content-wrapper">
-    <h1 class="section-heading">Changelog</h1>
+@for (year of years; track year.year; let newest = $first) {
+  <section class="year">
+    <header>
+      @if (newest) {
+        <h1>Changelog</h1>
+      }
+      <h2>{{ year.year }}</h2>
+      @if (newest) {
+        <svg
+          class="roller"
+          viewBox="-5 8 262 320"
+          preserveAspectRatio="xMidYMax"
+          aria-hidden="true"
+        >
+          <g transform="rotate(5 122 0)">
+            <path d="M22-400h196v500H22z" stroke="none" />
+            <path d="M226 112h26v64H128v28" fill="none" stroke-width="25" />
+            <path
+              d="M226 112h26v64H128v28"
+              fill="none"
+              stroke="#c9cde0"
+              stroke-width="11"
+            />
+            <path d="M106 200h44l-4 106q0 16-18 16t-18-16z" fill="#9466f5" />
+            <path
+              d="M132 204h14l-4 102q0 10-10 12z"
+              fill="#6535c9"
+              stroke="none"
+            />
+            <path d="M128 302h0" stroke-width="16" />
+            <path d="M12 90h18v46H12zm198 0h18v46h-18z" fill="#8f95b2" />
+            <path
+              d="M40 78h160q18 0 18 18v34q0 18-18 18H40q-18 0-18-18V96q0-18 18-18zM30 148v18q0 10 8 10t8-10v-12q0-4 4-4t4 4v2q0 7 6 7t6-7v-8"
+            />
+            <path
+              class="light"
+              d="M26 94q0-12 14-12h160q14 0 14 12zM56-400h5V20h-5zM138-400h5V52h-5zM115 211h6l-1 76h-4z"
+            />
+            <path
+              class="shade"
+              d="M26 132h188q0 12-14 12H40q-14 0-14-12zM46 104h22v5H46zM90 112h30v5H90zM148 102h26v5h-26zM68 121h22v5H68zM126 122h22v5h-22zM178 115h22v5h-22z"
+            />
+          </g>
+        </svg>
+      }
+    </header>
 
-    @if (loading) {
-      <div class="timeline-container">
-        @for (_ of [1, 2, 3]; track $index) {
-          <div class="timeline-item">
-            <div class="timeline-marker"></div>
-            <div class="timeline-content">
-              <div class="skeleton-month-heading">
-                <p-skeleton width="14rem" height="1.75rem" borderRadius="8px" />
-              </div>
-              <div class="skeleton-list">
-                <p-skeleton width="90%" height="1rem" borderRadius="8px" />
-                <p-skeleton width="80%" height="1rem" borderRadius="8px" />
-                <p-skeleton width="85%" height="1rem" borderRadius="8px" />
-              </div>
-            </div>
-          </div>
-        }
-      </div>
-    }
-    @if (error && !loading) {
-      <div class="error-section">
-        <p class="text-white text-center">{{ error }}</p>
-        <button class="retry-btn" (click)="loadChangelog()">Retry</button>
-      </div>
-    }
-    @if (!loading && !error && changelogData) {
-      <div class="timeline-container">
-        @for (yearData of changelogData.records; track yearData.year) {
-          @for (entry of yearData.entries; track $index) {
-            <div class="timeline-item">
-              <div class="timeline-marker"></div>
-              <div class="timeline-content">
-                <h2 class="month-heading">
-                  {{ getMonthHeader(entry, yearData.year) }}
-                </h2>
-
-                @if (isCategorized(entry.content)) {
-                  @for (
-                    category of getCategories(entry.content);
-                    track $index
-                  ) {
-                    <div class="category-section">
-                      <h3 class="category-heading">{{ category }}</h3>
-                      <ul class="changelog-list">
-                        @for (
-                          item of getItems(entry.content, category);
-                          track $index
-                        ) {
-                          <li class="changelog-item">{{ item }}</li>
-                        }
-                      </ul>
-                    </div>
-                  }
-                } @else {
-                  <ul class="changelog-list">
-                    @for (item of getItems(entry.content); track $index) {
-                      <li class="changelog-item">{{ item }}</li>
-                    }
-                  </ul>
-                }
-              </div>
-            </div>
+    @for (month of year.months; track month.name) {
+      <div class="month">
+        <h3>{{ month.name }}</h3>
+        <div class="categories">
+          @for (category of month.categories; track category.id) {
+            <h4>
+              <button #name type="button" [attr.popovertarget]="category.id">
+                <span>{{ category.name }}</span>
+                <sup aria-hidden="true"></sup>
+              </button>
+            </h4>
+            <ul
+              #note
+              popover
+              [id]="category.id"
+              [class.above]="category.above()"
+              (toggle)="category.above.set(fitsOnlyAbove(name, note))"
+            >
+              @for (change of category.changes; track change) {
+                <li>{{ change }}</li>
+              }
+            </ul>
           }
-        }
+        </div>
       </div>
     }
-  </div>
-</div>
+  </section>
+}

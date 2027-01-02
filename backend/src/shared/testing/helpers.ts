@@ -56,7 +56,9 @@ const insertUser = (
     ...extra,
   });
 
-const addUser = async (extra: { admin?: boolean; username?: string } = {}) => {
+const addUser = async (
+  extra: { admin?: boolean; username?: string; deletedAt?: Date } = {}
+) => {
   const id = new mongoose.Types.ObjectId();
   await insertUser(id, `student${id}`, extra);
   return id.toString();
@@ -74,7 +76,6 @@ const insertReview = async (
     title,
     semester: 'S1',
     year: 2024,
-    grade: 'D',
     overallRating: 4,
     relevancyRating: 4,
     facultyRating: 4,

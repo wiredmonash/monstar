@@ -3,22 +3,21 @@
 </button>
 
 <div class="wrapper">
-  <!-- Navbar -->
   <header>
     <app-navbar></app-navbar>
   </header>
 
-  <!-- Main Content -->
   <main #main class="content" tabindex="-1">
     <router-outlet></router-outlet>
   </main>
 
-  <!-- Footer -->
   @if (showFooter) {
     <footer>
       <app-footer></app-footer>
     </footer>
   }
 </div>
+
+<p-toast></p-toast>
 
 <app-click-burst></app-click-burst>

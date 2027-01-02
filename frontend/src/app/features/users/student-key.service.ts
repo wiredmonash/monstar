@@ -1,30 +1,26 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
+import {
+  CIPHER,
+  decryptWith,
+  encode,
+  encryptWith,
+  toBytes,
+  toText,
+} from '@shared/encryption.helper';
 import { environment } from 'environments/environment';
-import { GoogleSignIn, KeyLock } from './student-key.types';
+import { GoogleSignIn, KeyLock, StudentKeySource } from './student-key.types';
+
+export const STUDENT_KEY_SOURCE = new InjectionToken<StudentKeySource>(
+  'Student key source',
+  {
+    factory: () => environment,
+  }
+);
 
 const { subtle } = crypto;
 const LOCK = 'RSA-OAEP';
-const CIPHER = 'AES-GCM';
 const HASH = 'SHA-256';
 const MOST_WAIT = 5000;
-
-const toText = (bytes: ArrayBuffer | Uint8Array) => {
-  const letters = Array.from(new Uint8Array(bytes), (byte) =>
-    String.fromCharCode(byte)
-  );
-  return btoa(letters.join(''))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-};
-
-const toBytes = (text: string) =>
-  Uint8Array.from(
-    atob(text.replaceAll('-', '+').replaceAll('_', '/')),
-    (letter) => letter.charCodeAt(0)
-  );
-
-const encode = (text: string) => new TextEncoder().encode(text);
 
 async function makeLock(secret: string): Promise<KeyLock> {
   const { publicKey, privateKey } = await subtle.generateKey(
@@ -75,6 +71,7 @@ async function keyStore<T>(
 @Injectable({ providedIn: 'root' })
 export class StudentKeyService {
   readonly secret = toText(crypto.getRandomValues(new Uint8Array(32)));
+  private readonly source = inject(STUDENT_KEY_SOURCE);
   private lock?: Promise<KeyLock>;
   private signIn?: GoogleSignIn;
   private readonly keys = new Map<string, CryptoKey>();
@@ -97,18 +94,11 @@ export class StudentKeyService {
   }
 
   async encrypt(userId: string, data: unknown): Promise<string> {
-    const key = await this.getKey(userId);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const text = encode(JSON.stringify(data));
-    const encrypted = await subtle.encrypt({ name: CIPHER, iv }, key, text);
-    return `${toText(iv)}.${toText(encrypted)}`;
+    return encryptWith(await this.getKey(userId), data);
   }
 
   async decrypt(userId: string, encrypted: string): Promise<unknown> {
-    const key = await this.getKey(userId);
-    const [iv, bytes] = encrypted.split('.').map(toBytes);
-    const text = await subtle.decrypt({ name: CIPHER, iv }, key, bytes);
-    return JSON.parse(new TextDecoder().decode(text));
+    return decryptWith(await this.getKey(userId), encrypted);
   }
 
   async forget(userId: string) {
@@ -142,8 +132,19 @@ export class StudentKeyService {
 
   private async fetchKey(signIn: GoogleSignIn): Promise<CryptoKey> {
     const { userId, idToken } = signIn;
+    const key =
+      'localStudentKey' in this.source
+        ? await this.source.localStudentKey(idToken)
+        : await this.requestKey(idToken, this.source.keyServiceUrl);
+    if (this.signIn !== signIn) throw new Error('Signed out in the meantime');
+    this.keys.set(userId, key);
+    await keyStore('readwrite', (keys) => keys.put(key, userId));
+    return key;
+  }
+
+  private async requestKey(idToken: string, url: string): Promise<CryptoKey> {
     const { publicKey, privateKey } = await this.getLock();
-    const response = await fetch(environment.keyServiceUrl, {
+    const response = await fetch(url, {
       method: 'POST',
       body: JSON.stringify({ idToken, publicKey }),
       signal: AbortSignal.timeout(MOST_WAIT),
@@ -151,7 +152,7 @@ export class StudentKeyService {
     if (!response.ok) throw new Error('The key service gave no key');
 
     const { studentKey }: { studentKey: string } = await response.json();
-    const key = await subtle.unwrapKey(
+    return subtle.unwrapKey(
       'raw',
       toBytes(studentKey),
       privateKey,
@@ -160,9 +161,5 @@ export class StudentKeyService {
       false,
       ['encrypt', 'decrypt']
     );
-    if (this.signIn !== signIn) throw new Error('Signed out in the meantime');
-    this.keys.set(userId, key);
-    await keyStore('readwrite', (keys) => keys.put(key, userId));
-    return key;
   }
 }

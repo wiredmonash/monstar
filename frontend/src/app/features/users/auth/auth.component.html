@@ -20,6 +20,7 @@
             <!-- Duplicate for seamless looping -->
             @for (review of state.reviews; track 'second-' + $index) {
               <app-review-card
+                aria-hidden="true"
                 [variant]="'compact'"
                 [review]="review"
                 [unit]="review.unit"
@@ -50,12 +51,12 @@
     <div class="auth-card">
       <div class="mr-auto">
         @if (locked()) {
-          <h3>Sign in once more</h3>
-          <p>To unlock your marks in this browser</p>
+          <h1 class="h3">Sign in once more</h1>
+          <p>To unlock your marks and timetable in this browser</p>
         } @else {
-          <h3>
-            {{ forGrades ? 'Sign in to use Grades' : 'Hi, Wanna sign in?' }}
-          </h3>
+          <h1 class="h3">
+            {{ forPage ? 'Sign in to use ' + forPage : 'Hi, Wanna sign in?' }}
+          </h1>
           <p>Please use your monash student email</p>
         }
       </div>
@@ -71,13 +72,13 @@
 
       <div class="guest-section">
         <p-divider></p-divider>
-        <div
+        <a
+          routerLink="/list"
           class="browse-as-guest-link flex justify-content-center align-items-center gap-2"
-          (click)="onGuestLinkClick()"
         >
           <i class="pi pi-eye-slash"></i>
           <p class="mb-0">Browse as a guest</p>
-        </div>
+        </a>
       </div>
     </div>
   </div>

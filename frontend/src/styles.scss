@@ -22,9 +22,7 @@
 
 html,
 body {
-  // height: 100%;
   overflow-x: hidden;
-  // overflow: hidden;
   background-color: $fg-dark-color;
 
   margin: 0;
@@ -68,6 +66,16 @@ body {
   font-style: normal;
 }
 
+::selection {
+  color: $bg-dark-color;
+  background-color: rgba(#ff5cc8, 0.99);
+  text-shadow: none;
+}
+
+img::selection {
+  background-color: rgba(#ff5cc8, 0.4);
+}
+
 .no-scroll {
   @media (min-height: 641px), (min-width: 1130px) {
     overflow: hidden !important;
@@ -97,7 +105,6 @@ body {
 :root {
   // Colours
   --primary-color: #e288e2;
-  --bg-dark-color: #1e1e1e;
   --fg-dark-color: #2c2c2c;
 
   --bs-link-color-rgb: 110, 168, 254;
@@ -115,6 +122,30 @@ body {
   src: url('../public/fonts/Ryzes.ttf') format('opentype');
   font-weight: normal;
   font-style: normal;
+}
+
+@font-face {
+  font-family: 'Inter Latin';
+  src: url('../public/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'bootstrap-icons-used';
+  src: url('../public/fonts/bootstrap-icons-used.woff2') format('woff2');
+  font-display: block;
+}
+
+:root {
+  --font-family: 'Inter Latin', 'Inter var', sans-serif;
+  font-family: var(--font-family);
+}
+
+@layer bootstrap {
+  .bi::before {
+    font-family: 'bootstrap-icons-used', 'bootstrap-icons' !important;
+  }
 }
 
 /** 

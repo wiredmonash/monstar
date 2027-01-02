@@ -1,13 +1,14 @@
-import { CommonModule, UpperCasePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
+  Injector,
   Input,
-  NgZone,
   OnInit,
   ViewChild,
 } from '@angular/core';
@@ -15,23 +16,16 @@ import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { firstSemesterOf, isNewUnit, isTakeTwo } from '../new-unit.helper';
+import { overallRatingOf, starsOf } from '../overall-rating.helper';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
 
-let unmeasured: UnitCardComponent[] = [];
-
 @Component({
   selector: 'app-unit-card',
   standalone: true,
-  imports: [
-    UpperCasePipe,
-    TruncatePipe,
-    TooltipModule,
-    CommonModule,
-    RouterLink,
-    TagModule,
-  ],
+  imports: [TruncatePipe, TooltipModule, CommonModule, RouterLink, TagModule],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,9 +33,6 @@ let unmeasured: UnitCardComponent[] = [];
 export class UnitCardComponent implements OnInit, AfterViewInit {
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
-
-  // Loading state of the card
-  loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
   @Input() unit: UnitCardData | undefined;
@@ -80,7 +71,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   };
 
   private cdr = inject(ChangeDetectorRef);
-  private zone = inject(NgZone);
+  private injector = inject(Injector);
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -89,15 +80,14 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    if (unmeasured.push(this) > 1) return;
-    this.zone.runOutsideAngular(() =>
-      requestAnimationFrame(() => {
-        const cards = unmeasured;
-        unmeasured = [];
-        cards
-          .filter((card) => card.overflows())
-          .forEach((card) => card.hideOverflow());
-      })
+    afterNextRender(
+      {
+        earlyRead: () => this.overflows(),
+        write: (overflows) => {
+          if (overflows) this.hideOverflow();
+        },
+      },
+      { injector: this.injector }
     );
   }
 
@@ -169,21 +159,39 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
 
   /* -------------------------- Basic helper methods -------------------------- */
 
+  get overall() {
+    return overallRatingOf(this.unit!);
+  }
+
   get stars(): string[] {
-    const rating = this.unit!.avgOverallRating;
-    return [1, 2, 3, 4, 5].map((star) =>
-      star <= Math.floor(rating)
-        ? 'star-fill'
-        : star <= Math.ceil(rating)
-          ? 'star-half'
-          : 'star'
-    );
+    return starsOf(this.overall.average);
+  }
+
+  get isNew() {
+    return isNewUnit(this.unit!);
+  }
+
+  get isTakeTwo() {
+    return isTakeTwo(this.unit!);
+  }
+
+  takeTwoText() {
+    const older = this.unit?.tookOver?.from ?? [];
+    const [first, second] = older.map((code) => code.toUpperCase());
+    const others = older.length > 2 ? `${older.length - 1} others` : second;
+    return `Took over from ${first}${others ? ` and ${others}` : ''}`;
+  }
+
+  newUnitText() {
+    const semester = firstSemesterOf(this.offerings);
+    return `New in ${semester ? `semester ${semester}, ` : ''}${this.unit?.newIn}`;
   }
 
   getReviewsText(): string {
-    return this.unit!.reviews.length > 1
-      ? this.unit!.reviews.length + ' reviews'
-      : this.unit!.reviews.length > 0
+    const { count } = this.overall;
+    return count > 1
+      ? count + ' reviews'
+      : count > 0
         ? '1 review'
         : 'No reviews';
   }

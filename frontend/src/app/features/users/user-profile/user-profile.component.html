@@ -10,7 +10,8 @@
       [logoutStep]="logoutStep()"
       (usernameSaved)="onUsernameSaved($event)"
       (logoutPressed)="logout()"
-      (deleteAccountPressed)="deleteAccount()"
+      (logoutEverywherePressed)="logout(true)"
+      (deleteAccountPressed)="deleteAccount(state.user?._id)"
     />
   } @else {
     <div class="profile-panel-skeleton">
@@ -25,7 +26,7 @@
   }
 
   <!-- Contributions panel RHS -->
-  <div class="right">
+  <div #contributions class="right" tabindex="-1">
     @if (state?.isCurrentUser) {
       <app-grades-summary />
     }
@@ -45,11 +46,9 @@
             <p>{{ review.unit.name }}</p>
           </div>
           <app-review-card
-            class="review"
             [review]="review"
             [unit]="review.unit"
             [variant]="'profile'"
-            (reviewEdited)="onEditReview($event)"
             (reviewDeleted)="onDeleteReview($event)"
           />
         </div>

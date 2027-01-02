@@ -114,7 +114,6 @@ const REVIEW_BODIES = [
 ];
 
 const SEMESTERS = ['First semester', 'Second semester'];
-const GRADES = ['HD', 'HD', 'D', 'D', 'C', 'P', 'N'];
 
 /* --------------------------------- Seeding -------------------------------- */
 async function seed() {
@@ -178,7 +177,6 @@ async function seed() {
           description: pick(REVIEW_BODIES),
           semester: pick(SEMESTERS),
           year: randomInt(2022, 2025),
-          grade: pick(GRADES),
           overallRating,
           // Keep the other ratings within one point of overall so the
           // averages look plausible.

@@ -37,7 +37,9 @@
         >
           <b>{{ unit.code }}</b>
           <span>{{ unit.name || 'Add without a name' }}</span>
-          @if (unit.creditPoints !== null) {
+          @if (unit === adding()) {
+            <i class="pi pi-spin pi-spinner" role="img" aria-label="Adding"></i>
+          } @else if (unit.creditPoints !== null) {
             <small>{{ unit.creditPoints }} cp</small>
           }
         </li>

@@ -54,12 +54,10 @@ describe('UserService session state', () => {
     expect(account()).toBe('');
   });
 
-  it('keeps a session it lost to itself: another tab may still have it', () => {
+  it('tells other tabs that it lost its session, so that they ask the server', () => {
     validateAs('u1');
     service.clearSession();
-    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u1');
-    validateAs('u2');
-    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u2');
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('');
   });
 
   it('leaves no old account behind when the browser will not save', () => {
@@ -132,6 +130,76 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toEqual(user);
   });
 
+  describe('when someone signs in or out while a check is running', () => {
+    const validate = `${v2}/users/validate`;
+    const signIn = `${v2}/users/google/authenticate`;
+    const other = { ...user, _id: 'u2' };
+
+    beforeEach(() =>
+      spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo()
+    );
+
+    it('signs in only after the startup check found another account', async () => {
+      service.checkSession();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectNone(signIn);
+
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('signs in only after the startup check failed', async () => {
+      service.checkSession();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectNone(signIn);
+
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a logout', () => {
+      validateAs(user._id);
+      service.validateSession().subscribe();
+      service.logout().subscribe();
+      httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('ignores an answer that arrives after the account is deleted', () => {
+      validateAs(user._id);
+      service.validateSession().subscribe();
+      service.deleteAccount(user._id).subscribe();
+      httpMock
+        .expectOne(`${v2}/users/delete/${user._id}`)
+        .flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('does not give a new username to another account', async () => {
+      service.updateUsername(user._id, 'renamed').subscribe();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectOne(signIn).flush({ message: '', data: other });
+      await signedIn;
+      httpMock
+        .expectOne(`${v2}/users/update/${user._id}`)
+        .flush({ message: '', username: 'renamed' });
+
+      expect(service.currentUserValue).toEqual(other);
+    });
+  });
+
   it('clears current user on logout', () => {
     service.validateSession().subscribe();
     httpMock
@@ -145,6 +213,29 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toBeNull();
   });
 
+  it('deletes the review drafts on logout, unless the user stays signed in', () => {
+    const key = `reviewDraft:${user._id}:fit1045`;
+    const draft = () => localStorage.getItem(key);
+    const logout = (status: number, sessionEnded = false) => {
+      service.validateSession().subscribe();
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: 'Authenticated', data: user });
+      localStorage.setItem(key, '{"title":"Half a review"}');
+
+      service.logout().subscribe({ error: () => undefined });
+      const request = httpMock.expectOne(`${v2}/users/logout`);
+      if (sessionEnded) service.clearSession();
+      expect(draft()).not.toBeNull();
+      request.flush(null, { status, statusText: 'Answer' });
+      return draft();
+    };
+
+    expect(logout(500)).not.toBeNull();
+    expect(logout(401, true)).toBeNull();
+    expect(logout(200)).toBeNull();
+  });
+
   it('deletes the account and clears the current user', () => {
     service.validateSession().subscribe();
     httpMock
@@ -152,11 +243,15 @@ describe('UserService session state', () => {
       .flush({ message: 'Authenticated', data: user });
     expect(service.currentUserValue).toEqual(user);
 
+    const draft = `reviewDraft:${user._id}:fit1045`;
+    localStorage.setItem(draft, '{"title":"Half a review"}');
+
     service.deleteAccount(user._id).subscribe();
     const req = httpMock.expectOne(`${v2}/users/delete/${user._id}`);
     expect(req.request.method).toBe('DELETE');
     req.flush({ message: 'User successfully deleted' });
 
+    expect(localStorage.getItem(draft)).toBeNull();
     expect(service.currentUserValue).toBeNull();
   });
 

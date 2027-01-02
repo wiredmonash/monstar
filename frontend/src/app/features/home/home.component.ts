@@ -1,5 +1,14 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { first, fromEvent, map, startWith } from 'rxjs';
 
 // Constants
 import {
@@ -24,7 +33,10 @@ import { FaqComponent } from './faq/faq.component';
 import { HeroComponent } from './hero/hero.component';
 import { SponsorsComponent } from './sponsors/sponsors.component';
 import { VisibleSlidesDirective } from './visible-slides.directive';
+import { PicnicRugComponent } from '@features/free-time/picnic-rug/picnic-rug.component';
 import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
+import { JobStallsComponent } from '@features/jobs/job-stalls/job-stalls.component';
+import { NewUnitPostersComponent } from '@features/units/new-units/new-unit-posters/new-unit-posters.component';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 
 // Modules
@@ -49,13 +61,24 @@ import { SeoService } from '@shared/seo.service';
     SkeletonModule,
     HeroComponent,
     SponsorsComponent,
+    NewUnitPostersComponent,
     GradeStairsComponent,
+    JobStallsComponent,
+    PicnicRugComponent,
     FaqComponent,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly narrow = matchMedia('(max-width: 440px)');
+  private readonly phone$ = fromEvent(this.narrow, 'change').pipe(
+    startWith(null),
+    map(() => this.narrow.matches)
+  );
+  protected readonly phone = toSignal(this.phone$, { requireSync: true });
+
   // Loading status of popular units fetching
   loading: boolean = true;
 
@@ -88,7 +111,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    this.getPopularUnits();
+    this.phone$
+      .pipe(
+        first((phone) => !phone),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.getPopularUnits());
   }
 
   ngOnDestroy(): void {

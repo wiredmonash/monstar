@@ -11,6 +11,25 @@ const RequisiteSchema = new Schema({
   units: { type: [String], required: false },
 });
 
+const AssessmentSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    type: { type: String, required: true },
+    weight: { type: Number },
+    hurdle: { type: String },
+    offerings: { type: [String], default: undefined },
+  },
+  { _id: false }
+);
+
+const TakeoverSchema = new Schema(
+  {
+    year: { type: Number, required: true },
+    from: { type: [String], required: true },
+  },
+  { _id: false }
+);
+
 const UnitSchema = new Schema({
   unitCode: {
     type: String,
@@ -27,6 +46,7 @@ const UnitSchema = new Schema({
   avgRelevancyRating: { type: Number, default: 0, min: 0, max: 5 },
   avgFacultyRating: { type: Number, default: 0, min: 0, max: 5 },
   avgContentRating: { type: Number, default: 0, min: 0, max: 5 },
+  betterHandbookRatings: { type: [Number], default: undefined },
 
   level: { type: Number, required: true },
   creditPoints: { type: Number, required: true },
@@ -50,6 +70,9 @@ const UnitSchema = new Schema({
       period: { type: String, required: true },
     },
   ],
+  assessments: [AssessmentSchema],
+  elective: { type: String, enum: ['open', 'ask'] },
+  conditions: { type: [String], default: undefined },
 
   // Written by the handbook sync (unitSync.service), never by the app.
   // The handbook year the fields above were last read from
@@ -57,6 +80,9 @@ const UnitSchema = new Schema({
   // No longer in the current handbook
   discontinued: { type: Boolean, default: false },
   handbookChangedAt: { type: Date },
+  newIn: { type: Number },
+  tookOver: { type: TakeoverSchema },
+  replacedBy: { type: [String] },
 
   tags: {
     type: [{ type: String, enum: Object.values(UnitTags) }],

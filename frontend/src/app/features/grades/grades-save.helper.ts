@@ -43,6 +43,12 @@ export const GRADES: SaveKind<GradeRecord> = {
       contentOf,
       prefer,
     });
+    const { items: removed } = mergeLists({
+      base: before.removed,
+      mine: mine.removed,
+      theirs: theirs.removed,
+      keyOf: (code) => code,
+    });
     const setting = <K extends 'targetWam' | 'laterUnits' | 'malaysia'>(
       key: K
     ) => (mine[key] !== before[key] ? mine : theirs)[key];
@@ -53,6 +59,7 @@ export const GRADES: SaveKind<GradeRecord> = {
         targetWam: setting('targetWam'),
         laterUnits: setting('laterUnits'),
         malaysia: setting('malaysia'),
+        removed,
       },
       clashes: units
         .filter(({ id }) => clashes.includes(id))

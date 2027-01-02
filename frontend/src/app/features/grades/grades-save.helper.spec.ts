@@ -114,6 +114,18 @@ describe('merging the grades of two devices', () => {
     });
   });
 
+  it('keeps away what either device removed, but never a mark', () => {
+    const without = (...removed: string[]) => record([], { removed });
+    const merged = (mine: GradeRecord, theirs: GradeRecord) =>
+      GRADES.merge(without('FIT1'), mine, theirs).data;
+    expect(
+      merged(without('FIT1', 'FIT2'), without('FIT1', 'FIT3')).removed
+    ).toEqual(['FIT1', 'FIT2', 'FIT3']);
+    expect(merged(without('FIT1'), without()).removed).toEqual([]);
+    const marked = record([unit('FIT2', { mark: 60 })]);
+    expect(marks(merged(without('FIT2'), marked))).toEqual({ FIT2: 60 });
+  });
+
   it('keeps the settings changed here, and takes the others', () => {
     const mine = record([unit('FIT3')], { targetWam: 60, malaysia: true });
     const theirs = record([unit('FIT4')], { targetWam: 80, laterUnits: 5 });
