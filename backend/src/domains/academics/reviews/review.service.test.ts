@@ -118,14 +118,12 @@ describe(ReviewService.name, () => {
         });
 
       beforeEach(async () => {
-        // The fixtures hold repeat reviews, which would block the index
         await Review.deleteMany({});
         await Review.createIndexes();
       });
       afterEach(() => Review.collection.dropIndexes());
 
       it('should keep one review when two creates overlap', async () => {
-        // Neither request finds the other's review before it saves
         const lookup = vi
           .spyOn(ReviewRepository, 'findByAuthorAndUnit')
           .mockResolvedValue(null);
@@ -142,11 +140,11 @@ describe(ReviewService.name, () => {
         ]);
         const reviews = await Review.find({ author });
         expect(reviews).toHaveLength(1);
-        const user = (await User.findById(author))!;
-        expect(user.reviews.map(String)).toContain(reviews[0].id);
-        const unit = (await Unit.findOne({ unitCode: 'fit5145' }))!;
+        const user = await User.findById(author);
+        expect(user?.reviews.map(String)).toContain(reviews[0].id);
+        const unit = await Unit.findOne({ unitCode: 'fit5145' });
         expect(
-          unit.reviews.filter((r) => r.equals(reviews[0]._id))
+          unit?.reviews.filter((r) => r.equals(reviews[0]._id))
         ).toHaveLength(1);
       });
 

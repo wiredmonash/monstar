@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import type { FilterQuery, Types, UpdateQuery } from 'mongoose';
 
 import { TagManager, UnitRepository } from '@domains/academics/units';
@@ -16,6 +17,8 @@ import {
 
 import ReviewRepository from './review.repository';
 import type { IReview } from './review.types';
+
+const DUPLICATE_KEY = 11000;
 
 // Nothing awaits background notification work, so a failure must be handled here
 const logFailure = async (task: Promise<unknown>) => {
@@ -91,9 +94,11 @@ class ReviewService {
     const review = await ReviewRepository.create({
       ...reviewData,
       unit: unit._id,
-    }).catch((error) => {
-      // An overlapping request saved its review after the check above
-      if (error.code === 11000)
+    }).catch((error: unknown) => {
+      if (
+        error instanceof mongoose.mongo.MongoServerError &&
+        error.code === DUPLICATE_KEY
+      )
         throw new Error409Conflict('You have already reviewed this unit');
       throw error;
     });
