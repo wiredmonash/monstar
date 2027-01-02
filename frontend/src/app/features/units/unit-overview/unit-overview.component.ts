@@ -43,6 +43,7 @@ import { AiOverviewComponent } from './ai-overview/ai-overview.component';
 import { BetterHandbookReviewsComponent } from './better-handbook-reviews/better-handbook-reviews.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { TakeTwoComponent } from './take-two/take-two.component';
+import { UnitFactsComponent } from './unit-facts/unit-facts.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
@@ -61,6 +62,7 @@ const REVIEW_MIN_HEIGHT = 320;
     AiOverviewComponent,
     BetterHandbookReviewsComponent,
     TakeTwoComponent,
+    UnitFactsComponent,
     ToastModule,
     SkeletonModule,
     CommonModule,

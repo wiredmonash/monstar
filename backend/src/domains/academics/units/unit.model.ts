@@ -9,6 +9,7 @@ const UnitTags = {
 const RequisiteSchema = new Schema({
   NumReq: { type: Number, required: false },
   units: { type: [String], required: false },
+  rule: { type: String },
 });
 
 const AssessmentSchema = new Schema(
@@ -18,6 +19,14 @@ const AssessmentSchema = new Schema(
     weight: { type: Number },
     hurdle: { type: String },
     offerings: { type: [String], default: undefined },
+  },
+  { _id: false }
+);
+
+const ClassSchema = new Schema(
+  {
+    type: { type: String, required: true },
+    hours: { type: Number, required: true },
   },
   { _id: false }
 );
@@ -71,6 +80,7 @@ const UnitSchema = new Schema({
     },
   ],
   assessments: [AssessmentSchema],
+  classes: [ClassSchema],
   elective: { type: String, enum: ['open', 'ask'] },
   conditions: { type: [String], default: undefined },
 
@@ -82,6 +92,8 @@ const UnitSchema = new Schema({
   newIn: { type: Number },
   tookOver: { type: TakeoverSchema },
   replacedBy: { type: [String] },
+  knownPrerequisites: { type: [String] },
+  leadsTo: { type: [String] },
 
   tags: {
     type: [{ type: String, enum: Object.values(UnitTags) }],

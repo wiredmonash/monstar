@@ -1,3 +1,4 @@
+import { inOrder, taskFrom } from '../../engine/tasks';
 import { IElective } from '../../unit.schema';
 import {
   Choices,
@@ -9,7 +10,6 @@ import {
   WayBack,
 } from '../electives.types';
 import { TIMES } from './choices';
-import { inOrder, taskFrom } from './tasks';
 
 const plainName = (name: string) =>
   name

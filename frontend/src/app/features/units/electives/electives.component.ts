@@ -14,6 +14,7 @@ import { ActivatedRoute, Router, Scroll } from '@angular/router';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { filter, take } from 'rxjs';
+import { KINDS } from '../engine/tasks';
 import { ElectiveWallComponent } from './elective-wall/elective-wall.component';
 import { META_ELECTIVES } from './electives.seo';
 import { ElectivesService } from './electives.service';
@@ -32,7 +33,6 @@ import {
   thatFit,
   waysBack,
 } from './engine/find-electives';
-import { KINDS } from './engine/tasks';
 
 @Component({
   selector: 'app-electives',
