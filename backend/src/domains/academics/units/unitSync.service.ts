@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'util';
+
 import type { AnyBulkWriteOperation } from 'mongoose';
 
 import Unit from './unit.model';
@@ -97,6 +99,23 @@ class UnitSyncService {
     conditions: unit.conditions ?? [],
   });
 
+  static hasChanged = (scraped: object, stored: object) => {
+    const ignored = [
+      '_id',
+      'unitCode',
+      'discontinued',
+      'handbookYear',
+      'tookOver',
+    ];
+    const plain = (fields: object) =>
+      JSON.parse(
+        JSON.stringify(fields, (key, value) =>
+          ignored.includes(key) ? undefined : value
+        )
+      );
+    return !isDeepStrictEqual(plain(scraped), plain(stored));
+  };
+
   private static findNewUnits = (
     scraped: Record<string, ScrapedUnit>,
     gone: { name: string }[]
@@ -193,7 +212,10 @@ class UnitSyncService {
     }));
     const inHandbook = new Map(units.map(({ code, unit }) => [code, unit]));
 
-    const existing = await Unit.find({}, 'unitCode name discontinued tookOver')
+    const existing = await Unit.find(
+      {},
+      'unitCode discontinued tookOver name level creditPoints school academicOrg scaBand offerings requisites assessments classes elective conditions'
+    )
       .lean()
       .exec();
     const current = existing.filter((unit) => !unit.discontinued);
@@ -203,7 +225,7 @@ class UnitSyncService {
           `${current.length} current ones. Refusing to sync.`
       );
     }
-    const known = new Set(existing.map((unit) => unit.unitCode));
+    const known = new Map(existing.map((unit) => [unit.unitCode, unit]));
     const gone = existing.filter((unit) => !inHandbook.has(unit.unitCode));
     const newUnits = this.findNewUnits(scraped, gone);
     const takeovers = this.findTakeovers(scraped, gone);
@@ -227,23 +249,31 @@ class UnitSyncService {
         .map(([code]) => code),
     });
 
+    const now = new Date();
     const operations: AnyBulkWriteOperation[] = [
-      ...units.map(({ code, unit }) => ({
-        updateOne: {
-          filter: { unitCode: code },
-          update: {
-            $set: {
-              ...this.toHandbookFields(unit),
-              knownPrerequisites: prerequisitesOf(unit).filter(isKnown),
-              newIn: newUnits.has(code) ? unit.handbook_year : null,
-              ...linksOf(code),
-              discontinued: false,
+      ...units.map(({ code, unit }) => {
+        const fields = this.toHandbookFields(unit);
+        const stored = known.get(code);
+        const changed =
+          !stored || stored.discontinued || this.hasChanged(fields, stored);
+        return {
+          updateOne: {
+            filter: { unitCode: code },
+            update: {
+              $set: {
+                ...fields,
+                knownPrerequisites: prerequisitesOf(unit).filter(isKnown),
+                newIn: newUnits.has(code) ? unit.handbook_year : null,
+                ...linksOf(code),
+                discontinued: false,
+                ...(changed && { handbookChangedAt: now }),
+              },
             },
+            upsert: true,
           },
-          upsert: true,
-        },
-      })),
-      ...gone.map(({ unitCode }) => ({
+        };
+      }),
+      ...gone.map(({ unitCode, discontinued }) => ({
         updateOne: {
           filter: { unitCode },
           update: {
@@ -252,6 +282,7 @@ class UnitSyncService {
               newIn: null,
               ...linksOf(unitCode),
               discontinued: true,
+              ...(!discontinued && { handbookChangedAt: now }),
             },
           },
         },

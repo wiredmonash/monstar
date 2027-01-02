@@ -89,6 +89,7 @@ const UnitSchema = new Schema({
   handbookYear: { type: Number },
   // No longer in the current handbook
   discontinued: { type: Boolean, default: false },
+  handbookChangedAt: { type: Date },
   newIn: { type: Number },
   tookOver: { type: TakeoverSchema },
   replacedBy: { type: [String] },

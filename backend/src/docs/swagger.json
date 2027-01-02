@@ -2151,6 +2151,19 @@
                 }
               }
             },
+            "handbookChangedAt": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "string"
+                },
+                "format": {
+                  "type": "string",
+                  "example": "date-time"
+                }
+              }
+            },
             "newIn": {
               "type": "object",
               "properties": {

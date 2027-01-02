@@ -2,74 +2,38 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://monstar.wired.org.au/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1</priority>
-    <lastmod>2026-03-03</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/list</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2026-03-03</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/electives</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/new-units</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2027-01-02</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/jobs</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/jobs/paid</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/jobs/volunteering</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/jobs/student-teams</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-    <lastmod>2026-03-03</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/changelog</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/privacy</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://monstar.wired.org.au/terms-and-conditions</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-    <lastmod>2026-03-03</lastmod>
   </url>
 </urlset>
