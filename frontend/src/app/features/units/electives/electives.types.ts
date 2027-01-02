@@ -1,17 +1,4 @@
-export type TaskKind =
-  | 'exam'
-  | 'test'
-  | 'writing'
-  | 'project'
-  | 'presenting'
-  | 'exercise';
-
-export interface Task {
-  kind: TaskKind;
-  name: string;
-  weight: number;
-  hurdle: boolean;
-}
+import { Task } from '../engine/tasks.types';
 
 export type LeftOut = 'exams' | 'tests' | 'hurdles';
 export type Time = 'semester-1' | 'semester-2' | 'summer' | 'winter';

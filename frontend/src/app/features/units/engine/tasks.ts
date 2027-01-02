@@ -1,5 +1,5 @@
-import { IAssessment } from '../../unit.schema';
-import { Task, TaskKind } from '../electives.types';
+import { IAssessment } from '../unit.schema';
+import { Task, TaskKind } from './tasks.types';
 
 export const KINDS: { kind: TaskKind; label: string }[] = [
   { kind: 'exam', label: 'Exams' },

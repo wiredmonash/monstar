@@ -69,6 +69,29 @@ describe('UnitOverviewComponent and its reviews', () => {
     expect(toast()).toContain('Review not deleted');
   });
 
+  it('shows what the handbook says, until the unit leaves the handbook', () => {
+    const facts = (discontinued: boolean) => {
+      unit.next({
+        unitCode: 'fit1045',
+        reviews: [],
+        requisites: {
+          permission: false,
+          prohibitions: [],
+          corequisites: [],
+          prerequisites: [],
+          cpRequired: 0,
+        },
+        handbookYear: 2027,
+        discontinued,
+      });
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('app-unit-facts');
+    };
+
+    expect(facts(false)).not.toBeNull();
+    expect(facts(true)).toBeNull();
+  });
+
   it('asks for the first review of a new unit', () => {
     const newIn = new Date().getFullYear();
     unit.next({

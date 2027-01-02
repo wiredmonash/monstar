@@ -60,6 +60,23 @@ describe('NavbarComponent', () => {
     expect(await visit('/?from=instagram')).toEqual([undefined, true]);
   });
 
+  it('marks the page in the rail too, also one the bar has no link to', async () => {
+    setUp();
+    const { fixture } = draw();
+    const rail: HTMLElement =
+      fixture.nativeElement.querySelector('.rail-links');
+    const visit = async (url: string) => {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+      return rail.querySelector('[aria-current]')?.textContent?.trim();
+    };
+
+    expect(await visit('/unit/FIT2004')).toBe('Units');
+    expect(await visit('/about')).toBe('Contributions');
+    expect(await visit('/?from=instagram')).toBe('Home');
+    expect(await visit('/user/anika')).toBeUndefined();
+  });
+
   for (const [url, page, home] of [
     ['/unit/FIT2004', 'Units', false],
     ['', undefined, true],
@@ -97,21 +114,14 @@ describe('NavbarComponent', () => {
     setUp();
     TestBed.inject(UserService).checkSession();
     const { fixture, bar } = draw();
-    fixture.componentInstance.sidebarExpanded.set(true);
-    fixture.detectChanges();
-    const offers = () => [
-      bar.querySelector('.end')?.textContent,
-      fixture.nativeElement
-        .querySelector('.sidebar-rail .avatar')
-        .checkVisibility({ visibilityProperty: true }),
-    ];
-    expect(offers()).toEqual(['', false]);
+    const offers = () => bar.querySelector('.end')?.textContent;
+    expect(offers()).toBe('');
 
     TestBed.inject(HttpTestingController)
       .expectOne((req) => req.url.endsWith('/users/validate'))
       .flush({ message: 'Not authenticated', data: null });
     fixture.detectChanges();
-    expect(offers()).toEqual(['Sign in', true]);
+    expect(offers()).toBe('Sign in');
   });
 
   it('keeps "Clear all" in reach when clearing notifications fails', () => {

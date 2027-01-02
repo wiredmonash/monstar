@@ -22,7 +22,7 @@
       @for (link of pageLinks; track link.route) {
         <a
           [routerLink]="link.route"
-          [attr.aria-current]="link === currentLink() || null"
+          [attr.aria-current]="link.route === currentRoute() || null"
           >{{ link.label }}</a
         >
       }
@@ -69,7 +69,7 @@
     aria-label="MonSTAR menu"
     [attr.aria-expanded]="sidebarExpanded()"
     (click)="toggleSidebar()"
-    class="rail-item rail-toggle text-700 hover:surface-100 transition-duration-150 transition-colors p-ripple prevent-select"
+    class="rail-toggle p-ripple prevent-select"
     pTooltip="Sidebar (CTRL + S)"
     tooltipPosition="right"
     [tooltipDisabled]="sidebarExpanded()"
@@ -81,33 +81,8 @@
         [class.pi-times]="sidebarExpanded()"
       ></i>
     </span>
-    <span class="rail-label sidebar-title font-semibold text-2xl">MonSTAR</span>
+    <span class="rail-label sidebar-title">Mon<span>STAR</span></span>
   </button>
-
-  <!-- User Profile -->
-  <hr class="mx-2 border-top-1 border-none surface-border" />
-  <button
-    pRipple
-    type="button"
-    [style.visibility]="sessionChecked() ? null : 'hidden'"
-    (click)="closeSidebar(); clickedProfileIcon()"
-    class="rail-item text-700 hover:surface-100 transition-duration-150 transition-colors p-ripple"
-    [pTooltip]="user()?.username || 'Login (Guest)'"
-    tooltipPosition="right"
-    [tooltipDisabled]="sidebarExpanded()"
-  >
-    <span class="rail-icon">
-      <img
-        [src]="user()?.profileImg || defaultProfileImg"
-        alt=""
-        class="avatar"
-      />
-    </span>
-    <span class="rail-label font-bold">{{
-      user()?.username || 'Login (Guest)'
-    }}</span>
-  </button>
-  <hr class="mx-2 border-top-1 border-none surface-border" />
 
   <!-- MAIN LINKS -->
   <nav class="rail-links" aria-label="Pages">
@@ -116,13 +91,15 @@
         pRipple
         [routerLink]="link.route"
         (click)="leaveRail()"
-        class="rail-item text-700 hover:surface-100 transition-duration-150 transition-colors p-ripple"
+        class="rail-item transition-duration-150 transition-colors p-ripple"
+        [class.starts-group]="link.startsGroup"
+        [attr.aria-current]="link.route === currentRoute() || null"
         [pTooltip]="link.label"
         tooltipPosition="right"
         [tooltipDisabled]="sidebarExpanded()"
       >
         <span class="rail-icon"><i [class]="link.icon"></i></span>
-        <span class="rail-label font-medium">{{ link.label }}</span>
+        <span class="rail-label">{{ link.label }}</span>
       </a>
     }
   </nav>

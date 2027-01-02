@@ -32,6 +32,10 @@ contexts:
         definition: A unit that must be completed before commencing another.
         examples:
           - To start FIT1008, you must first complete FIT1045.
+      - name: leads to
+        definition: The units that name a unit in their prerequisites. It is the other direction of a prerequisite.
+        examples:
+          - FIT2014 leads to FIT3185.
       - name: corequisite
         definition: Similar to prerequisites but you're allowed to also take the unit concurrently, not just beforehand.
         examples:

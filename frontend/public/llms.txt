@@ -20,5 +20,5 @@ Ratings and reviews come from students. The Monash University handbook is the of
 
 Every unit has its own pages, addressed by its unit code in lowercase. Replace `<unitcode>` with a code such as `fit2014`.
 
-- [Unit page, `/unit/<unitcode>`](https://monstar.wired.org.au/unit/fit2014): The unit's name, average ratings out of 5 (overall, enjoyment, simplicity and usefulness) and student reviews. Some units also have an AI-generated overview. Units that have left the handbook stay listed and are marked "No longer in the handbook".
+- [Unit page, `/unit/<unitcode>`](https://monstar.wired.org.au/unit/fit2014): The unit's name, average ratings out of 5 (overall, enjoyment, simplicity and usefulness) and student reviews. From the handbook, it has what each task counts for, the hours of each class, semesters and campuses, prerequisites and the units it leads to. Some units also have an AI-generated overview. Units that have left the handbook stay listed and are marked "No longer in the handbook".
 - [Unit map, `/map/<unitcode>`](https://monstar.wired.org.au/map/fit2014): A graph of the unit's prerequisites and the units that require it, with its credit points.

@@ -1,0 +1,17 @@
+@mixin kinds {
+  @each $kind,
+    $colour
+      in (
+        exam: #ff8abb,
+        test: #ffdc73,
+        writing: #b5a4ff,
+        project: #8ce8c0,
+        presenting: #ffa577,
+        exercise: #93d2ff
+      )
+  {
+    .#{$kind} {
+      --brick: #{$colour};
+    }
+  }
+}
