@@ -94,7 +94,16 @@ compose.yaml hardcodes ports 4200/8080, so an agent-launched compose project col
 
 ## Vercel Previews Use the Development Database
 
-Every pushed branch can get a Vercel preview. Previews run on the shared `dev_test` database and have no production secrets, so when a change needs a new secret in Vercel, ask the user to add it for Production only.
+Vercel allows 100 deployments a day, skipped builds included, so only `main` and branches named `preview/<name>` deploy.
+
+- If someone will have to look at the change in a browser, name the branch `preview/<name>` from the start. Every push to it uses a deployment, so push when there is something new to look at, not after every commit.
+- Give any other branch a normal name. If it needs a preview after all, push a new commit with the same files, because Vercel ignores a commit it has already seen on another branch. Delete the extra branch after the merge.
+
+```
+git push -f origin "$(git commit-tree 'HEAD^{tree}' -p HEAD -m preview):refs/heads/preview/<name>"
+```
+
+Previews run on the shared `dev_test` database and have no production secrets, so when a change needs a new secret in Vercel, ask the user to add it for Production only.
 
 ## Frontend Is Angular 18
 
