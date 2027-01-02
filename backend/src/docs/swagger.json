@@ -2201,27 +2201,6 @@
                 }
               }
             },
-            "grade": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "example": "string"
-                },
-                "enum": {
-                  "type": "array",
-                  "example": [
-                    "HD",
-                    "D",
-                    "C",
-                    "P",
-                    "N",
-                    null
-                  ],
-                  "items": {}
-                }
-              }
-            },
             "overallRating": {
               "type": "object",
               "properties": {

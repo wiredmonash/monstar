@@ -1,4 +1,4 @@
-import { Grade, Semester } from '@features/units/enums';
+import { Semester } from '@features/units/enums';
 import { IUnit } from '@features/units/unit.schema';
 import { IUser } from '@features/users/user.schema';
 
@@ -7,7 +7,6 @@ interface BaseReview {
   title: string;
   description: string;
   semester: Semester;
-  grade: Grade | null;
   year: number;
 
   overallRating: number;
