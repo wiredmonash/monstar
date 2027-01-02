@@ -1,6 +1,7 @@
 import { loadPageAssets } from '@shared/page-assets.helper';
 
 const PICTURES = [
+  'hero/campus.svg',
   'hero/trail.svg',
   'hero/star-trail.svg',
   'hero/star.svg',
