@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { v2 as cloudinary } from 'cloudinary';
 import mongoose from 'mongoose';
 
 import { Review } from '@domains/academics/reviews';
@@ -430,15 +431,36 @@ describe(UserService.name, () => {
       expect(await savedMarks(author)).toBeNull();
     });
 
+    it('takes the votes back and deletes the picture once when two purges overlap', async () => {
+      const { author, likedA, dislikedB } = await seedAuthorWithActivity();
+      await User.updateOne(
+        { _id: author._id },
+        { profileImg: 'https://res.cloudinary.com/demo/user_avatars/old.png' }
+      );
+      await deleteAndExpire(author);
+      const destroy = vi
+        .spyOn(cloudinary.uploader, 'destroy')
+        .mockResolvedValue({ result: 'ok' });
+
+      await Promise.all([
+        UserService.purgeDeletedUsers(),
+        UserService.purgeDeletedUsers(),
+      ]);
+
+      expect((await Review.findById(likedA._id))?.likes).toBe(0);
+      expect((await Review.findById(dislikedB._id))?.dislikes).toBe(0);
+      expect(destroy).toHaveBeenCalledExactlyOnceWith('user_avatars/old');
+    });
+
     it('spares an account that was restored while the purge was running', async () => {
       const { author } = await seedAuthorWithActivity();
       const marks = await savedMarks(author);
       await deleteAndExpire(author);
-      const listed = await UserRepository.findDeletedBefore(new Date());
-      await UserRepository.restoreById(author._id);
-      vi.spyOn(UserRepository, 'findDeletedBefore').mockResolvedValueOnce(
-        listed
-      );
+      const startSession = mongoose.startSession.bind(mongoose);
+      vi.spyOn(mongoose, 'startSession').mockImplementationOnce(async () => {
+        await UserRepository.restoreById(author._id);
+        return startSession();
+      });
 
       await UserService.purgeDeletedUsers();
 

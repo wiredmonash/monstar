@@ -111,7 +111,13 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
   const session = await mongoose.startSession();
 
   try {
-    await session.withTransaction(async () => {
+    const erased = await session.withTransaction(async () => {
+      const { deletedCount } = await User.deleteOne(
+        { _id: user._id, deletedAt: user.deletedAt },
+        { session }
+      );
+      if (!deletedCount) return false;
+
       console.log(`[User] Starting deletion process for user: ${user._id}`);
 
       // Get all reviews by this user
@@ -160,10 +166,11 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
       ).session(session);
 
       console.log(`[User] Updated reviews' likes/dislikes`);
+      return true;
     });
 
     // Handle profile image deletion
-    if (user.profileImg) {
+    if (erased && user.profileImg) {
       try {
         const result = await destroyByUrl(user.profileImg, 'user_avatars');
         if (result.result !== 'ok') {
