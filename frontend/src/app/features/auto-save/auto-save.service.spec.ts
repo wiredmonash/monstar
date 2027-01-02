@@ -62,6 +62,11 @@ describe('AutoSaveService', () => {
       .flush({ version, data: data && locked(userId, data) });
     tick();
   };
+  const otherTab = (account: string) => {
+    localStorage.setItem(ACCOUNT_KEY, account);
+    const event = { key: ACCOUNT_KEY, newValue: account };
+    window.dispatchEvent(new StorageEvent('storage', event));
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -170,27 +175,38 @@ describe('AutoSaveService', () => {
     const save = saves.open(kind);
     load('ann', 1, { FIT1: 70 });
     for (const account of ['', 'bob']) {
-      localStorage.setItem(ACCOUNT_KEY, account);
-      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      otherTab(account);
       expect(save.data()).withContext(account).toBeNull();
     }
   }));
 
-  it('hides the marks when it slept while another tab signed out', fakeAsync(() => {
-    arriveAs('ann');
+  it('hides the marks until the server says whose they are', fakeAsync(() => {
+    const answer = () =>
+      http
+        .expectOne(`${environment.apiV2Url}/users/validate`)
+        .flush({ message: '', data: { _id: 'ann' } });
+    const sleepWhileSignedOut = () => {
+      localStorage.setItem(ACCOUNT_KEY, '');
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    users.checkSession();
+    answer();
     const save = saves.open(kind);
     load('ann', 1, { FIT1: 70 });
-    localStorage.setItem(ACCOUNT_KEY, '');
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(save.data()).toBeNull();
+    for (const hearOfIt of [() => otherTab(''), sleepWhileSignedOut]) {
+      hearOfIt();
+      expect(save.data()).toBeNull();
+      answer();
+      load('ann', 1, { FIT1: 70 });
+      expect(save.data()).toEqual({ FIT1: 70 });
+    }
   }));
 
   it('shows the marks again once the student signs back in', fakeAsync(() => {
     arriveAs('ann');
     const save = saves.open(kind);
     load('ann', 1, { FIT1: 70 });
-    localStorage.setItem(ACCOUNT_KEY, '');
-    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+    otherTab('');
     expect(save.status()).toBe('signedOut');
 
     users.googleAuthenticate('token').subscribe();
@@ -263,6 +279,23 @@ describe('AutoSaveService', () => {
       expect(leftover()).toBeNull();
     }));
 
+    it('keeps showing them when the student comes back and it still fails', fakeAsync(() => {
+      users.checkSession();
+      fail();
+      leave({ FIT1: 70 });
+      const save = saves.open(kind);
+      fail();
+      tick();
+      document.dispatchEvent(new Event('visibilitychange'));
+      tick();
+      const checks = http.match(check);
+      expect(checks.length).toBe(2);
+      checks.forEach((each) => each.error(new ProgressEvent('error')));
+      tick();
+      expect(save.data()).toEqual({ FIT1: 70 });
+      saves.forget('ann');
+    }));
+
     it('loads them at once when the student signs in again', fakeAsync(() => {
       const save = saves.open(kind);
       fail();
@@ -294,10 +327,10 @@ describe('AutoSaveService', () => {
       const save = saves.open(kind);
       fail();
       tick();
-      localStorage.setItem(ACCOUNT_KEY, '');
-      window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNT_KEY }));
+      otherTab('');
       expect(save.status()).toBe('signedOut');
       expect(save.data()).toBeNull();
+      answer().flush({ message: '', data: null });
     }));
   });
 
@@ -461,6 +494,16 @@ describe('AutoSaveService', () => {
       keyGone.next();
       tick();
       expect(forgotten).toHaveBeenCalled();
+    }));
+
+    it('does not call an edit sent while another tab may have ended the session', fakeAsync(() => {
+      arriveAs('ann');
+      saves.open(kind);
+      load('ann', 2, {});
+      leave({ FIT1: 70 });
+      otherTab('');
+      expect(flushed(() => undefined)).toBeFalse();
+      expect(leftover()).not.toBeNull();
     }));
   });
 });

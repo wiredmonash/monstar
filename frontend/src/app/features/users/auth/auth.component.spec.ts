@@ -4,7 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { ReviewService } from '@features/reviews/review.service';
-import { defer, Observable, of, Subject, throwError } from 'rxjs';
+import {
+  BehaviorSubject,
+  defer,
+  Observable,
+  of,
+  Subject,
+  throwError,
+} from 'rxjs';
 import { StudentKeyService } from '../student-key.service';
 import { UserService } from '../user.service';
 import { AuthGoogleButtonComponent } from './auth-google-button/auth-google-button.component';
@@ -12,6 +19,8 @@ import { GoogleAuthButtonService } from './auth-google-button/google-auth-button
 import { AuthComponent } from './auth.component';
 
 describe('AuthComponent', () => {
+  const sessionAnswered$ = new BehaviorSubject<boolean | undefined>(true);
+
   function create(answer: Observable<object>, userId?: string, hasKey = false) {
     TestBed.configureTestingModule({
       imports: [AuthComponent, NoopAnimationsModule],
@@ -20,7 +29,11 @@ describe('AuthComponent', () => {
         { provide: ReviewService, useValue: { getMostLiked: () => of([]) } },
         {
           provide: UserService,
-          useValue: { getId: () => userId, googleAuthenticate: () => answer },
+          useValue: {
+            getId: () => userId,
+            googleAuthenticate: () => answer,
+            sessionAnswered$,
+          },
         },
         { provide: StudentKeyService, useValue: { has: async () => hasKey } },
         {
@@ -157,6 +170,18 @@ describe('AuthComponent', () => {
     fixture.detectChanges();
     expect(nativeElement.textContent).toContain(reason);
     expect(nativeElement.textContent).not.toContain('Wanna sign in?');
+  });
+
+  it('says so too when it opens before the session check has ended', async () => {
+    sessionAnswered$.next(undefined);
+    const fixture = create(of({}));
+    spyOn(TestBed.inject(UserService), 'getId').and.returnValue('ann');
+    sessionAnswered$.next(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'To unlock your marks and timetable in this browser'
+    );
   });
 
   it('does not talk of locked marks when this browser has the key', async () => {

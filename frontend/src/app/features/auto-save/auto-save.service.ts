@@ -3,15 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { StudentKeyService } from '@features/users/student-key.service';
 import { ACCOUNT_KEY, UserService } from '@features/users/user.service';
 import { environment } from 'environments/environment';
-import {
-  combineLatest,
-  distinctUntilChanged,
-  filter,
-  firstValueFrom,
-  map,
-  Observable,
-  timeout,
-} from 'rxjs';
+import { firstValueFrom, Observable, timeout } from 'rxjs';
 import { AutoSave, readUnsent, remove, unsentKey } from './auto-save';
 import { Known, SaveApi, SaveKind, SaveName } from './auto-save.types';
 
@@ -61,16 +53,10 @@ export class AutoSaveService {
   };
 
   constructor() {
-    combineLatest([this.users.currentUser$, this.users.sessionAnswered$])
-      .pipe(
-        filter(([, answered]) => !!answered),
-        map(([user]) => user?._id ?? null),
-        distinctUntilChanged()
-      )
-      .subscribe((userId) => {
-        this.account = userId;
-        this.switchAll();
-      });
+    this.users.confirmedAccount$.subscribe((userId) => {
+      this.account = userId;
+      this.switchAll();
+    });
     window.addEventListener('storage', (event) => {
       if (event.key === ACCOUNT_KEY) this.switchAll();
       else this.opened.forEach((save) => save.followTab(event));
@@ -96,9 +82,12 @@ export class AutoSaveService {
     const userId = this.users.getId();
     if (!userId) return true;
     const sent = await Promise.all(
-      NAMES.map(
-        (name) => this.opened.get(name)?.flush() ?? this.sendRaw(userId, name)
-      )
+      NAMES.map((name) => {
+        const save = this.opened.get(name);
+        return save && this.account === userId
+          ? save.flush()
+          : this.sendRaw(userId, name);
+      })
     );
     return sent.every(Boolean);
   }
@@ -170,10 +159,8 @@ export class AutoSaveService {
   }
 
   private stillSignedIn(): string | null {
-    const last = this.users.lastAccount;
-    const { account = last } = this;
-    const isLast = last === null || last === account;
-    return (isLast && account) || null;
+    const { account = this.users.lastAccount } = this;
+    return account || null;
   }
 
   private url(userId: string, name: SaveName) {

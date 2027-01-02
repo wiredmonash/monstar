@@ -83,6 +83,9 @@ export class UserProfileComponent {
       )
     ),
     this.refreshReviews$,
+    this.userService.sessionAnswered$.pipe(
+      first((answered) => answered !== undefined)
+    ),
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
     switchMap(([params, currUser]) => {
@@ -188,7 +191,8 @@ export class UserProfileComponent {
     this.logoutStep.set('Saving your marks…');
     const userId = this.userService.getId();
     const saved = await this.saves.flush();
-    if (!this.userService.getId() && !this.losesUnsaved) {
+    if (this.userService.getId() !== userId) {
+      if (userId && this.losesUnsaved) await this.saves.forget(userId);
       await this.router.navigate(['/']);
       return;
     }
@@ -226,8 +230,7 @@ export class UserProfileComponent {
     });
   }
 
-  deleteAccount() {
-    const userId = this.userService.getId();
+  deleteAccount(userId = this.userService.getId()) {
     if (!userId) return;
 
     this.userService.deleteAccount(userId).subscribe({

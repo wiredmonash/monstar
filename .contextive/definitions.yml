@@ -142,6 +142,10 @@ contexts:
         definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
         examples:
           - Signing in on a phone leaves the session on the laptop alone.
+      - name: confirmed account
+        definition: The account that the server says this browser is signed in to. Another tab's sign-in or sign-out puts it in doubt until the server has answered.
+        examples:
+          - After another tab signs out, this tab hides the marks until it has a confirmed account again.
       - name: place
         definition: Somewhere a Monash student can work, volunteer or join, such as a student team or a campus employer. The jobs page has one flyer for each place, with its roles as tear-off tabs.
         examples:
