@@ -1,7 +1,11 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
@@ -28,6 +32,7 @@ describe('UnitOverviewComponent and its reviews', () => {
     TestBed.configureTestingModule({
       imports: [UnitOverviewComponent, NoopAnimationsModule],
       providers: [
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -77,5 +82,24 @@ describe('UnitOverviewComponent and its reviews', () => {
     const page: HTMLElement = fixture.nativeElement;
     expect(page.textContent).toContain('The first review cuts the ribbon');
     expect(page.textContent).not.toContain('No reviews for this unit');
+  });
+
+  it('points to the older unit until someone reviews the newer one', () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = (changes: Partial<IUnitDeeplyPopulated>) => {
+      unit.next({
+        unitCode: 'fit3234',
+        name: 'Data structures and algorithms 2',
+        reviews: [],
+        tookOver: { year: 2027, from: ['fit2004'] },
+        ...changes,
+      });
+      fixture.detectChanges();
+      return page.querySelector('app-take-two h2')?.textContent;
+    };
+
+    expect(show({})).toBe('FIT3234 took over from FIT2004');
+    expect(page.textContent).not.toContain('No reviews for this unit');
+    expect(show({ betterHandbookRatings: [4] })).toBeUndefined();
   });
 });

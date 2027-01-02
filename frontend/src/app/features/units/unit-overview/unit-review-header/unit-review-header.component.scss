@@ -60,6 +60,16 @@
         font-size: 0.8rem;
         margin: 0.25rem 0 0;
         color: rgb(189, 189, 189);
+
+        &.related {
+          color: #f3b6f3;
+          font-weight: 600;
+
+          a {
+            color: inherit;
+            text-underline-offset: 3px;
+          }
+        }
       }
     }
 
@@ -349,7 +359,7 @@
   }
 }
 
-.unit-review-header.new {
+.unit-review-header.compact {
   flex-flow: column;
 
   .header-content {
@@ -361,6 +371,9 @@
 
   .actions {
     flex-direction: row;
+  }
+
+  .ribbon-space + .actions {
     margin-top: 0;
   }
 }
