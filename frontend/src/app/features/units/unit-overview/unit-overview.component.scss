@@ -187,12 +187,6 @@
 .new {
   position: relative;
 
-  ::ng-deep .p-scrollpanel-wrapper,
-  ::ng-deep .p-scrollpanel-content {
-    position: static;
-    overflow: visible;
-  }
-
   @media (min-width: 1414px) {
     height: auto;
     min-height: calc(100vh - #{$navbar-height});
