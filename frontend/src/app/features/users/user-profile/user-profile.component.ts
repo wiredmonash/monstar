@@ -15,6 +15,7 @@ import { GRADES } from '@features/grades/grades-save.helper';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { AutoSaveService } from '@features/auto-save/auto-save.service';
+import { isStudent } from '../student.helper';
 import { UserService } from '../user.service';
 import { DEFAULT_PROFILE_IMG } from '@shared/constants';
 import { MessageService } from 'primeng/api';
@@ -35,8 +36,8 @@ import {
   tap,
   timeout,
 } from 'rxjs';
-import { FinishedUnitsComponent } from './finished-units/finished-units.component';
 import { ProfilePanelComponent } from './profile-panel/profile-panel.component';
+import { RateUnitsComponent } from './rate-units/rate-units.component';
 import { State } from './user-profile.state';
 
 const MARKS_WAIT = 3000;
@@ -46,9 +47,9 @@ const MARKS_WAIT = 3000;
   standalone: true,
   imports: [
     AsyncPipe,
-    FinishedUnitsComponent,
     GradesSummaryComponent,
     ProfilePanelComponent,
+    RateUnitsComponent,
     ReviewCardComponent,
     SkeletonModule,
     ToastModule,
@@ -115,6 +116,7 @@ export class UserProfileComponent {
               currUser,
               // Map user as author to make it a IReviewAuthorPopulated type
               reviews: reviews.map((r) => ({ ...r, author: user })),
+              canRate: !!isSameUser && isStudent(user),
               showFinishedUnits,
             })),
             catchError(() => of({ user, currUser, reviews: [] }))

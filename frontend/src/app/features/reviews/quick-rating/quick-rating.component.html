@@ -1,0 +1,41 @@
+@let code = unitCode().toUpperCase();
+<div>
+  @if (name() === undefined) {
+    <h2>{{ stars() ? 'You gave it ' + stars() : 'Done this unit?' }}</h2>
+  } @else {
+    <b>{{ code }}</b>
+  }
+  @if (stars()) {
+    <button
+      type="button"
+      [attr.aria-label]="'Remove your stars for ' + code"
+      (click)="rate(0); focus()"
+    >
+      Remove
+    </button>
+  }
+</div>
+<app-rating
+  [label]="'Your stars for ' + code"
+  [hasText]="false"
+  [rating]="stars()"
+  (ratingChange)="rate($event)"
+/>
+<p>
+  @if (!stars()) {
+    {{ name() ?? 'Others only see the average.' }}
+  } @else if (signedOut()) {
+    <a
+      routerLink="/auth"
+      [state]="{ returnTo: '/unit/' + unitCode(), stars: stars() }"
+      >Sign in to save your rating</a
+    >
+  } @else {
+    <a
+      [routerLink]="['/unit', unitCode(), 'review']"
+      [state]="{ back: true }"
+      [attr.aria-label]="'Write the full review of ' + code"
+      >Write the full review</a
+    >
+  }
+</p>

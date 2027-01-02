@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { QuickRatingComponent } from '@features/reviews/quick-rating/quick-rating.component';
+import { isStudent } from '@features/users/student.helper';
 import { UserService } from '@features/users/user.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { IUser } from '@features/users/user.schema';
@@ -23,7 +25,6 @@ import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
 import { firstSemesterOf, isNewUnit } from '../../new-unit.helper';
 import { countText, overallRatingOf } from '../../overall-rating.helper';
-import { QuickRatingComponent } from '../quick-rating/quick-rating.component';
 
 @Component({
   selector: 'app-unit-review-header',
@@ -101,8 +102,7 @@ export class UnitReviewHeaderComponent implements OnChanges {
       if (!user) return state;
 
       state.hasReviewed = unit.reviews.some((r) => r.author?._id === user._id);
-      state.canRate =
-        !state.hasReviewed && user.email.endsWith('@student.monash.edu');
+      state.canRate = !state.hasReviewed && isStudent(user);
       state.user = user;
 
       return state;

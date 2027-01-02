@@ -1,9 +1,11 @@
 import {
+  booleanAttribute,
   Component,
   computed,
   DestroyRef,
   ElementRef,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -34,6 +36,7 @@ const IDLE: Search = { status: 'idle', units: [] };
   styleUrl: './unit-search.component.scss',
 })
 export class UnitSearchComponent {
+  readonly forRating = input(false, { transform: booleanAttribute });
   readonly picked = output<FoundUnit>();
 
   private readonly unitService = inject(GetUnitService);
@@ -62,6 +65,7 @@ export class UnitSearchComponent {
   protected readonly options = computed<FoundUnit[]>(() => {
     const { status, units } = this.search();
     const code = this.query();
+    if (this.forRating()) return units;
     if (status === 'idle' || status === 'loading' || !UNIT_CODE.test(code)) {
       return units;
     }
@@ -71,6 +75,10 @@ export class UnitSearchComponent {
       ...units,
     ];
   });
+
+  protected readonly hint = computed(() =>
+    this.forRating() ? '' : 'Type a full code to add it.'
+  );
 
   protected readonly expanded = computed(
     () => this.focused() && this.query().length >= 2
@@ -105,7 +113,7 @@ export class UnitSearchComponent {
   protected pick(unit: FoundUnit) {
     if (this.adding()) return;
     this.adding.set(unit);
-    (unit.name ? this.handbook.tasksOf(unit.code) : of({}))
+    (unit.name && !this.forRating() ? this.handbook.tasksOf(unit.code) : of({}))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((tasks) => {
         if (this.adding() !== unit) return;

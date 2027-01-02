@@ -1,14 +1,19 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import {
   outputFromObservable,
   takeUntilDestroyed,
   toSignal,
 } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { RatingComponent } from '@features/reviews/rating/rating.component';
-import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
 import { MessageService } from 'primeng/api';
 import {
@@ -21,6 +26,8 @@ import {
   Subject,
   tap,
 } from 'rxjs';
+import { RatingComponent } from '../rating/rating.component';
+import { ReviewService } from '../review.service';
 import { QuickRating } from './quick-rating.types';
 
 @Component({
@@ -29,15 +36,18 @@ import { QuickRating } from './quick-rating.types';
   imports: [RatingComponent, RouterLink],
   templateUrl: './quick-rating.component.html',
   styleUrl: './quick-rating.component.scss',
+  host: { '[class.in-list]': 'name() !== undefined' },
 })
 export class QuickRatingComponent implements OnInit {
   readonly unitCode = input.required<string>();
+  readonly name = input<string>();
 
   private readonly location = inject(Location);
   private readonly messageService = inject(MessageService);
   private readonly reviewService = inject(ReviewService);
   private readonly userService = inject(UserService);
 
+  private readonly rating = viewChild.required(RatingComponent);
   private readonly saved$ = new Subject<number[]>();
   readonly rated = outputFromObservable(this.saved$);
 
@@ -78,6 +88,10 @@ export class QuickRatingComponent implements OnInit {
 
   private get navigationState(): { stars?: unknown } {
     return this.location.getState() ?? {};
+  }
+
+  focus() {
+    this.rating().focus();
   }
 
   protected rate(stars: number) {

@@ -1,0 +1,40 @@
+<section aria-labelledby="rate-units">
+  <h3 id="rate-units">Rate your units</h3>
+  <p>
+    <i class="pi pi-lock" aria-hidden="true"></i> Others only see the average,
+    never your name.
+  </p>
+  <app-unit-search forRating (picked)="add($event)" />
+  <ul>
+    @for (unit of units(); track unit.code) {
+      <li>
+        @if (unit.review === undefined) {
+          <app-quick-rating
+            [unitCode]="unit.code.toLowerCase()"
+            [name]="unit.name"
+          />
+        } @else {
+          <div>
+            <b>{{ unit.code }}</b>
+            <small>Your full review</small>
+            <span
+              role="img"
+              [attr.aria-label]="'You gave it ' + unit.review + ' of 5'"
+            >
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <i
+                  class="bi"
+                  [class.bi-star-fill]="unit.review >= star"
+                  [class.bi-star-half]="
+                    unit.review < star && unit.review > star - 1
+                  "
+                  [class.bi-star]="unit.review <= star - 1"
+                ></i>
+              }
+            </span>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

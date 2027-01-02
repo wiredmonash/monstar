@@ -55,11 +55,11 @@
           ></i>
         }
         @case ('failed') {
-          Unit search is down. Type a full code to add it.
+          Unit search is down. {{ hint() }}
         }
         @case ('done') {
           @if (options().length === 0) {
-            No match. Type a full code to add it.
+            No match. {{ hint() }}
           }
         }
       }
