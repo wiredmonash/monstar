@@ -1,20 +1,21 @@
-import { firstSemesterOf, isNewUnit } from './new-unit.helper';
+import { firstSemesterOf, isNewUnit, isTakeTwo } from './new-unit.helper';
 import { UnitCardData } from './unit.schema';
 
 const YEAR = new Date().getFullYear();
 
+const unit = (changes: Partial<UnitCardData>): UnitCardData => ({
+  unitCode: 'law4575',
+  name: 'Outer space law',
+  reviews: [],
+  avgOverallRating: 0,
+  tags: [],
+  offerings: [],
+  ...changes,
+});
+
 describe('isNewUnit', () => {
   const isNew = (changes: Partial<UnitCardData>) =>
-    isNewUnit({
-      unitCode: 'law4575',
-      name: 'Outer space law',
-      reviews: [],
-      avgOverallRating: 0,
-      tags: [],
-      offerings: [],
-      newIn: YEAR,
-      ...changes,
-    });
+    isNewUnit(unit({ newIn: YEAR, ...changes }));
 
   it('holds for its first year, or until someone reviews it', () => {
     expect(isNew({})).toBeTrue();
@@ -25,6 +26,21 @@ describe('isNewUnit', () => {
     expect(isNew({ newIn: undefined })).toBeFalse();
     expect(isNew({ reviews: ['id'] })).toBeFalse();
     expect(isNew({ betterHandbookRatings: [4] })).toBeFalse();
+  });
+});
+
+describe('isTakeTwo', () => {
+  const isSecond = (year: number, changes: Partial<UnitCardData> = {}) =>
+    isTakeTwo(unit({ tookOver: { year, from: ['fit2004'] }, ...changes }));
+
+  it('holds for its first year, or until someone reviews it', () => {
+    expect(isSecond(YEAR)).toBeTrue();
+    expect(isSecond(YEAR + 1)).toBeTrue();
+
+    expect(isSecond(YEAR - 1)).toBeFalse();
+    expect(isSecond(YEAR, { reviews: ['id'] })).toBeFalse();
+    expect(isTakeTwo(unit({ tookOver: null }))).toBeFalse();
+    expect(isTakeTwo(unit({ newIn: YEAR }))).toBeFalse();
   });
 });
 
