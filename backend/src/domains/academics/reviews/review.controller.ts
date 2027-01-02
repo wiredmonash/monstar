@@ -77,6 +77,19 @@ class ReviewController {
     return res.status(201).json(review);
   });
 
+  static saveQuickRating = asyncHandler(async (req, res) => {
+    const { stars } = req.body;
+    if (typeof stars !== 'number')
+      return res.status(400).json({ error: 'stars must be a number' });
+
+    const quickRatings = await ReviewService.saveQuickRating(
+      req.params.unit,
+      req.user!.id,
+      stars
+    );
+    return res.status(200).json({ quickRatings });
+  });
+
   /**
    * Update a review by ID
    */

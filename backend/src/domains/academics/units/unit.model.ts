@@ -47,6 +47,7 @@ const UnitSchema = new Schema({
   avgFacultyRating: { type: Number, default: 0, min: 0, max: 5 },
   avgContentRating: { type: Number, default: 0, min: 0, max: 5 },
   betterHandbookRatings: { type: [Number], default: undefined },
+  quickRatings: { type: [Number], default: undefined },
 
   level: { type: Number, required: true },
   creditPoints: { type: Number, required: true },

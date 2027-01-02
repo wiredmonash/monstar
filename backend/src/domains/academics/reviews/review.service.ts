@@ -5,9 +5,10 @@ import {
   NotificationRepository,
   NotificationService,
 } from '@domains/identity/notifications';
-import { UserRepository } from '@domains/identity/users';
+import { UserRepository, UserService } from '@domains/identity/users';
 import type { Id } from '@shared/types';
 import {
+  Error403Forbidden,
   Error404NotFound,
   Error409Conflict,
   Error401NotAuthorized,
@@ -96,9 +97,30 @@ class ReviewService {
     await ReviewRepository.addReviewToUnit(unit._id, review._id);
     await ReviewRepository.addReviewToUser(reviewData.author, review._id);
     await this._recalculateUnitAverages(unit._id);
+    await UserRepository.setQuickRating(reviewData.author, unit.unitCode, 0);
     await TagManager.updateMostReviewsTag(1);
 
     return review;
+  };
+
+  static saveQuickRating = async (
+    unitCode: string,
+    userId: Id,
+    stars: number
+  ) => {
+    const unit = await UnitRepository.findOneByUnitcode(unitCode);
+    if (!unit) throw new Error404NotFound('Unit not found');
+
+    const user = await UserRepository.findById(userId);
+    if (!user) throw new Error404NotFound('User not found');
+    if (!UserService.STUDENT_EMAIL_REGEX.test(user.email))
+      throw new Error403Forbidden('Only students can rate units');
+
+    const review = await ReviewRepository.findByAuthorAndUnit(userId, unit._id);
+    if (review)
+      throw new Error409Conflict('You have already reviewed this unit');
+
+    return await UserRepository.setQuickRating(userId, unit.unitCode, stars);
   };
 
   /**
