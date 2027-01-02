@@ -61,6 +61,7 @@ export class NavbarComponent {
       startsGroup: true,
     },
     { label: 'Free time', icon: 'pi pi-clock', route: '/free-time' },
+    { label: 'Student perks', icon: 'pi pi-gift', route: '/perks' },
     {
       label: 'Changelog',
       icon: 'pi pi-megaphone',
