@@ -193,7 +193,7 @@ describe('a unit with reviews on The Better Handbook', () => {
       'fit1049',
       'fit5145',
       'mon2750',
-      'acc1100',
+      'acb3120',
     ]);
     const popular = await request(global.app).get('/api/v2/units/popular');
     expect(popular.body[0].unitCode).toBe('fit1049');

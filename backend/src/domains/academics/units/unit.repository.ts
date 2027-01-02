@@ -28,7 +28,8 @@ const NOT_ON_CARDS = {
   'offerings.mode': 0,
   'offerings.name': 0,
   startsWithSearch: 0,
-  overallRating: 0,
+  hasRatings: 0,
+  score: 0,
 } as const;
 
 const OURS = { $size: '$reviews' };
@@ -37,20 +38,27 @@ const REVIEW_COUNT = {
   $cond: [THEIRS, { $add: [OURS, { $size: THEIRS }] }, OURS],
 };
 
-const OVERALL_RATING = {
-  $cond: [
-    THEIRS,
-    {
-      $divide: [
-        {
-          $add: [{ $multiply: ['$avgOverallRating', OURS] }, { $sum: THEIRS }],
-        },
-        REVIEW_COUNT,
-      ],
-    },
-    '$avgOverallRating',
+const STARS_ONLY = {
+  $concatArrays: [
+    { $ifNull: [THEIRS, []] },
+    { $ifNull: ['$quickRatings', []] },
   ],
 };
+const RATING_COUNT = { $add: [OURS, { $size: STARS_ONLY }] };
+const RATING_SUM = {
+  $add: [{ $multiply: ['$avgOverallRating', OURS] }, { $sum: STARS_ONLY }],
+};
+const whenRated = (numerator: object, denominator: object) => ({
+  $cond: [RATING_COUNT, { $divide: [numerator, denominator] }, 0],
+});
+const OVERALL_RATING = whenRated(RATING_SUM, RATING_COUNT);
+
+const TYPICAL_RATING = 3.6;
+const TYPICAL_RATINGS_ADDED = 3;
+const SCORE = whenRated(
+  { $add: [RATING_SUM, TYPICAL_RATING * TYPICAL_RATINGS_ADDED] },
+  { $add: [RATING_COUNT, TYPICAL_RATINGS_ADDED] }
+);
 
 class UnitRepository {
   static UNIT_CODE_PATTERN = /^[a-zA-Z]{3}\d{4}$/;
@@ -110,9 +118,9 @@ class UnitRepository {
       {
         $addFields: {
           reviewCount: REVIEW_COUNT,
-          ...('overallRating' in sortCriteria && {
-            hasReviews: { $gt: [REVIEW_COUNT, 0] },
-            overallRating: OVERALL_RATING,
+          ...('score' in sortCriteria && {
+            hasRatings: { $gt: [RATING_COUNT, 0] },
+            score: SCORE,
           }),
           ...(search && {
             startsWithSearch: {
@@ -172,7 +180,9 @@ class UnitRepository {
           'offerings.location': 1,
           'offerings.period': 1,
           reviewCount: REVIEW_COUNT,
+          ratingCount: RATING_COUNT,
           overallRating: OVERALL_RATING,
+          score: SCORE,
         },
       },
     ]);
