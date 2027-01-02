@@ -112,7 +112,6 @@ class ReviewService {
     const allowedFields = [
       'title',
       'semester',
-      'grade',
       'year',
       'overallRating',
       'relevancyRating',

@@ -8,6 +8,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { csrfInterceptor } from '@shared/csrf.interceptor';
 import { environment } from 'environments/environment';
+import { firstValueFrom } from 'rxjs';
+import { StudentKeyService } from './student-key.service';
 import { IUser } from './user.schema';
 import { UserService } from './user.service';
 import { authInterceptor } from './auth.interceptor';
@@ -51,6 +53,59 @@ describe('authInterceptor', () => {
     httpMock.expectOne(`${v2}/units/popular`).flush([{ ok: true }]);
 
     expect(result).toEqual([{ ok: true }]);
+  });
+
+  describe('when someone signs in while a refresh is running', () => {
+    const signIn = `${v2}/users/google/authenticate`;
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+    const forbidden = { status: 403, statusText: 'Forbidden' };
+
+    beforeEach(() =>
+      spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo()
+    );
+
+    it('keeps them signed in when that refresh fails', async () => {
+      http.get(`${v2}/units/popular`).subscribe({ error: () => undefined });
+      httpMock.expectOne(`${v2}/units/popular`).flush(null, unauthorized);
+      const refresh = httpMock.expectOne(`${v2}/users/refresh`);
+
+      const signedIn = firstValueFrom(userService.googleAuthenticate('token'));
+      httpMock.expectOne(signIn).flush({ message: '', data: { _id: 'u1' } });
+      await signedIn;
+      refresh.flush(null, forbidden);
+
+      expect(userService.getId()).toBe('u1');
+    });
+
+    it('waits for the startup refresh before it signs in', async () => {
+      userService.checkSession();
+      const signedIn = firstValueFrom(userService.googleAuthenticate('token'));
+      httpMock.expectOne(`${v2}/users/validate`).flush(null, unauthorized);
+      const refresh = httpMock.expectOne(`${v2}/users/refresh`);
+      httpMock.expectNone(signIn);
+
+      refresh.flush(null, forbidden);
+      httpMock.expectOne(signIn).flush({ message: '', data: { _id: 'u1' } });
+      await signedIn;
+
+      expect(userService.getId()).toBe('u1');
+    });
+
+    it('signs in only after the startup check set its own cookies', async () => {
+      userService.checkSession();
+      const signedIn = firstValueFrom(userService.googleAuthenticate('token'));
+      httpMock.expectOne(`${v2}/users/validate`).flush(null, unauthorized);
+      httpMock.expectOne(`${v2}/users/refresh`).flush({});
+      httpMock.expectNone(signIn);
+
+      httpMock
+        .expectOne(`${v2}/users/validate`)
+        .flush({ message: '', data: { _id: 'u2' } });
+      httpMock.expectOne(signIn).flush({ message: '', data: { _id: 'u1' } });
+      await signedIn;
+
+      expect(userService.getId()).toBe('u1');
+    });
   });
 
   it('does not attempt a refresh for the refresh endpoint itself', () => {

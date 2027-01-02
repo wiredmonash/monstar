@@ -25,7 +25,6 @@ const saved = {
   title: 'Good unit',
   description: 'Saved text',
   semester: 'Second semester',
-  grade: 'D',
   year: 2009,
   overallRating: 3.5,
   contentRating: 4,
@@ -503,7 +502,6 @@ describe('ReviewFormComponent', () => {
         description: 'Lots of labs',
         semester: 'First semester',
         year: thisYear,
-        grade: null,
         contentRating: 4.5,
         facultyRating: 2,
         relevancyRating: 1.5,
@@ -538,7 +536,6 @@ describe('ReviewFormComponent', () => {
           title: 'Better title',
           semester: 'Second semester',
           year: 2009,
-          grade: 'D',
           overallRating: 3.5,
         })
       );

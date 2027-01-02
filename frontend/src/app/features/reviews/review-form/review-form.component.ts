@@ -452,7 +452,6 @@ export class ReviewFormComponent implements OnInit {
       author: this.userId,
       semester,
       year: Number(answers.year),
-      grade: this.saved?.grade ?? null,
       overallRating: ratings.length
         ? Number((sum / ratings.length).toFixed(1))
         : (this.saved?.overallRating ?? 0),

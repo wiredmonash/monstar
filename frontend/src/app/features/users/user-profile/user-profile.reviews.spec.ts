@@ -30,7 +30,11 @@ describe('UserProfileComponent review actions', () => {
         },
         {
           provide: UserService,
-          useValue: { currentUser$: of(null), removeReview: () => {} },
+          useValue: {
+            currentUser$: of(null),
+            sessionAnswered$: of(true),
+            removeReview: () => {},
+          },
         },
         { provide: AutoSaveService, useValue: {} },
         { provide: ReviewService, useValue: { deleteById: fail } },

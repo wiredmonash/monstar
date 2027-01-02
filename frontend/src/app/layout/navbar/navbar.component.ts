@@ -91,6 +91,11 @@ export class NavbarComponent {
   );
 
   user = toSignal(this.userService.currentUser$);
+  sessionChecked = toSignal(
+    this.userService.sessionAnswered$.pipe(
+      map((answered) => answered !== undefined)
+    )
+  );
   readonly defaultProfileImg = DEFAULT_PROFILE_IMG;
 
   clickedProfileIcon() {

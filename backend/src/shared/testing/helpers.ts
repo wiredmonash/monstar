@@ -74,7 +74,6 @@ const insertReview = async (
     title,
     semester: 'S1',
     year: 2024,
-    grade: 'D',
     overallRating: 4,
     relevancyRating: 4,
     facultyRating: 4,

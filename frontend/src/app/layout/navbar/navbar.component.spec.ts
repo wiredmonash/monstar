@@ -74,6 +74,7 @@ describe('NavbarComponent', () => {
 
   it('offers a sign-in to guests, and the bell and profile to students', () => {
     setUp();
+    TestBed.inject(UserService).clearSession();
     const { fixture, bar } = draw();
     const links = () =>
       Array.from(bar.querySelectorAll('.end a')).map((a) =>
@@ -90,6 +91,27 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     expect(links()).toEqual(['/user/anika']);
     expect(bar.querySelector('.bell')).not.toBeNull();
+  });
+
+  it('offers nothing until it knows who is signed in', () => {
+    setUp();
+    TestBed.inject(UserService).checkSession();
+    const { fixture, bar } = draw();
+    fixture.componentInstance.sidebarExpanded.set(true);
+    fixture.detectChanges();
+    const offers = () => [
+      bar.querySelector('.end')?.textContent,
+      fixture.nativeElement
+        .querySelector('.sidebar-rail .avatar')
+        .checkVisibility({ visibilityProperty: true }),
+    ];
+    expect(offers()).toEqual(['', false]);
+
+    TestBed.inject(HttpTestingController)
+      .expectOne((req) => req.url.endsWith('/users/validate'))
+      .flush({ message: 'Not authenticated', data: null });
+    fixture.detectChanges();
+    expect(offers()).toEqual(['Sign in', true]);
   });
 
   it('keeps "Clear all" in reach when clearing notifications fails', () => {

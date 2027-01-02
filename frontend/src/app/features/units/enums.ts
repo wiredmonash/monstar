@@ -1,5 +1,3 @@
-export type Grade = 'HD' | 'D' | 'C' | 'P' | 'N';
-
 // Every teaching period in the handbook data, each listed once. Periods that
 // more than 100 units use come first, the rest follow the headings in
 // unit-card/teaching-periods.ts. A backend test fails when the data has one
