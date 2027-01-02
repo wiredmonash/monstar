@@ -3,7 +3,7 @@ import type { AnyBulkWriteOperation } from 'mongoose';
 import Unit from './unit.model';
 
 /**
- * A unit as the handbook scraper writes it (backend/scrapers/unit). Files
+ * A unit as the handbook scraper writes it (handbook-scraper/). Files
  * scraped before the sync existed have no handbook_year, and null requisites
  * for units without any.
  */
@@ -34,6 +34,8 @@ export interface ScrapedUnit {
         offerings: string[] | null;
       }[]
     | null;
+  elective?: 'open' | 'ask';
+  conditions?: string[];
 }
 
 // Everything loaded before the sync recorded years came from the 2024 handbook
@@ -71,6 +73,8 @@ class UnitSyncService {
       cpRequired: unit.requisites?.cp_required ?? 0,
     },
     assessments: unit.assessments ?? [],
+    elective: unit.elective ?? null,
+    conditions: unit.conditions ?? [],
   });
 
   /**
@@ -156,12 +160,15 @@ class UnitSyncService {
 
     const added = Object.keys(after).filter((code) => !(code in before));
     const gone = Object.keys(before).filter((code) => !(code in after));
-    const changed = (field: keyof ScrapedUnit) =>
+    const changed = (...fields: (keyof ScrapedUnit)[]) =>
       Object.keys(after).filter(
         (code) =>
           code in before &&
-          JSON.stringify(before[code][field]) !==
-            JSON.stringify(after[code][field])
+          fields.some(
+            (field) =>
+              JSON.stringify(before[code][field]) !==
+              JSON.stringify(after[code][field])
+          )
       );
     const title = (scrape: Record<string, ScrapedUnit>, code: string) =>
       scrape[code].title.trim();
@@ -198,6 +205,7 @@ class UnitSyncService {
       `| Offerings changed | ${changed('offerings').length} |`,
       `| Requisites changed | ${changed('requisites').length} |`,
       `| Assessments changed | ${changed('assessments').length} |`,
+      `| Electives changed | ${changed('elective', 'conditions').length} |`,
       '',
       ...list(
         'Units gone from the handbook',
