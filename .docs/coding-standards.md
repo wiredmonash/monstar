@@ -100,6 +100,11 @@ Follow the [Angular 18 style guide](https://v18.angular.dev/style-guide). Plain 
 - Put listeners and bindings on the component's own element in `host`, not in `@HostListener` or `@HostBinding`.
 - A component shows things and reacts to clicks. Requests go in a service.
 
+## Speed
+
+- An animation that never stops may only change `transform`, `translate`, `rotate` or `opacity`. Anything else, such as `background-position`, makes the browser redraw for as long as the page is open.
+- Use `@if` to leave out a large part that nobody sees, such as a form or a carousel. Hiding it with CSS still builds it.
+
 ## When something fails
 
 - Anything that loads can fail, so decide what the student sees then. `UnitMapComponent` has `loadFailed` for this. If a button's action fails, show a toast with `MessageService`.

@@ -81,15 +81,18 @@ describe('AuthComponent', () => {
     }
   });
 
-  it('says that signing in is for Grades when that page asked for it', async () => {
+  it('says which page signing in is for when that page asked for it', () => {
     const fixture = create(of({}));
     const { nativeElement } = fixture;
     expect(nativeElement.textContent).toContain('Wanna sign in?');
-    await TestBed.inject(Router).navigateByUrl('/auth', {
-      state: { returnTo: '/grades' },
-    });
-    fixture.detectChanges();
-    expect(nativeElement.textContent).toContain('Sign in to use Grades');
+    for (const { returnTo, name } of [
+      { returnTo: '/grades', name: 'Grades' },
+      { returnTo: '/free-time/group#key', name: 'Free time' },
+    ]) {
+      TestBed.inject(Location).replaceState('/auth', '', { returnTo });
+      fixture.detectChanges();
+      expect(nativeElement.textContent).toContain(`Sign in to use ${name}`);
+    }
   });
 
   it('stays where the student went while it was signing them in', async () => {
@@ -161,7 +164,7 @@ describe('AuthComponent', () => {
   it('tells a student who is signed in why they are asked again', async () => {
     const fixture = create(of({}), 'ann');
     const { nativeElement } = fixture;
-    const reason = 'To unlock your marks in this browser';
+    const reason = 'To unlock your marks and timetable in this browser';
     expect(nativeElement.textContent).toContain(reason);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -177,7 +180,7 @@ describe('AuthComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(
-      'To unlock your marks in this browser'
+      'To unlock your marks and timetable in this browser'
     );
   });
 

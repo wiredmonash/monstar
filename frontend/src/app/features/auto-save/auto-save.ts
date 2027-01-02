@@ -199,7 +199,7 @@ export class AutoSave<T> {
     this.state.set(null);
   }
 
-  private async load() {
+  async load() {
     const { turn, userId } = this;
     if (!userId) return;
     this.lookedAt = Date.now();

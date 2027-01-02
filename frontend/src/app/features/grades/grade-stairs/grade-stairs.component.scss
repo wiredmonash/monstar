@@ -167,13 +167,15 @@ b {
 
 img {
   position: absolute;
-  bottom: calc(100% - 0.3rem);
+  bottom: calc(100% - 0.2rem);
   left: 50%;
-  width: 96%;
+  width: 92%;
   transform: translateX(-50%);
 
-  @media (max-width: 48em) {
-    width: 85%;
+  .p & {
+    bottom: calc(100% - 0.75rem);
+    width: 104%;
+    rotate: -5deg;
   }
 }
 

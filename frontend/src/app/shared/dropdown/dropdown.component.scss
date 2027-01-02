@@ -62,6 +62,51 @@
   }
 }
 
+.sticker {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.09em 0.24em 0.15em;
+  border: 0;
+  border-radius: 0.13em;
+  background: white;
+  color: #1c1822;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  rotate: -1.3deg;
+
+  :host(:nth-of-type(even)) & {
+    rotate: 1deg;
+  }
+
+  &:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 0.2em 0.26em 0.27em;
+  }
+
+  .chevron {
+    font-size: inherit;
+  }
+
+  .chevron::before {
+    content: '';
+    display: block;
+    width: 0.46em;
+    height: 0.46em;
+    margin-top: 0.1em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 8.5l8 8 8-8' fill='none' stroke='%231c1822' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  &[aria-expanded='true'] .chevron {
+    rotate: 180deg;
+  }
+}
+
 .panel {
   position: absolute;
   inset: auto;
@@ -80,6 +125,7 @@
   color: #ccc;
   font-family: $poppins;
   font-size: 0.85rem;
+  letter-spacing: normal;
   animation: open 0.12s ease-out;
 }
 

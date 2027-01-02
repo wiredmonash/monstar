@@ -26,6 +26,11 @@ interface State {
   reviews: IReviewFullyPopulated[];
 }
 
+const PAGES = [
+  { path: '/grades', name: 'Grades' },
+  { path: '/free-time', name: 'Free time' },
+];
+
 @Component({
   selector: 'app-auth',
   standalone: true,
@@ -59,8 +64,10 @@ export class AuthComponent implements OnInit, OnDestroy {
     return this.location.getState() ?? {};
   }
 
-  protected get forGrades() {
-    return this.from.returnTo === '/grades';
+  protected get forPage() {
+    const { returnTo } = this.from;
+    if (typeof returnTo !== 'string') return undefined;
+    return PAGES.find(({ path }) => returnTo.startsWith(path))?.name;
   }
 
   async ngOnInit() {
