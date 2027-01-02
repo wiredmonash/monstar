@@ -9,5 +9,9 @@
   (blur)="scheduleReset()"
   (focus)="cancelReset()"
 >
-  {{ confirming() ? 'Are you sure?' : 'Delete account' }}
+  {{
+    confirming()
+      ? 'Are you sure? Sign back in within 7 days to undo'
+      : 'Delete account'
+  }}
 </button>

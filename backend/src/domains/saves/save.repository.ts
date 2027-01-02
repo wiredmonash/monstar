@@ -42,10 +42,6 @@ class SaveRepository {
       throw error;
     }
   }
-
-  async remove(userId: Id) {
-    await this.Save.deleteOne({ _id: userId });
-  }
 }
 
 export default SaveRepository;

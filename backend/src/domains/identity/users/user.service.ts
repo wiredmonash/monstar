@@ -23,6 +23,7 @@ const googleClient = new OAuth2Client();
 class UserService {
   static STUDENT_EMAIL_REGEX = /^[a-zA-Z]{4}\d{4}@student\.monash\.edu$/;
   static STAFF_EMAIL_REGEX = /^[a-zA-Z]+\.[a-zA-Z]+@monash\.edu$/;
+  static DELETION_GRACE_PERIOD = 7 * 24 * 60 * 60 * 1000;
 
   /**
    * Authenticates a new or existing user with Google OAuth
@@ -82,6 +83,12 @@ class UserService {
       throw new Error409Conflict(
         'Account already exists as non-Google account.'
       );
+    }
+
+    if (user.deletedAt) {
+      await UserRepository.restoreById(user._id);
+      user.deletedAt = null;
+      await TagManager.updateMostReviewsTag(1);
     }
 
     const accessToken = TokenProvider.generateAccessToken(user._id, user.admin);
@@ -207,12 +214,28 @@ class UserService {
         'You are not authorised to delete this account'
       );
 
-    // Deletion goes through findOneAndDelete so the user model's cascade hook
-    // fires (removes reviews, notifications, avatar and reaction counts).
-    await UserRepository.deleteById(targetUser._id);
+    await UserRepository.softDeleteById(targetUser._id);
 
     // The account's reviews went with it, so another unit may lead now
     await TagManager.updateMostReviewsTag(1);
+  };
+
+  static purgeDeletedUsers = async () => {
+    const cutoff = new Date(Date.now() - this.DELETION_GRACE_PERIOD);
+    const users = await UserRepository.findDeletedBefore(cutoff);
+    let purged = 0;
+    for (const user of users) {
+      try {
+        await UserRepository.deleteById(user._id);
+        purged++;
+      } catch (error) {
+        console.error(
+          `[User] Failed to purge ${user._id}:`,
+          getErrorMessage(error)
+        );
+      }
+    }
+    return { purged, failed: users.length - purged };
   };
 
   /**
@@ -246,8 +269,7 @@ class UserService {
         'Username must be between 3 and 20 characters'
       );
 
-    const existing = await UserRepository.findByUsername(trimmed);
-    if (existing && existing._id.toString() !== targetUser._id.toString())
+    if (await UserRepository.usernameTakenByOther(trimmed, targetUser._id))
       throw new Error409Conflict(`Username '${trimmed}' is already taken`);
 
     targetUser.username = trimmed;
