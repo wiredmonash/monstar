@@ -14,6 +14,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SkeletonModule } from 'primeng/skeleton';
+import { isStudent } from '@features/users/student.helper';
+import { UserService } from '@features/users/user.service';
 import { catchError, delay, filter, first, of, takeUntil } from 'rxjs';
 import { BASE_URL, META_SITENAME } from '@shared/constants';
 import { SeoService } from '@shared/seo.service';
@@ -153,6 +155,13 @@ export class GradesComponent implements DoCheck, OnDestroy {
   protected readonly scale = computed(() =>
     this.record().malaysia ? 'cgpa' : 'gpa'
   );
+  private readonly user = toSignal(inject(UserService).currentUser$);
+  protected readonly profileToRate = computed(() => {
+    const user = this.user();
+    return user && isStudent(user) && this.split().done.length > 0
+      ? `/user/${user.username}`
+      : null;
+  });
   protected readonly wam = computed(() => wam(this.split().done));
   protected readonly gpa = computed(() => gpa(this.split().done, this.scale()));
 

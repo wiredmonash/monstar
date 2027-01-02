@@ -109,6 +109,11 @@ describe('GradesComponent', () => {
   const forSaves = ({ url }: { url: string }) => url.endsWith('/grades');
   const forReviews = ({ url }: { url: string }) =>
     url.includes('/reviews/user/');
+  const account = (name: string, domain = 'student.monash.edu') => ({
+    _id: name,
+    username: name,
+    email: `${name}@${domain}`,
+  });
   const reviewsOf = (codes: string[]) =>
     codes.map((unitCode) => ({
       unit: { unitCode, name: 'A unit', creditPoints: 6 },
@@ -118,7 +123,7 @@ describe('GradesComponent', () => {
     TestBed.inject(UserService).me().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/me'))
-      .flush({ _id: 'b' });
+      .flush(account('b'));
     fixture.detectChanges();
     http().expectOne(forReviews).flush(reviewsOf(reviewed));
     http().expectOne(forSaves).flush({ version: 1, data });
@@ -215,7 +220,7 @@ describe('GradesComponent', () => {
     TestBed.inject(UserService).validateSession().subscribe();
     http()
       .expectOne((request) => request.url.endsWith('/users/validate'))
-      .flush({ data: { _id: 'a' } });
+      .flush({ data: account('a') });
     http().expectOne(forReviews).flush([]);
     http().expectOne(forSaves).flush({ version: 0, data: null });
     await settle();
@@ -1513,6 +1518,16 @@ describe('GradesComponent', () => {
     expect(text('.level')).toBe('Level 1, counts half');
   });
 
+  it('leads a student with a finished unit to where they rate it', () => {
+    show([unit('FIT2004')]);
+    expect(page.querySelector('.rate')).toBeNull();
+
+    show([unit('FIT2004', { mark: 70 })]);
+    const link = fixture.debugElement.query(By.css('.rate'));
+    expect(link.nativeElement.getAttribute('href')).toBe('/user/a');
+    expect(link.injector.get(RouterLink).state).toEqual({ rate: true });
+  });
+
   it('asks for a level that is missing', () => {
     show([unit('FIT2004', { level: null, mark: 90 })]);
     expect(text('.fix')).toBe('Add its level for this unit to count.');
@@ -1823,7 +1838,7 @@ describe('GradesComponent', () => {
       TestBed.inject(UserService).me().subscribe();
       http()
         .expectOne((request) => request.url.endsWith('/users/me'))
-        .flush({ _id: 'b' });
+        .flush(account('b'));
       visit();
     };
 
@@ -2055,7 +2070,7 @@ describe('GradesComponent', () => {
       TestBed.inject(UserService).me().subscribe();
       http()
         .expectOne((request) => request.url.endsWith('/users/me'))
-        .flush({ _id: 'b' });
+        .flush(account('b'));
       fixture.detectChanges();
       expect(page.querySelector('.units p-skeleton')).not.toBeNull();
       expect(getComputedStyle(find('.units')).animationDelay).toBe('0.4s');
