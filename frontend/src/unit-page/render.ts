@@ -2,11 +2,7 @@ import { getJobsPageMeta, KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { KindPage, Place, Role } from '@features/jobs/jobs.types';
 import { LAST_CHECKED, PLACES } from '@features/jobs/places';
 import { META_ELECTIVES } from '@features/units/electives/electives.seo';
-import {
-  Elective,
-  Part,
-  Task,
-} from '@features/units/electives/electives.types';
+import { Elective, Part } from '@features/units/electives/electives.types';
 import { CAMPUSES, TIMES } from '@features/units/electives/engine/choices';
 import {
   electivesAt,
@@ -19,6 +15,9 @@ import {
 import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
+import { Task } from '@features/units/engine/tasks.types';
+import { factsOf, tasksOf } from '@features/units/engine/unit-facts';
+import { FactPart } from '@features/units/engine/unit-facts.types';
 
 declare const BUILT_INDEX_HTML: string;
 
@@ -110,9 +109,41 @@ const ratingsText = (unit: IUnitDeeplyPopulated) => {
     : `${overall}.`;
 };
 
+const lineText = (line: FactPart[]) =>
+  line
+    .map(({ text, is }) =>
+      is === 'unit'
+        ? `<a href="/unit/${text.toLowerCase()}">${text}</a>`
+        : escapeHtml(text)
+    )
+    .join('');
+
+const factsText = (unit: IUnitDeeplyPopulated) => {
+  if (!unit.handbookYear || unit.discontinued) return [];
+  const tasks = tasksOf(unit);
+  return [
+    ...(tasks.length
+      ? [
+          element('h2', 'Where your marks come from'),
+          '<ul>',
+          ...tasks.map((task) => element('li', taskText(task))),
+          '</ul>',
+        ]
+      : []),
+    ...factsOf(unit).map(
+      ({ label, lines }) => `<p>${label}: ${lines.map(lineText).join('; ')}</p>`
+    ),
+    element(
+      'p',
+      `${unit.creditPoints} credit points. From the ${unit.handbookYear} handbook.`
+    ),
+  ];
+};
+
 const unitText = (unit: IUnitDeeplyPopulated) => [
   element('h1', `${unit.unitCode.toUpperCase()} ${unit.name}`),
   element('p', ratingsText(unit)),
+  ...factsText(unit),
   element('p', unit.aiOverview?.summary),
   ...unit.reviews.flatMap((review) => [
     element('h2', review.title),

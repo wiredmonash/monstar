@@ -172,6 +172,42 @@ describe('renderUnitPage', () => {
     expect(JSON.parse(jsonLd).review[0].name).toBe(attack);
   });
 
+  it('lists what the handbook says, with links to other units', async () => {
+    const fields = {
+      handbookYear: 2027,
+      assessments: [
+        { name: 'Labs', type: 'exercise', weight: 40, hurdle: null },
+        { name: 'Final <exam>', type: 'exam', weight: 60, hurdle: 'threshold' },
+      ],
+      classes: [{ type: 'Workshops', hours: 24 }],
+      requisites: {
+        ...unit().requisites,
+        prerequisites: [{ NumReq: 1, units: ['MAT1830', 'FIT9999'] }],
+        cpRequired: 12,
+      },
+      knownPrerequisites: ['mat1830'],
+      leadsTo: ['fit1008'],
+    };
+    const { page } = await render(fields);
+    const texts = (selector: string) =>
+      Array.from(page.querySelectorAll(selector), (e) => e.textContent);
+
+    expect(texts('main li')).toEqual(['Final <exam> 60%, hurdle', 'Labs 40%']);
+    expect(texts('main p').slice(1, 6)).toEqual([
+      'Classes: 24 h of workshops in total',
+      'Runs in: Not taught in 2027',
+      'Prerequisites: One of MAT1830 FIT9999; 12 credit points',
+      'Leads to: FIT1008',
+      '6 credit points. From the 2027 handbook.',
+    ]);
+    expect(
+      Array.from(page.querySelectorAll('main a'), (a) => a.getAttribute('href'))
+    ).toEqual(['/unit/mat1830', '/unit/fit1008']);
+
+    const gone = await render({ ...fields, discontinued: true });
+    expect(gone.html).not.toContain('Leads to');
+  });
+
   it('names no reviewer', async () => {
     expect((await render()).html).not.toContain('jdoe');
   });

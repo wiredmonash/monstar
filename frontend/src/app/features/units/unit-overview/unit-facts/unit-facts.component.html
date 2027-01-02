@@ -1,0 +1,72 @@
+@if (tasks().length) {
+  <section>
+    <h2>Where your marks come from</h2>
+    <div class="bar" aria-hidden="true">
+      @for (task of tasks(); track $index) {
+        @if (task.weight) {
+          <div [class]="task.kind" [style.flex-grow]="task.weight">
+            <span>{{ task.weight }}</span>
+            <span>%</span>
+          </div>
+        }
+      }
+    </div>
+    <ul>
+      @for (task of tasks(); track $index) {
+        <li [class]="task.kind">
+          <span>
+            {{ task.name }}
+            @if (task.hurdle) {
+              <small>hurdle</small>
+            }
+          </span>
+          <b>{{ task.weight }}%</b>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<details [open]="!isPhone() || !tasks().length">
+  <summary>
+    Classes, semesters and prerequisites
+    <i class="pi pi-chevron-down" aria-hidden="true"></i>
+  </summary>
+  <dl>
+    @for (fact of facts(); track fact.label) {
+      <div>
+        <dt>{{ fact.label }}</dt>
+        @for (line of fact.lines; track $index) {
+          <dd>
+            @for (part of line; track $index) {
+              @switch (part.is) {
+                @case ('unit') {
+                  <a [routerLink]="['/unit', part.text | lowercase]">{{
+                    part.text
+                  }}</a>
+                }
+                @case ('campus') {
+                  <b>{{ part.text }}</b>
+                }
+                @default {
+                  <span>{{ part.text }}</span>
+                }
+              }
+            }
+          </dd>
+        }
+      </div>
+    }
+  </dl>
+  @let year = unit().handbookYear;
+  <p>
+    {{ unit().creditPoints }} credit points. From the
+    <a
+      [href]="
+        'https://handbook.monash.edu/' + year + '/units/' + unit().unitCode
+      "
+      target="_blank"
+      >{{ year }} handbook</a
+    >, which has every rule. Check Moodle for changes.
+  </p>
+</details>

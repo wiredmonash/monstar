@@ -38,6 +38,13 @@ describe('NavbarComponent, by keyboard', () => {
       expect(tabStops()).toContain(label);
   });
 
+  it('shows every page of the rail on a short laptop window', () => {
+    const { host } = draw('1280px; height: 600px');
+    const last = host.querySelector('.rail-links a:last-child');
+
+    expect(last?.getBoundingClientRect().bottom).toBeLessThan(600);
+  });
+
   it('opens and closes the rail on a phone, and focus goes along', async () => {
     const { page, host, tabStops } = draw('390px');
     expect(tabStops()).toContain('Menu');
