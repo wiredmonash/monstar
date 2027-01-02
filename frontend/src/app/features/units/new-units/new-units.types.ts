@@ -12,6 +12,7 @@ export interface Ticket {
   name: string;
   longestWord: number;
   codes: string[];
+  older: string[];
   faculty: Faculty;
   where: string;
 }

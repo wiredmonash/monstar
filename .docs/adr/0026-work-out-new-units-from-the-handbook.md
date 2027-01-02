@@ -31,7 +31,7 @@ Nobody has to do anything for a new year. The next handbook brings its own new u
 We rejected these:
 
 - **Every code we haven't stored before:** we only have the handbooks since 2024, and recoded units would count.
-- **Linking an old unit to the new one:** a prohibition only says that a student can't take both, not that one follows the other.
+- **Linking an old unit to the new one by its prohibitions:** a prohibition only says that a student can't take both, not that one follows the other. [0027](0027-link-units-that-took-over.md) asks for a second sign.
 - **A list kept by hand:** somebody would have to come back to it every year.
 
 ## Consequences

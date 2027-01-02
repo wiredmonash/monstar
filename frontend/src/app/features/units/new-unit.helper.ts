@@ -1,8 +1,14 @@
 import { overallRatingOf } from './overall-rating.helper';
 import { IOffering, IUnitDeeplyPopulated, UnitCardData } from './unit.schema';
 
+const isThisYear = (year: number | null | undefined) =>
+  (year ?? 0) >= new Date().getFullYear();
+
 export const isNewUnit = (unit: UnitCardData | IUnitDeeplyPopulated) =>
-  (unit.newIn ?? 0) >= new Date().getFullYear() && !overallRatingOf(unit).count;
+  isThisYear(unit.newIn) && !overallRatingOf(unit).count;
+
+export const isTakeTwo = (unit: UnitCardData) =>
+  isThisYear(unit.tookOver?.year) && !overallRatingOf(unit).count;
 
 export const semesterOf = (period: string) => {
   if (period.includes('Northern')) return undefined;

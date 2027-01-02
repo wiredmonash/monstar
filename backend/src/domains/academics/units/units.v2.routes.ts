@@ -44,7 +44,7 @@ router.get(
 router.get(
   '/new',
   // #swagger.tags = ['Units V2']
-  // #swagger.summary = 'Get every unit that Monash teaches for the first time this year'
+  // #swagger.summary = 'Get every unit that is new this year or took over from an older one'
   UnitController.getNewUnits
 );
 

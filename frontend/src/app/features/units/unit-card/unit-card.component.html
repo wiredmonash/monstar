@@ -1,4 +1,8 @@
-<div class="card-container" [class.new]="unit && isNew">
+<div
+  class="card-container"
+  [class.new]="unit && isNew"
+  [class.take-two]="unit && isTakeTwo"
+>
   @if (unit) {
     <!-- === Unit Card === -->
     <a class="hover-card" [routerLink]="['/unit', unit.unitCode]">
@@ -11,7 +15,9 @@
                   {{ unit.unitCode ? (unit.unitCode | uppercase) : 'N/A' }}
                 </p>
 
-                @if (!isNew) {
+                @if (isTakeTwo) {
+                  <b class="take">Take 2</b>
+                } @else if (!isNew) {
                   <div
                     class="stars"
                     role="img"
@@ -33,7 +39,13 @@
               </p>
 
               <p class="reviews">
-                {{ isNew ? newUnitText() : getReviewsText() }}
+                {{
+                  isNew
+                    ? newUnitText()
+                    : isTakeTwo
+                      ? takeTwoText()
+                      : getReviewsText()
+                }}
               </p>
             </div>
 

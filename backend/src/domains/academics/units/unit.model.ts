@@ -22,6 +22,14 @@ const AssessmentSchema = new Schema(
   { _id: false }
 );
 
+const TakeoverSchema = new Schema(
+  {
+    year: { type: Number, required: true },
+    from: { type: [String], required: true },
+  },
+  { _id: false }
+);
+
 const UnitSchema = new Schema({
   unitCode: {
     type: String,
@@ -72,6 +80,8 @@ const UnitSchema = new Schema({
   // No longer in the current handbook
   discontinued: { type: Boolean, default: false },
   newIn: { type: Number },
+  tookOver: { type: TakeoverSchema },
+  replacedBy: { type: [String] },
 
   tags: {
     type: [{ type: String, enum: Object.values(UnitTags) }],

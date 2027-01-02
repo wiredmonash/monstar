@@ -55,6 +55,11 @@ const plainName = (name: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+const plainCode = (code: string) => code.trim().toLowerCase();
+
+const isSimilarCode = (code: string, other: string) =>
+  code.slice(0, 3) === other.slice(0, 3) || code.slice(3) === other.slice(3);
+
 class UnitSyncService {
   /**
    * The fields the handbook owns, in Unit model shape. Reviews, ratings, tags
@@ -112,6 +117,57 @@ class UnitSyncService {
     );
   };
 
+  private static findTakeovers = (
+    scraped: Record<string, ScrapedUnit>,
+    gone: { unitCode: string; name: string }[]
+  ) => {
+    const units = Object.entries(scraped).map(([code, unit]) => ({
+      ...unit,
+      code: plainCode(code),
+      name: plainName(unit.title),
+      excludes: (unit.requisites?.prohibitions ?? []).map(plainCode),
+    }));
+    const left = gone.map(({ unitCode, name }) => ({
+      code: unitCode,
+      name: plainName(name),
+    }));
+    const acceptedAlike = units
+      .flatMap(({ requisites }) => requisites?.prerequisites ?? [])
+      .filter(({ NumReq }) => NumReq === 1)
+      .map((group) => group.units.map(plainCode));
+
+    const isLinked = (
+      unit: (typeof units)[number],
+      older: (typeof left)[number]
+    ) => unit.name === older.name || unit.excludes.includes(older.code);
+    const isProven = (
+      unit: (typeof units)[number],
+      older: (typeof left)[number]
+    ) =>
+      (unit.name === older.name &&
+        (unit.excludes.includes(older.code) ||
+          isSimilarCode(unit.code, older.code))) ||
+      acceptedAlike.some(
+        (codes) => codes.includes(unit.code) && codes.includes(older.code)
+      );
+
+    const takeovers = new Map<string, { year?: number; from: string[] }>();
+    for (const unit of units) {
+      if (!unit.new_code || !unit.offerings) continue;
+      if (units.some((other) => !other.new_code && isLinked(unit, other))) {
+        continue;
+      }
+      const from = left
+        .filter((other) => isLinked(unit, other) && isProven(unit, other))
+        .map(({ code }) => code)
+        .sort();
+      if (from.length) {
+        takeovers.set(unit.code, { year: unit.handbook_year, from });
+      }
+    }
+    return takeovers;
+  };
+
   /**
    * Bring the units collection in line with a handbook scrape, keyed by unit
    * code. Scraped units are updated or added. Units missing from the scrape
@@ -128,9 +184,9 @@ class UnitSyncService {
       code: code.toLowerCase(),
       unit,
     }));
-    const inHandbook = new Set(units.map(({ code }) => code));
+    const inHandbook = new Map(units.map(({ code, unit }) => [code, unit]));
 
-    const existing = await Unit.find({}, 'unitCode name discontinued')
+    const existing = await Unit.find({}, 'unitCode name discontinued tookOver')
       .lean()
       .exec();
     const current = existing.filter((unit) => !unit.discontinued);
@@ -143,6 +199,18 @@ class UnitSyncService {
     const known = new Set(existing.map((unit) => unit.unitCode));
     const gone = existing.filter((unit) => !inHandbook.has(unit.unitCode));
     const newUnits = this.findNewUnits(scraped, gone);
+    const takeovers = this.findTakeovers(scraped, gone);
+    for (const { unitCode, tookOver } of existing) {
+      if (!tookOver || inHandbook.get(unitCode)?.new_code) continue;
+      if (tookOver.from.some((code) => inHandbook.has(code))) continue;
+      takeovers.set(unitCode, tookOver);
+    }
+    const linksOf = (unitCode: string) => ({
+      tookOver: takeovers.get(unitCode) ?? null,
+      replacedBy: [...takeovers]
+        .filter(([, { from }]) => from.includes(unitCode))
+        .map(([code]) => code),
+    });
 
     const operations: AnyBulkWriteOperation[] = [
       ...units.map(({ code, unit }) => ({
@@ -152,6 +220,7 @@ class UnitSyncService {
             $set: {
               ...this.toHandbookFields(unit),
               newIn: newUnits.has(code) ? unit.handbook_year : null,
+              ...linksOf(code),
               discontinued: false,
             },
           },
@@ -162,7 +231,12 @@ class UnitSyncService {
         updateOne: {
           filter: { unitCode },
           update: {
-            $set: { offerings: null, newIn: null, discontinued: true },
+            $set: {
+              offerings: null,
+              newIn: null,
+              ...linksOf(unitCode),
+              discontinued: true,
+            },
           },
         },
       })),
@@ -217,6 +291,18 @@ class UnitSyncService {
       (code) => title(before, code) !== title(after, code)
     );
 
+    const takeovers = this.findTakeovers(
+      after,
+      gone.map((code) => ({
+        unitCode: plainCode(code),
+        name: before[code].title,
+      }))
+    );
+    const named = (scrape: Record<string, ScrapedUnit>, unitCode: string) => {
+      const code = unitCode.toUpperCase();
+      return `${code} ${title(scrape, code)}`;
+    };
+
     const list = (title: string, lines: string[]) =>
       lines.length === 0
         ? []
@@ -255,6 +341,15 @@ class UnitSyncService {
       ...list(
         'Added units',
         added.map((code) => `${code} ${title(after, code)}`)
+      ),
+      ...list(
+        'Units that took over from an older one',
+        [...takeovers].map(
+          ([code, { from }]) =>
+            `${named(after, code)} took over from ${from
+              .map((other) => named(before, other))
+              .join(' and ')}`
+        )
       ),
       ...list(
         'Renamed units',

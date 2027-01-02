@@ -2,9 +2,10 @@
   @if (userState$ | async; as state) {
     @let overall = overallRatingOf(unit);
     @let isNew = isNewUnit(unit);
+    @let isCompact = isNew || (!!unit.tookOver && !overall.count);
 
     <!-- Unit Review Header Container -->
-    <div class="unit-review-header" [class.new]="isNew">
+    <div class="unit-review-header" [class.compact]="isCompact">
       <!-- Top Section: Unit Info and Overall Rating -->
       <div class="header-content prevent-select">
         <!-- Unit Info -->
@@ -27,9 +28,21 @@
           @if (unit.discontinued) {
             <p class="unit-status">No longer in the handbook.</p>
           }
+          @let related =
+            unit.discontinued ? unit.replacedBy : unit.tookOver?.from;
+          @if (related?.length && (unit.discontinued || !isCompact)) {
+            <p class="unit-status related">
+              {{ unit.discontinued ? '' : 'Took over from' }}
+              @for (code of related; track code) {
+                <a [routerLink]="['/unit', code]">{{ code | uppercase }}</a
+                >{{ $last ? '' : $index === $count - 2 ? ' and ' : ', ' }}
+              }
+              {{ unit.discontinued ? 'took its place' : '' }}
+            </p>
+          }
         </div>
 
-        @if (!isNew) {
+        @if (!isCompact) {
           <!-- Overall Rating -->
           <div class="overall-rating prevent-select">
             <h2>
@@ -71,7 +84,7 @@
             <p>New in {{ semester ? 'semester ' + semester : unit.newIn }}</p>
           </div>
         </div>
-      } @else {
+      } @else if (!isCompact) {
         <!-- Middle Section: Detailed Ratings -->
         <div class="detailed-ratings">
           <!-- Content Rating -->

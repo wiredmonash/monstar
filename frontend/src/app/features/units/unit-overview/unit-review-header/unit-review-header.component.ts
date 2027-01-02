@@ -9,7 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { IUser } from '@features/users/user.schema';
@@ -34,6 +34,7 @@ import { overallRatingOf } from '../../overall-rating.helper';
     TooltipModule,
     KnobModule,
     RippleModule,
+    RouterLink,
     DropdownComponent,
   ],
   templateUrl: './unit-review-header.component.html',

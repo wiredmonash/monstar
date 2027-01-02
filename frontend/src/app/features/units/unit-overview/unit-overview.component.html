@@ -65,6 +65,8 @@
               others how it was.
             </p>
           </div>
+        } @else if (unit.tookOver) {
+          <app-take-two [unit]="unit" [older]="unit.tookOver.from" />
         }
         <!-- Show no reviews message if there are no reviews -->
         @else {

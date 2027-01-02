@@ -155,6 +155,48 @@ describe('UnitReviewHeaderComponent', () => {
     expect(await show([{}], 'Second semester')).toEqual([undefined, 2]);
   });
 
+  it('links a unit with the one before or after it', async () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = async (changes: object) => {
+      fixture.componentRef.setInput('unit', {
+        unitCode: 'fit3234',
+        name: 'Data structures and algorithms 2',
+        avgOverallRating: 4,
+        avgContentRating: 4,
+        avgFacultyRating: 4,
+        avgRelevancyRating: 4,
+        reviews: [{}],
+        ...changes,
+      });
+      await settle();
+      return Array.from(page.querySelectorAll('.unit-status'), (line) =>
+        line.textContent?.replace(/\s+/g, ' ').trim()
+      );
+    };
+    const from = ['fit1008', 'fit1054', 'fit2085'];
+    const tookOver = { year: 2027, from };
+
+    expect(await show({ tookOver })).toEqual([
+      'Took over from FIT1008, FIT1054 and FIT2085',
+    ]);
+    expect(
+      Array.from(page.querySelectorAll('.unit-status a'), (link) =>
+        link.getAttribute('href')
+      )
+    ).toEqual(['/unit/fit1008', '/unit/fit1054', '/unit/fit2085']);
+
+    const gone = { tookOver, discontinued: true, replacedBy: ['fit3300'] };
+    for (const reviews of [[{}], []]) {
+      expect(await show({ ...gone, reviews })).toEqual([
+        'No longer in the handbook.',
+        'FIT3300 took its place',
+      ]);
+    }
+
+    expect(await show({ tookOver, reviews: [] })).toEqual([]);
+    expect(page.querySelector('.overall-rating, .detailed-ratings')).toBeNull();
+  });
+
   it('keeps the order when the selected option is picked again', async () => {
     await openSortList();
     await pick('Recent');

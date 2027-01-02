@@ -80,6 +80,29 @@ describe('UnitCardComponent', () => {
     expect(text(reviewed)).toBe('2 reviews');
   });
 
+  it('names the older units that a unit took over from', () => {
+    const year = new Date().getFullYear();
+    const takeTwo = (...from: string[]) =>
+      unit({ reviews: [], tookOver: { year, from } });
+    const [one, two, three, lastYear] = draw(
+      takeTwo('fit2004'),
+      takeTwo('fit2004', 'fit2085'),
+      takeTwo('fit1008', 'fit1054', 'fit2085'),
+      unit({ reviews: [], tookOver: { year: year - 1, from: ['fit2004'] } })
+    );
+    const text = (card: HTMLElement) =>
+      card.querySelector('.reviews')!.textContent!.trim();
+
+    expect(text(one)).toBe('Took over from FIT2004');
+    expect(text(two)).toBe('Took over from FIT2004 and FIT2085');
+    expect(text(three)).toBe('Took over from FIT1008 and 2 others');
+    expect(one.querySelector('.take-two')).not.toBeNull();
+    expect(one.querySelector('.stars')).toBeNull();
+
+    expect(text(lastYear)).toBe('No reviews');
+    expect(lastYear.querySelector('.take-two')).toBeNull();
+  });
+
   it('cuts only the rows that do not fit, before the card is seen', () => {
     const places = [
       'Clayton',

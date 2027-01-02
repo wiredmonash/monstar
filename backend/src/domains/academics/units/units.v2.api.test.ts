@@ -352,30 +352,44 @@ describe('GET /api/v2/units/electives', () => {
 });
 
 describe('GET /api/v2/units/new', () => {
-  it("sends this year's new units, and last year's no longer", async () => {
+  it("sends this year's new units and takeovers, and last year's no longer", async () => {
     const year = new Date().getFullYear();
-    await Unit.collection.updateOne(
-      { unitCode: 'fit2095' },
-      { $set: { newIn: year } }
-    );
-    await Unit.collection.updateOne(
-      { unitCode: 'fit1049' },
-      { $set: { newIn: year - 1 } }
-    );
+    const from = ['fit1008'];
+    const marks = {
+      fit2095: { newIn: year },
+      fit1049: { newIn: year - 1 },
+      acb2420: { newIn: null, tookOver: { year, from } },
+      acb3120: { newIn: null, tookOver: { year: year - 1, from } },
+    };
+    for (const [unitCode, mark] of Object.entries(marks)) {
+      await Unit.collection.updateOne({ unitCode }, { $set: mark });
+    }
 
     const res = await request(global.app).get('/api/v2/units/new');
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([
-      {
-        unitCode: 'fit2095',
-        name: 'Full stack development',
-        level: 2,
-        school: 'Faculty of Information Technology',
-        newIn: year,
-        offerings: [{ location: 'Clayton', period: 'Second semester' }],
-      },
-    ]);
+    expect(res.body).toHaveLength(2);
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        {
+          unitCode: 'fit2095',
+          name: 'Full stack development',
+          level: 2,
+          school: 'Faculty of Information Technology',
+          newIn: year,
+          offerings: [{ location: 'Clayton', period: 'Second semester' }],
+        },
+        {
+          unitCode: 'acb2420',
+          name: 'Accounting information systems',
+          level: 2,
+          school: 'Faculty of Business and Economics',
+          newIn: null,
+          tookOver: { year, from },
+          offerings: [{ location: 'Peninsula', period: 'Second semester' }],
+        },
+      ])
+    );
   });
 });
 

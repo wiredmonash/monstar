@@ -87,6 +87,20 @@ h2 {
   }
 }
 
+.found > button {
+  padding: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+
+  &.waiting {
+    visibility: hidden;
+  }
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;
@@ -127,16 +141,34 @@ h2 {
 }
 
 .rolls {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.9rem;
+  display: grid;
+  grid-template: auto 1fr / repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 3.4rem 1.9rem;
   color: $ink;
+
+  @media (max-width: 1024px) {
+    grid-template: auto / minmax(0, 1fr);
+  }
 }
 
 section {
-  flex: 1;
-  min-width: 0;
+  outline: none;
   container-type: inline-size;
+  scroll-margin-top: 1.5rem;
+
+  &:nth-child(1),
+  &:nth-child(2) {
+    grid-row: span 2;
+  }
+
+  > p {
+    margin: 1rem 0.2rem 0;
+    color: white;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
 }
 
 h3 {
@@ -158,6 +190,16 @@ h3 {
     background: white;
     font-size: 1.05rem;
     letter-spacing: -0.02em;
+  }
+
+  .take-two & {
+    padding-bottom: 0.85rem;
+    background: linear-gradient(white 9px, #d8d4de 0);
+
+    span {
+      background: $ink;
+      color: white;
+    }
   }
 
   button {

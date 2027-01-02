@@ -1,5 +1,6 @@
 @import 'variables';
 @import '../new-unit.mixins';
+@import '../take-two.mixins';
 
 .unit-card {
   width: 20rem;
@@ -77,6 +78,19 @@
   font-family: $poppins;
   position: relative;
   z-index: 0;
+
+  .take-two & {
+    @include clapper;
+
+    &::before,
+    &::after {
+      inset-inline: 2px;
+    }
+
+    &::after {
+      border-radius: 10px 10px 0 0;
+    }
+  }
 
   &:hover,
   &:focus-visible {
@@ -171,6 +185,18 @@
         }
       }
 
+      .take-two & .unit-card-top {
+        margin-top: 9px;
+      }
+
+      .take {
+        margin-right: 0.6rem;
+        color: #f0a9f0;
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+      }
+
       .unit-name {
         font-size: 15px;
         color: rgb(189, 189, 189);
@@ -188,7 +214,8 @@
         margin-left: 5px;
         margin-bottom: 0;
 
-        .new & {
+        .new &,
+        .take-two & {
           color: #f3b6f3;
           font-weight: 600;
         }
