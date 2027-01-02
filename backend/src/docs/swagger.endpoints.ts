@@ -10,6 +10,7 @@ import inviteRouter from '../domains/freeTime/invite.routes';
 import gradesRouter from '../domains/grades/grades.routes';
 import notificationsRouter from '../domains/identity/notifications/notifications.routes';
 import usersRouter from '../domains/identity/users/users.routes';
+import plannerCatalogueRouter from '../domains/planning/plannerCatalogue.routes';
 import adminV1Router from '../domains/platform/admin/admin.v1.routes';
 
 const app = express();
@@ -35,6 +36,7 @@ app.use('/api/v2/users', gradesRouter);
 app.use('/api/v2/users', freeTimeRouter);
 app.use('/api/v2/groups', inviteRouter);
 app.use('/api/v2/notifications', notificationsRouter);
+app.use('/api/v2/planning', plannerCatalogueRouter);
 app.use('/api/admin', adminV1Router);
 
 export default app;

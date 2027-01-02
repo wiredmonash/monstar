@@ -23,6 +23,7 @@ import { freeTimeRouter, inviteRouter } from '@domains/freeTime';
 import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
+import { plannerCatalogueRouter } from '@domains/planning';
 import { adminV1Router } from '@domains/platform/admin';
 
 /* --------------------------- Initialize Express --------------------------- */
@@ -100,6 +101,7 @@ app.use('/api/v2/users', gradesRouter);
 app.use('/api/v2/users', freeTimeRouter);
 app.use('/api/v2/groups', inviteRouter);
 app.use('/api/v2/notifications', notificationsRouter);
+app.use('/api/v2/planning', plannerCatalogueRouter);
 if (isDevelopment && !isProductionMachine) {
   app.use('/api/admin', adminV1Router);
 }

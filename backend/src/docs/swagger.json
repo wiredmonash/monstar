@@ -1048,6 +1048,20 @@
         }
       }
     },
+    "/api/v2/planning/units": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Get every unit with the rules the course planner checks",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/invalidate-cache": {
       "get": {
         "tags": [
