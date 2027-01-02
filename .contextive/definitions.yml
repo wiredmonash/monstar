@@ -114,6 +114,10 @@ contexts:
         definition: The answers of a review a student has started but not posted, or changed but not saved. The browser keeps them until the review is saved, the draft is discarded, or the student logs out.
         examples:
           - Open the review form again and it shows your draft.
+      - name: quick rating
+        definition: The stars a student gives a unit without writing a review, from half a star to five. It counts towards the unit's number of ratings and its overall rating, but not towards its number of reviews. A review of the same unit by the same student replaces it.
+        examples:
+          - A unit with two reviews and four quick ratings has six ratings.
       - name: better handbook review
         definition: A review a student wrote on The Better Handbook, another site. A unit page shows it below MonSTAR's own reviews, with a link to it. It counts towards the unit's number of reviews and its overall rating, like MonSTAR's own.
         examples:

@@ -87,7 +87,7 @@ describe('renderUnitPage', () => {
     const text = page.querySelector('app-root main')?.textContent ?? '';
 
     expect(text).toContain('FIT1045 Introduction to programming');
-    expect(text).toContain('Reviews: 1. Overall 4.3 out of 5');
+    expect(text).toContain('1 review. Overall 4.3 out of 5');
     expect(text).toContain('Loved it');
   });
 
@@ -115,9 +115,24 @@ describe('renderUnitPage', () => {
     const text = page.querySelector('app-root main')?.textContent ?? '';
     const jsonLd = page.getElementById('page-jsonld')?.textContent ?? '';
 
-    expect(text).toContain('Reviews: 1. Overall 4.0 out of 5.');
+    expect(text).toContain('1 review. Overall 4.0 out of 5.');
     expect(text).not.toContain('enjoyment');
     expect(JSON.parse(jsonLd).aggregateRating).toBeUndefined();
+  });
+
+  it('counts quick ratings apart from reviews, and not for Google', async () => {
+    const { page } = await render({ quickRatings: [2] });
+    const text = page.querySelector('app-root main')?.textContent ?? '';
+    const preview = page.querySelector('[property="og:description"]');
+    const jsonLd = page.getElementById('page-jsonld')?.textContent ?? '';
+
+    expect(text).toContain('2 ratings, 1 review. Overall 3.1 out of 5');
+    expect(preview?.getAttribute('content')).toContain(
+      '3.1/5 from 2 ratings, 1 review.'
+    );
+    expect(JSON.parse(jsonLd).aggregateRating).toEqual(
+      jasmine.objectContaining({ ratingValue: 4.3, reviewCount: 1 })
+    );
   });
 
   it('replaces the site-wide title and tags, and adds a canonical link', async () => {
@@ -219,7 +234,9 @@ describe('renderElectivesPage', () => {
     ],
     offerings: [{ location: 'Clayton', period: 'First semester' }],
     reviewCount: 3,
+    ratingCount: 3,
     overallRating: 4.25,
+    score: 3.93,
   };
   const render = async (...units: Partial<IElective>[]) => {
     const { renderElectivesPage } = await import('./render');
@@ -239,7 +256,7 @@ describe('renderElectivesPage', () => {
 
     expect(textOf(page, 'h2')).toEqual(['Electives at Clayton in semester 1']);
     expect(textOf(page, 'li')).toEqual([
-      'MON2200 Leading teams Rated 4.3 out of 5, reviews: 3. After 8 units. Final exam 40%, hurdle. Essay 60%',
+      'MON2200 Leading teams Rated 4.3 out of 5, 3 reviews. After 8 units. Final exam 40%, hurdle. Essay 60%',
     ]);
     expect(page.querySelector('li a')?.getAttribute('href')).toBe(
       '/unit/mon2200'
@@ -250,7 +267,7 @@ describe('renderElectivesPage', () => {
     const page = await render({}, { unitCode: 'ats1000', elective: 'ask' });
 
     expect(textOf(page, 'h3')).toEqual([
-      'With reviews',
+      'With ratings',
       '1 more to ask about first',
     ]);
     expect(textOf(page, 'ul:last-of-type a')).toEqual([

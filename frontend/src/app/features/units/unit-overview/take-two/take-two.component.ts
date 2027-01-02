@@ -4,7 +4,11 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, startWith, switchMap } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
-import { overallRatingOf, starsOf } from '../../overall-rating.helper';
+import {
+  countText,
+  overallRatingOf,
+  starsOf,
+} from '../../overall-rating.helper';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 
 const list = new Intl.ListFormat('en-AU');
@@ -44,7 +48,10 @@ export class TakeTwoComponent {
     })
   );
   protected readonly reviewCount = computed(() =>
-    this.takes().reduce((sum, { overall }) => sum + (overall?.count ?? 0), 0)
+    this.takes().reduce(
+      (sum, { overall }) => sum + (overall?.reviewCount ?? 0),
+      0
+    )
   );
 
   protected readonly title = computed(() => {
@@ -54,5 +61,6 @@ export class TakeTwoComponent {
     return `${code} took over from ${list.format(older)}`;
   });
 
+  protected readonly countText = countText;
   protected readonly starsOf = starsOf;
 }

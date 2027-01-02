@@ -43,6 +43,14 @@ router.post(
 );
 
 router.put(
+  '/:unit/quick-rating',
+  userMiddleware,
+  // #swagger.tags = ['Reviews']
+  // #swagger.summary = 'Save your stars for a unit, or remove them with 0'
+  ReviewController.saveQuickRating
+);
+
+router.put(
   '/update/:reviewId',
   userMiddleware,
   // #swagger.tags = ['Reviews']

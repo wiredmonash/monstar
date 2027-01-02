@@ -70,14 +70,12 @@
 
           .overall-rating {
             padding: 0.5rem;
-            max-width: 12rem;
-            min-width: 12rem;
             h2 {
               font-size: 1.75rem;
             }
             .stars i {
               font-size: 1.25rem;
-              margin-right: 0.25rem;
+              margin-inline: 0.125rem;
             }
             .review-count {
               font-size: 0.8rem;

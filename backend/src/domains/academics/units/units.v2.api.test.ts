@@ -275,6 +275,39 @@ describe('GET /api/v2/units/filter', () => {
     expect((await codes('')).slice(0, 2)).toEqual(['acb1020', 'acb1120']);
   });
 
+  it('sorts by rating without letting a single 5 win', async () => {
+    const rated = (unitCode: string, quickRatings?: number[]) =>
+      Unit.collection.updateOne(
+        { unitCode },
+        {
+          $set: {
+            reviews: [],
+            avgOverallRating: 0,
+            ...(quickRatings && { quickRatings }),
+          },
+        }
+      );
+    await rated('fit1049', [5]);
+    await rated('mon2750', [4.5, 4.5, 4.5, 4.5]);
+    await rated('acb2120');
+    const codes = async (query: string) => {
+      const res = await request(global.app).get(
+        `/api/v2/units/filter?limit=100&${query}`
+      );
+      return res.body.units.map((u: { unitCode: string }) => u.unitCode);
+    };
+
+    const highest = await codes('sort=Highest%20Overall');
+    expect(highest.slice(0, 2)).toEqual(['mon2750', 'fit1049']);
+    expect(highest.at(-1)).toBe('acb2120');
+    expect((await codes('sort=Lowest%20Overall')).at(-1)).toBe('acb2120');
+    expect(await codes('showUnreviewed=true')).toEqual([
+      'acb2120',
+      'fit1049',
+      'mon2750',
+    ]);
+  });
+
   it('matches search text literally and case-insensitively', async () => {
     const search = (text: string) =>
       request(global.app).get(
@@ -330,7 +363,7 @@ describe('GET /api/v2/units/electives', () => {
     };
     await Unit.collection.updateOne(
       { unitCode: 'fit2095' },
-      { $set: { ...mark, betterHandbookRatings: [5] } }
+      { $set: { ...mark, betterHandbookRatings: [5], quickRatings: [3.5] } }
     );
     await Unit.collection.updateOne(
       { unitCode: 'fit1049' },
@@ -351,7 +384,9 @@ describe('GET /api/v2/units/electives', () => {
         academicOrg: 'Faculty of Information Technology',
         offerings: [{ location: 'Clayton', period: 'Second semester' }],
         reviewCount: 3,
-        overallRating: 2.5,
+        ratingCount: 4,
+        overallRating: 2.75,
+        score: (11 + 3 * 3.6) / 7,
       },
     ]);
   });

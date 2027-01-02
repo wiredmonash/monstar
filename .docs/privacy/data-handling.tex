@@ -110,8 +110,9 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{332403a} on the \texttt{main} branch.  A few facts, such as hosting
-regions, come from the running services instead.
+\texttt{332403a} on the \texttt{main} branch and the star ratings added in pull
+request 704.  A few facts, such as hosting regions, come from the running
+services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -125,6 +126,8 @@ regions, come from the running services instead.
   \item Reviews are public.  Each one shows its author's username and profile
     picture, which default to the student's authcate and Google profile
     photo.  Users can change both.
+  \item Students can also rate a unit with stars only.  Other students see the
+    average and the number of ratings, never who gave them.
   \item Public pages and API responses show no account data beyond the
     username and profile picture.  Email addresses stay private.
   \item The user's browser encrypts the marks and the timetable they save, so
@@ -187,6 +190,9 @@ discards the name.
     Liked and disliked reviews & The user's votes
       & Let each user vote once per review
       & The user and admins \\
+    Star ratings & The stars the user gives units without writing a review
+      & Count each user once per unit and let them change their stars
+      & The user and admins \\
     Notifications & Created when someone likes the user's review
       & Tell the user who liked it
       & The user \\
@@ -218,13 +224,19 @@ changes it.  Users can change their username and upload a different picture
 from their profile page.
 
 % =========================================================================== %
-\subsection{Reviews, votes and notifications}
+\subsection{Reviews, ratings, votes and notifications}
 % =========================================================================== %
 
 A review holds a title, the review text, the semester and year the student
 took the unit, four ratings from 0 to 5, like and dislike counts, and the
 times it was created and last edited.
 Reviews are public and show the author's username and profile picture.
+
+Students can also rate a unit without writing a review, with half a star to
+five stars.  The account holds the stars its user gave each unit, and the unit
+holds a list of the stars it got, without names.  The site and the public API
+show that list, its average and the number of ratings, but never who gave them.
+If the student reviews the unit later, the review replaces their stars.
 
 Like and dislike counts are public; the list of reviews a user voted on is
 private.  Liking a review sends its author a notification with the liker's
@@ -338,7 +350,7 @@ handles.
         usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units
-      & The average rating and the review IDs of the most-reviewed units; no
+      & The star ratings and the review IDs of the most-reviewed units; no
         review text or author details
       & AWS Sydney (ap-southeast-2) \\
     \bottomrule
@@ -417,17 +429,19 @@ timetable.
 Anyone can read reviews, like and dislike counts, and public profiles without
 signing in.  A public profile shows a username, a profile picture and that
 user's reviews.  The public API returns the same fields.  It never returns
-email addresses, Google account IDs, vote lists or session data.
+email addresses, Google account IDs, vote lists, who gave a unit its stars, or
+session data.
 
 % =========================================================================== %
 \subsection{Signed-in users}
 % =========================================================================== %
 
-A signed-in user can see their own email address, votes, notifications,
-marks and timetable, and the names and busy times of the people in their groups
-(Section~\ref{sec:freetime}).
+A signed-in user can see their own email address, votes, star ratings,
+notifications, marks and timetable, and the names and busy times of the people
+in their groups (Section~\ref{sec:freetime}).
 They can change their username and profile picture, edit or delete their own
-reviews, and delete their account.  They cannot change anyone else's data.
+reviews and star ratings, and delete their account.  They cannot change anyone
+else's data.
 
 % =========================================================================== %
 \subsection{MonSTAR admins}
@@ -574,8 +588,8 @@ and email affected users as soon as we know who they are.
 \subsection{Retention}
 % =========================================================================== %
 
-MonSTAR keeps account data, reviews, votes, notifications, marks and timetables
-until the user deletes them or their account.  A deleted account stays hidden
+MonSTAR keeps account data, reviews, votes, star ratings, notifications, marks
+and timetables until the user deletes them or their account.  A deleted account stays hidden
 for 7 days before MonSTAR erases it.  Only sessions and groups expire on their
 own: access tokens after 15 minutes, refresh tokens after 180 days, and a group
 180 days after one of its members last opened it.  A user who leaves a group, or
@@ -610,7 +624,7 @@ profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
 account as deleted, moves their reviews to a separate archive collection, and
 takes the user out of every group.  So their profile, their reviews and their
 times in groups disappear from the site at once.  It recalculates the average
-ratings of the units they reviewed.  Their marks and timetable stay saved, but
+ratings of the units they reviewed or rated.  Their marks and timetable stay saved, but
 the API refuses to return or change them.  If the user signs in again within 7
 days, MonSTAR moves the reviews back and the account returns as it was, marks
 and timetable included, but they need a new invite to each group.  Until then
@@ -626,7 +640,7 @@ each one it:
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
-  \item deletes the account record.
+  \item deletes the account record, the user's star ratings included.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
 MonSTAR deletes nothing and the next day's run tries again.  Notifications the
@@ -647,16 +661,16 @@ Table~\ref{tab:rights} shows how users see, correct and delete their data.
     \toprule
     \textbf{Request} & \textbf{How users do it} \\
     \midrule
-    See their data & Signed-in users see their profile, reviews,
+    See their data & Signed-in users see their profile, reviews, star ratings,
       notifications, marks, timetable and groups on the site.  For a full copy, they email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com} from their
       Monash address, and we reply within 30 days with their account record,
       reviews and notifications.  We only have their marks, timetable and
       groups in encrypted form, so the copy leaves them out. \\
     Correct it & Change their username and picture on the profile page, and
-      edit their reviews at any time. \\
-    Delete it & Delete single reviews, the timetable, or the whole account
-      (Section~\ref{sec:retention}). \\
+      edit their reviews and star ratings at any time. \\
+    Delete it & Delete single reviews or star ratings, the timetable, or the
+      whole account (Section~\ref{sec:retention}). \\
     Ask a question or complain & Email
       \href{mailto:monstarapp@gmail.com}{monstarapp@gmail.com}, the contact
       on the site's terms page. \\

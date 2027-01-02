@@ -11,13 +11,15 @@ describe('TakeTwoComponent', () => {
   const older = (
     unitCode: string,
     reviews: number,
-    avgOverallRating = 0
+    avgOverallRating = 0,
+    quickRatings: number[] = []
   ): Answer =>
     of({
       unitCode,
       name: `Unit ${unitCode}`,
       reviews: Array(reviews).fill({}),
       avgOverallRating,
+      quickRatings,
     });
 
   const draw = async (answers: Record<string, Answer>) => {
@@ -90,8 +92,23 @@ describe('TakeTwoComponent', () => {
     ).toEqual(['/unit/fit1008', '/unit/fit1054']);
   });
 
+  it('tells the ratings of the older units from their reviews', async () => {
+    const { texts } = await draw({
+      fit1008: older('fit1008', 1, 5, [4, 3]),
+      fit1054: older('fit1054', 0, 0, [2]),
+    });
+
+    expect(texts('.one-of-several > span')).toEqual([
+      '4.0 from 3 ratings, 1 review',
+      '2.0 from 1 rating',
+    ]);
+    expect(texts('h2 + p')).toEqual([
+      'Nobody has reviewed it yet, but the older units have 1 review.',
+    ]);
+  });
+
   it('says so when nobody reviewed the older unit either', async () => {
-    const { texts } = await draw({ bex5200: older('bex5200', 0) });
+    const { texts } = await draw({ bex5200: older('bex5200', 0, 0, [4]) });
 
     expect(texts('h2 + p')).toEqual([
       'Nobody has reviewed either of them yet.',

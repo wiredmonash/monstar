@@ -26,5 +26,6 @@ MonSTAR's architectural decisions, reconstructed from git history (September 202
 | [0025](0025-share-busy-times-encrypted.md) | 2027-01 | Share busy times with friends, encrypted for the group | accepted |
 | [0026](0026-work-out-new-units-from-the-handbook.md) | 2027-01 | Work out which units are new from the handbook | accepted |
 | [0027](0027-link-units-that-took-over.md) | 2027-01 | Link a unit with the older one it took over from | accepted |
+| [0028](0028-rate-units-with-stars-only.md) | 2027-01 | Let students rate a unit with stars only | accepted |
 
 Adding a new ADR: copy the frontmatter of any file here, take the next number, and when a decision reverses an old one set `supersedes`/`superseded-by` on both files.

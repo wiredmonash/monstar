@@ -222,6 +222,7 @@ class UserRepository {
         },
         { session }
       );
+      await this.recountUnitsRatedBy(userId, session);
     });
     await leaveGroups(userId);
   }
@@ -246,6 +247,7 @@ class UserRepository {
         );
       }
       await User.updateOne({ _id: userId }, { deletedAt: null }, { session });
+      await this.recountUnitsRatedBy(userId, session);
     });
   }
 
@@ -306,6 +308,50 @@ class UserRepository {
       { _id: userId, [removed]: reviewId },
       { $pull: { [removed]: reviewId } }
     );
+  }
+
+  /* ------------------------------ Quick ratings ----------------------------- */
+
+  static async setQuickRating(userId: Id, unitCode: string, stars: number) {
+    const path = `quickRatings.${unitCode}`;
+    await User.updateOne(
+      { _id: userId },
+      stars === 0 ? { $unset: { [path]: 1 } } : { $set: { [path]: stars } },
+      { runValidators: true }
+    );
+    return await this.recountQuickRatings(unitCode);
+  }
+
+  private static async recountUnitsRatedBy(
+    userId: Id,
+    session: mongoose.ClientSession
+  ) {
+    const user = await User.findById(userId, 'quickRatings', { session });
+    for (const unitCode of user?.quickRatings?.keys() ?? [])
+      await this.recountQuickRatings(unitCode, session);
+  }
+
+  private static async recountQuickRatings(
+    unitCode: string,
+    session?: mongoose.ClientSession
+  ) {
+    const stars = `quickRatings.${unitCode}`;
+    const [rated] = await User.aggregate<{ quickRatings: number[] }>(
+      [
+        { $match: { [stars]: { $exists: true }, deletedAt: null } },
+        { $sort: { [stars]: 1 } },
+        { $group: { _id: null, quickRatings: { $push: `$${stars}` } } },
+      ],
+      { session }
+    );
+    await Unit.updateOne(
+      { unitCode },
+      rated
+        ? { $set: { quickRatings: rated.quickRatings } }
+        : { $unset: { quickRatings: 1 } },
+      { session }
+    );
+    return rated?.quickRatings ?? [];
   }
 
   /* ------------------------------ Notifications ----------------------------- */

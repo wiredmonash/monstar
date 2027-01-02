@@ -51,6 +51,7 @@ describe('ReviewFormComponent', () => {
   };
   let getUnit: jasmine.Spy;
   let addReview: jasmine.Spy;
+  let setQuickRating: jasmine.Spy;
   let validateSession: jasmine.Spy;
   let toasts: (string | undefined)[];
   let details: (string | undefined)[];
@@ -176,6 +177,7 @@ describe('ReviewFormComponent', () => {
       .createSpy()
       .and.callFake((unitCode: string) => of({ unitCode }));
     addReview = jasmine.createSpy();
+    setQuickRating = jasmine.createSpy();
     validateSession = jasmine.createSpy().and.returnValue(of(null));
     toasts = [];
     details = [];
@@ -196,7 +198,12 @@ describe('ReviewFormComponent', () => {
         ]),
         {
           provide: UserService,
-          useValue: { currentUser$: user$, addReview, validateSession },
+          useValue: {
+            currentUser$: user$,
+            addReview,
+            setQuickRating,
+            validateSession,
+          },
         },
         { provide: ReviewService, useValue: reviews },
         { provide: GetUnitService, useValue: { getByUnitcode: getUnit } },
@@ -516,6 +523,7 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/unit/fit1045');
       expect(toasts).toEqual(['Review submitted!']);
       expect(addReview).toHaveBeenCalledOnceWith('new');
+      expect(setQuickRating).toHaveBeenCalledOnceWith('fit1045', 0);
       expect(reviews.savedId).toBe('new');
       expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     });
@@ -542,6 +550,7 @@ describe('ReviewFormComponent', () => {
       expect(path()).toBe('/user/abcd0001');
       expect(toasts).toEqual(['Review updated!']);
       expect(addReview).not.toHaveBeenCalled();
+      expect(setQuickRating).not.toHaveBeenCalled();
     });
 
     it('keeps the answers and can try again when saving fails', async () => {

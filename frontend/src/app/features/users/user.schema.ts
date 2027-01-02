@@ -10,6 +10,8 @@ export interface IUser {
 
   likedReviews: string[];
   dislikedReviews: string[];
+
+  quickRatings?: Partial<Record<string, number>>;
 }
 
 export type AuthState = 'logged out' | 'logged in';

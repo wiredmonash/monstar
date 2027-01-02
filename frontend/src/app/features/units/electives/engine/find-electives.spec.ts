@@ -24,7 +24,9 @@ describe('finding electives', () => {
     assessments: [],
     offerings: [{ location: 'Clayton', period: 'First semester' }],
     reviewCount: 0,
+    ratingCount: 0,
     overallRating: 0,
+    score: 0,
     ...more,
   });
   const task = (
@@ -144,13 +146,15 @@ describe('finding electives', () => {
       }),
       unit('ats1000', { elective: 'ask' }),
       unit('ats2000', {
-        reviewCount: 1,
-        overallRating: 3.96,
+        ratingCount: 1,
+        overallRating: 5,
+        score: 3.95,
         assessments: [task('written', 100)],
       }),
       unit('ats3000', {
-        reviewCount: 2,
-        overallRating: 4,
+        ratingCount: 6,
+        overallRating: 4.5,
+        score: 4.2,
         assessments: [task('written', 50), task('project', 50)],
       }),
     ]);
@@ -163,7 +167,7 @@ describe('finding electives', () => {
 
     expect(parts('rating')).toEqual([
       [undefined, 'ats3000', 'ats2000'],
-      ['1 without a review yet', 'sci1000'],
+      ['1 without a rating yet', 'sci1000'],
       ask,
     ]);
     expect(parts('subject')).toEqual([

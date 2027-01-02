@@ -354,6 +354,28 @@
         }
       }
     },
+    "/api/v2/reviews/{unit}/quick-rating": {
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Save your stars for a unit, or remove them with 0",
+        "description": "",
+        "parameters": [
+          {
+            "name": "unit",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v2/reviews/update/{reviewId}": {
       "put": {
         "tags": [
@@ -1468,6 +1490,24 @@
                 }
               }
             },
+            "quickRatings": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "object"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "number"
+                    }
+                  }
+                }
+              }
+            },
             "notifications": {
               "type": "object",
               "properties": {
@@ -1615,6 +1655,24 @@
                 "type": {
                   "type": "string",
                   "example": "number"
+                }
+              }
+            },
+            "quickRatings": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "number"
+                    }
+                  }
                 }
               }
             },

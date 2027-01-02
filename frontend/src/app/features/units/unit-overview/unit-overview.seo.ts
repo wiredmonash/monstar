@@ -1,5 +1,5 @@
 import { BASE_URL } from '@shared/constants';
-import { overallRatingOf } from '../overall-rating.helper';
+import { countText, overallRatingOf } from '../overall-rating.helper';
 import { IUnitDeeplyPopulated } from '../unit.schema';
 
 // Title
@@ -31,9 +31,9 @@ const getMetaUnitOverviewOpenGraphTitle = (
 const getMetaUnitOverviewOpenGraphDescription = (
   unitCode: string,
   averageRating: number,
-  reviewCount: number
+  counts: string
 ): string =>
-  `See what students think about ${unitCode}. Average rating: ${averageRating}/5 from ${reviewCount} reviews.`;
+  `See what students think about ${unitCode}. Average rating: ${averageRating}/5 from ${counts}.`;
 
 // Twitter Title
 const getMetaUnitOverviewTwitterTitle = (unitCode: string): string =>
@@ -48,7 +48,7 @@ const getMetaUnitOverviewTwitterDescription = (
   `See what Monash students think about ${unitCode} (${unitName}). Average rating: ${averageRating}/5.`;
 
 export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
-  const { count: reviewCount, average } = overallRatingOf(unit);
+  const { count, reviewCount, average } = overallRatingOf(unit);
   const averageRating = +average.toFixed(1);
   const unitCode = unit.unitCode.toUpperCase();
   const unitName = unit.name;
@@ -65,7 +65,7 @@ export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
     'og:description': getMetaUnitOverviewOpenGraphDescription(
       unitCode,
       averageRating,
-      reviewCount
+      countText(count, reviewCount)
     ),
     'og:url': url,
     'og:type': 'website',
@@ -76,7 +76,7 @@ export function getUnitPageMeta(unit: IUnitDeeplyPopulated) {
       unitName,
       averageRating
     ),
-    ...(reviewCount === 0 && {
+    ...(count === 0 && {
       'og:description': 'No reviews yet.',
       'twitter:description': 'No reviews yet.',
     }),

@@ -43,6 +43,7 @@ interface BaseUnit {
   avgFacultyRating: number;
   avgContentRating: number;
   betterHandbookRatings?: number[];
+  quickRatings?: number[];
 
   level: number;
   creditPoints: number;
@@ -88,6 +89,7 @@ export type UnitCardData = Pick<
   | 'reviews'
   | 'avgOverallRating'
   | 'betterHandbookRatings'
+  | 'quickRatings'
   | 'tags'
   | 'handbookYear'
   | 'discontinued'
@@ -115,7 +117,9 @@ export interface IElective extends Pick<
   assessments: IAssessment[];
   offerings: Pick<IOffering, 'location' | 'period'>[];
   reviewCount: number;
+  ratingCount: number;
   overallRating: number;
+  score: number;
 }
 
 export interface INewUnit extends Pick<

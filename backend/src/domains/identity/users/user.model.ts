@@ -64,6 +64,16 @@ const userSchema = new Schema({
   likedReviews: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Review' }],
   dislikedReviews: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Review' }],
 
+  quickRatings: {
+    type: Map,
+    of: {
+      type: Number,
+      min: 0.5,
+      max: 5,
+      validate: (stars: number) => Number.isInteger(stars * 2),
+    },
+  },
+
   notifications: [
     { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
   ],

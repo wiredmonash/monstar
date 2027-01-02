@@ -1,0 +1,28 @@
+<div>
+  <h2>{{ stars() ? 'You gave it ' + stars() : 'Done this unit?' }}</h2>
+  @if (stars()) {
+    <button type="button" (click)="rate(0); rating.focus()">Remove</button>
+  }
+</div>
+<app-rating
+  #rating
+  [label]="'Your stars for ' + unitCode().toUpperCase()"
+  [hasText]="false"
+  [rating]="stars()"
+  (ratingChange)="rate($event)"
+/>
+<p>
+  @if (!stars()) {
+    Others only see the average.
+  } @else if (signedOut()) {
+    <a
+      routerLink="/auth"
+      [state]="{ returnTo: '/unit/' + unitCode(), stars: stars() }"
+      >Sign in to save your rating</a
+    >
+  } @else {
+    <a [routerLink]="['/unit', unitCode(), 'review']" [state]="{ back: true }"
+      >Write the full review</a
+    >
+  }
+</p>

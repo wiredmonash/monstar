@@ -37,6 +37,10 @@
           review. Only you and admins can see this list.
         </li>
         <li class="list-item">
+          <b>The stars you give units</b> without writing a review, so they
+          count once and you can change them. Only you and admins can see them.
+        </li>
+        <li class="list-item">
           <b>Your notifications</b>, which tell you who liked your reviews. Only
           you can see them.
         </li>
@@ -79,6 +83,12 @@
         and year you took the unit, four ratings from 0 to 5, like and dislike
         counts, and when you wrote and last edited it. Reviews are public and
         show your username and profile picture.
+      </p>
+      <p>
+        <b>Stars.</b> You can rate a unit without writing a review. Everyone
+        sees the average and how many ratings a unit has, but not who gave them.
+        The unit keeps its own list of the stars, without names. If you review
+        the unit later, your review replaces your stars.
       </p>
       <p>
         <b>Votes.</b> Like and dislike counts are public, but the list of
@@ -173,7 +183,7 @@
         </li>
         <li class="list-item">
           <b>Upstash Redis</b> (AWS Sydney) caches popular units. It holds the
-          average rating and the review IDs of the most-reviewed units, without
+          star ratings and the review IDs of the most-reviewed units, without
           review text or author details.
         </li>
       </ul>
@@ -212,9 +222,9 @@
         </li>
         <li class="list-item">
           <b>You</b>, when signed in, can see your own email address, votes,
-          notifications, marks, timetable and groups. You can change your
-          username and profile picture, edit or delete your reviews, and delete
-          your account. You can't change anyone else's data.
+          stars, notifications, marks, timetable and groups. You can change your
+          username and profile picture, edit or delete your reviews and stars,
+          and delete your account. You can't change anyone else's data.
         </li>
         <li class="list-item">
           <b>People in your Free time groups</b> can see the name you use there,
@@ -296,12 +306,13 @@
     <div class="content-section">
       <h2 class="subsection-heading">5. How Long We Keep It</h2>
       <p>
-        We keep your account, reviews, votes, notifications, marks and timetable
-        until you delete them or your account. A deleted account stays hidden
-        for 7 days before MonSTAR erases it. Only sessions and groups expire on
-        their own: access tokens after 15 minutes, refresh tokens after 180
-        days, and a Free time group 180 days after someone in it last opened it.
-        When you leave a group, your times in it are deleted straight away.
+        We keep your account, reviews, votes, stars, notifications, marks and
+        timetable until you delete them or your account. A deleted account stays
+        hidden for 7 days before MonSTAR erases it. Only sessions and groups
+        expire on their own: access tokens after 15 minutes, refresh tokens
+        after 180 days, and a Free time group 180 days after someone in it last
+        opened it. When you leave a group, your times in it are deleted straight
+        away.
       </p>
       <p>Some copies outlast the original:</p>
       <ul class="list-items">
@@ -331,12 +342,12 @@
         <b>Deleting your account.</b> Use the <i>Delete account</i> button on
         your profile page, then confirm. MonSTAR signs you out, hides your
         profile and reviews and takes you out of every group at once, and
-        recalculates the average ratings of the units you reviewed. Your marks
-        and timetable stay saved, but the site shows them to nobody, not even
-        you. Sign in again within 7 days and your account, reviews, marks and
-        timetable come back as they were, but you need a new invite to each
-        group. Until then your likes and dislikes still count on other people's
-        reviews, and nobody else can take your username.
+        recalculates the average ratings of the units you reviewed or rated.
+        Your marks and timetable stay saved, but the site shows them to nobody,
+        not even you. Sign in again within 7 days and your account, reviews,
+        stars, marks and timetable come back as they were, but you need a new
+        invite to each group. Until then your likes and dislikes still count on
+        other people's reviews, and nobody else can take your username.
       </p>
       <p>After 7 days, a daily job erases the account. It:</p>
       <ol class="list-items" style="list-style-type: decimal">
@@ -351,7 +362,9 @@
         <li class="list-item">
           deletes your uploaded profile picture, if you uploaded one;
         </li>
-        <li class="list-item">deletes your account record.</li>
+        <li class="list-item">
+          deletes your account record, including your stars.
+        </li>
       </ol>
       <p>
         Steps 1 to 3 run in one database transaction, so if any of them fails,
@@ -368,8 +381,8 @@
       <ul class="list-items">
         <li class="list-item">
           <b>See it.</b> When signed in, you can see your profile, reviews,
-          notifications, marks, timetable and groups on the site. For a full
-          copy, email
+          stars, notifications, marks, timetable and groups on the site. For a
+          full copy, email
           <a href="mailto:monstarapp@gmail.com">monstarapp&commat;gmail.com</a>
           from your Monash address. We reply within 30 days with your account
           record, reviews and notifications. We only have your marks, timetable
@@ -377,11 +390,12 @@
         </li>
         <li class="list-item">
           <b>Correct it.</b> Change your username and picture on your profile
-          page, and edit your reviews at any time.
+          page, and edit your reviews and stars at any time.
         </li>
         <li class="list-item">
-          <b>Delete it.</b> Delete single reviews, your timetable at the bottom
-          of the Free time page, or your whole account (section 5).
+          <b>Delete it.</b> Delete single reviews, your stars on a unit's page,
+          your timetable at the bottom of the Free time page, or your whole
+          account (section 5).
         </li>
       </ul>
     </div>

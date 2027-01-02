@@ -31,13 +31,17 @@ describe('ElectivesComponent', () => {
     ],
     offerings: [{ location: 'Clayton', period: 'First semester' }],
     reviewCount: 0,
+    ratingCount: 0,
     overallRating: 0,
+    score: 0,
     ...more,
   });
   const UNITS = [
     unit('ats1000', {
       reviewCount: 3,
+      ratingCount: 5,
       overallRating: 4.25,
+      score: 4,
       assessments: [
         { name: 'Essay', type: 'written', weight: 60, hurdle: 'Pass it' },
         { name: 'Talk', type: 'presentation', weight: 40, hurdle: null },
@@ -115,7 +119,7 @@ describe('ElectivesComponent', () => {
     expect(page().querySelector('h3 a')?.getAttribute('href')).toBe(
       '/unit/ats1000'
     );
-    expect(text('.rating')).toBe('Rated 4.3 out of 5, 3 reviews');
+    expect(text('.rating')).toBe('Rated 4.3 out of 5, 5 ratings, 3 reviews');
     expect(text('.wall li')).toBe('Essay 60% , hurdle');
   });
 

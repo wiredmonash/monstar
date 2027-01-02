@@ -48,7 +48,9 @@ const electiveFrom = (unit: IElective, offeredAs: string[]): Elective => {
     tasks,
     has: has.filter(([, found]) => found).map(([kind]) => kind),
     reviewCount: unit.reviewCount,
+    ratingCount: unit.ratingCount,
     rating: Number(unit.overallRating.toFixed(1)),
+    score: unit.score,
   };
 };
 
@@ -112,7 +114,7 @@ const bySubject = (a: Elective, b: Elective) =>
   a.subject.localeCompare(b.subject) || a.unitCode.localeCompare(b.unitCode);
 
 const byRating = (a: Elective, b: Elective) =>
-  b.rating - a.rating || b.reviewCount - a.reviewCount || bySubject(a, b);
+  b.score - a.score || bySubject(a, b);
 
 const biggestTask = ({ tasks }: Elective) =>
   tasks.length ? Math.max(...tasks.map(({ weight }) => weight)) : 101;
@@ -129,16 +131,16 @@ const ORDER = {
 const openParts = (electives: Elective[], sort: Sort): Part[] => {
   switch (sort) {
     case 'rating': {
-      const unreviewed = electives.filter(({ reviewCount }) => !reviewCount);
+      const unrated = electives.filter(({ ratingCount }) => !ratingCount);
       return [
         {
           long: true,
-          electives: electives.filter(({ reviewCount }) => reviewCount),
+          electives: electives.filter(({ ratingCount }) => ratingCount),
         },
         {
-          title: `${unreviewed.length} without a review yet`,
-          note: 'Done one? Write its first review.',
-          electives: unreviewed,
+          title: `${unrated.length} without a rating yet`,
+          note: 'Done one? Be the first to rate it.',
+          electives: unrated,
         },
       ];
     }

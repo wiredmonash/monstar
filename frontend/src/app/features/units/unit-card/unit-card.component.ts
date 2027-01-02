@@ -17,7 +17,7 @@ import { IUnitCardEnum } from '../enums';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { firstSemesterOf, isNewUnit, isTakeTwo } from '../new-unit.helper';
-import { overallRatingOf, starsOf } from '../overall-rating.helper';
+import { countText, overallRatingOf, starsOf } from '../overall-rating.helper';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
@@ -188,11 +188,7 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   getReviewsText(): string {
-    const { count } = this.overall;
-    return count > 1
-      ? count + ' reviews'
-      : count > 0
-        ? '1 review'
-        : 'No reviews';
+    const { count, reviewCount } = this.overall;
+    return countText(count, reviewCount);
   }
 }

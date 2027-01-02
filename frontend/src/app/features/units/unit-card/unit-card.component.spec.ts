@@ -103,6 +103,20 @@ describe('UnitCardComponent', () => {
     expect(lastYear.querySelector('.take-two')).toBeNull();
   });
 
+  it('counts quick ratings in the stars, and names them apart', () => {
+    const [both, ratings] = draw(
+      unit({ quickRatings: [5, 5] }),
+      unit({ reviews: [], avgOverallRating: 0, quickRatings: [5, 2] })
+    );
+    const shown = (card: HTMLElement) => [
+      card.querySelector('.stars')?.getAttribute('aria-label'),
+      card.querySelector('.reviews')?.textContent?.trim(),
+    ];
+
+    expect(shown(both)).toEqual(['4.2 / 5', '4 ratings, 2 reviews']);
+    expect(shown(ratings)).toEqual(['3.5 / 5', '2 ratings']);
+  });
+
   it('cuts only the rows that do not fit, before the card is seen', () => {
     const places = [
       'Clayton',

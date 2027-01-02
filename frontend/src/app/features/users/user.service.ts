@@ -229,6 +229,16 @@ export class UserService {
     });
   }
 
+  setQuickRating(unitCode: string, stars: number) {
+    const currentUser = this._currentUser.value;
+    if (!currentUser) return;
+
+    this._currentUser.next({
+      ...currentUser,
+      quickRatings: { ...currentUser.quickRatings, [unitCode]: stars },
+    });
+  }
+
   toggleReaction(reviewId: string, reactionType: 'like' | 'dislike') {
     const user = this._currentUser.getValue();
     if (!user) return;
