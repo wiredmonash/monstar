@@ -28,6 +28,8 @@ func TestHandbookRequisites(t *testing.T) {
 	group := func(numReq int, units ...string) map[string]interface{} {
 		return map[string]interface{}{"NumReq": numReq, "units": units}
 	}
+	loosened := group(1, "ENG1005", "ENG1013", "ENG1014")
+	loosened["rule"] = "ENG1013 or (ENG1005 and ENG1014)"
 	want := map[string]interface{}{
 		// Course codes are not units, nested containers count, and stray spaces go
 		"prohibitions": []string{"FIT1008", "FIT1054"},
@@ -35,13 +37,37 @@ func TestHandbookRequisites(t *testing.T) {
 			group(2, "FIT1045", "MAT1830"), // all of the AND's own units
 			group(1, "FIT1008", "FIT2085"), // one of a nested OR
 			// An OR over a nested AND is loosened to one of all its units
-			group(1, "ENG1005", "ENG1013", "ENG1014"),
+			loosened,
 		},
 		"corequisites": []map[string]interface{}{group(1, "FIT2099")},
 	}
 
 	if got := handbookRequisites(unit); !reflect.DeepEqual(got, want) {
 		t.Errorf("handbookRequisites() = %v, want %v", got, want)
+	}
+}
+
+func TestRequisiteRule(t *testing.T) {
+	unit := func(code string) string { return `{"academic_item_code": "` + code + `"}` }
+	container := func(connector, units, inner string) string {
+		return `{"parent_connector": {"value": "` + connector + `"}, "relationships": [` + units + `], "containers": [` + inner + `]}`
+	}
+	const a, b, c, d = "AAA1001", "AAA1002", "AAA1003", "AAA1004"
+
+	for want, raw := range map[string]string{
+		"AAA1001 or AAA1002 or AAA1003":    container("OR", unit(a), container("OR", unit(b)+","+unit(c), "")),
+		"AAA1001 or (AAA1002 and AAA1003)": container("OR", unit(a), container("AND", unit(b)+","+unit(c), "")+","+container("AND", "", "")),
+		"(AAA1001 or AAA1002) and AAA1003": container("OR", "", container("AND", "", container("OR", unit(a)+","+unit(b), "")+","+container("OR", unit(c), ""))),
+		"AAA1001 or (AAA1002 and (AAA1003 or AAA1004))": container("OR", unit(a),
+			container("AND", unit(b), container("OR", unit(c)+","+unit(d), ""))),
+	} {
+		var parsed map[string]interface{}
+		if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+			t.Fatal(err)
+		}
+		if got := requisiteRule(parsed); got != want {
+			t.Errorf("requisiteRule() = %q, want %q", got, want)
+		}
 	}
 }
 

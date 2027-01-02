@@ -37,9 +37,32 @@ func containerUnits(container map[string]interface{}, nested bool) []string {
 	return units
 }
 
+func requisiteRule(container map[string]interface{}) string {
+	parts := containerUnits(container, false)
+	inner, _ := container["containers"].([]interface{})
+	for _, container := range inner {
+		if rule := requisiteRule(container.(map[string]interface{})); rule != "" {
+			parts = append(parts, rule)
+		}
+	}
+
+	word, other := " and ", " or "
+	connector, _ := container["parent_connector"].(map[string]interface{})
+	if connector["value"] == "OR" {
+		word, other = other, word
+	}
+	for i, part := range parts {
+		if len(parts) > 1 && strings.Contains(part, other) {
+			parts[i] = "(" + part + ")"
+		}
+	}
+	return strings.Join(parts, word)
+}
+
 // requisiteGroups flattens a requisite container into groups: every group has
 // to be met, each by NumReq of its units. An OR over nested containers cannot
-// be written that way, so it is loosened to "one of all the units in it".
+// be written that way, so it is loosened to "one of all the units in it" and
+// keeps the whole rule as text.
 func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
 	group := func(numReq int, units []string) []map[string]interface{} {
 		if len(units) == 0 {
@@ -50,7 +73,11 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 
 	connector, _ := container["parent_connector"].(map[string]interface{})
 	if connector["value"] == "OR" {
-		return group(1, containerUnits(container, true))
+		groups := group(1, containerUnits(container, true))
+		if rule := requisiteRule(container); strings.Contains(rule, " and ") {
+			groups[0]["rule"] = rule
+		}
+		return groups
 	}
 
 	own := containerUnits(container, false)
