@@ -1,6 +1,11 @@
+import mongoose from 'mongoose';
+
+import Review from '@domains/academics/reviews/review.model';
+import Unit from '@domains/academics/units/unit.model';
+import { leaveGroups } from '@domains/freeTime/group.model';
 import type { Id } from '@shared/types';
 
-import User, { restoreUser, softDeleteUser } from './user.model';
+import User, { deletedReviews, unitAverages } from './user.model';
 import type { IUser, SessionKey } from './user.types';
 
 class UserRepository {
@@ -192,9 +197,57 @@ class UserRepository {
 
   /* --------------------------------- Removal -------------------------------- */
 
-  static softDeleteById = softDeleteUser;
+  static async softDeleteById(userId: mongoose.Types.ObjectId) {
+    await mongoose.connection.transaction(async (session) => {
+      const reviews = await Review.collection
+        .find({ author: userId }, { session })
+        .toArray();
+      if (reviews.length) {
+        await deletedReviews().insertMany(reviews, { session });
+        await Review.deleteMany({ author: userId }, { session });
+      }
+      for (const { _id, unit } of reviews) {
+        await Unit.updateOne(
+          { _id: unit },
+          { $pull: { reviews: _id }, $set: await unitAverages(unit, session) },
+          { session }
+        );
+      }
+      await leaveGroups(userId, {}, session);
+      await User.updateOne(
+        { _id: userId },
+        {
+          $set: { deletedAt: new Date() },
+          $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 },
+        },
+        { session }
+      );
+    });
+    await leaveGroups(userId);
+  }
 
-  static restoreById = restoreUser;
+  static async restoreById(userId: mongoose.Types.ObjectId) {
+    await mongoose.connection.transaction(async (session) => {
+      const reviews = await deletedReviews()
+        .find({ author: userId }, { session })
+        .toArray();
+      if (reviews.length) {
+        await Review.collection.insertMany(reviews, { session });
+        await deletedReviews().deleteMany({ author: userId }, { session });
+      }
+      for (const { _id, unit } of reviews) {
+        await Unit.updateOne(
+          { _id: unit },
+          {
+            $addToSet: { reviews: _id },
+            $set: await unitAverages(unit, session),
+          },
+          { session }
+        );
+      }
+      await User.updateOne({ _id: userId }, { deletedAt: null }, { session });
+    });
+  }
 
   /**
    * Delete a user by ID.

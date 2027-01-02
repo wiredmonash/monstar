@@ -187,9 +187,10 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
   }
 }
 
-const deletedReviews = () => mongoose.connection.collection('deletedreviews');
+export const deletedReviews = () =>
+  mongoose.connection.collection('deletedreviews');
 
-async function unitAverages(
+export async function unitAverages(
   unitId: mongoose.Types.ObjectId,
   session: mongoose.ClientSession
 ) {
@@ -212,57 +213,6 @@ async function unitAverages(
     avgRelevancyRating: averages?.avgRelevancyRating || 0,
   };
 }
-
-export const softDeleteUser = async (userId: mongoose.Types.ObjectId) => {
-  await mongoose.connection.transaction(async (session) => {
-    const reviews = await Review.collection
-      .find({ author: userId }, { session })
-      .toArray();
-    if (reviews.length) {
-      await deletedReviews().insertMany(reviews, { session });
-      await Review.deleteMany({ author: userId }, { session });
-    }
-    for (const { _id, unit } of reviews) {
-      await Unit.updateOne(
-        { _id: unit },
-        { $pull: { reviews: _id }, $set: await unitAverages(unit, session) },
-        { session }
-      );
-    }
-    await leaveGroups(userId, {}, session);
-    await User.updateOne(
-      { _id: userId },
-      {
-        $set: { deletedAt: new Date() },
-        $unset: { sessions: 1, refreshToken: 1, refreshTokenExpires: 1 },
-      },
-      { session }
-    );
-  });
-  await leaveGroups(userId);
-};
-
-export const restoreUser = (userId: mongoose.Types.ObjectId) =>
-  mongoose.connection.transaction(async (session) => {
-    const reviews = await deletedReviews()
-      .find({ author: userId }, { session })
-      .toArray();
-    if (reviews.length) {
-      await Review.collection.insertMany(reviews, { session });
-      await deletedReviews().deleteMany({ author: userId }, { session });
-    }
-    for (const { _id, unit } of reviews) {
-      await Unit.updateOne(
-        { _id: unit },
-        {
-          $addToSet: { reviews: _id },
-          $set: await unitAverages(unit, session),
-        },
-        { session }
-      );
-    }
-    await User.updateOne({ _id: userId }, { deletedAt: null }, { session });
-  });
 
 const User = mongoose.model('User', userSchema);
 export default User;

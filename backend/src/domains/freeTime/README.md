@@ -11,4 +11,4 @@ What the database can show is which accounts share a group, and when each of the
 
 The API tells members nothing about each other's accounts, because a review shows its author's account id. A member only learns which entry is their own.
 
-MongoDB deletes a group that none of its members opened for 180 days. The last member to leave deletes it too, and the [user model](../identity/users/user.model.ts) takes a deleted account out of its groups at once.
+MongoDB deletes a group that none of its members opened for 180 days. The last member to leave deletes it too, and the [user repository](../identity/users/user.repository.ts) takes a deleted account out of its groups at once.
