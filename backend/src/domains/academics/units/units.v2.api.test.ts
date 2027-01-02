@@ -98,6 +98,9 @@ describe('units for the unit cards', () => {
             description: 'long',
             requisites: { permission: true },
             assessments: [{ name: 'Exam', type: 'examination', weight: 100 }],
+            classes: [{ type: 'Workshops', hours: 24 }],
+            knownPrerequisites: ['fit1045'],
+            leadsTo: ['fit3155'],
             elective: 'open',
             conditions: ['After 2 units'],
             aiOverview: { summary: 'long' },
@@ -134,6 +137,9 @@ describe('units for the unit cards', () => {
         'description',
         'requisites',
         'assessments',
+        'classes',
+        'knownPrerequisites',
+        'leadsTo',
         'elective',
         'conditions',
         'aiOverview',
@@ -348,6 +354,48 @@ describe('GET /api/v2/units/electives', () => {
         overallRating: 2.5,
       },
     ]);
+  });
+});
+
+describe('GET /api/v2/units/new', () => {
+  it("sends this year's new units and takeovers, and last year's no longer", async () => {
+    const year = new Date().getFullYear();
+    const from = ['fit1008'];
+    const marks = {
+      fit2095: { newIn: year },
+      fit1049: { newIn: year - 1 },
+      acb2420: { newIn: null, tookOver: { year, from } },
+      acb3120: { newIn: null, tookOver: { year: year - 1, from } },
+    };
+    for (const [unitCode, mark] of Object.entries(marks)) {
+      await Unit.collection.updateOne({ unitCode }, { $set: mark });
+    }
+
+    const res = await request(global.app).get('/api/v2/units/new');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        {
+          unitCode: 'fit2095',
+          name: 'Full stack development',
+          level: 2,
+          school: 'Faculty of Information Technology',
+          newIn: year,
+          offerings: [{ location: 'Clayton', period: 'Second semester' }],
+        },
+        {
+          unitCode: 'acb2420',
+          name: 'Accounting information systems',
+          level: 2,
+          school: 'Faculty of Business and Economics',
+          newIn: null,
+          tookOver: { year, from },
+          offerings: [{ location: 'Peninsula', period: 'Second semester' }],
+        },
+      ])
+    );
   });
 });
 

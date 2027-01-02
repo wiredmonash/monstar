@@ -70,6 +70,10 @@ class UnitController {
     return res.status(200).json(await UnitRepository.findElectives());
   });
 
+  static getNewUnits = asyncHandler(async (req, res) => {
+    return res.status(200).json(await UnitRepository.findNewUnits());
+  });
+
   /**
    * Get a unit by unitcode
    */

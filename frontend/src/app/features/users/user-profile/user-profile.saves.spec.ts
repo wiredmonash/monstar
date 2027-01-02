@@ -24,7 +24,11 @@ describe('UserProfileComponent and unsaved marks', () => {
         logout: of({ message: '' }),
         deleteAccount: of({ message: '' }),
       },
-      { currentUser$: of(null), currentUserValue: null }
+      {
+        currentUser$: of(null),
+        currentUserValue: null,
+        sessionAnswered$: of(true),
+      }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
     const navigate = jasmine.createSpy('navigate');
@@ -106,6 +110,27 @@ describe('UserProfileComponent and unsaved marks', () => {
     expect(saves.forget).not.toHaveBeenCalled();
   });
 
+  it('leaves an account alone that signed in while it was saving', async () => {
+    const { saves, users, profile } = setUp();
+    users.getId.and.returnValues('ann', 'bob');
+    await profile.logout();
+    expect(users.logout).not.toHaveBeenCalled();
+    expect(saves.forget).not.toHaveBeenCalled();
+  });
+
+  it('leaves it alone too when told to lose the changes', async () => {
+    jasmine.clock().install();
+    const { saves, users, profile } = setUp();
+    saves.flush.and.resolveTo(false);
+    await profile.logout();
+    jasmine.clock().tick(1000);
+    users.getId.and.returnValues('ann', 'bob');
+    await profile.logout();
+    expect(users.logout).not.toHaveBeenCalled();
+    expect(saves.forget).toHaveBeenCalledOnceWith('ann');
+    jasmine.clock().uninstall();
+  });
+
   it('clears this browser only once the account is deleted', () => {
     const { saves, users, profile } = setUp();
     users.deleteAccount.and.returnValue(throwError(() => new Error()));
@@ -140,6 +165,7 @@ describe('UserProfileComponent logout button', () => {
           useValue: {
             currentUser$: of(ann),
             currentUserValue: ann,
+            sessionAnswered$: of(true),
             getId: () => ann._id,
             logout: () => loggedOut,
           },

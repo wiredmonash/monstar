@@ -48,14 +48,33 @@ describe('NavbarComponent', () => {
     expect(await visit('/list?search=fit')).toEqual(['Units', false]);
     expect(await visit('/unit/FIT2004')).toEqual(['Units', false]);
     expect(await visit('/map/FIT2004')).toEqual(['Units', false]);
+    expect(await visit('/new-units')).toEqual(['Units', false]);
     expect(await visit('/electives?campus=Clayton')).toEqual([
       'Electives',
       false,
     ]);
     expect(await visit('/grades')).toEqual(['Grades', false]);
     expect(await visit('/jobs')).toEqual(['Jobs & teams', false]);
+    expect(await visit('/free-time/group')).toEqual(['Free time', false]);
     expect(await visit('/about')).toEqual([undefined, false]);
     expect(await visit('/?from=instagram')).toEqual([undefined, true]);
+  });
+
+  it('marks the page in the rail too, also one the bar has no link to', async () => {
+    setUp();
+    const { fixture } = draw();
+    const rail: HTMLElement =
+      fixture.nativeElement.querySelector('.rail-links');
+    const visit = async (url: string) => {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+      return rail.querySelector('[aria-current]')?.textContent?.trim();
+    };
+
+    expect(await visit('/unit/FIT2004')).toBe('Units');
+    expect(await visit('/about')).toBe('Contributions');
+    expect(await visit('/?from=instagram')).toBe('Home');
+    expect(await visit('/user/anika')).toBeUndefined();
   });
 
   for (const [url, page, home] of [
@@ -72,6 +91,7 @@ describe('NavbarComponent', () => {
 
   it('offers a sign-in to guests, and the bell and profile to students', () => {
     setUp();
+    TestBed.inject(UserService).clearSession();
     const { fixture, bar } = draw();
     const links = () =>
       Array.from(bar.querySelectorAll('.end a')).map((a) =>
@@ -88,6 +108,20 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     expect(links()).toEqual(['/user/anika']);
     expect(bar.querySelector('.bell')).not.toBeNull();
+  });
+
+  it('offers nothing until it knows who is signed in', () => {
+    setUp();
+    TestBed.inject(UserService).checkSession();
+    const { fixture, bar } = draw();
+    const offers = () => bar.querySelector('.end')?.textContent;
+    expect(offers()).toBe('');
+
+    TestBed.inject(HttpTestingController)
+      .expectOne((req) => req.url.endsWith('/users/validate'))
+      .flush({ message: 'Not authenticated', data: null });
+    fixture.detectChanges();
+    expect(offers()).toBe('Sign in');
   });
 
   it('keeps "Clear all" in reach when clearing notifications fails', () => {

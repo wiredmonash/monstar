@@ -164,6 +164,20 @@
         }
       }
     },
+    "/api/v2/units/new": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get every unit that is new this year or took over from an older one",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [
@@ -595,6 +609,20 @@
         }
       }
     },
+    "/api/v2/users/purge-deleted": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Hard-delete accounts deleted over 7 days ago (Vercel cron, needs CRON_SECRET)",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/users/{username}": {
       "get": {
         "tags": [
@@ -633,8 +661,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "default": {
+            "description": ""
           }
         }
       },
@@ -658,8 +686,163 @@
               "type": "object",
               "properties": {
                 "version": {
-                  "example": "any"
+                  "type": "number",
+                  "example": 0
                 },
+                "data": {
+                  "type": "string",
+                  "example": "encrypted"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new version"
+          },
+          "409": {
+            "description": "The newer save of another device"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/timetable": {
+      "get": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Get the timetable the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Replace the timetable the signed-in student saved",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "number",
+                  "example": 0
+                },
+                "data": {
+                  "type": "string",
+                  "example": "encrypted"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new version"
+          },
+          "409": {
+            "description": "The newer save of another device"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/calendar": {
+      "post": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Load the calendar behind the link of the signed-in student",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "link": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/groups": {
+      "get": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Get the groups of the signed-in student",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Make a group with the signed-in student in it",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
                 "data": {
                   "example": "any"
                 }
@@ -671,8 +854,137 @@
           "200": {
             "description": "OK"
           },
-          "409": {
-            "description": "Conflict"
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/api/v2/users/{userId}/groups/{groupId}": {
+      "post": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Join a group",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Replace your own times in a group you are in",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Leave a group and delete your times in it",
+        "description": "",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v2/groups/{groupId}": {
+      "get": {
+        "tags": [
+          "Free time"
+        ],
+        "summary": "Get what an invite shows before the sign-in",
+        "description": "",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -1174,6 +1486,19 @@
                 }
               }
             },
+            "deletedAt": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "string"
+                },
+                "format": {
+                  "type": "string",
+                  "example": "date-time"
+                }
+              }
+            },
             "_id": {
               "type": "object",
               "properties": {
@@ -1435,6 +1760,15 @@
                                     }
                                   }
                                 },
+                                "rule": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "string"
+                                    }
+                                  }
+                                },
                                 "_id": {
                                   "type": "object",
                                   "properties": {
@@ -1508,6 +1842,15 @@
                                           "example": "string"
                                         }
                                       }
+                                    }
+                                  }
+                                },
+                                "rule": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "example": "string"
                                     }
                                   }
                                 },
@@ -1702,6 +2045,57 @@
                 }
               }
             },
+            "classes": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "object"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "string"
+                            }
+                          }
+                        },
+                        "hours": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "number"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "required": {
+                      "type": "array",
+                      "example": [
+                        "type",
+                        "hours"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "elective": {
               "type": "object",
               "properties": {
@@ -1754,6 +2148,110 @@
                 "type": {
                   "type": "string",
                   "example": "boolean"
+                }
+              }
+            },
+            "newIn": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "number"
+                }
+              }
+            },
+            "tookOver": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "object"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "year": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "number"
+                        }
+                      }
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "example": "array"
+                        },
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "example": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "replacedBy": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "knownPrerequisites": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "leadsTo": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "array"
+                },
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "string"
+                    }
+                  }
                 }
               }
             },
@@ -1914,27 +2412,6 @@
                 "type": {
                   "type": "string",
                   "example": "number"
-                }
-              }
-            },
-            "grade": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "example": "string"
-                },
-                "enum": {
-                  "type": "array",
-                  "example": [
-                    "HD",
-                    "D",
-                    "C",
-                    "P",
-                    "N",
-                    null
-                  ],
-                  "items": {}
                 }
               }
             },

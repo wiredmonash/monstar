@@ -15,6 +15,9 @@ const NOT_ON_CARDS = {
   description: 0,
   requisites: 0,
   assessments: 0,
+  classes: 0,
+  knownPrerequisites: 0,
+  leadsTo: 0,
   elective: 0,
   conditions: 0,
   aiOverview: 0,
@@ -176,6 +179,14 @@ class UnitRepository {
         },
       },
     ]);
+  }
+
+  static async findNewUnits() {
+    const thisYear = { $gte: new Date().getFullYear() };
+    return await Unit.find(
+      { $or: [{ newIn: thisYear }, { 'tookOver.year': thisYear }] },
+      '-_id unitCode name level school newIn tookOver offerings.location offerings.period'
+    ).lean();
   }
 
   static async findWithReviewTexts(unitCodes: string[]) {

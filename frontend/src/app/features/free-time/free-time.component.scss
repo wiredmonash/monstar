@@ -1,0 +1,38 @@
+@import './free-time.mixins';
+
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 6rem;
+  color: white;
+  font-family: $poppins;
+
+  @media (max-width: $phone) {
+    padding-top: 1.5rem;
+  }
+}
+
+p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1.1rem;
+  border-radius: 16px;
+  background: #4a2a2c;
+}
+
+span {
+  flex: 1 1 16rem;
+}
+
+button,
+a {
+  @include pill;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+}

@@ -11,15 +11,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, Scroll } from '@angular/router';
-import { BASE_URL } from '@shared/constants';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { SeoService } from '@shared/seo.service';
 import { filter, take } from 'rxjs';
+import { KINDS } from '../engine/tasks';
 import { ElectiveWallComponent } from './elective-wall/elective-wall.component';
-import {
-  META_ELECTIVES_DESCRIPTION,
-  META_ELECTIVES_TITLE,
-} from './electives.seo';
+import { META_ELECTIVES } from './electives.seo';
 import { ElectivesService } from './electives.service';
 import { Choices, LeftOut } from './electives.types';
 import {
@@ -36,7 +33,6 @@ import {
   thatFit,
   waysBack,
 } from './engine/find-electives';
-import { KINDS } from './engine/tasks';
 
 @Component({
   selector: 'app-electives',
@@ -109,19 +105,8 @@ export class ElectivesComponent {
       });
 
     const seo = inject(SeoService);
-    const url = `${BASE_URL}/electives`;
-    seo.set(
-      META_ELECTIVES_TITLE,
-      {
-        description: META_ELECTIVES_DESCRIPTION,
-        'og:title': META_ELECTIVES_TITLE,
-        'og:description': META_ELECTIVES_DESCRIPTION,
-        'og:url': url,
-        'twitter:title': META_ELECTIVES_TITLE,
-        'twitter:description': META_ELECTIVES_DESCRIPTION,
-      },
-      url
-    );
+    const { title, tags, url } = META_ELECTIVES;
+    seo.set(title, tags, url);
     inject(DestroyRef).onDestroy(() => seo.clear());
   }
 

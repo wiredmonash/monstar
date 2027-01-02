@@ -1,4 +1,6 @@
 @import 'variables';
+@import '../new-unit.mixins';
+@import '../take-two.mixins';
 
 .unit-card {
   width: 20rem;
@@ -17,6 +19,10 @@
 .p-card-content {
   height: 100%;
   overflow: hidden;
+}
+
+.new .p-card-content {
+  overflow: visible;
 }
 
 .p-chip {
@@ -72,6 +78,19 @@
   font-family: $poppins;
   position: relative;
   z-index: 0;
+
+  .take-two & {
+    @include clapper;
+
+    &::before,
+    &::after {
+      inset-inline: 2px;
+    }
+
+    &::after {
+      border-radius: 10px 10px 0 0;
+    }
+  }
 
   &:hover,
   &:focus-visible {
@@ -133,6 +152,51 @@
         }
       }
 
+      .new & .unit-card-top {
+        @include ribbon;
+
+        position: relative;
+        width: auto;
+        height: 52px;
+        margin: 4px calc(-1rem - 9px);
+        padding-left: calc(1.5rem + 9px);
+        border-radius: 0;
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 100% 0 auto;
+          height: 9px;
+          background:
+            linear-gradient(to top right, transparent 50%, #7c3a83 51%) 0 0 /
+              9px 9px no-repeat,
+            linear-gradient(to top left, transparent 50%, #7c3a83 51%) 100% 0 /
+              9px 9px no-repeat;
+        }
+
+        &::after {
+          @include bow;
+
+          content: '';
+          position: absolute;
+          top: -17px;
+          right: 23px;
+          width: 112px;
+        }
+      }
+
+      .take-two & .unit-card-top {
+        margin-top: 9px;
+      }
+
+      .take {
+        margin-right: 0.6rem;
+        color: #f0a9f0;
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+      }
+
       .unit-name {
         font-size: 15px;
         color: rgb(189, 189, 189);
@@ -149,6 +213,12 @@
         padding-top: 0;
         margin-left: 5px;
         margin-bottom: 0;
+
+        .new &,
+        .take-two & {
+          color: #f3b6f3;
+          font-weight: 600;
+        }
       }
     }
 

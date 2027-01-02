@@ -63,6 +63,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  const sentAs = userService.getId();
   const countWhenSent = refreshCount;
 
   // Process the request and handle authentication errors
@@ -73,9 +74,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        * Attempt to refresh the token and retry the request once.
        */
       if (error.status === 401) {
+        const retry = () => {
+          const accountChanged =
+            !!sentAs && sentAs !== userService.latestAccount();
+          return accountChanged && req.method !== 'GET'
+            ? throwError(() => error)
+            : next(req);
+        };
         // Cookies are already new: a second refresh could undo a logout
-        if (refreshCount !== countWhenSent) return next(req);
-        return refreshOnce(userService).pipe(switchMap(() => next(req)));
+        if (refreshCount !== countWhenSent) return retry();
+        return refreshOnce(userService).pipe(switchMap(retry));
       }
 
       // Re-throw all other errors for normal error handling

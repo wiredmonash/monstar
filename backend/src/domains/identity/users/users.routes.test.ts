@@ -20,6 +20,7 @@ import {
   accessTokenCookie,
   expectPublicUserFields,
   getCsrf,
+  signedIn,
 } from '@shared/testing/helpers';
 
 vi.mock('multer', () => {
@@ -388,6 +389,15 @@ describe('sessions on several devices', () => {
 
     expect((await refresh(token)).status).toBe(403);
     expect(await tokenHashes()).toEqual([hash(phone)]);
+  });
+
+  it('ends every session with the account', async () => {
+    await signedInOn(laptop, phone);
+    await (await signedIn(userId)).delete(`/api/v2/users/delete/${userId}`);
+
+    expect(await tokenHashes()).toBeUndefined();
+    expect((await refresh(laptop)).status).toBe(403);
+    expect((await refresh(phone)).status).toBe(403);
   });
 
   it('logs out every device on request', async () => {
@@ -914,7 +924,7 @@ describe('DELETE /api/v2/users/delete/:userId (self or admin)', () => {
     const stored = await mongoose.connection
       .collection('users')
       .findOne({ _id: userId });
-    expect(stored).toBeNull();
+    expect(stored?.deletedAt).toBeInstanceOf(Date);
   });
 
   it('returns 403 when a non-admin deletes another user (403)', async () => {
@@ -955,5 +965,40 @@ describe('DELETE /api/v2/users/delete/:userId (self or admin)', () => {
       .set('x-csrf-token', token);
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe('GET /api/v2/users/purge-deleted (Vercel cron)', () => {
+  beforeEach(() => {
+    process.env.CRON_SECRET = 'cron-secret';
+  });
+  afterEach(() => {
+    delete process.env.CRON_SECRET;
+  });
+
+  it('purges with the cron secret (200)', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/purge-deleted')
+      .set('Authorization', 'Bearer cron-secret');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ purged: 0, failed: 0 });
+  });
+
+  it('returns 403 with a wrong secret', async () => {
+    const res = await request(global.app)
+      .get('/api/v2/users/purge-deleted')
+      .set('Authorization', 'Bearer nope');
+
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 403 when CRON_SECRET is unset', async () => {
+    delete process.env.CRON_SECRET;
+    const res = await request(global.app)
+      .get('/api/v2/users/purge-deleted')
+      .set('Authorization', 'Bearer ');
+
+    expect(res.status).toBe(403);
   });
 });

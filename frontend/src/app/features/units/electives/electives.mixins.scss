@@ -1,23 +1,7 @@
+@import '../task-kinds.mixins';
+
 $ink: #1c1822;
 $yellow: #ffdc73;
-
-@mixin kinds {
-  @each $kind,
-    $colour
-      in (
-        exam: #ff8abb,
-        test: $yellow,
-        writing: #b5a4ff,
-        project: #8ce8c0,
-        presenting: #ffa577,
-        exercise: #93d2ff
-      )
-  {
-    .#{$kind} {
-      --brick: #{$colour};
-    }
-  }
-}
 
 @mixin studs($count, $height: 0.38rem) {
   &::before {

@@ -30,6 +30,7 @@ const STATIC_URLS: SitemapUrl[] = [
   { url: `${BASE_URL}/`, changefreq: 'weekly', priority: 1.0 },
   { url: `${BASE_URL}/list`, changefreq: 'daily', priority: 0.8 },
   { url: `${BASE_URL}/electives`, changefreq: 'weekly', priority: 0.8 },
+  { url: `${BASE_URL}/new-units`, changefreq: 'weekly', priority: 0.8 },
   { url: `${BASE_URL}/jobs`, changefreq: 'weekly', priority: 0.8 },
   { url: `${BASE_URL}/jobs/paid`, changefreq: 'weekly', priority: 0.8 },
   { url: `${BASE_URL}/jobs/volunteering`, changefreq: 'weekly', priority: 0.8 },

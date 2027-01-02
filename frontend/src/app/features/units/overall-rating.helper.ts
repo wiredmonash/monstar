@@ -15,3 +15,12 @@ export const overallRatingOf = ({
   );
   return { count, average: count && Number((sum / count).toFixed(6)) };
 };
+
+export const starsOf = (average: number) =>
+  [1, 2, 3, 4, 5].map((star) =>
+    star <= Math.floor(average)
+      ? 'star-fill'
+      : star <= Math.ceil(average)
+        ? 'star-half'
+        : 'star'
+  );

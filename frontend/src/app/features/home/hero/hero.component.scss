@@ -15,6 +15,8 @@ $stars: (
   (112%, 22%, 190, 1300)
 );
 
+$pill-width: 11.5rem;
+
 @function u($pixels) {
   @return calc(#{$pixels} * var(--u));
 }
@@ -33,10 +35,10 @@ $stars: (
   padding-bottom: 5.25rem;
   overflow: hidden;
   background: linear-gradient(
-    $primary-color 62%,
-    #c968d6 72%,
-    #833ba3 82%,
-    #382b46 92%,
+    $primary-color 48%,
+    #cf6fdb 64%,
+    #a854c6 79%,
+    #8244a8 91%,
     $bg-dark-color
   );
   color: $bg-dark-color;
@@ -93,6 +95,23 @@ $stars: (
   }
 }
 
+.campus {
+  position: absolute;
+  bottom: calc(4.25rem - #{u(300)});
+  left: 0;
+  width: 100%;
+  height: u(552);
+  object-fit: cover;
+  object-position: calc(50% + max(0px, #{$pill-width} - #{u(404)})) 100%;
+}
+
+.fine {
+  position: absolute;
+  bottom: 4.75rem;
+  left: calc(50% - #{u(458)});
+  width: u(134);
+}
+
 .scene {
   position: relative;
   width: min(100%, #{u(1480)});
@@ -145,14 +164,6 @@ $stars: (
   left: u(500);
   width: u(226);
   animation-delay: -1s;
-}
-
-.fine {
-  top: u(602);
-  left: 46%;
-  width: u(196);
-  animation-duration: 3.6s;
-  animation-delay: -2.4s;
 }
 
 .nerd {
@@ -253,11 +264,29 @@ $stars: (
   }
 }
 
+@media (max-height: 30rem) {
+  .fine {
+    display: none;
+  }
+}
+
 @media (max-aspect-ratio: 1) {
   .hero {
     --u: min(100vw / 390, (100svh - 3.5rem) / 640);
 
     padding-bottom: 3.5rem;
+  }
+
+  .campus {
+    bottom: calc(2.5rem - #{u(144)});
+    height: u(265);
+    object-position: calc(50% - #{u(14)}) 100%;
+  }
+
+  .fine {
+    bottom: 3.25rem;
+    left: calc(50% + #{u(111)});
+    width: u(74);
   }
 
   .scene {
@@ -274,12 +303,6 @@ $stars: (
     top: u(100);
     left: u(35);
     width: u(109);
-  }
-
-  .fine {
-    top: u(536);
-    left: u(282);
-    width: u(107);
   }
 
   .surfer {
@@ -304,6 +327,8 @@ $stars: (
     }
 
     p {
+      width: max-content;
+      max-width: 98vw;
       font-size: max(0.95rem, #{u(18)});
     }
 

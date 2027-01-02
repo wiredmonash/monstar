@@ -52,7 +52,11 @@ describe('UserProfileComponent review loading', () => {
         { provide: Router, useValue: {} },
         {
           provide: UserService,
-          useValue: { currentUser$, getByUsername: () => of(user) },
+          useValue: {
+            currentUser$,
+            sessionAnswered$: of(true),
+            getByUsername: () => of(user),
+          },
         },
         { provide: ReviewService, useValue: { getReviewsByUser } },
         { provide: AutoSaveService, useValue: { open: openMarks } },

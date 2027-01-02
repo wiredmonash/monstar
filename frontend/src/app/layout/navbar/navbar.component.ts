@@ -25,6 +25,7 @@ interface RailLink {
   label: string;
   icon: string;
   route: string;
+  startsGroup?: boolean;
 }
 
 @Component({
@@ -52,18 +53,34 @@ export class NavbarComponent {
     { label: 'Home', icon: 'pi pi-home', route: '/' },
     { label: 'Units', icon: 'pi pi-graduation-cap', route: '/list' },
     { label: 'Electives', icon: 'pi pi-objects-column', route: '/electives' },
-    { label: 'Jobs & teams', icon: 'pi pi-briefcase', route: '/jobs' },
     { label: 'Grades', icon: 'pi pi-calculator', route: '/grades' },
-    { label: 'Changelog', icon: 'pi pi-sitemap', route: '/changelog' },
-    { label: 'Contributions', icon: 'pi pi-info-circle', route: '/about' },
+    {
+      label: 'Jobs & teams',
+      icon: 'pi pi-briefcase',
+      route: '/jobs',
+      startsGroup: true,
+    },
+    { label: 'Free time', icon: 'pi pi-clock', route: '/free-time' },
+    {
+      label: 'Changelog',
+      icon: 'pi pi-megaphone',
+      route: '/changelog',
+      startsGroup: true,
+    },
+    { label: 'Contributions', icon: 'pi pi-heart', route: '/about' },
     { label: 'Ts & Cs', icon: 'pi pi-shield', route: '/terms-and-conditions' },
   ];
 
   readonly pageLinks = [
-    { label: 'Units', route: '/list', pages: ['list', 'unit', 'map'] },
+    {
+      label: 'Units',
+      route: '/list',
+      pages: ['list', 'unit', 'map', 'new-units'],
+    },
     { label: 'Electives', route: '/electives', pages: ['electives'] },
     { label: 'Grades', route: '/grades', pages: ['grades'] },
     { label: 'Jobs & teams', route: '/jobs', pages: ['jobs'] },
+    { label: 'Free time', route: '/free-time', pages: ['free-time'] },
   ];
 
   private userService = inject(UserService);
@@ -80,21 +97,19 @@ export class NavbarComponent {
     { requireSync: true }
   );
   isHome = computed(() => this.page() === '');
-  currentLink = computed(() =>
-    this.pageLinks.find(({ pages }) => pages.includes(this.page()))
+  currentRoute = computed(
+    () =>
+      this.pageLinks.find(({ pages }) => pages.includes(this.page()))?.route ??
+      `/${this.page()}`
   );
 
   user = toSignal(this.userService.currentUser$);
+  sessionChecked = toSignal(
+    this.userService.sessionAnswered$.pipe(
+      map((answered) => answered !== undefined)
+    )
+  );
   readonly defaultProfileImg = DEFAULT_PROFILE_IMG;
-
-  clickedProfileIcon() {
-    const user = this.userService.currentUserValue;
-    if (!user) {
-      this.router.navigate(['/auth']);
-      return;
-    }
-    return this.router.navigate(['/user/' + user.username]);
-  }
 
   // Toggles the sidebar rail on CTRL+S
   @HostListener('document:keydown.control.s', ['$event'])

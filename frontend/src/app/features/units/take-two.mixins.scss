@@ -1,0 +1,43 @@
+@mixin stripes($angle) {
+  background: repeating-linear-gradient(
+    $angle,
+    #1e1e1e 0 var(--stripe, 20px),
+    var(--shade, #e288e2) 0 calc(var(--stripe, 20px) * 2)
+  );
+}
+
+@mixin clapper {
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--stick, 14px);
+    border-radius: 4px;
+    box-shadow: 0 0 0 var(--edge-width, 2px) var(--edge, #e288e2);
+    pointer-events: none;
+  }
+
+  &::before {
+    @include stripes(62deg);
+
+    rotate: var(--tilt, -3deg);
+    transform-origin: 0 100%;
+    translate: 0 calc(-1 * var(--stick, 14px) - var(--edge-width, 2px));
+    transition: rotate 0.15s;
+  }
+
+  &::after {
+    @include stripes(118deg);
+  }
+
+  &:hover::before {
+    rotate: 0deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transition: none;
+    }
+  }
+}

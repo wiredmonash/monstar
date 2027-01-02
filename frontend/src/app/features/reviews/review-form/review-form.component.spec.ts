@@ -25,7 +25,6 @@ const saved = {
   title: 'Good unit',
   description: 'Saved text',
   semester: 'Second semester',
-  grade: 'D',
   year: 2009,
   overallRating: 3.5,
   contentRating: 4,
@@ -393,6 +392,21 @@ describe('ReviewFormComponent', () => {
       expect(text('app-dropdown')).toBe('Another one');
     });
 
+    it('changes the picture with every star, a half one too', async () => {
+      const stars = () =>
+        find('.open .reaction').style.getPropertyValue('--stars');
+
+      await openDraft({ contentRating: 4 });
+      expect(stars()).toBe('4');
+
+      await rate(4.5);
+      expect(stars()).toBe('5');
+
+      await next();
+      expect(question()).toBe(steps[3].asks);
+      expect(stars()).toBe('0');
+    });
+
     it('refuses special characters as soon as they are there', async () => {
       await openDraft({ description: 'Half a review' });
       await type('a/b <c>');
@@ -488,7 +502,6 @@ describe('ReviewFormComponent', () => {
         description: 'Lots of labs',
         semester: 'First semester',
         year: thisYear,
-        grade: null,
         contentRating: 4.5,
         facultyRating: 2,
         relevancyRating: 1.5,
@@ -523,7 +536,6 @@ describe('ReviewFormComponent', () => {
           title: 'Better title',
           semester: 'Second semester',
           year: 2009,
-          grade: 'D',
           overallRating: 3.5,
         })
       );

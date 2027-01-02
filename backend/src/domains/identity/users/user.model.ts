@@ -2,6 +2,8 @@ import mongoose, { Schema } from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
+import { leaveGroups } from '@domains/freeTime/group.model';
+import Timetable from '@domains/freeTime/timetable.model';
 import Grades from '@domains/grades/grades.model';
 import Notification from '@domains/identity/notifications/notification.model';
 import { destroyByUrl } from '@infrastructure/storage/cloudinary';
@@ -65,6 +67,8 @@ const userSchema = new Schema({
   notifications: [
     { type: mongoose.Schema.Types.ObjectId, ref: 'Notification', default: [] },
   ],
+
+  deletedAt: { type: Date, default: null },
 });
 
 // Middleware to set default username as authcate from email
@@ -87,11 +91,6 @@ userSchema.pre('findOneAndDelete', async function (next) {
   }
 });
 
-userSchema.post('findOneAndDelete', async function (user) {
-  if (!user) return;
-  await Grades.deleteOne({ _id: user._id });
-});
-
 /**
  * * Handles cleanup when a user is deleted
  *
@@ -112,7 +111,13 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
   const session = await mongoose.startSession();
 
   try {
-    await session.withTransaction(async () => {
+    const erased = await session.withTransaction(async () => {
+      const { deletedCount } = await User.deleteOne(
+        { _id: user._id, deletedAt: user.deletedAt },
+        { session }
+      );
+      if (!deletedCount) return false;
+
       console.log(`[User] Starting deletion process for user: ${user._id}`);
 
       // Get all reviews by this user
@@ -130,38 +135,23 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
       await Notification.deleteMany({ user }).session(session);
 
       await Grades.deleteOne({ _id: user._id }).session(session);
+      await Timetable.deleteOne({ _id: user._id }).session(session);
+      await leaveGroups(user._id, {}, session);
 
       // Delete reviews from units and update averages. One write at a time:
       // the driver doesn't support parallel operations in a transaction.
       for (const unitId of unitIds) {
-        // Get averages for the unit
-        const [averages] = await Review.aggregate([
-          { $match: { unit: unitId } },
-          {
-            $group: {
-              _id: '$unit',
-              avgOverallRating: { $avg: '$overallRating' },
-              avgContentRating: { $avg: '$contentRating' },
-              avgFacultyRating: { $avg: '$facultyRating' },
-              avgRelevancyRating: { $avg: '$relevancyRating' },
-            },
-          },
-        ]).session(session);
-
         // Update unit with new averages and remove reviews
         await Unit.updateOne(
           { _id: unitId },
           {
             $pull: { reviews: { $in: reviews.map((r) => r._id) } },
-            $set: {
-              avgOverallRating: averages?.avgOverallRating || 0,
-              avgContentRating: averages?.avgContentRating || 0,
-              avgFacultyRating: averages?.avgFacultyRating || 0,
-              avgRelevancyRating: averages?.avgRelevancyRating || 0,
-            },
+            $set: await unitAverages(unitId, session),
           }
         ).session(session);
       }
+
+      await deletedReviews().deleteMany({ author: user._id }, { session });
 
       // Decrement likes for reviews the user liked
       await Review.updateMany(
@@ -176,10 +166,11 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
       ).session(session);
 
       console.log(`[User] Updated reviews' likes/dislikes`);
+      return true;
     });
 
     // Handle profile image deletion
-    if (user.profileImg) {
+    if (erased && user.profileImg) {
       try {
         const result = await destroyByUrl(user.profileImg, 'user_avatars');
         if (result.result !== 'ok') {
@@ -201,6 +192,33 @@ async function handleUserDeletion(user: InstanceType<typeof User> | null) {
     await session.endSession();
     console.log(`[User] Cleanup process completed for user: ${user._id}`);
   }
+}
+
+export const deletedReviews = () =>
+  mongoose.connection.collection('deletedreviews');
+
+export async function unitAverages(
+  unitId: mongoose.Types.ObjectId,
+  session: mongoose.ClientSession
+) {
+  const [averages] = await Review.aggregate([
+    { $match: { unit: unitId } },
+    {
+      $group: {
+        _id: '$unit',
+        avgOverallRating: { $avg: '$overallRating' },
+        avgContentRating: { $avg: '$contentRating' },
+        avgFacultyRating: { $avg: '$facultyRating' },
+        avgRelevancyRating: { $avg: '$relevancyRating' },
+      },
+    },
+  ]).session(session);
+  return {
+    avgOverallRating: averages?.avgOverallRating || 0,
+    avgContentRating: averages?.avgContentRating || 0,
+    avgFacultyRating: averages?.avgFacultyRating || 0,
+    avgRelevancyRating: averages?.avgRelevancyRating || 0,
+  };
 }
 
 const User = mongoose.model('User', userSchema);

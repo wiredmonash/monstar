@@ -41,28 +41,32 @@ func containerUnits(container map[string]interface{}, nested bool) []string {
 	return units
 }
 
-// asksForOne says whether passing any one unit in the container is enough
-func asksForOne(container map[string]interface{}) bool {
-	parts := len(containerUnits(container, false))
+func requisiteRule(container map[string]interface{}) string {
+	parts := containerUnits(container, false)
 	inner, _ := container["containers"].([]interface{})
 	for _, container := range inner {
-		container := container.(map[string]interface{})
-		if len(containerUnits(container, true)) == 0 {
-			continue
+		if rule := requisiteRule(container.(map[string]interface{})); rule != "" {
+			parts = append(parts, rule)
 		}
-		if !asksForOne(container) {
-			return false
-		}
-		parts++
 	}
+
+	word, other := " and ", " or "
 	connector, _ := container["parent_connector"].(map[string]interface{})
-	return connector["value"] == "OR" || parts < 2
+	if connector["value"] == "OR" {
+		word, other = other, word
+	}
+	for i, part := range parts {
+		if len(parts) > 1 && strings.Contains(part, other) {
+			parts[i] = "(" + part + ")"
+		}
+	}
+	return strings.Join(parts, word)
 }
 
 // requisiteGroups flattens a requisite container into groups: every group has
 // to be met, each by NumReq of its units. An OR over nested containers cannot
 // always be written that way. It is then loosened to "one of all the units in
-// it", and marked as such.
+// it", marked as such, and keeps the whole rule as text.
 func requisiteGroups(container map[string]interface{}) []map[string]interface{} {
 	group := func(numReq int, units []string) []map[string]interface{} {
 		if len(units) == 0 {
@@ -74,8 +78,9 @@ func requisiteGroups(container map[string]interface{}) []map[string]interface{} 
 	connector, _ := container["parent_connector"].(map[string]interface{})
 	if connector["value"] == "OR" {
 		groups := group(1, containerUnits(container, true))
-		if len(groups) > 0 && !asksForOne(container) {
+		if rule := requisiteRule(container); strings.Contains(rule, " and ") {
 			groups[0]["loosened"] = true
+			groups[0]["rule"] = rule
 		}
 		return groups
 	}
@@ -278,6 +283,40 @@ func getAssessments(raw_assessments []interface{}) []map[string]interface{} {
 	return assessments
 }
 
+func getClasses(raw_unit map[string]interface{}) []map[string]interface{} {
+	var classes []map[string]interface{}
+	offeringLists := make(map[string]bool)
+	groups, _ := raw_unit["learning_activities_grouped"].([]interface{})
+	for _, group := range groups {
+		group := group.(map[string]interface{})
+		if group["activity_type"] == "Assessments" {
+			continue
+		}
+		total := 0.0
+		activities, _ := group["activities"].([]interface{})
+		for _, activity := range activities {
+			activity := activity.(map[string]interface{})
+			duration, _ := activity["duration_display"].(string)
+			hours, err := strconv.ParseFloat(strings.TrimSuffix(duration, " hours"), 64)
+			list, _ := activity["offerings_formatted_teaching_activities"].(string)
+			offeringLists[list] = true
+			if err != nil || len(offeringLists) > 1 {
+				return nil
+			}
+			total += hours
+		}
+		classes = append(classes, map[string]interface{}{"type": group["activity_type"], "hours": total})
+	}
+
+	offerings, _ := raw_unit["unit_offering"].([]interface{})
+	for list := range offeringLists {
+		if !strings.Contains(list, "Applies to all offerings") && len(listItem.FindAllString(list, -1)) < len(offerings) {
+			return nil
+		}
+	}
+	return classes
+}
+
 // ExtractSCABand safely retrieves the SCA band value
 func ExtractSCABand(rawUnit map[string]interface{}) int {
 	// Check if "highest_sca_band" exists
@@ -341,6 +380,19 @@ func FormatUnit(raw_unit map[string]interface{}) map[string]interface{} {
 	// Add in enrolment rules and requisites here
 }
 
+func firstYear(raw_unit map[string]interface{}) int {
+	first := 0
+	years, _ := raw_unit["yearSwitcher"].([]interface{})
+	for _, item := range years {
+		option, _ := item.(map[string]interface{})
+		text, _ := option["value"].(string)
+		if year, err := strconv.Atoi(text); err == nil && (first == 0 || year < first) {
+			first = year
+		}
+	}
+	return first
+}
+
 // raw_unit["level"].(map[string]interface{})["value"],
 func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 
@@ -368,6 +420,12 @@ func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 		}
 		formatted_unit := FormatUnit(unit)
 		formatted_unit["handbook_year"] = handbookYear
+		if firstYear(unit) == handbookYear {
+			formatted_unit["new_code"] = true
+		}
+		if classes := getClasses(unit); classes != nil {
+			formatted_unit["classes"] = classes
+		}
 		formatted_unit_data[code] = formatted_unit
 
 	}
