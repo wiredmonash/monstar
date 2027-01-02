@@ -30,7 +30,6 @@ const review = {
   title: 'Great',
   description: 'Loved it',
   semester: 'First semester' as const,
-  grade: null,
   unit: null,
   year: 2025,
   overallRating: 4.5,
