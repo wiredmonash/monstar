@@ -19,7 +19,6 @@ import { SeoService } from '@shared/seo.service';
 import { IReviewAuthorPopulated } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '../unit.schema';
 import { MessageService } from 'primeng/api';
-import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import {
@@ -61,7 +60,6 @@ const REVIEW_MIN_HEIGHT = 320;
     BetterHandbookReviewsComponent,
     ToastModule,
     SkeletonModule,
-    ScrollPanelModule,
     CommonModule,
   ],
   providers: [MessageService],
@@ -277,9 +275,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
     document.documentElement.scrollTop = 0;
 
     // Reset any scroll panels
-    const scrollContainers = document.querySelectorAll(
-      '.p-scrollpanel-content, .p-scrollpanel-wrapper'
-    );
+    const scrollContainers = document.querySelectorAll('.scroll-area');
     scrollContainers.forEach((container) => {
       if (container instanceof HTMLElement) {
         container.scrollTop = 0;
