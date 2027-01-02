@@ -1,0 +1,137 @@
+@let picked = choices();
+<header>
+  <h1>Electives</h1>
+  <span>at</span>
+  <app-dropdown
+    look="sticker"
+    label="Campus"
+    [options]="campuses"
+    [ngModel]="picked.campus"
+    (ngModelChange)="pick({ campus: $event })"
+  />
+  <span>in</span>
+  <app-dropdown
+    look="sticker"
+    label="When"
+    [options]="times"
+    [ngModel]="picked.when"
+    (ngModelChange)="pick({ when: $event })"
+  />
+  <div class="without" role="group" aria-labelledby="without">
+    <span id="without">without</span>
+    @for (kind of leftOut; track kind) {
+      <button
+        type="button"
+        [class]="kind"
+        [attr.aria-pressed]="picked.without.includes(kind)"
+        (click)="toggle(kind)"
+      >
+        {{ kind }}
+      </button>
+    }
+  </div>
+</header>
+
+<div class="found">
+  <h2 aria-live="polite">
+    {{ service.units() ? count() : '…' }}
+    {{ count() === 1 ? 'elective' : 'electives' }}
+  </h2>
+  <div class="pills">
+    <app-dropdown
+      multiple
+      label="Level"
+      placeholder="Any level"
+      [options]="levels"
+      [ngModel]="picked.level"
+      (ngModelChange)="pick({ level: $event })"
+    />
+    <app-dropdown
+      multiple
+      label="Faculty"
+      placeholder="Any faculty"
+      [options]="faculties()"
+      [ngModel]="picked.faculty"
+      (ngModelChange)="pick({ faculty: $event })"
+    />
+    <app-dropdown
+      label="Sort by"
+      [options]="sorts"
+      [ngModel]="picked.sort"
+      (ngModelChange)="pick({ sort: $event })"
+    />
+  </div>
+  <button
+    type="button"
+    class="link double"
+    [attr.aria-expanded]="isNoteOpen()"
+    (click)="isNoteOpen.set(!isNoteOpen())"
+  >
+    Double degree?
+  </button>
+  @if (isNoteOpen()) {
+    <p class="note">
+      In a double degree, your electives have to come from your two faculties.
+      Pick both under "Any faculty".
+    </p>
+  }
+</div>
+
+@if (service.units()) {
+  @if (!count()) {
+    <div class="nothing">
+      @if (waysBack().length) {
+        <p>Nothing fits all of that.</p>
+        @for (way of waysBack(); track way.label) {
+          <button type="button" (click)="pick(way.change)">
+            {{ way.label }}: {{ way.count }}
+          </button>
+        }
+      } @else {
+        <p>Monash lists none at {{ picked.campus }} in {{ time() }}.</p>
+      }
+    </div>
+  }
+
+  @if (kinds().length) {
+    <div class="key">
+      @for (option of kinds(); track option.kind) {
+        <span [class]="option.kind">{{ option.label }}</span>
+      }
+    </div>
+  }
+
+  @for (part of parts(); track $index) {
+    <section>
+      @if (part.title) {
+        <h2>{{ part.title }}</h2>
+      }
+      @if (part.note) {
+        <p>{{ part.note }}</p>
+      }
+      <div class="units" [class.long]="part.long">
+        @for (elective of part.electives; track elective.unitCode) {
+          <app-elective-wall [elective]="elective" [long]="part.long" />
+        }
+      </div>
+    </section>
+  }
+
+  <p class="source">
+    From
+    <a class="link" href="https://enrich.monash.edu" target="_blank"
+      >Monash's own list of electives</a
+    >. Marks and conditions are from the handbook, so check it before you enrol.
+  </p>
+} @else if (service.loadFailed()) {
+  <div class="nothing">
+    <p role="alert">Could not load the electives.</p>
+    <button type="button" (click)="service.load()">Try again</button>
+  </div>
+} @else {
+  <div class="units waiting">
+    @for (wall of [1, 2, 3, 4, 5, 6]; track wall) {
+      <div></div>
+    }
+  </div>
+}

@@ -1,0 +1,207 @@
+@import '../free-time.mixins';
+
+h1 {
+  @include title;
+  margin-bottom: 1.9rem;
+}
+
+h2 {
+  @include subtitle;
+  outline: none;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 23rem minmax(0, 1fr);
+  gap: 4rem;
+
+  @media (max-width: $narrow) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  font-size: 1.05rem;
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  min-height: 66px;
+  counter-increment: step;
+
+  &::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: $yellow;
+    color: $ink;
+    font-weight: 800;
+  }
+
+  + li {
+    border-top: 1px solid $grid;
+  }
+
+  a {
+    @include pill;
+    @include outlined;
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    font-size: 0.9rem;
+  }
+}
+
+.link {
+  display: grid;
+  margin-top: 0.3rem;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+
+  input {
+    @include field;
+    padding-right: 6rem;
+    text-overflow: ellipsis;
+  }
+
+  &.found input {
+    border-color: $mint;
+  }
+
+  button {
+    @include pill;
+    place-self: center end;
+    min-height: 2.5rem;
+    margin-right: 6px;
+    padding: 0 1.1rem;
+    border-radius: 11px;
+    font-size: 0.9rem;
+  }
+}
+
+.answer {
+  min-height: 1.5em;
+  margin: 0.65rem 0 0 0.2rem;
+  color: $mint;
+  font-size: 0.95rem;
+  font-weight: 500;
+
+  .pi {
+    margin-right: 0.5rem;
+  }
+
+  .problem {
+    color: $peach;
+  }
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+  color: $quiet;
+  font-size: 0.9rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: $grid;
+  }
+}
+
+.by-hand {
+  @include pill;
+  @include outlined;
+  width: 100%;
+}
+
+.locked {
+  @include locked;
+  margin-top: 1.5rem;
+}
+
+.own[inert] {
+  opacity: 0.35;
+}
+
+.back {
+  @include text-button;
+  display: none;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+
+label {
+  @include field;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  &:focus-within {
+    outline: 2px solid $primary-color;
+    outline-offset: 2px;
+  }
+
+  span {
+    color: $quiet;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: 600 1rem $poppins;
+    text-align: right;
+  }
+}
+
+form button {
+  @include pill;
+}
+
+@media (max-width: $phone) {
+  .wide,
+  .own[inert] {
+    display: none;
+  }
+
+  .back {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  h2 {
+    font-size: min(2.1rem, 9vw);
+  }
+
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

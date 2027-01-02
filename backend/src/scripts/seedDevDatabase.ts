@@ -10,7 +10,9 @@ import mongoose from 'mongoose';
 
 import Review from '@domains/academics/reviews/review.model';
 import Unit from '@domains/academics/units/unit.model';
-import UnitSyncService from '@domains/academics/units/unitSync.service';
+import UnitSyncService, {
+  type ScrapedUnit,
+} from '@domains/academics/units/unitSync.service';
 import User from '@domains/identity/users/user.model';
 import { dbConnect } from '@infrastructure/database/mongodb';
 
@@ -112,7 +114,6 @@ const REVIEW_BODIES = [
 ];
 
 const SEMESTERS = ['First semester', 'Second semester'];
-const GRADES = ['HD', 'HD', 'D', 'D', 'C', 'P', 'N'];
 
 /* --------------------------------- Seeding -------------------------------- */
 async function seed() {
@@ -137,7 +138,7 @@ async function seed() {
       path.join(__dirname, '../docs/sample-data/processed_units.json'),
       'utf-8'
     )
-  ) as Record<string, any>;
+  ) as Record<string, ScrapedUnit>;
 
   // The same sync that refreshes production, run against an empty database
   const { added } = await UnitSyncService.sync(unitsJson, { write: true });
@@ -177,7 +178,6 @@ async function seed() {
           description: pick(REVIEW_BODIES),
           semester: pick(SEMESTERS),
           year: randomInt(2022, 2025),
-          grade: pick(GRADES),
           overallRating,
           // Keep the other ratings within one point of overall so the
           // averages look plausible.

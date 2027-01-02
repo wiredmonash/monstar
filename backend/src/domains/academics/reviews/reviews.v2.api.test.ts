@@ -4,9 +4,10 @@ import mongoose from 'mongoose';
 import { Review } from '@domains/academics/reviews';
 import {
   Notification,
+  NotificationRepository,
   NotificationService,
 } from '@domains/identity/notifications';
-import { User } from '@domains/identity/users';
+import { User, UserRepository } from '@domains/identity/users';
 import {
   accessTokenCookie,
   expectPublicUserFields,
@@ -50,6 +51,64 @@ describe('DELETE /api/v2/reviews/delete/:reviewId', () => {
     const second = await del();
     expect(second.status).toBe(404);
   });
+
+  it('removes the notifications, likes and dislikes that point to the review', async () => {
+    const { authorId, reactorId, reviewId } = await seedReactionGraph();
+    const otherReview = new mongoose.Types.ObjectId();
+    const [, kept] = await Notification.create(
+      [reviewId, otherReview].map((review) => ({
+        data: { message: 'liked your review' },
+        navigateTo: '/unit/acb2420',
+        review,
+        user: authorId,
+      }))
+    );
+    await User.updateOne(
+      { _id: authorId },
+      { dislikedReviews: [reviewId, otherReview] }
+    );
+    await User.updateOne(
+      { _id: reactorId },
+      { likedReviews: [reviewId, otherReview] }
+    );
+
+    const { token, cookies } = await getCsrf(global.app);
+    const res = await request(global.app)
+      .delete(`/api/v2/reviews/delete/${reviewId}`)
+      .set('Cookie', [...cookies, accessTokenCookie(authorId)].join('; '))
+      .set('x-csrf-token', token);
+
+    expect(res.status).toBe(200);
+    const notifications = await Notification.find({ user: authorId });
+    expect(notifications.map((n) => n.id)).toEqual([kept.id]);
+    const author = await User.findById(authorId);
+    expect(author!.dislikedReviews.map(String)).toEqual([String(otherReview)]);
+    const reactor = await User.findById(reactorId);
+    expect(reactor!.likedReviews.map(String)).toEqual([String(otherReview)]);
+  });
+
+  it('succeeds even when cleaning up its likes and notifications fails', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const failure = new Error('connection lost');
+    vi.spyOn(UserRepository, 'removeReviewReactions').mockRejectedValueOnce(
+      failure
+    );
+    vi.spyOn(NotificationRepository, 'deleteByReview').mockRejectedValueOnce(
+      failure
+    );
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await sendAs(
+      userId,
+      'delete',
+      `/api/v2/reviews/delete/${reviewId}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(await Review.findById(reviewId)).toBeNull();
+    expect(logged).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
 });
 
 describe('GET /api/v2/reviews/popular', () => {
@@ -66,31 +125,30 @@ describe('GET /api/v2/reviews/popular', () => {
 });
 
 describe('the unit on a listed review', () => {
-  it.each(['popular', 'user'])(
-    '/%s sends only its code and name',
-    async (list) => {
-      const { userId } = await seedUserWithReview();
-      const res = await request(global.app).get(
-        `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
-      );
+  it.each([
+    ['popular', ['_id', 'name', 'unitCode']],
+    ['user', ['_id', 'creditPoints', 'name', 'unitCode']],
+  ])('/%s sends only what its pages need', async (list, fields) => {
+    const { userId } = await seedUserWithReview();
+    const res = await request(global.app).get(
+      `/api/v2/reviews/${list === 'user' ? `user/${userId}` : list}`
+    );
 
-      expect(res.status).toBe(200);
-      const units = res.body
-        .map((review: { unit?: unknown }) => review.unit)
-        .filter(Boolean);
-      expect(units.length).toBeGreaterThan(0);
-      for (const unit of units)
-        expect(Object.keys(unit).sort()).toEqual(['_id', 'name', 'unitCode']);
-    }
-  );
+    expect(res.status).toBe(200);
+    const units = res.body
+      .map((review: { unit?: unknown }) => review.unit)
+      .filter(Boolean);
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) expect(Object.keys(unit).sort()).toEqual(fields);
+  });
 });
 
 // Send a mutating request as userId, with the CSRF token the app requires
 const sendAs = async (
   userId: string,
-  method: 'patch' | 'post' | 'put',
+  method: 'delete' | 'patch' | 'post' | 'put',
   url: string,
-  body: object
+  body?: object
 ) => {
   const { token, cookies } = await getCsrf(global.app);
   return request(global.app)
@@ -255,6 +313,21 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     );
   });
 
+  it.each([
+    ['title', 120],
+    ['semester', 100],
+    ['description', 5000],
+  ])('takes a %s of up to %i characters', async (field, limit) => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const edit = (length: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, {
+        [field]: 'a'.repeat(length),
+      });
+
+    expect((await edit(limit)).status).toBe(200);
+    expect((await edit(limit + 1)).status).toBe(400);
+  });
+
   it('rejects other fields and out-of-range ratings, leaving the review as it was', async () => {
     const { userId, reviewId } = await seedUserWithReview();
     const update = (body: object) =>
@@ -263,11 +336,45 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     expect((await update({ $inc: { likes: 9999 } })).status).toBe(422);
     const otherUser = new mongoose.Types.ObjectId();
     expect((await update({ author: otherUser })).status).toBe(422);
+    expect((await update({ grade: 'HD' })).status).toBe(422);
     expect((await update({ overallRating: 99 })).status).toBe(400);
 
     const review = await Review.findById(reviewId).lean();
     expect(review).toMatchObject({ likes: 0, overallRating: 4 });
     expect(String(review!.author)).toBe(userId);
+  });
+
+  it.each([
+    [200, { year: 2000 }],
+    [400, { year: 1999 }],
+    [400, { year: 2025.5 }],
+    [200, { relevancyRating: 0, facultyRating: 0.5, contentRating: 5 }],
+    [400, { relevancyRating: 3.7 }],
+    [400, { facultyRating: 5.5 }],
+    [400, { contentRating: -0.5 }],
+    [200, { overallRating: 3.7 }],
+    [400, { overallRating: 3.75 }],
+  ])('answers %i to an edit with %j', async (status, numbers) => {
+    const { userId, reviewId } = await seedUserWithReview();
+
+    const res = await sendAs(
+      userId,
+      'put',
+      `/api/v2/reviews/update/${reviewId}`,
+      numbers
+    );
+
+    expect(res.status).toBe(status);
+  });
+
+  it('allows next year, which starts in Melbourne before it does on the server', async () => {
+    const { userId, reviewId } = await seedUserWithReview();
+    const nextYear = new Date().getFullYear() + 1;
+    const update = (year: number) =>
+      sendAs(userId, 'put', `/api/v2/reviews/update/${reviewId}`, { year });
+
+    expect((await update(nextYear)).status).toBe(200);
+    expect((await update(nextYear + 1)).status).toBe(400);
   });
 });
 
@@ -296,7 +403,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     expect(await Review.countDocuments({ author: userId })).toBe(0);
   });
 
-  it('creates the review as the logged-in user, ignoring likes in the body', async () => {
+  it('creates the review as the logged-in user, ignoring likes and a grade in the body', async () => {
     const { userId } = await seedUserWithReview();
 
     const res = await sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', {
@@ -310,6 +417,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       description: 'Worth taking',
       likes: 9999,
       dislikes: 9999,
+      grade: 'HD',
     });
 
     expect(res.status).toBe(201);
@@ -319,6 +427,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       likes: 0,
       dislikes: 0,
     });
+    expect(res.body).not.toHaveProperty('grade');
   });
 
   it('answers 400 naming the field when a review is invalid', async () => {
@@ -340,9 +449,17 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     expect(untitled.status).toBe(400);
     expect(untitled.body.message).toContain('title');
 
+    const long = await create({ ...review, description: 'a'.repeat(5001) });
+    expect(long.status).toBe(400);
+    expect(long.body.message).toContain('description');
+
     const overrated = await create({ ...review, overallRating: 99 });
     expect(overrated.status).toBe(400);
     expect(overrated.body.message).toContain('overallRating');
+
+    const misdated = await create({ ...review, year: 2025.5 });
+    expect(misdated.status).toBe(400);
+    expect(misdated.body.message).toContain('year');
   });
 });
 

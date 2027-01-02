@@ -1,0 +1,42 @@
+import { UserRepository } from '@domains/identity/users';
+import { Error400BadRequest, Error404NotFound } from '@shared/errors/errors';
+import asyncHandler from '@shared/utilities/asyncHandler';
+import ownId from '@shared/utilities/ownId';
+
+import SaveRepository from './save.repository';
+import type { SaveModel } from './save.types';
+
+class SaveController {
+  private readonly saves: SaveRepository;
+
+  constructor(model: SaveModel) {
+    this.saves = new SaveRepository(model);
+  }
+
+  get = asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const userId = ownId(req);
+    if (!(await UserRepository.exists(userId)))
+      throw new Error404NotFound('User not found');
+    return res.status(200).json(await this.saves.find(userId));
+  });
+
+  put = asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const userId = ownId(req);
+    const { version, data } = req.body;
+    if (!Number.isSafeInteger(version) || version < 0)
+      throw new Error400BadRequest('version must be a whole number');
+    if (!(await UserRepository.exists(userId)))
+      throw new Error404NotFound('User not found');
+
+    const saved = await this.saves.replace(userId, version, data);
+    if (saved) return res.status(200).json({ version: version + 1 });
+    return res.status(409).json({
+      message: 'Saved on another device since',
+      ...(await this.saves.find(userId)),
+    });
+  });
+}
+
+export default SaveController;

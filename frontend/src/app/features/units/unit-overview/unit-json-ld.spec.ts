@@ -46,7 +46,7 @@ describe('unitJsonLd', () => {
       name: 'Great',
       reviewBody: 'Loved it',
       datePublished: '2026-03-02',
-      author: { '@type': 'Person', name: 'jdoe' },
+      author: { '@type': 'Person', name: 'Anonymous' },
       reviewRating: {
         '@type': 'Rating',
         ratingValue: 4.5,
@@ -54,7 +54,15 @@ describe('unitJsonLd', () => {
         worstRating: 0,
       },
     });
-    expect(data.review?.[1].author.name).toBe('Anonymous');
+    expect(JSON.stringify(data)).not.toContain('jdoe');
+  });
+
+  it("gives Google only MonSTAR's own rating", () => {
+    const own = unit([{ overallRating: 4.3, createdAt: '2026-03-02' }]);
+    const data = unitJsonLd({ ...own, betterHandbookRatings: [1, 1] }, '');
+
+    expect(data.aggregateRating?.ratingValue).toBe(4.3);
+    expect(data.aggregateRating?.reviewCount).toBe(1);
   });
 
   it('leaves out rating and reviews when the unit has none', () => {

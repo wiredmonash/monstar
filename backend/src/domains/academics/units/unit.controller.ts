@@ -1,5 +1,6 @@
 import asyncHandler from '@shared/utilities/asyncHandler';
 
+import UnitRepository from './unit.repository';
 import UnitService from './unit.service';
 
 import { isValidSortOption } from './unit.sortOptions';
@@ -58,6 +59,15 @@ class UnitController {
   static getMostReviewed = asyncHandler(async (req, res) => {
     const mostReviewedUnits = await UnitService.fetchMostReviewed(10);
     return res.status(200).json(mostReviewedUnits);
+  });
+
+  static getReviewedPerFaculty = asyncHandler(async (req, res) => {
+    const counts = await UnitService.fetchReviewedPerFaculty();
+    return res.status(200).json(counts);
+  });
+
+  static getElectives = asyncHandler(async (req, res) => {
+    return res.status(200).json(await UnitRepository.findElectives());
   });
 
   /**

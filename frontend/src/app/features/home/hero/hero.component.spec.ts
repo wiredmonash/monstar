@@ -5,7 +5,7 @@ describe('HeroComponent', () => {
     jasmine.clock().install();
     // Draws the first candidate, which must not be the subheader already shown
     spyOn(Math, 'random').and.returnValue(0);
-    const hero = new HeroComponent(null!);
+    const hero = new HeroComponent();
     hero.ngOnInit();
 
     jasmine.clock().tick(4000);
@@ -19,6 +19,25 @@ describe('HeroComponent', () => {
     hero.ngOnDestroy();
     jasmine.clock().tick(4000);
     expect(hero.subheaderState).toBe('in'); // stopped
+    jasmine.clock().uninstall();
+  });
+
+  it('shows every subheader once before one comes back', () => {
+    jasmine.clock().install();
+    const hero = new HeroComponent();
+    hero.ngOnInit();
+    jasmine.clock().tick(500);
+
+    const shown = hero.subheaders.map(() => {
+      const index = hero.subheaderCurrentIndex;
+      jasmine.clock().tick(4000);
+      return index;
+    });
+
+    expect(new Set(shown).size).toBe(hero.subheaders.length);
+    expect(shown.at(-1)).not.toBe(hero.subheaderCurrentIndex);
+
+    hero.ngOnDestroy();
     jasmine.clock().uninstall();
   });
 });

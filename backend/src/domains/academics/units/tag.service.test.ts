@@ -105,6 +105,20 @@ describe(TagManager.name, () => {
       expect(await taggedUnits()).toEqual([second.unitCode]);
     });
 
+    it('should save the review when the home page list cannot be cleared', async () => {
+      const { second, author } = await seedCloseSecond();
+      vi.spyOn(CacheProvider, 'invalidate').mockRejectedValueOnce(
+        new Error('redis down')
+      );
+
+      await ReviewService.createReview('fit2095', {
+        ...rating,
+        author: author._id,
+      });
+
+      expect(await taggedUnits()).toEqual([second.unitCode]);
+    });
+
     it.each(['review', 'account'])(
       'should tag the old leader again when the %s is deleted',
       async (deleted) => {

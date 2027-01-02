@@ -1,0 +1,62 @@
+<p>
+  @if (hasClasses()) {
+    {{ press }} a class you skip. {{ press }} a gap to add work or sport.
+  } @else {
+    @if (store.timetable().link && !store.linkProblem()) {
+      Your calendar has no classes yet. They show up here once Monash adds them.
+    }
+    {{ press }} every hour you're busy.
+  }
+</p>
+
+<div class="axis" aria-hidden="true">
+  @for (hour of hours(); track hour) {
+    @if ($even) {
+      <span [style.left.%]="($index / hours().length) * 100">{{
+        $first ? timeText(hour) : hour % 12 || 12
+      }}</span>
+    }
+  }
+  <span>{{ timeText(hours()[0] + hours().length) }}</span>
+</div>
+
+@for (day of days(); track day.weekday) {
+  <div class="day" role="group" [attr.aria-label]="day.name">
+    <span class="name" [class.now]="day.isToday" aria-hidden="true">{{
+      day.name.slice(0, 3)
+    }}</span>
+    <div class="track" [style.--hours]="hours().length">
+      @for (hour of hours(); track hour) {
+        <button
+          #cell
+          type="button"
+          class="hour"
+          [attr.aria-pressed]="isBusy(day.weekday, hour)"
+          [attr.aria-label]="'Busy on ' + day.name + ' at ' + timeText(hour)"
+          [tabIndex]="$first ? 0 : -1"
+          (click)="toggleHour(day.weekday, hour)"
+          (keydown.arrowright)="move($event, cell, 'next')"
+          (keydown.arrowleft)="move($event, cell, 'previous')"
+        ></button>
+      }
+      @for (item of day.classes; track item.key) {
+        <button
+          type="button"
+          class="class"
+          [attr.aria-pressed]="item.skipped"
+          [attr.aria-label]="
+            'Skip ' + item.code + ' ' + item.type + ', ' + item.when
+          "
+          [style.left.%]="item.left"
+          [style.width.%]="item.width"
+          [style.top.%]="item.top"
+          [style.height.%]="item.height"
+          (click)="toggleClass(item)"
+        >
+          <b>{{ item.name }}</b>
+          <span>{{ item.type }}</span>
+        </button>
+      }
+    </div>
+  </div>
+}

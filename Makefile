@@ -1,4 +1,4 @@
-.PHONY: dev dev-backend dev-frontend install install-backend install-frontend hooks clean help up down logs seed reset-db rebuild test test-backend test-frontend
+.PHONY: dev dev-backend dev-frontend dev-key-service install install-backend install-frontend hooks clean help up down logs seed reset-db rebuild test test-backend test-frontend
 
 # Colors for help text
 BLUE := \033[0;34m
@@ -27,6 +27,10 @@ dev-backend: ## Start only the backend server
 dev-frontend: ## Start only the frontend server
 	@echo "$(GREEN)Starting frontend server...$(NC)"
 	cd frontend && npm start
+
+dev-key-service: ## Start the key service with a test key for Worker development
+	@echo "$(YELLOW)Starting key service...$(NC)"
+	cd key-service && MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= npx wrangler dev --var SITE:http://localhost:4200
 
 ##@ Docker
 
