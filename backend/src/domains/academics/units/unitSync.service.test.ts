@@ -179,7 +179,7 @@ describe(UnitSyncService.name, () => {
 
     it('should date only the units whose handbook entry changed', async () => {
       const changedAt = async (unitCode: string) =>
-        (await Unit.findOne({ unitCode }).lean())!.handbookChangedAt;
+        (await Unit.findOne({ unitCode }).lean())?.handbookChangedAt;
       const { FIT1049: gone, ...scrape } = await scrapeOfDatabase();
       await UnitSyncService.sync({ ...scrape, FIT1049: gone }, { write: true });
       const longAgo = new Date('2020-01-01');
@@ -196,12 +196,12 @@ describe(UnitSyncService.name, () => {
       await UnitSyncService.sync(nextYear, { write: true });
 
       expect(await changedAt('acb1020')).toEqual(longAgo);
-      expect((await Unit.findOne({ unitCode: 'acb1020' }))!.handbookYear).toBe(
+      expect((await Unit.findOne({ unitCode: 'acb1020' }))?.handbookYear).toBe(
         2028
       );
       for (const unitCode of ['acb1120', 'fit1049', 'fit2173']) {
-        expect((await changedAt(unitCode))!.getTime()).toBeGreaterThan(
-          longAgo.getTime()
+        expect(Number(await changedAt(unitCode))).toBeGreaterThan(
+          Number(longAgo)
         );
       }
 

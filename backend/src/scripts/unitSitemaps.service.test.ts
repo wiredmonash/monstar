@@ -18,10 +18,10 @@ const entryOf = (xml: string, unitCode: string) =>
 describe(buildUnitSitemaps.name, () => {
   it('should date a unit by its newest review', async () => {
     await addUnit('psy1011');
-    const unit = (await Unit.findOne({ unitCode: 'acb1120' }).lean())!;
-    const newest = (await Review.findOne({ unit: unit._id })
+    const unit = await Unit.findOne({ unitCode: 'acb1120' }).orFail();
+    const newest = await Review.findOne({ unit: unit._id })
       .sort('-createdAt')
-      .lean())!;
+      .orFail();
     await Review.findByIdAndUpdate(newest._id, { $inc: { likes: 1 } });
 
     const sitemaps = await buildUnitSitemaps();
