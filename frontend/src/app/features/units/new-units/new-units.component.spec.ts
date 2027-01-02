@@ -39,6 +39,17 @@ describe('NewUnitsComponent', () => {
     }),
   ];
 
+  const TAKE_TWO = unit('fit3234', 'First semester', {
+    newIn: null,
+    name: 'Data structures and algorithms 2',
+    school: 'Faculty of Information Technology',
+    tookOver: { year: YEAR, from: ['fit2004'] },
+    offerings: [
+      { location: 'Clayton', period: 'First semester' },
+      { location: 'Malaysia', period: 'Second semester' },
+    ],
+  });
+
   const page = () => harness.routeNativeElement as HTMLElement;
   const texts = (selector: string) =>
     Array.from(page().querySelectorAll(selector), (element) =>
@@ -134,14 +145,66 @@ describe('NewUnitsComponent', () => {
     await open();
     expect(texts('li h4')).toEqual(['Unit ats1000']);
 
-    press('h3 button', 'Semester 2');
+    press('h3 button', 'Sem 2');
     expect(texts('li h4')).toEqual(['Outer space law']);
-    expect(texts('h3 [aria-pressed="true"]')).toEqual(['Semester 2']);
+    expect(texts('h3 [aria-pressed="true"]')).toEqual(['Sem 2']);
 
     pickCampus('Prato');
     expect(texts('li h4')).toEqual(['Unit nut3009']);
     expect(texts('h3 [aria-pressed="true"]')).toEqual(['Other']);
-    expect(texts('h3 :disabled')).toEqual(['Semester 1', 'Semester 2']);
+    expect(texts('h3 :disabled')).toEqual(['Sem 1', 'Sem 2']);
+  });
+
+  it('keeps units that took over from an older one apart from the new ones', async () => {
+    await open([...UNITS, TAKE_TWO]);
+
+    expect(texts('.found h2')).toEqual(['4 new units']);
+    expect(texts('.found > button')).toEqual([
+      '1 more took over from an older unit',
+    ]);
+    expect(texts('h3').at(-1)).toBe('Take two 1');
+    expect(texts('.rolls .stub')).not.toContain('FIT3234');
+    expect(texts('.take-two li :is(h4, p, dt, dd)')).toEqual([
+      'Data structures and algorithms 2',
+      'Semester 1 and 2, Clayton, Malaysia',
+      'Take 1',
+      'FIT2004',
+      'Take 2',
+      'FIT3234',
+    ]);
+    expect(
+      Array.from(page().querySelectorAll('.take-two a'), (link) =>
+        link.getAttribute('href')
+      )
+    ).toEqual(['/unit/fit3234', '/unit/fit2004', '/unit/fit3234']);
+
+    press('.found > button');
+    expect(document.activeElement?.className).toBe('take-two');
+  });
+
+  it('shows them alone when they fit and no new unit does', async () => {
+    await open([...UNITS, TAKE_TWO]);
+    pickCampus('Prato');
+    expect(texts('.take-two, .found > button')).toEqual([]);
+
+    pickCampus('Clayton');
+    press('.pills app-dropdown button');
+    press('[role="option"]', 'Level 3');
+
+    expect(texts('.found h2')).toEqual(['0 new units']);
+    expect(texts('h3')).toEqual(['Take two 1']);
+    expect(texts('.nothing, .found > button')).toEqual([]);
+  });
+
+  it('has a tab for them on a phone, which the link opens', async () => {
+    viewport.set('mobile');
+    await open([...UNITS, TAKE_TWO]);
+    expect(texts('h3 button')).toEqual(['Sem 1', 'Sem 2', 'Other', 'Take two']);
+
+    press('.found > button');
+
+    expect(texts('h3 [aria-pressed="true"]')).toEqual(['Take two']);
+    expect(texts('.take-two h4')).toEqual(['Data structures and algorithms 2']);
   });
 
   it('offers every unit again when nothing fits', async () => {

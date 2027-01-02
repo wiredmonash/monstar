@@ -24,6 +24,11 @@
     <h2 aria-live="polite">
       {{ units ? count() : '…' }} new {{ count() === 1 ? 'unit' : 'units' }}
     </h2>
+    @if (!units || (count() && takeTwo().count)) {
+      <button type="button" [class.waiting]="!units" (click)="showTakeTwo()">
+        {{ takeTwo().count }} more took over from an older unit
+      </button>
+    }
     @if (!units || units.length) {
       <div class="pills">
         <app-dropdown
@@ -46,7 +51,7 @@
     }
   </div>
 
-  @if (units && !count()) {
+  @if (units && !count() && !takeTwo().count) {
     <div class="nothing">
       @if (units.length) {
         <p>Nothing fits all of that.</p>
@@ -61,7 +66,8 @@
   } @else {
     <div class="rolls">
       @for (roll of shown(); track roll.title) {
-        <section>
+        @let isTakeTwo = roll.tab === TAKE_TWO;
+        <section #section tabindex="-1" [class.take-two]="isTakeTwo">
           <h3>
             @if (hasTabs()) {
               @for (other of rolls(); track other.title) {
@@ -81,42 +87,47 @@
               }
             }
           </h3>
-          <ul>
-            @for (ticket of roll.tickets; track ticket.codes[0]) {
-              <li
-                [style.--tone]="ticket.faculty.tone"
-                [style.--shade]="ticket.faculty.shade"
-              >
-                <div class="text">
-                  <h4 [style.--longest]="ticket.longestWord">
-                    <a [routerLink]="['/unit', ticket.codes[0]]">{{
-                      ticket.name
-                    }}</a>
-                  </h4>
-                  <p>{{ ticket.where }}</p>
-                </div>
-                <div class="stub">
-                  <app-faculty-art [code]="ticket.faculty.code" />
-                  <p>
-                    @for (code of ticket.codes; track code) {
-                      @if (ticket.codes.length === 1) {
-                        {{ code | uppercase }}
-                      } @else {
-                        <a [routerLink]="['/unit', code]">{{
-                          code | uppercase
-                        }}</a>
+          @if (isTakeTwo) {
+            <p>These aren't new. Each one took over from an older unit.</p>
+            <app-take-two-boards [boards]="roll.tickets" />
+          } @else {
+            <ul>
+              @for (ticket of roll.tickets; track ticket.codes[0]) {
+                <li
+                  [style.--tone]="ticket.faculty.tone"
+                  [style.--shade]="ticket.faculty.shade"
+                >
+                  <div class="text">
+                    <h4 [style.--longest]="ticket.longestWord">
+                      <a [routerLink]="['/unit', ticket.codes[0]]">{{
+                        ticket.name
+                      }}</a>
+                    </h4>
+                    <p>{{ ticket.where }}</p>
+                  </div>
+                  <div class="stub">
+                    <app-faculty-art [code]="ticket.faculty.code" />
+                    <p>
+                      @for (code of ticket.codes; track code) {
+                        @if (ticket.codes.length === 1) {
+                          {{ code | uppercase }}
+                        } @else {
+                          <a [routerLink]="['/unit', code]">{{
+                            code | uppercase
+                          }}</a>
+                        }
                       }
-                    }
-                  </p>
-                </div>
-              </li>
-            }
-            @if (!units) {
-              @for (blank of [1, 2, 3, 4, 5]; track blank) {
-                <li class="blank"></li>
+                    </p>
+                  </div>
+                </li>
               }
-            }
-          </ul>
+              @if (!units) {
+                @for (blank of [1, 2, 3, 4, 5]; track blank) {
+                  <li class="blank"></li>
+                }
+              }
+            </ul>
+          }
         </section>
       }
     </div>

@@ -5,6 +5,7 @@ import { facultyOf } from './faculty-of';
 import { longestWordIn } from './letters';
 
 export const EVERY_CAMPUS = 'every campus';
+export const TAKE_TWO = 'Take two';
 
 const within = (picked: string[], value: string) =>
   !picked.length || picked.includes(value);
@@ -25,8 +26,17 @@ export const thatFit = (units: INewUnit[], choices: Choices): INewUnit[] =>
         within(choices.faculty, facultyOf(school).label)
     );
 
+const semestersIn = (offerings: INewUnit['offerings']) => {
+  const semesters = [1, 2].filter((semester) =>
+    offerings.some(({ period }) => semesterOf(period) === semester)
+  );
+  return semesters.length ? [`Semester ${semesters.join(' and ')}`] : [];
+};
+
 const ticketFor = (units: INewUnit[]): Ticket => {
   const offerings = units.flatMap((unit) => unit.offerings);
+  const older = units.flatMap(({ tookOver }) => tookOver?.from ?? []);
+  const semesters = older.length ? semestersIn(offerings) : [];
   const otherTimes = offerings
     .map(({ period }) => period)
     .filter((period) => !semesterOf(period));
@@ -35,8 +45,9 @@ const ticketFor = (units: INewUnit[]): Ticket => {
     name: units[0].name,
     longestWord: longestWordIn(units[0].name),
     codes: units.map(({ unitCode }) => unitCode),
+    older: [...new Set(older)],
     faculty: facultyOf(units[0].school),
-    where: [...new Set([...otherTimes, ...places])].join(', '),
+    where: [...new Set([...semesters, ...otherTimes, ...places])].join(', '),
   };
 };
 
@@ -63,15 +74,25 @@ const mixFaculties = (tickets: Ticket[]) =>
     .map(({ ticket }) => ticket);
 
 const TIMES = [
-  { title: 'Semester 1', tab: 'Semester 1', semester: 1 },
-  { title: 'Semester 2', tab: 'Semester 2', semester: 2 },
+  { title: 'Semester 1', tab: 'Sem 1', semester: 1 },
+  { title: 'Semester 2', tab: 'Sem 2', semester: 2 },
   { title: 'Other times', tab: 'Other', semester: undefined },
 ];
 
-export const rollsOf = (units: INewUnit[]): Roll[] => {
-  const sorted = [...units].sort(
+const byLevel = (units: INewUnit[]) =>
+  [...units].sort(
     (a, b) => a.level - b.level || a.unitCode.localeCompare(b.unitCode)
   );
+
+export const takeTwoRollOf = (units: INewUnit[]): Roll => ({
+  title: TAKE_TWO,
+  tab: TAKE_TWO,
+  count: units.length,
+  tickets: ticketsFor(byLevel(units)),
+});
+
+export const rollsOf = (units: INewUnit[]): Roll[] => {
+  const sorted = byLevel(units);
   return TIMES.map(({ title, tab, semester }) => {
     const running = sorted
       .map((unit) => ({

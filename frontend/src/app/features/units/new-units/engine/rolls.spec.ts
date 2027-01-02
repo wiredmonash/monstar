@@ -1,5 +1,5 @@
 import { INewUnit } from '../../unit.schema';
-import { EVERY_CAMPUS, rollsOf, thatFit } from './rolls';
+import { EVERY_CAMPUS, rollsOf, takeTwoRollOf, thatFit } from './rolls';
 
 describe('The rolls of new units', () => {
   const unit = (
@@ -56,6 +56,33 @@ describe('The rolls of new units', () => {
     expect(second.tickets.length).toBe(1);
     expect(second.tickets[0].codes).toEqual(['law4575', 'law5575']);
     expect(second.tickets[0].where).toBe('Malaysia, Clayton');
+  });
+
+  it('have one board for units with the same name that took over', () => {
+    const takeTwo = (...from: string[]) => ({
+      newIn: null,
+      name: 'Sustainable business and innovation',
+      tookOver: { year: 2027, from },
+    });
+    const roll = takeTwoRollOf([
+      unit('msi5810', [['Indonesia', 'Term 3']], takeTwo('bex5810')),
+      unit(
+        'ens5810',
+        [
+          ['Caulfield', 'Second semester'],
+          ['Caulfield', 'First semester'],
+        ],
+        takeTwo('bex5810', 'bex5811')
+      ),
+    ]);
+
+    expect(roll.count).toBe(2);
+    expect(roll.tickets.length).toBe(1);
+    expect(roll.tickets[0].codes).toEqual(['ens5810', 'msi5810']);
+    expect(roll.tickets[0].older).toEqual(['bex5810', 'bex5811']);
+    expect(roll.tickets[0].where).toBe(
+      'Semester 1 and 2, Term 3, Caulfield, Indonesia'
+    );
   });
 
   it('keep to the picked campus, level and faculty', () => {

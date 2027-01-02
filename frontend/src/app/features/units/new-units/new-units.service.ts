@@ -11,7 +11,11 @@ const EVERYTHING: Choices = { campus: EVERY_CAMPUS, level: [], faculty: [] };
 export class NewUnitsService {
   private readonly http = inject(HttpClient);
 
-  readonly units = signal<INewUnit[] | undefined>(undefined);
+  private readonly loaded = signal<INewUnit[] | undefined>(undefined);
+  readonly units = computed(() => this.loaded()?.filter(({ newIn }) => newIn));
+  readonly takeTwos = computed(() =>
+    (this.loaded() ?? []).filter(({ tookOver }) => tookOver)
+  );
   readonly loadFailed = signal(false);
   readonly year = computed(
     () => this.units()?.[0]?.newIn ?? new Date().getFullYear()
@@ -20,10 +24,10 @@ export class NewUnitsService {
   readonly openTab = signal('');
 
   load() {
-    if (this.units()) return;
+    if (this.loaded()) return;
     this.loadFailed.set(false);
     this.http.get<INewUnit[]>(`${environment.apiV2Url}/units/new`).subscribe({
-      next: (units) => this.units.set(units),
+      next: (units) => this.loaded.set(units),
       error: () => this.loadFailed.set(true),
     });
   }

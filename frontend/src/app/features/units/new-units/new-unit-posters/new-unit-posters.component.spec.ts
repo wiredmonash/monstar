@@ -45,8 +45,18 @@ describe('NewUnitPostersComponent', () => {
         newIn: YEAR,
         offerings: [{ location: 'Clayton', period: 'Second semester' }],
       },
+      {
+        unitCode: 'fit3234',
+        name: 'Data structures and algorithms 2',
+        level: 3,
+        school: 'Faculty of Information Technology',
+        newIn: null,
+        tookOver: { year: YEAR, from: ['fit2004'] },
+        offerings: [{ location: 'Clayton', period: 'First semester' }],
+      },
     ]);
 
+    expect(page().querySelectorAll('.poster').length).toBe(1);
     const poster = page().querySelector('.poster');
     expect(poster?.getAttribute('href')).toBe('/unit/law4575');
     expect(poster?.querySelector('h3')?.textContent).toBe('Outer space law');

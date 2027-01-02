@@ -4,8 +4,10 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   Injector,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UpperCasePipe } from '@angular/common';
@@ -18,10 +20,17 @@ import { ViewportService } from '@shared/viewport.service';
 import { filter, take } from 'rxjs';
 import { CAMPUSES } from '../enums';
 import { facultyOf } from './engine/faculty-of';
-import { EVERY_CAMPUS, rollsOf, thatFit } from './engine/rolls';
+import {
+  EVERY_CAMPUS,
+  rollsOf,
+  TAKE_TWO,
+  takeTwoRollOf,
+  thatFit,
+} from './engine/rolls';
 import { FacultyArtComponent } from './faculty-art/faculty-art.component';
 import { descriptionFor, titleFor } from './new-units.seo';
 import { NewUnitsService } from './new-units.service';
+import { TakeTwoBoardsComponent } from './take-two-boards/take-two-boards.component';
 
 @Component({
   selector: 'app-new-units',
@@ -31,6 +40,7 @@ import { NewUnitsService } from './new-units.service';
     FacultyArtComponent,
     FormsModule,
     RouterLink,
+    TakeTwoBoardsComponent,
     UpperCasePipe,
   ],
   templateUrl: './new-units.component.html',
@@ -40,6 +50,8 @@ export class NewUnitsComponent {
   private readonly injector = inject(Injector);
   private readonly viewport = inject(ViewportService);
   protected readonly service = inject(NewUnitsService);
+
+  private readonly sections = viewChildren<ElementRef<HTMLElement>>('section');
 
   private readonly units = computed(() => this.service.units() ?? []);
   protected readonly campuses = computed(() => {
@@ -66,13 +78,22 @@ export class NewUnitsComponent {
     thatFit(this.units(), this.service.choices())
   );
   protected readonly count = computed(() => this.found().length);
-  protected readonly rolls = computed(() => rollsOf(this.found()));
+  protected readonly takeTwo = computed(() =>
+    takeTwoRollOf(thatFit(this.service.takeTwos(), this.service.choices()))
+  );
+  protected readonly rolls = computed(() => [
+    ...rollsOf(this.found()),
+    ...(this.takeTwo().count ? [this.takeTwo()] : []),
+  ]);
+  protected readonly TAKE_TWO = TAKE_TWO;
   protected readonly hasTabs = computed(
     () => this.viewport.type() !== 'desktop'
   );
   protected readonly shown = computed(() => {
-    if (!this.hasTabs()) return this.rolls();
     const filled = this.rolls().filter(({ count }) => count);
+    if (!this.hasTabs()) {
+      return this.takeTwo().count && !this.count() ? filled : this.rolls();
+    }
     const open = filled.find(({ tab }) => tab === this.service.openTab());
     return [open ?? filled[0] ?? this.rolls()[0]];
   });
@@ -113,5 +134,17 @@ export class NewUnitsComponent {
       );
     });
     inject(DestroyRef).onDestroy(() => seo.clear());
+  }
+
+  protected showTakeTwo() {
+    this.service.openTab.set(TAKE_TWO);
+    afterNextRender(
+      () => {
+        const section = this.sections().at(-1)?.nativeElement;
+        section?.focus({ preventScroll: true });
+        section?.scrollIntoView();
+      },
+      { injector: this.injector }
+    );
   }
 }
