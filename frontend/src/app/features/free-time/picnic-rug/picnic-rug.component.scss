@@ -68,17 +68,89 @@ small {
   }
 }
 
-picture {
+.rug {
+  position: relative;
+
   @media (max-width: $narrow) {
     order: -1;
+    justify-self: center;
+    width: 100%;
+    max-width: 40rem;
   }
 }
 
 img {
   width: 100%;
   height: auto;
+}
 
-  @media (max-width: $narrow) {
-    max-width: 40rem;
+.snacks {
+  position: absolute;
+  inset: 11.9% 7.5% 22.9% 11.5%;
+  display: grid;
+  grid-template: repeat(5, 20%) / repeat(10, 10%);
+  rotate: -3deg;
+
+  @media (max-width: 48em) {
+    inset: 10.2% 5.6% 22.1%;
+    rotate: -1.2deg;
+  }
+
+  img {
+    animation: land 0.65s backwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  .out-of-view {
+    position: absolute;
+    bottom: 0;
+
+    ~ img {
+      animation-play-state: paused;
+    }
+  }
+
+  .donut {
+    grid-area: 1 / 4 / auto / span 3;
+  }
+
+  .melon {
+    grid-area: 2 / 6 / auto / span 4;
+    animation-delay: 0.2s;
+  }
+
+  .coffees {
+    grid-area: 3 / 2 / auto / span 4;
+    animation-delay: 0.4s;
+  }
+
+  .bat {
+    grid-area: 4 / 5 / auto / span 6;
+    animation-delay: 0.6s;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-45%) scale(1.9) rotate(-22deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.55);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  55% {
+    transform: scale(0.9);
+    animation-timing-function: ease-out;
+  }
+
+  78% {
+    transform: scale(1.07) rotate(2deg);
+    animation-timing-function: ease-in;
   }
 }

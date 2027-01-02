@@ -21,18 +21,30 @@
   <small>Friends see when you're busy, never which class or where.</small>
 </div>
 
-<picture>
-  <source
-    media="(max-width: 48em)"
-    srcset="art/picnic-rug-phone.svg"
-    width="372"
-    height="244"
-  />
-  <img
-    loading="lazy"
-    src="art/picnic-rug.svg"
-    width="716"
-    height="445"
-    alt="A week on a picnic rug. Everyone is free on Tuesday from 12 to 1, Wednesday from 2 to 4, Thursday from 10 to 12 and Friday from 1 to 6."
-  />
-</picture>
+<div class="rug">
+  <picture>
+    <source
+      media="(max-width: 48em)"
+      srcset="art/picnic-rug-phone.svg"
+      width="372"
+      height="244"
+    />
+    <img
+      loading="lazy"
+      src="art/picnic-rug.svg"
+      width="716"
+      height="445"
+      alt="A week on a picnic rug. Everyone is free on Tuesday from 12 to 1, Wednesday from 2 to 4, Thursday from 10 to 12 and Friday from 1 to 6."
+    />
+  </picture>
+  <div class="snacks">
+    @defer (on viewport) {
+    } @placeholder {
+      <i class="out-of-view"></i>
+    }
+    <img class="donut" loading="lazy" src="art/donut.svg" alt="" />
+    <img class="melon" loading="lazy" src="art/melon.svg" alt="" />
+    <img class="coffees" loading="lazy" src="art/coffees.svg" alt="" />
+    <img class="bat" loading="lazy" src="art/cricket-bat.svg" alt="" />
+  </div>
+</div>
