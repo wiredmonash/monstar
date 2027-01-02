@@ -146,6 +146,10 @@ contexts:
         definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
         examples:
           - Signing in on a phone leaves the session on the laptop alone.
+      - name: deleted account
+        definition: An account that its student or an admin has deleted. Nobody sees it or its reviews, and signing in within 7 days restores it. After that a daily job purges it, which erases it with its reviews, marks and timetable for good.
+        examples:
+          - Nobody can take the username of a deleted account until it is purged.
       - name: confirmed account
         definition: The account that the server says this browser is signed in to. Another tab's sign-in or sign-out puts it in doubt until the server has answered.
         examples:
