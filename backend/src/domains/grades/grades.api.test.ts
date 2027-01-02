@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import request from 'supertest';
 
-import { User } from '@domains/identity/users';
+import { User, UserRepository, UserService } from '@domains/identity/users';
 import {
   accessTokenCookie,
   addUser,
@@ -73,13 +73,19 @@ describe('saved grades', () => {
     expect(await records().countDocuments()).toBe(0);
   });
 
-  it('deletes the marks with the account', async () => {
+  it('refuses a late save to a deleted account and restores its marks untouched', async () => {
     const userId = await addUser();
-    const saved = await put(userId, { version: 0, data: grades });
-    expect(saved.status).toBe(200);
-    expect(await records().countDocuments()).toBe(1);
+    await put(userId, { version: 0, data: grades });
     expect((await deleteAccount(userId)).status).toBe(200);
-    expect(await records().countDocuments()).toBe(0);
+
+    expect((await get(userId)).status).toBe(404);
+    for (const version of [0, 1]) {
+      const late = { version, data: 'aXY.bGF0ZSBtYXJrcw' };
+      expect((await put(userId, late)).status).toBe(404);
+    }
+
+    await UserRepository.restoreById(new mongoose.Types.ObjectId(userId));
+    expect((await get(userId)).body).toEqual({ version: 1, data: grades });
   });
 
   it('says "User not found" once the account is gone, so the page clears its marks', async () => {
@@ -96,18 +102,21 @@ describe('saved grades', () => {
     );
   });
 
-  it('deletes marks that arrive while the account is being deleted', async () => {
-    const userId = await addUser();
+  it('keeps no marks that arrive while the account is being purged', async () => {
+    const userId = await addUser({ deletedAt: new Date(0) });
     const remove = User.collection.findOneAndDelete.bind(User.collection);
     vi.spyOn(User.collection, 'findOneAndDelete').mockImplementationOnce(
       async (...args: Parameters<typeof remove>) => {
         expect((await put(userId, { version: 0, data: grades })).status).toBe(
-          200
+          404
         );
         return remove(...args);
       }
     );
-    expect((await deleteAccount(userId)).status).toBe(200);
+    expect(await UserService.purgeDeletedUsers()).toEqual({
+      purged: 1,
+      failed: 0,
+    });
     expect(await records().countDocuments()).toBe(0);
   });
 });

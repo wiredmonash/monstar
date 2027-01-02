@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import request from 'supertest';
 
-import { User } from '@domains/identity/users';
+import { User, UserRepository } from '@domains/identity/users';
 import {
   accessTokenCookie,
   addUser,
@@ -226,7 +226,7 @@ describe('groups', () => {
 });
 
 describe('a deleted account', () => {
-  it('takes its timetable and its times in every group with it', async () => {
+  it('leaves its groups at once, and keeps its timetable until it is erased', async () => {
     const [mia, sam] = [await addUser(), await addUser()];
     await groupOf(mia);
     await groupOf(mia, sam);
@@ -237,19 +237,24 @@ describe('a deleted account', () => {
 
     expect((await deleteAccount(mia)).status).toBe(200);
 
-    expect(await timetables().countDocuments()).toBe(0);
     expect(await groups().countDocuments()).toBe(1);
     expect((await list(sam)).body[0].members).toHaveLength(1);
+    const student = await signedIn(mia);
+    expect((await student.get(own(mia, 'timetable'))).status).toBe(404);
+    expect(await timetables().countDocuments()).toBe(1);
+
+    await UserRepository.deleteById(mia);
+    expect(await timetables().countDocuments()).toBe(0);
   });
 
   it('leaves nothing behind that arrives during or after the deletion', async () => {
     const [mia, sam] = [await addUser(), await addUser()];
     const id = await groupOf(sam);
-    const remove = User.collection.findOneAndDelete.bind(User.collection);
-    vi.spyOn(User.collection, 'findOneAndDelete').mockImplementationOnce(
-      async (...args: Parameters<typeof remove>) => {
+    const update = User.collection.updateOne.bind(User.collection);
+    vi.spyOn(User.collection, 'updateOne').mockImplementationOnce(
+      async (...args: Parameters<typeof update>) => {
         expect((await join(id, mia)).status).toBe(200);
-        return remove(...args);
+        return update(...args);
       }
     );
     expect((await deleteAccount(mia)).status).toBe(200);

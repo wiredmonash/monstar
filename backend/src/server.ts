@@ -58,18 +58,24 @@ app.get('/electives', getElectivesPage);
 app.get('/api/v2/reviews/better-handbook', getBetterHandbookReviews);
 
 /* ---------------------------------- CSRF ---------------------------------- */
-app.use(
-  csrf({
-    cookie: {
-      httpOnly: true,
-      secure: !isDevelopment && isProductionMachine,
-      sameSite: 'strict',
-    },
-  }) as unknown as RequestHandler
+const csrfProtection = csrf({
+  cookie: {
+    httpOnly: true,
+    secure: !isDevelopment && isProductionMachine,
+    sameSite: 'strict',
+  },
+}) as unknown as RequestHandler;
+
+// Reads skip it. On a first visit it sets a new secret on every response, so
+// parallel reads would replace the secret that a token was just made from.
+app.use((req, res, next) =>
+  ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+    ? next()
+    : csrfProtection(req, res, next)
 );
 
 /* --------------------------- CSRF Token endpoint -------------------------- */
-app.get('/api/v1/csrf-token', (req, res) => {
+app.get('/api/v1/csrf-token', csrfProtection, (req, res) => {
   // #swagger.tags = ['CSRF']
   // #swagger.summary = 'Get CSRF token'
   res.json({ csrfToken: req.csrfToken() });

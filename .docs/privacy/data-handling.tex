@@ -110,9 +110,8 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{c4ddd11} on the \texttt{main} branch, the review drafts added in pull
-request 680 and the Free time page added in pull request 679.  A few facts,
-such as hosting regions, come from the running services instead.
+\texttt{332403a} on the \texttt{main} branch.  A few facts, such as hosting
+regions, come from the running services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -138,8 +137,11 @@ such as hosting regions, come from the running services instead.
     Sydney.  Cloudinary stores uploaded profile pictures in the United
     States (Section~\ref{sec:where}).
   \item Users can delete their account from their profile page.  MonSTAR
-    deletes their reviews, notifications, votes and uploaded picture in the
-    same step (Section~\ref{sec:retention}).
+    hides the account and its reviews at once, and 7 days later erases them
+    along with the user's marks, timetable, notifications, votes and uploaded
+    picture.
+    Signing in within those 7 days restores the account
+    (Section~\ref{sec:retention}).
   \item Section~\ref{sec:gaps} lists the gaps we found while writing this
     statement.
 \end{itemize}
@@ -220,8 +222,8 @@ from their profile page.
 % =========================================================================== %
 
 A review holds a title, the review text, the semester and year the student
-took the unit, an optional grade (HD, D, C, P or N), four ratings from 0 to
-5, like and dislike counts, and the times it was created and last edited.
+took the unit, four ratings from 0 to 5, like and dislike counts, and the
+times it was created and last edited.
 Reviews are public and show the author's username and profile picture.
 
 Like and dislike counts are public; the list of reviews a user voted on is
@@ -270,13 +272,19 @@ Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 
 The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
 one that lets the backend reject requests that other sites fake in the user's
-name.  It also keeps display preferences for the unit list, such as sort order
+name.  Google's sign-in script adds a fourth, \texttt{g\_state}, when someone
+opens the sign-in page.  Google uses it to remember that a user signed
+out,\footnote{Google, \emph{Automatic sign-in and sign-out},
+\url{https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out}.}
+and it expires after 180 days.
+
+The site also keeps display preferences for the unit list, such as sort order
 and filters, and the draft of a review that is not posted yet, in the browser's
 local storage.  MonSTAR does not store those on its servers.  Signing out or
 deleting the account deletes the draft in that browser.
 
 While a user is signed in, local storage also holds the account's ID, so that
-other tabs notice a sign-out.  When the user changes their marks or
+other tabs notice a sign-in or sign-out.  When the user changes their marks or
 timetable, it holds a readable copy of them until the account has saved the
 change or the user signs out.  The browser also keeps the key to both, in
 IndexedDB, until the user signs out.  A session that expires, or that the user
@@ -326,8 +334,8 @@ handles.
         it checks the token and stores nothing
       & Cloudflare (global) \\
     Google Gemini API & Writes the AI overview on each unit page
-      & Each unit's review titles, text, semesters, years, grades and
-        ratings; no usernames, emails or account IDs
+      & Each unit's review titles, text, semesters, years and ratings; no
+        usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units
       & The average rating and the review IDs of the most-reviewed units; no
@@ -353,7 +361,7 @@ user's calendar with the link that Allocate+ made for that user, and sends it
 nothing else.
 
 Two more services feed MonSTAR but hold no user data.  GitHub supplies the
-contributor list on the About page.  The Better Handbook, another site where
+contributor list on the Contributions page.  The Better Handbook, another site where
 students review units, supplies the reviews that unit pages show below
 MonSTAR's own.  It sends them without names.  The database keeps only their
 star ratings, and Vercel keeps the reviews for up to two days.
@@ -528,8 +536,10 @@ so that two tabs can refresh at once.  An account keeps at most ten sessions,
 one per device, each with the hash of its current secret and of the one before,
 the time of the last swap and the expiry date.
 Signing out deletes the stored hash of that device, and the
-user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
-HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
+user can also sign out of every device.  The other devices can then stay signed
+in for up to 15 minutes, until their access token expires.  Both cookies are
+Secure, so browsers send them only over HTTPS, and HttpOnly, so page scripts
+cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.
 
 % =========================================================================== %
@@ -565,11 +575,12 @@ and email affected users as soon as we know who they are.
 % =========================================================================== %
 
 MonSTAR keeps account data, reviews, votes, notifications, marks and timetables
-until the user deletes them or their account.  Only sessions and groups expire
-on their own: access tokens after 15 minutes, refresh tokens after 180 days, and
-a group 180 days after one of its members last opened it.  A user who leaves a
-group, or deletes their timetable, deletes their name and times from it in the
-same step.  The last one to leave deletes the group.
+until the user deletes them or their account.  A deleted account stays hidden
+for 7 days before MonSTAR erases it.  Only sessions and groups expire on their
+own: access tokens after 15 minutes, refresh tokens after 180 days, and a group
+180 days after one of its members last opened it.  A user who leaves a group, or
+deletes their timetable, deletes their name and times from it in the same step.
+The last one to leave deletes the group.
 
 Some copies outlast the original:
 \begin{itemize}
@@ -595,21 +606,32 @@ cannot be restored (Section~\ref{sec:gaps}).
 % =========================================================================== %
 
 Users delete their account with the \emph{Delete account} button on their
-profile page, then confirm.  MonSTAR then:
+profile page, then confirm.  MonSTAR ends the user's sessions, stamps the
+account as deleted, moves their reviews to a separate archive collection, and
+takes the user out of every group.  So their profile, their reviews and their
+times in groups disappear from the site at once.  It recalculates the average
+ratings of the units they reviewed.  Their marks and timetable stay saved, but
+the API refuses to return or change them.  If the user signs in again within 7
+days, MonSTAR moves the reviews back and the account returns as it was, marks
+and timetable included, but they need a new invite to each group.  Until then
+their likes and dislikes still count on other people's reviews, and their
+username stays reserved.
+
+A daily Vercel cron job erases accounts deleted more than 7 days earlier.  For
+each one it:
 \begin{enumerate}
-  \item deletes all of the user's reviews and recalculates the average
-    ratings of the units they reviewed;
-  \item deletes the notifications addressed to the user, their marks and
-    timetable, and their name and times in every group;
+  \item deletes all of the user's reviews, archived ones included;
+  \item deletes the notifications addressed to the user, their marks and their
+    timetable;
   \item removes the user's likes and dislikes from other people's reviews;
   \item deletes the user's uploaded profile picture from Cloudinary, if they
     uploaded one;
   \item deletes the account record.
 \end{enumerate}
 Steps 1 to 3 run in one database transaction, so if any of them fails,
-MonSTAR deletes nothing and keeps the account.  Notifications the user caused
-by liking other people's reviews survive the deletion.  They stay in those
-people's inboxes, with the user's username and picture link
+MonSTAR deletes nothing and the next day's run tries again.  Notifications the
+user caused by liking other people's reviews survive the deletion.  They stay
+in those people's inboxes, with the user's username and picture link
 (Section~\ref{sec:gaps}).
 
 \section{Users' control over their data}

@@ -6,4 +6,4 @@ To add a kind, make its model with `saveModel()` and its two routes with `SaveCo
 
 `version` goes up with each save. A browser sends the version it knows, and gets a 409 with the newer save if another device was faster. The frontend's [auto-save](../../../../frontend/src/app/features/auto-save/) then merges the two.
 
-The API lets only the student read or change their record; admins can't either. The [user model](../identity/users/user.model.ts) deletes every kind with the account.
+The API lets only the student read or change their record; admins can't either. A deleted account keeps its records for 7 days, when nobody can read or change them. Then the [user model](../identity/users/user.model.ts) deletes every kind with the account.

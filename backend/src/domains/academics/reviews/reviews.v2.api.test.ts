@@ -336,6 +336,7 @@ describe('PUT /api/v2/reviews/update/:reviewId', () => {
     expect((await update({ $inc: { likes: 9999 } })).status).toBe(422);
     const otherUser = new mongoose.Types.ObjectId();
     expect((await update({ author: otherUser })).status).toBe(422);
+    expect((await update({ grade: 'HD' })).status).toBe(422);
     expect((await update({ overallRating: 99 })).status).toBe(400);
 
     const review = await Review.findById(reviewId).lean();
@@ -402,7 +403,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
     expect(await Review.countDocuments({ author: userId })).toBe(0);
   });
 
-  it('creates the review as the logged-in user, ignoring likes in the body', async () => {
+  it('creates the review as the logged-in user, ignoring likes and a grade in the body', async () => {
     const { userId } = await seedUserWithReview();
 
     const res = await sendAs(userId, 'post', '/api/v2/reviews/fit2095/create', {
@@ -416,6 +417,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       description: 'Worth taking',
       likes: 9999,
       dislikes: 9999,
+      grade: 'HD',
     });
 
     expect(res.status).toBe(201);
@@ -425,6 +427,7 @@ describe('POST /api/v2/reviews/:unit/create', () => {
       likes: 0,
       dislikes: 0,
     });
+    expect(res.body).not.toHaveProperty('grade');
   });
 
   it('answers 400 naming the field when a review is invalid', async () => {
