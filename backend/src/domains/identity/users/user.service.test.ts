@@ -355,7 +355,7 @@ describe(UserService.name, () => {
       ]);
       expect(unitBAfter.toObject()).toMatchObject(averages(3));
 
-      expect((await Review.findById(likedA._id))!.likes).toBe(1);
+      expect((await Review.findById(likedA._id))?.likes).toBe(1);
       expect(await Notification.find({ user: author._id })).toHaveLength(1);
       expect(await savedMarks(author)).toEqual(marks);
     });
@@ -382,9 +382,9 @@ describe(UserService.name, () => {
       expect(
         await deletedReviews().countDocuments({ author: author._id })
       ).toBe(0);
-      const unitAAfter = (await Unit.findById(unitA._id))!;
-      expect(unitAAfter.reviews).toHaveLength(2);
-      expect(unitAAfter.toObject()).toMatchObject(averages(2.5));
+      const unitAAfter = await Unit.findById(unitA._id);
+      expect(unitAAfter?.reviews).toHaveLength(2);
+      expect(unitAAfter?.toObject()).toMatchObject(averages(2.5));
       expect(await Unit.countDocuments({ tags: 'most-reviews' })).toBe(1);
       expect(await savedMarks(author)).toEqual(marks);
     });
