@@ -33,6 +33,7 @@ import { FaqComponent } from './faq/faq.component';
 import { HeroComponent } from './hero/hero.component';
 import { SponsorsComponent } from './sponsors/sponsors.component';
 import { VisibleSlidesDirective } from './visible-slides.directive';
+import { PicnicRugComponent } from '@features/free-time/picnic-rug/picnic-rug.component';
 import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
 import { JobStallsComponent } from '@features/jobs/job-stalls/job-stalls.component';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
@@ -61,6 +62,7 @@ import { SeoService } from '@shared/seo.service';
     SponsorsComponent,
     GradeStairsComponent,
     JobStallsComponent,
+    PicnicRugComponent,
     FaqComponent,
   ],
   templateUrl: './home.component.html',
