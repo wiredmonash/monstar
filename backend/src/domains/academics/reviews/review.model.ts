@@ -23,11 +23,6 @@ const reviewSchema = new Schema(
       validate: (year: number) =>
         Number.isInteger(year) && year <= new Date().getFullYear() + 1,
     },
-    grade: {
-      type: String,
-      enum: ['HD', 'D', 'C', 'P', 'N', null],
-      default: null,
-    },
 
     overallRating: {
       type: Number,

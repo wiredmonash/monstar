@@ -77,7 +77,6 @@ export class ReviewService {
     return {
       title: review.title,
       semester: review.semester,
-      ...(review.grade ? { grade: review.grade } : {}),
       year: review.year,
       overallRating: review.overallRating,
       relevancyRating: review.relevancyRating,

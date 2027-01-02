@@ -26,6 +26,7 @@ describe('AuthComponent after signing in', () => {
           useValue: {
             getId: () => undefined,
             googleAuthenticate: () => of({}),
+            sessionAnswered$: of(true),
           },
         },
         {

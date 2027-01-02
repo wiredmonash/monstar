@@ -76,10 +76,9 @@
       </p>
       <p>
         <b>Reviews.</b> A review holds a title, your review text, the semester
-        and year you took the unit, an optional grade (HD, D, C, P or N), four
-        ratings from 0 to 5, like and dislike counts, and when you wrote and
-        last edited it. Reviews are public and show your username and profile
-        picture.
+        and year you took the unit, four ratings from 0 to 5, like and dislike
+        counts, and when you wrote and last edited it. Reviews are public and
+        show your username and profile picture.
       </p>
       <p>
         <b>Votes.</b> Like and dislike counts are public, but the list of
@@ -118,19 +117,21 @@
       <p>
         <b>Cookies and browser storage.</b> The site sets three cookies: two for
         sign-in (section 4), and one that lets our server reject requests that
-        other sites fake in your name. It keeps your unit list preferences, such
-        as sort order and filters, and a review you have not posted yet, in your
-        browser's local storage, not on our servers. Signing out or deleting
-        your account deletes the unposted review in that browser.
+        other sites fake in your name. Google's sign-in script adds a fourth,
+        g_state, when you open the sign-in page. Google uses it to remember that
+        you signed out, and it expires after 180 days. Your browser's local
+        storage, not our servers, keeps your unit list preferences, such as sort
+        order and filters, and a review you have not posted yet. Signing out or
+        deleting your account deletes the unposted review in that browser.
       </p>
       <p>
         While you are signed in, local storage also holds your account's ID, so
-        that your other tabs notice when you sign out. When you change your
-        marks or timetable, it holds a readable copy of them until your account
-        has saved the change or you sign out. Your browser also keeps the key
-        that opens both until you sign out. If your session expires, or you end
-        it from another device, the key and any unsaved changes stay in that
-        browser until you sign in and out there again.
+        that your other tabs notice when you sign in or out. When you change
+        your marks or timetable, it holds a readable copy of them until your
+        account has saved the change or you sign out. Your browser also keeps
+        the key that opens both until you sign out. If your session expires, or
+        you end it from another device, the key and any unsaved changes stay in
+        that browser until you sign in and out there again.
       </p>
     </div>
 
@@ -167,8 +168,8 @@
         </li>
         <li class="list-item">
           <b>Google Gemini</b> writes the AI overview on each unit page. It gets
-          each unit's review titles, text, semesters, years, grades and ratings,
-          but no usernames, emails or account IDs.
+          each unit's review titles, text, semesters, years and ratings, but no
+          usernames, emails or account IDs.
         </li>
         <li class="list-item">
           <b>Upstash Redis</b> (AWS Sydney) caches popular units. It holds the
@@ -181,7 +182,7 @@
         address: Google for the site's font, the sign-in script and Google
         profile photos, Cloudinary for uploaded pictures, Cloudflare for the key
         to your marks and timetable, and GitHub for the contributor list on the
-        About page.
+        Contributions page.
       </p>
       <p>
         Review text is whatever its author wrote, so it can mention people.
@@ -250,10 +251,12 @@
           token without signing in again. The database stores only a SHA-256
           hash of the refresh token. Each refresh swaps the token for a new one;
           the old one works for one more minute. Signing out deletes the stored
-          hash, and "All devices" deletes the hashes for every device. Both
-          cookies are HttpOnly (page scripts can't read them), Secure (browsers
-          send them only over HTTPS) and SameSite=Strict (browsers don't send
-          them with requests that start on other sites).
+          hash, and "All devices" deletes the hashes for every device. Your
+          other devices can then stay signed in for up to 15 minutes, until
+          their access token expires. Both cookies are HttpOnly (page scripts
+          can't read them), Secure (browsers send them only over HTTPS) and
+          SameSite=Strict (browsers don't send them with requests that start on
+          other sites).
         </li>
         <li class="list-item">
           <b>Permissions.</b> Only a review's author or an admin can edit or

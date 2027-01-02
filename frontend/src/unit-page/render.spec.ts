@@ -1,4 +1,6 @@
-import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
+import { formatDate } from '@angular/common';
+import { PLACES } from '@features/jobs/places';
+import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 
 Object.assign(globalThis, {
   BUILT_INDEX_HTML: `<!doctype html><html><head>
@@ -28,7 +30,6 @@ const review = {
   title: 'Great',
   description: 'Loved it',
   semester: 'First semester' as const,
-  grade: null,
   unit: null,
   year: 2025,
   overallRating: 4.5,
@@ -158,5 +159,160 @@ describe('renderUnitPage', () => {
 
   it('names no reviewer', async () => {
     expect((await render()).html).not.toContain('jdoe');
+  });
+});
+
+describe('renderElectivesPage', () => {
+  const elective: IElective = {
+    unitCode: 'mon2200',
+    name: 'Leading teams',
+    level: 2,
+    creditPoints: 6,
+    school: 'Faculty of Arts',
+    academicOrg: 'School of Social Sciences',
+    elective: 'open',
+    conditions: ['After 8 units'],
+    assessments: [
+      { name: 'Essay', type: 'written', weight: 60, hurdle: null },
+      {
+        name: 'Final exam',
+        type: 'examination',
+        weight: 40,
+        hurdle: 'Pass it',
+      },
+    ],
+    offerings: [{ location: 'Clayton', period: 'First semester' }],
+    reviewCount: 3,
+    overallRating: 4.25,
+  };
+  const render = async (...units: Partial<IElective>[]) => {
+    const { renderElectivesPage } = await import('./render');
+    return new DOMParser().parseFromString(
+      renderElectivesPage(units.map((fields) => ({ ...elective, ...fields }))),
+      'text/html'
+    );
+  };
+  const textOf = (page: Document, selector: string) =>
+    Array.from(
+      page.querySelectorAll(`app-root main ${selector}`),
+      (element) => element.textContent
+    );
+
+  it('lists an elective where it is taught, with its rating, conditions and tasks', async () => {
+    const page = await render({});
+
+    expect(textOf(page, 'h2')).toEqual(['Electives at Clayton in semester 1']);
+    expect(textOf(page, 'li')).toEqual([
+      'MON2200 Leading teams Rated 4.3 out of 5, reviews: 3. After 8 units. Final exam 40%, hurdle. Essay 60%',
+    ]);
+    expect(page.querySelector('li a')?.getAttribute('href')).toBe(
+      '/unit/mon2200'
+    );
+  });
+
+  it("keeps the units that are not on Monash's list apart", async () => {
+    const page = await render({}, { unitCode: 'ats1000', elective: 'ask' });
+
+    expect(textOf(page, 'h3')).toEqual([
+      'With reviews',
+      '1 more to ask about first',
+    ]);
+    expect(textOf(page, 'ul:last-of-type a')).toEqual([
+      'ATS1000 Leading teams',
+    ]);
+  });
+
+  it('says so when the handbook gives no marks', async () => {
+    const [text] = textOf(await render({ assessments: [] }), 'li');
+
+    expect(text).toContain('No marks in the handbook');
+  });
+
+  it('has its own title, tags and canonical link', async () => {
+    const page = await render({});
+
+    expect(page.title).toContain('Find Monash Electives');
+    expect(
+      page.querySelector('[property="og:title"]')?.getAttribute('content')
+    ).toBe(page.title);
+    expect(
+      page.querySelector('link[rel="canonical"]')?.getAttribute('href')
+    ).toBe('https://monstar.wired.org.au/electives');
+  });
+
+  it('shows markup in names, conditions and tasks as text', async () => {
+    const attack = '<img src=x onerror="alert(1)">';
+    const page = await render({
+      name: attack,
+      conditions: [attack],
+      assessments: [
+        { name: attack, type: 'written', weight: 100, hurdle: null },
+      ],
+    });
+
+    expect(page.querySelector('img')).toBeNull();
+    expect(textOf(page, 'li')[0]).toContain(attack);
+  });
+});
+
+describe('renderJobsPages', () => {
+  const render = async () => {
+    const { renderJobsPages } = await import('./render');
+    return renderJobsPages().map(({ path, html }) => ({
+      path,
+      page: new DOMParser().parseFromString(html, 'text/html'),
+    }));
+  };
+
+  it('gives each address its own title, tags and canonical link', async () => {
+    const pages = await render();
+
+    expect(pages.map(({ path, page }) => [path, page.title])).toEqual([
+      ['/jobs', 'Monash Student Jobs, Volunteering and Teams | MonSTAR'],
+      [
+        '/jobs/paid',
+        'Monash Student Jobs: Casual and Part-Time Work | MonSTAR',
+      ],
+      [
+        '/jobs/volunteering',
+        'Monash Volunteering Opportunities for Students | MonSTAR',
+      ],
+      [
+        '/jobs/student-teams',
+        'Monash Student Teams and When They Recruit | MonSTAR',
+      ],
+    ]);
+    for (const { path, page } of pages) {
+      expect(
+        page.querySelector('[property="og:title"]')?.getAttribute('content')
+      ).toBe(page.title);
+      expect(
+        page.querySelector('link[rel="canonical"]')?.getAttribute('href')
+      ).toBe(`https://monstar.wired.org.au${path}`);
+    }
+  });
+
+  it('lists every place of its kind, with its roles and closing dates', async () => {
+    for (const { path, page } of await render()) {
+      const places = PLACES.filter(
+        ({ kind }) => path === '/jobs' || path === `/jobs/${kind}`
+      );
+      const lines = Array.from(
+        page.querySelectorAll('app-root main li'),
+        (line) => line.textContent ?? ''
+      );
+
+      expect(lines.length).toBe(places.length);
+      for (const place of places) {
+        const line = lines.find((text) => text.startsWith(`${place.name} `));
+        for (const { name, closes } of place.roles) {
+          expect(line).toContain(
+            closes
+              ? `${name} (closes ${formatDate(closes, 'd MMMM y', 'en')})`
+              : name
+          );
+        }
+      }
+    }
   });
 });

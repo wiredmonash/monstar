@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { UserService } from '@features/users/user.service';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent, by keyboard', () => {
@@ -18,6 +19,7 @@ describe('NavbarComponent, by keyboard', () => {
         provideNoopAnimations(),
       ],
     });
+    TestBed.inject(UserService).clearSession();
     const page = TestBed.createComponent(NavbarComponent);
     page.autoDetectChanges();
     const host: HTMLElement = page.nativeElement;

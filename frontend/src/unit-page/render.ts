@@ -1,5 +1,19 @@
+import { getJobsPageMeta, KIND_PAGES } from '@features/jobs/jobs-board.seo';
+import { KindPage, Place, Role } from '@features/jobs/jobs.types';
+import { LAST_CHECKED, PLACES } from '@features/jobs/places';
+import { META_ELECTIVES } from '@features/units/electives/electives.seo';
+import {
+  Elective,
+  Part,
+  Task,
+} from '@features/units/electives/electives.types';
+import { CAMPUSES, TIMES } from '@features/units/electives/engine/choices';
+import {
+  electivesAt,
+  partsOf,
+} from '@features/units/electives/engine/find-electives';
 import { overallRatingOf } from '@features/units/overall-rating.helper';
-import { IUnitDeeplyPopulated } from '@features/units/unit.schema';
+import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
 
@@ -20,10 +34,38 @@ const escapeHtml = (text: string) =>
 const element = (tag: string, text = '') =>
   `<${tag}>${escapeHtml(text)}</${tag}>`;
 
-export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
-  const { title, tags, url } = getUnitPageMeta(unit);
-  const jsonLd = JSON.stringify(unitJsonLd(unit, url)).replace(/</g, '\\u003c');
+const linkItem = (href: string, label: string, text: string) =>
+  `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a> ${escapeHtml(text)}</li>`;
 
+export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
+  const meta = getUnitPageMeta(unit);
+  const jsonLd = JSON.stringify(unitJsonLd(unit, meta.url)).replace(
+    /</g,
+    '\\u003c'
+  );
+  return fillIn(
+    meta,
+    unitText(unit),
+    `<script type="application/ld+json" id="page-jsonld">${jsonLd}</script>`
+  );
+}
+
+export function renderElectivesPage(units: IElective[]): string {
+  return fillIn(META_ELECTIVES, electivesText(units));
+}
+
+export function renderJobsPages() {
+  return [undefined, ...KIND_PAGES].map((page) => {
+    const meta = getJobsPageMeta(page);
+    return { path: meta.path, html: fillIn(meta, jobsText(page)) };
+  });
+}
+
+const fillIn = (
+  { title, tags, url }: ReturnType<typeof getUnitPageMeta>,
+  text: string[],
+  jsonLd = ''
+) => {
   let html = indexHtml;
   for (const [key, content] of Object.entries(tags)) {
     html = html.replace(
@@ -37,10 +79,19 @@ export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
       () =>
         element('title', title) +
         `<link rel="canonical" href="${escapeHtml(url)}">` +
-        `<script type="application/ld+json" id="page-jsonld">${jsonLd}</script>`
+        jsonLd
     )
-    .replace('<app-root>', () => `<app-root>${unitText(unit)}`);
-}
+    .replace('<app-root>', () =>
+      [
+        '<app-root>',
+        '<style>.page-text{display:none}</style>',
+        '<noscript><style>.page-text{display:block;padding:1rem;color:#fff}</style></noscript>',
+        '<main class="page-text">',
+        ...text,
+        '</main>',
+      ].join('')
+    );
+};
 
 const ratingsText = (unit: IUnitDeeplyPopulated) => {
   const { count, average } = overallRatingOf(unit);
@@ -55,18 +106,103 @@ const ratingsText = (unit: IUnitDeeplyPopulated) => {
     : `${overall}.`;
 };
 
-const unitText = (unit: IUnitDeeplyPopulated) =>
-  [
-    '<style>.unit-text{display:none}</style>',
-    '<noscript><style>.unit-text{display:block;padding:1rem;color:#fff}</style></noscript>',
-    '<main class="unit-text">',
-    element('h1', `${unit.unitCode.toUpperCase()} ${unit.name}`),
-    element('p', ratingsText(unit)),
-    element('p', unit.aiOverview?.summary),
-    ...unit.reviews.flatMap((review) => [
-      element('h2', review.title),
-      element('p', `${review.overallRating} out of 5, ${review.year}`),
-      element('p', review.description),
-    ]),
-    '</main>',
-  ].join('');
+const unitText = (unit: IUnitDeeplyPopulated) => [
+  element('h1', `${unit.unitCode.toUpperCase()} ${unit.name}`),
+  element('p', ratingsText(unit)),
+  element('p', unit.aiOverview?.summary),
+  ...unit.reviews.flatMap((review) => [
+    element('h2', review.title),
+    element('p', `${review.overallRating} out of 5, ${review.year}`),
+    element('p', review.description),
+  ]),
+];
+
+const taskText = ({ name, weight, hurdle }: Task) =>
+  `${name} ${weight}%${hurdle ? ', hurdle' : ''}`;
+
+const electiveText = (elective: Elective) => {
+  const { unitCode, name, reviewCount, rating, notes, tasks } = elective;
+  const facts = [
+    ...(reviewCount
+      ? [`Rated ${rating.toFixed(1)} out of 5, reviews: ${reviewCount}`]
+      : []),
+    ...notes,
+    ...(tasks.length ? tasks.map(taskText) : ['No marks in the handbook']),
+  ];
+  return linkItem(
+    `/unit/${unitCode}`,
+    `${unitCode.toUpperCase()} ${name}`,
+    facts.join('. ')
+  );
+};
+
+const partText = ({ title = 'With reviews', note, electives }: Part) => [
+  element('h3', title),
+  element('p', note),
+  '<ul>',
+  ...electives.map(electiveText),
+  '</ul>',
+];
+
+const electivesText = (units: IElective[]) => [
+  element('h1', 'Monash electives'),
+  element('p', META_ELECTIVES.tags.description),
+  ...CAMPUSES.flatMap((campus) =>
+    TIMES.flatMap(({ value, label }) => {
+      const parts = partsOf(electivesAt(units, campus, value), 'rating');
+      return parts.length
+        ? [
+            element('h2', `Electives at ${campus} in ${label}`),
+            ...parts.flatMap(partText),
+          ]
+        : [];
+    })
+  ),
+];
+
+const dateText = (date: string) =>
+  new Date(date).toLocaleDateString('en-AU', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+
+const roleText = ({ name, closes, seenOpen }: Role) => {
+  if (closes) return `${name} (closes ${dateText(closes)})`;
+  return seenOpen ? `${name} (seen open on ${dateText(seenOpen)})` : name;
+};
+
+const placeText = (place: Place) => {
+  const facts = [
+    place.hours,
+    place.campus,
+    place.onlyFor,
+    `Usually takes people: ${place.opens}`,
+    `Roles: ${place.roles.map(roleText).join(', ')}`,
+  ];
+  return linkItem(
+    place.link,
+    place.name,
+    `${place.about} ${facts.filter(Boolean).join('. ')}`
+  );
+};
+
+const placesText = ({ kind }: KindPage) => [
+  '<ul>',
+  ...PLACES.filter((place) => place.kind === kind).map(placeText),
+  '</ul>',
+];
+
+const jobsText = (page?: KindPage) => {
+  const { heading, tags } = getJobsPageMeta(page);
+  return [
+    element('h1', heading),
+    element('p', tags.description),
+    ...(page
+      ? placesText(page)
+      : KIND_PAGES.flatMap((kindPage) => [
+          element('h2', kindPage.title),
+          ...placesText(kindPage),
+        ])),
+    element('p', `Last checked on ${dateText(LAST_CHECKED)}.`),
+  ];
+};

@@ -110,9 +110,8 @@ which the footer and the sign-in page link to.
 We wrote it from MonSTAR's source code, which is public at
 \href{https://github.com/wiredmonash/monstar}{\nolinkurl{github.com/wiredmonash/monstar}},
 so you can check any claim here against the code.  It reflects commit
-\texttt{c4ddd11} on the \texttt{main} branch, the review drafts added in pull
-request 680 and the Free time page added in pull request 679.  A few facts,
-such as hosting regions, come from the running services instead.
+\texttt{7fb3888} on the \texttt{main} branch.  A few facts, such as hosting
+regions, come from the running services instead.
 
 % =========================================================================== %
 \subsection{Summary}
@@ -223,8 +222,8 @@ from their profile page.
 % =========================================================================== %
 
 A review holds a title, the review text, the semester and year the student
-took the unit, an optional grade (HD, D, C, P or N), four ratings from 0 to
-5, like and dislike counts, and the times it was created and last edited.
+took the unit, four ratings from 0 to 5, like and dislike counts, and the
+times it was created and last edited.
 Reviews are public and show the author's username and profile picture.
 
 Like and dislike counts are public; the list of reviews a user voted on is
@@ -273,13 +272,19 @@ Analytics), \url{https://vercel.com/docs/analytics/privacy-policy}.}
 
 The site sets three cookies: two for sign-in (Section~\ref{sec:sessions}), and
 one that lets the backend reject requests that other sites fake in the user's
-name.  It also keeps display preferences for the unit list, such as sort order
+name.  Google's sign-in script adds a fourth, \texttt{g\_state}, when someone
+opens the sign-in page.  Google uses it to remember that a user signed
+out,\footnote{Google, \emph{Automatic sign-in and sign-out},
+\url{https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out}.}
+and it expires after 180 days.
+
+The site also keeps display preferences for the unit list, such as sort order
 and filters, and the draft of a review that is not posted yet, in the browser's
 local storage.  MonSTAR does not store those on its servers.  Signing out or
 deleting the account deletes the draft in that browser.
 
 While a user is signed in, local storage also holds the account's ID, so that
-other tabs notice a sign-out.  When the user changes their marks or
+other tabs notice a sign-in or sign-out.  When the user changes their marks or
 timetable, it holds a readable copy of them until the account has saved the
 change or the user signs out.  The browser also keeps the key to both, in
 IndexedDB, until the user signs out.  A session that expires, or that the user
@@ -329,8 +334,8 @@ handles.
         it checks the token and stores nothing
       & Cloudflare (global) \\
     Google Gemini API & Writes the AI overview on each unit page
-      & Each unit's review titles, text, semesters, years, grades and
-        ratings; no usernames, emails or account IDs
+      & Each unit's review titles, text, semesters, years and ratings; no
+        usernames, emails or account IDs
       & Google (global) \\
     Upstash Redis & Caches popular units
       & The average rating and the review IDs of the most-reviewed units; no
@@ -356,7 +361,7 @@ user's calendar with the link that Allocate+ made for that user, and sends it
 nothing else.
 
 Two more services feed MonSTAR but hold no user data.  GitHub supplies the
-contributor list on the About page.  The Better Handbook, another site where
+contributor list on the Contributions page.  The Better Handbook, another site where
 students review units, supplies the reviews that unit pages show below
 MonSTAR's own.  It sends them without names.  The database keeps only their
 star ratings, and Vercel keeps the reviews for up to two days.
@@ -531,8 +536,10 @@ so that two tabs can refresh at once.  An account keeps at most ten sessions,
 one per device, each with the hash of its current secret and of the one before,
 the time of the last swap and the expiry date.
 Signing out deletes the stored hash of that device, and the
-user can also sign out of every device.  Both cookies are Secure, so browsers send them only over HTTPS, and
-HttpOnly, so page scripts cannot read them.  They are also SameSite=Strict, so
+user can also sign out of every device.  The other devices can then stay signed
+in for up to 15 minutes, until their access token expires.  Both cookies are
+Secure, so browsers send them only over HTTPS, and HttpOnly, so page scripts
+cannot read them.  They are also SameSite=Strict, so
 browsers do not send them with requests that start on other sites.
 
 % =========================================================================== %
