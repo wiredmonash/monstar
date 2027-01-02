@@ -3,6 +3,7 @@ package format
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -67,6 +68,49 @@ func TestRequisiteRule(t *testing.T) {
 		}
 		if got := requisiteRule(parsed); got != want {
 			t.Errorf("requisiteRule() = %q, want %q", got, want)
+		}
+	}
+}
+
+func TestGetClasses(t *testing.T) {
+	const everywhere, clayton = "<ul><li>Applies to all offerings</li></ul>", "<ul><li>First semester, Clayton</li></ul>"
+	group := func(name string, activities ...string) string {
+		return `{"activity_type": "` + name + `", "activities": [` + strings.Join(activities, ",") + `]}`
+	}
+	activity := func(duration, where string) string {
+		return `{"duration_display": "` + duration + `", "offerings_formatted_teaching_activities": "` + where + `"}`
+	}
+	class := func(name string, hours float64) map[string]interface{} {
+		return map[string]interface{}{"type": name, "hours": hours}
+	}
+
+	for name, test := range map[string]struct {
+		offerings int
+		groups    []string
+		want      []map[string]interface{}
+	}{
+		"adds up a type and leaves assessments out": {2, []string{
+			group("Assessments", activity("3 hours", everywhere)),
+			group("Lectures", activity("12 hours", everywhere), activity("7.5 hours", everywhere)),
+			group("Tutorials", activity("1 hours", everywhere)),
+		}, []map[string]interface{}{class("Lectures", 19.5), class("Tutorials", 1)}},
+		"takes a list with every offering": {1, []string{group("Workshops", activity("24 hours", clayton))},
+			[]map[string]interface{}{class("Workshops", 24)}},
+		"skips a list without every offering": {2, []string{group("Workshops", activity("24 hours", clayton))}, nil},
+		"skips classes for different offerings": {0, []string{
+			group("Workshops", activity("24 hours", ""), activity("12 hours", clayton)),
+		}, nil},
+		"skips classes without hours": {1, []string{group("Workshops", activity("", everywhere))}, nil},
+		"has none":                    {1, nil, nil},
+	} {
+		var unit map[string]interface{}
+		raw := `{"unit_offering": [` + strings.TrimSuffix(strings.Repeat("{},", test.offerings), ",") +
+			`], "learning_activities_grouped": [` + strings.Join(test.groups, ",") + `]}`
+		if err := json.Unmarshal([]byte(raw), &unit); err != nil {
+			t.Fatal(err)
+		}
+		if got := getClasses(unit); !reflect.DeepEqual(got, test.want) {
+			t.Errorf("%s: getClasses() = %v, want %v", name, got, test.want)
 		}
 	}
 }

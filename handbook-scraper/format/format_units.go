@@ -253,6 +253,40 @@ func getAssessments(raw_assessments []interface{}) []map[string]interface{} {
 	return assessments
 }
 
+func getClasses(raw_unit map[string]interface{}) []map[string]interface{} {
+	var classes []map[string]interface{}
+	offeringLists := make(map[string]bool)
+	groups, _ := raw_unit["learning_activities_grouped"].([]interface{})
+	for _, group := range groups {
+		group := group.(map[string]interface{})
+		if group["activity_type"] == "Assessments" {
+			continue
+		}
+		total := 0.0
+		activities, _ := group["activities"].([]interface{})
+		for _, activity := range activities {
+			activity := activity.(map[string]interface{})
+			duration, _ := activity["duration_display"].(string)
+			hours, err := strconv.ParseFloat(strings.TrimSuffix(duration, " hours"), 64)
+			list, _ := activity["offerings_formatted_teaching_activities"].(string)
+			offeringLists[list] = true
+			if err != nil || len(offeringLists) > 1 {
+				return nil
+			}
+			total += hours
+		}
+		classes = append(classes, map[string]interface{}{"type": group["activity_type"], "hours": total})
+	}
+
+	offerings, _ := raw_unit["unit_offering"].([]interface{})
+	for list := range offeringLists {
+		if !strings.Contains(list, "Applies to all offerings") && len(listItem.FindAllString(list, -1)) < len(offerings) {
+			return nil
+		}
+	}
+	return classes
+}
+
 // ExtractSCABand safely retrieves the SCA band value
 func ExtractSCABand(rawUnit map[string]interface{}) int {
 	// Check if "highest_sca_band" exists
@@ -358,6 +392,9 @@ func FormatUnits(raw_units []map[string]interface{}) map[string]interface{} {
 		formatted_unit["handbook_year"] = handbookYear
 		if firstYear(unit) == handbookYear {
 			formatted_unit["new_code"] = true
+		}
+		if classes := getClasses(unit); classes != nil {
+			formatted_unit["classes"] = classes
 		}
 		formatted_unit_data[code] = formatted_unit
 
