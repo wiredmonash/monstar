@@ -7,6 +7,7 @@ import {
 interface Requisite {
   NumReq?: number;
   units: string[];
+  rule?: string;
 }
 
 export interface IOffering {
@@ -58,6 +59,7 @@ interface BaseUnit {
   };
   offerings: IOffering[];
   assessments?: IAssessment[];
+  classes?: { type: string; hours: number }[];
 
   // Written by the backend's handbook sync. Units it has not reached yet have
   // none of these.
@@ -66,6 +68,8 @@ interface BaseUnit {
   newIn?: number | null;
   tookOver?: { year: number; from: string[] } | null;
   replacedBy?: string[];
+  knownPrerequisites?: string[];
+  leadsTo?: string[];
 
   tags: IUnitCardEnum[];
 

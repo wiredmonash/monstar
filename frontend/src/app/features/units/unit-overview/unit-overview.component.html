@@ -16,7 +16,11 @@
         <app-unit-review-header [unit]="unit" (sortBy)="setSort($event)" />
       }
 
-      <br /><br />
+      <br />
+      @if (unit && unit.handbookYear && !unit.discontinued) {
+        <app-unit-facts [unit]="unit" />
+      }
+      <br />
 
       <!-- AI overview -->
       @if (unit) {
