@@ -1,3 +1,6 @@
+import { getJobsPageMeta, KIND_PAGES } from '@features/jobs/jobs-board.seo';
+import { KindPage, Place, Role } from '@features/jobs/jobs.types';
+import { LAST_CHECKED, PLACES } from '@features/jobs/places';
 import { META_ELECTIVES } from '@features/units/electives/electives.seo';
 import {
   Elective,
@@ -31,6 +34,9 @@ const escapeHtml = (text: string) =>
 const element = (tag: string, text = '') =>
   `<${tag}>${escapeHtml(text)}</${tag}>`;
 
+const linkItem = (href: string, label: string, text: string) =>
+  `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a> ${escapeHtml(text)}</li>`;
+
 export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
   const meta = getUnitPageMeta(unit);
   const jsonLd = JSON.stringify(unitJsonLd(unit, meta.url)).replace(
@@ -46,6 +52,13 @@ export function renderUnitPage(unit: IUnitDeeplyPopulated): string {
 
 export function renderElectivesPage(units: IElective[]): string {
   return fillIn(META_ELECTIVES, electivesText(units));
+}
+
+export function renderJobsPages() {
+  return [undefined, ...KIND_PAGES].map((page) => {
+    const meta = getJobsPageMeta(page);
+    return { path: meta.path, html: fillIn(meta, jobsText(page)) };
+  });
 }
 
 const fillIn = (
@@ -116,9 +129,11 @@ const electiveText = (elective: Elective) => {
     ...notes,
     ...(tasks.length ? tasks.map(taskText) : ['No marks in the handbook']),
   ];
-  const link = escapeHtml(`/unit/${unitCode}`);
-  const label = escapeHtml(`${unitCode.toUpperCase()} ${name}`);
-  return `<li><a href="${link}">${label}</a> ${escapeHtml(facts.join('. '))}</li>`;
+  return linkItem(
+    `/unit/${unitCode}`,
+    `${unitCode.toUpperCase()} ${name}`,
+    facts.join('. ')
+  );
 };
 
 const partText = ({ title = 'With reviews', note, electives }: Part) => [
@@ -144,3 +159,50 @@ const electivesText = (units: IElective[]) => [
     })
   ),
 ];
+
+const dateText = (date: string) =>
+  new Date(date).toLocaleDateString('en-AU', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+
+const roleText = ({ name, closes, seenOpen }: Role) => {
+  if (closes) return `${name} (closes ${dateText(closes)})`;
+  return seenOpen ? `${name} (seen open on ${dateText(seenOpen)})` : name;
+};
+
+const placeText = (place: Place) => {
+  const facts = [
+    place.hours,
+    place.campus,
+    place.onlyFor,
+    `Usually takes people: ${place.opens}`,
+    `Roles: ${place.roles.map(roleText).join(', ')}`,
+  ];
+  return linkItem(
+    place.link,
+    place.name,
+    `${place.about} ${facts.filter(Boolean).join('. ')}`
+  );
+};
+
+const placesText = ({ kind }: KindPage) => [
+  '<ul>',
+  ...PLACES.filter((place) => place.kind === kind).map(placeText),
+  '</ul>',
+];
+
+const jobsText = (page?: KindPage) => {
+  const { heading, tags } = getJobsPageMeta(page);
+  return [
+    element('h1', heading),
+    element('p', tags.description),
+    ...(page
+      ? placesText(page)
+      : KIND_PAGES.flatMap((kindPage) => [
+          element('h2', kindPage.title),
+          ...placesText(kindPage),
+        ])),
+    element('p', `Last checked on ${dateText(LAST_CHECKED)}.`),
+  ];
+};
