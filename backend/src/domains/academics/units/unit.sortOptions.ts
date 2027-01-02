@@ -16,15 +16,15 @@ const SORT_OPTIONS = {
 function getSortCriteria(sortOption: string): Record<string, 1 | -1> {
   switch (sortOption) {
     case SORT_OPTIONS.ALPHABETIC:
-      return { unitCode: 1 };
+      return { startsWithSearch: -1, unitCode: 1 };
     case SORT_OPTIONS.MOST_REVIEWS:
       return { reviewCount: -1 };
     case SORT_OPTIONS.HIGHEST_OVERALL:
       // Sort by: 1) has reviews (yes first), 2) highest rating first
-      return { hasReviews: -1, avgOverallRating: -1 };
+      return { hasReviews: -1, overallRating: -1 };
     case SORT_OPTIONS.LOWEST_OVERALL:
       // Sort by: 1) has reviews (yes first), 2) lowest rating first
-      return { hasReviews: -1, avgOverallRating: 1 };
+      return { hasReviews: -1, overallRating: 1 };
     default:
       return { unitCode: 1 }; // Default to alphabetic
   }

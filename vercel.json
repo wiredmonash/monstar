@@ -8,23 +8,23 @@
   },
   "builds": [
     {
-      "src": "backend/index.js",
-      "use": "@vercel/node"
-    },
-    {
       "src": "frontend/package.json",
       "use": "@vercel/static-build",
       "config": {
         "distDir": "dist/frontend/browser",
         "buildCommand": "npm install && npm run build"
       }
+    },
+    {
+      "src": "backend/index.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://accounts.google.com/gsi/ https://api.github.com/repos/wiredmonash/monstar/contributors; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://accounts.google.com/gsi/ https://api.github.com/repos/wiredmonash/monstar/contributors https://keys.monstar.wired.org.au; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         "X-Content-Type-Options": "nosniff"
       },
       "continue": true
@@ -32,6 +32,15 @@
     {
       "src": "/api/(.*)",
       "dest": "/backend/index.js"
+    },
+    {
+      "src": "/(unit/[^/]+|electives)/?",
+      "dest": "/backend/index.js"
+    },
+    {
+      "src": "/(jobs|jobs/paid|jobs/volunteering|jobs/student-teams)/?",
+      "caseSensitive": true,
+      "dest": "/frontend/$1.html"
     },
     {
       "src": "/(.*\\.(js|css|png|jpg|jpeg|gif|ico|svg|json|woff|woff2|ttf|eot|xml|txt|webp|avif|map|webmanifest))",
@@ -45,6 +54,12 @@
     {
       "src": "/(.*)",
       "dest": "/frontend/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v2/users/purge-deleted",
+      "schedule": "0 17 * * *"
     }
   ],
   "env": {

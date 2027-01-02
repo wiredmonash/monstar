@@ -1,15 +1,13 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
-import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
+import { provideRouter, Router } from '@angular/router';
 import { UserService } from '@features/users/user.service';
 import { of } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { UnitReviewHeaderComponent } from './unit-review-header.component';
 
-describe('UnitReviewHeaderComponent sort list', () => {
+describe('UnitReviewHeaderComponent', () => {
   let fixture: ComponentFixture<UnitReviewHeaderComponent>;
   let sorts: string[];
 
@@ -20,15 +18,14 @@ describe('UnitReviewHeaderComponent sort list', () => {
   };
 
   const openSortList = async () => {
-    const button = [...fixture.nativeElement.querySelectorAll('p-button')].find(
-      (b) => b.textContent.trim() === 'Sort'
-    );
-    button.click();
+    fixture.nativeElement
+      .querySelector('app-dropdown[label="Sort reviews"] button')
+      .click();
     await settle();
   };
 
   const options = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('.p-listbox-item'));
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
 
   const selected = () =>
     options()
@@ -51,10 +48,6 @@ describe('UnitReviewHeaderComponent sort list', () => {
         { provide: GetUnitService, useValue: { hasMapData: () => of(true) } },
       ],
     });
-    TestBed.overrideComponent(UnitReviewHeaderComponent, {
-      remove: { imports: [WriteReviewUnitComponent] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     fixture = TestBed.createComponent(UnitReviewHeaderComponent);
     fixture.componentRef.setInput('unit', {
       unitCode: 'fit1045',
@@ -70,6 +63,17 @@ describe('UnitReviewHeaderComponent sort list', () => {
     await settle();
   });
 
+  it('lets a visitor open the review form, which returns here', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate');
+    Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Review')
+      ?.click();
+
+    expect(navigate).toHaveBeenCalledOnceWith(['/unit', 'fit1045', 'review'], {
+      state: { back: true },
+    });
+  });
+
   it('opens on the order the page starts in', async () => {
     await openSortList();
 
@@ -83,6 +87,44 @@ describe('UnitReviewHeaderComponent sort list', () => {
 
     await openSortList();
     expect(selected()).toEqual(['Recent']);
+  });
+
+  it('links to the handbook and names every rating', () => {
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.querySelector('h1 a')?.getAttribute('href')).toBe(
+      'https://handbook.monash.edu/current/units/fit1045'
+    );
+    expect(
+      Array.from(page.querySelectorAll('[role="slider"]'), (knob) =>
+        knob.getAttribute('aria-label')
+      )
+    ).toEqual(['Enjoyment', 'Simplicity', 'Usefulness']);
+  });
+
+  it('counts reviews on The Better Handbook, which have no details', async () => {
+    const page: HTMLElement = fixture.nativeElement;
+    const show = async (reviews: object[], average: number) => {
+      fixture.componentRef.setInput('unit', {
+        unitCode: 'law2101',
+        name: 'Contract A',
+        avgOverallRating: average,
+        avgContentRating: average,
+        avgFacultyRating: average,
+        avgRelevancyRating: average,
+        betterHandbookRatings: [4],
+        reviews,
+      });
+      await settle();
+      return [
+        '.overall-rating h2',
+        '.review-count',
+        '.detailed-ratings .rating-section:first-child .p-knob-text',
+      ].map((part) => page.querySelector(part)?.textContent?.trim());
+    };
+
+    expect(await show([], 0)).toEqual(['4.0 out of 5', '1 review', '–']);
+    expect(await show([{}], 3)).toEqual(['3.5 out of 5', '2 reviews', '3.0']);
   });
 
   it('keeps the order when the selected option is picked again', async () => {

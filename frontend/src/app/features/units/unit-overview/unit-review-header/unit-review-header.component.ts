@@ -5,31 +5,23 @@ import {
   inject,
   Input,
   OnChanges,
-  OnDestroy,
   Output,
   SimpleChanges,
-  ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserService } from '@features/users/user.service';
-import { ICreateReview } from '@features/reviews/review.schema';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { IUser } from '@features/users/user.schema';
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { KnobModule } from 'primeng/knob';
-import { ListboxModule } from 'primeng/listbox';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { RippleModule } from 'primeng/ripple';
-import { SkeletonModule } from 'primeng/skeleton';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { combineLatest, map, ReplaySubject } from 'rxjs';
-import { DecimalPipe } from '@angular/common';
 import { GetUnitService } from '../../get-unit.service';
+import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
-import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/write-review-unit.component';
+import { overallRatingOf } from '../../overall-rating.helper';
 
 @Component({
   selector: 'app-unit-review-header',
@@ -37,26 +29,18 @@ import { WriteReviewUnitComponent } from '@features/reviews/write-review-unit/wr
   imports: [
     CommonModule,
     ButtonModule,
-    WriteReviewUnitComponent,
     FormsModule,
-    DecimalPipe,
-    ToastModule,
     TooltipModule,
     KnobModule,
     RippleModule,
-    OverlayPanelModule,
-    ListboxModule,
-    SkeletonModule,
+    DropdownComponent,
   ],
-  providers: [MessageService],
   templateUrl: './unit-review-header.component.html',
   styleUrls: ['./unit-review-header.component.scss'],
 })
-export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
-  @ViewChild(WriteReviewUnitComponent)
-  writeReviewDialog!: WriteReviewUnitComponent;
-
+export class UnitReviewHeaderComponent implements OnChanges {
   Math = Math;
+  protected readonly overallRatingOf = overallRatingOf;
 
   readonly unit$ = new ReplaySubject<IUnitDeeplyPopulated>(1);
   private _unit!: IUnitDeeplyPopulated;
@@ -70,38 +54,25 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   @Output() sortBy = new EventEmitter<string>();
-  @Output() reviewAdded = new EventEmitter<ICreateReview>();
 
   isUnitMapButtonEnabled: boolean = true;
 
   selectedSort: string = 'most-likes';
   sortOptions = [
-    { name: 'Recent', value: 'recent' },
-    { name: 'Oldest', value: 'oldest' },
-    { name: 'Lowest Rating', value: 'lowest-rating' },
-    { name: 'Highest Rating', value: 'highest-rating' },
-    { name: 'Most Likes', value: 'most-likes' },
-    { name: 'Most Dislikes', value: 'most-dislikes' },
+    { label: 'Recent', value: 'recent' },
+    { label: 'Oldest', value: 'oldest' },
+    { label: 'Lowest Rating', value: 'lowest-rating' },
+    { label: 'Highest Rating', value: 'highest-rating' },
+    { label: 'Most Likes', value: 'most-likes' },
+    { label: 'Most Dislikes', value: 'most-dislikes' },
   ];
-  @ViewChild('sortMenu') sortMenu!: OverlayPanel;
 
   get viewportType() {
     return this.viewportService.type();
   }
 
-  // Skeleton height for the header when it's loading (pixels)
-  private readonly SKELETON_HEIGHTS = {
-    mobile: '606px',
-    tablet: '431.6px',
-    laptop: '273.2px',
-    desktop: '438px',
-  };
-  skeletonHeight: string = this.SKELETON_HEIGHTS.desktop;
-  private resizeHandler = () => this.updateSkeletonHeight();
-
   private userService = inject(UserService);
   private getUnitService = inject(GetUnitService);
-  private messageService = inject(MessageService);
   private router = inject(Router);
   private viewportService = inject(ViewportService);
 
@@ -113,35 +84,18 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
       const state: {
         user: IUser | null;
         hasReviewed: boolean;
-        isLoading: boolean;
       } = {
         user: null,
         hasReviewed: false,
-        isLoading: true,
       };
       if (!user) return state;
-      if (!unit) return state;
 
-      state.hasReviewed = user
-        ? !!unit.reviews.find((r) => r.author?._id === user._id)
-        : false;
+      state.hasReviewed = unit.reviews.some((r) => r.author?._id === user._id);
       state.user = user;
-      state.isLoading = false;
 
       return state;
     })
   );
-
-  ngAfterViewInit(): void {
-    // Resize listener to update the skeleton height
-    this.updateSkeletonHeight();
-    window.addEventListener('resize', this.resizeHandler);
-
-    // Check if the unit has prerequisites or parent units
-    if (this.unit) {
-      this.evaluateMapEligibility();
-    }
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     /**
@@ -163,8 +117,11 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     }
   }
 
-  ngOnDestroy(): void {
-    window.removeEventListener('resize', this.resizeHandler);
+  protected detailedRating(average: number) {
+    const { reviews, betterHandbookRatings } = this.unit;
+    return betterHandbookRatings?.length && !reviews.length
+      ? '–'
+      : average.toFixed(1);
   }
 
   /* ------------------------------- Validation ------------------------------- */
@@ -176,11 +133,6 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
    * other units, and enables or disables the unit map button accordingly.
    */
   evaluateMapEligibility(): void {
-    if (!this.unit) {
-      this.isUnitMapButtonEnabled = false;
-      return;
-    }
-
     this.getUnitService.hasMapData(this.unit).subscribe({
       next: (eligible) => {
         this.isUnitMapButtonEnabled = eligible;
@@ -195,55 +147,12 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
     });
   }
 
-  /* ----------------------------- UI manipulation ---------------------------- */
-
-  private updateSkeletonHeight() {
-    const width = window.innerWidth;
-    let height = this.SKELETON_HEIGHTS.desktop;
-
-    if (width < 768) {
-      height = this.SKELETON_HEIGHTS.mobile;
-    } else if (width < 976) {
-      height = this.SKELETON_HEIGHTS.tablet;
-    } else if (width < 1414) {
-      height = this.SKELETON_HEIGHTS.laptop;
-    }
-
-    this.skeletonHeight = height;
-  }
-
   /* --------------------------------- Helpers -------------------------------- */
 
-  toggleDropdown(event: Event) {
-    this.sortMenu.toggle(event);
-  }
-
-  onSort(sort: string | null) {
-    // The list sends null when the selected option is picked again
-    if (sort) {
-      this.selectedSort = sort;
-      this.sortBy.emit(sort);
-    }
-
-    // Closes the dropdown menu after selection
-    this.sortMenu.hide();
-  }
-
-  showDialog() {
-    const user = this.userService.currentUserValue;
-    if (user == null) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Not Logged In!',
-        detail: 'You must be logged in to write a review.',
-      });
-    }
-
-    if (this.writeReviewDialog && user) {
-      this.writeReviewDialog.openDialog();
-    } else {
-      console.error('Could not open dialog for some reason');
-    }
+  writeReview() {
+    this.router.navigate(['/unit', this.unit.unitCode, 'review'], {
+      state: { back: true },
+    });
   }
 
   navigateToUnitMap() {
@@ -251,17 +160,12 @@ export class UnitReviewHeaderComponent implements OnDestroy, OnChanges {
   }
 
   /**
-   * * Opens the unit handbook for this unit in a new tab
-   *
    * Uses the handbook the unit's data came from, which for a discontinued
    * unit is the last one that still has its page.
    */
-  openHandbookNewTab() {
-    return window.open(
-      `https://handbook.monash.edu/${
-        this.unit?.handbookYear ?? 'current'
-      }/units/${this.unit?.unitCode}`,
-      '_blank'
-    );
+  get handbookUrl() {
+    return `https://handbook.monash.edu/${
+      this.unit?.handbookYear ?? 'current'
+    }/units/${this.unit?.unitCode}`;
   }
 }

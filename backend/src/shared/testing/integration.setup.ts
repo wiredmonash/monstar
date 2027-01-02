@@ -34,7 +34,7 @@ process.env.CLOUDINARY_API_KEY = 'test';
 process.env.CLOUDINARY_API_SECRET = 'test';
 process.env.CLOUDINARY_URL = 'cloudinary://test:test@test';
 process.env.GEMINI_API_KEY = '';
-process.env.NOTION_PAGE_ID = '';
+process.env.BETTER_HANDBOOK_API_KEY = '';
 
 /* ----- Stub Swagger so importing the app doesn't generate/serve docs ----- */
 vi.mock('@docs/swagger', () => ({

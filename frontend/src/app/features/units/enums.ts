@@ -1,5 +1,3 @@
-export type Grade = 'HD' | 'D' | 'C' | 'P' | 'N';
-
 // Every teaching period in the handbook data, each listed once. Periods that
 // more than 100 units use come first, the rest follow the headings in
 // unit-card/teaching-periods.ts. A backend test fails when the data has one
@@ -140,19 +138,6 @@ export const CAMPUSES = [
   'University of the Philippines',
   'Walter and Eliza Hall Institute',
   'Wonthaggi',
-] as const;
-
-export const FACULTIES = [
-  'Art, Design and Architecture',
-  'Arts',
-  'Business and Economics',
-  'Education',
-  'Engineering',
-  'Information Technology',
-  'Law',
-  'Medicine, Nursing and Health Sciences',
-  'Pharmacy and Pharmaceutical Sciences',
-  'Science',
 ] as const;
 
 export type IUnitCardEnum = 'most-reviews' | 'controversial' | 'wam-booster';

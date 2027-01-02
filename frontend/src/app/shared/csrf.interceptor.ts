@@ -29,10 +29,7 @@ export const csrfInterceptor: HttpInterceptorFn = (
     switchMap(withToken),
     catchError((error) => {
       const isCsrfFailure =
-        error.status === 403 &&
-        (error.error?.message?.includes('CSRF') ||
-          error.error?.message?.includes('csrf') ||
-          error.error?.code === 'EBADCSRFTOKEN');
+        error.status === 403 && error.error?.message?.includes('csrf');
       if (!isCsrfFailure) return throwError(() => error);
 
       // The cached token is stale: fetch a fresh one and retry once

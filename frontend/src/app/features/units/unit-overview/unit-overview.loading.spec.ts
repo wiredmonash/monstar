@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { NotFoundComponent } from '@features/info/not-found/not-found.component';
 import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
+import { DEFAULT_TITLE } from '@shared/constants';
 import { Observable, Subject, throwError } from 'rxjs';
 import { GetUnitService } from '../get-unit.service';
 import { UnitOverviewComponent } from './unit-overview.component';
@@ -14,6 +15,8 @@ import { UnitOverviewComponent } from './unit-overview.component';
 describe('UnitOverviewComponent when the unit does not load', () => {
   const fail = (status: number) =>
     throwError(() => new HttpErrorResponse({ status }));
+
+  let harness: RouterTestingHarness;
 
   const open = async (unit: Observable<never>) => {
     TestBed.configureTestingModule({
@@ -34,7 +37,7 @@ describe('UnitOverviewComponent when the unit does not load', () => {
         { provide: UserService, useValue: {} },
       ],
     });
-    const harness = await RouterTestingHarness.create('/unit/xxx9999');
+    harness = await RouterTestingHarness.create('/unit/xxx9999');
     await harness.fixture.whenStable();
     harness.detectChanges();
     return harness.fixture.nativeElement as HTMLElement;
@@ -56,6 +59,18 @@ describe('UnitOverviewComponent when the unit does not load', () => {
     const navigate = spyOn(router, 'navigate');
     unit.error(new HttpErrorResponse({ status: 404 }));
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the title a page arrived with, but not that of the page before', async () => {
+    document.title = 'XXX9999 reviews';
+    await open(new Subject<never>());
+    expect(document.title).toBe('XXX9999 reviews');
+
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/list');
+    document.title = 'Profile | MonSTAR';
+    await harness.navigateByUrl('/unit/xxx9999');
+    expect(document.title).toBe(DEFAULT_TITLE);
   });
 
   it('replaces the skeletons with a message for any other failure', async () => {

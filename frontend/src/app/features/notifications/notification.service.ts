@@ -15,7 +15,8 @@ export class NotificationService {
 
   getByUser(userId: string): Observable<Notification[]> {
     return this.http.get<Notification[]>(
-      `${this.url}/notifications/user/${userId}`
+      `${this.url}/notifications/user/${userId}`,
+      { withCredentials: true }
     );
   }
 
@@ -23,5 +24,13 @@ export class NotificationService {
     return this.http.delete(`${this.url}/notifications/${notificationId}`, {
       withCredentials: true,
     });
+  }
+
+  clear(ids: string[]) {
+    return this.http.post(
+      `${this.url}/notifications/clear`,
+      { ids },
+      { withCredentials: true }
+    );
   }
 }

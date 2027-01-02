@@ -1,0 +1,33 @@
+<div class="words">
+  <h2>Start with one unit</h2>
+  <ul>
+    <li><b>Finished it?</b> Type your final mark to see your WAM.</li>
+    <li>
+      <b>Still taking it?</b> Type your marks so far to see what you need.
+    </li>
+  </ul>
+  <app-unit-search (picked)="picked.emit($event)" />
+  <p>
+    <i class="pi pi-lock" aria-hidden="true"></i> Only you can see your marks.
+  </p>
+</div>
+
+<div class="picture prevent-select" aria-hidden="true">
+  <div class="tile d">
+    <span>Assignment 1</span>
+    <small>30%</small>
+    <b>78</b>
+  </div>
+  <div class="tile hd">
+    <span>Quizzes</span>
+    <small>20%</small>
+    <b>17<small>/20</small></b>
+  </div>
+  <div class="tile exam">
+    <span>Final exam</span>
+    <small>50%</small>
+    <b>58.2%</b>
+    <span class="result">gets you a D</span>
+    <span class="chip d">D</span>
+  </div>
+</div>

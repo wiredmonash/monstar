@@ -21,10 +21,24 @@ router.get(
 );
 
 router.get(
+  '/reviewed-per-faculty',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Count the units with reviews in each faculty'
+  UnitController.getReviewedPerFaculty
+);
+
+router.get(
   '/filter',
   // #swagger.tags = ['Units V2']
   // #swagger.summary = 'Get paginated and filtered units'
   UnitController.getPaginated
+);
+
+router.get(
+  '/electives',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get every elective that is taught this year'
+  UnitController.getElectives
 );
 
 router.get(

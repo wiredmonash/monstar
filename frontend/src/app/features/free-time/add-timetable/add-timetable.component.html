@@ -1,0 +1,80 @@
+<h1 [class.wide]="started()">Add your timetable</h1>
+
+<div class="columns">
+  <section class="steps" [class.wide]="started()" aria-label="Your link">
+    <ol>
+      <li>
+        <span>Open Allocate+</span>
+        <a
+          href="https://my-timetable.monash.edu/"
+          target="_blank"
+          rel="noopener"
+          >Open<span class="visually-hidden"> Allocate+ in a new tab</span></a
+        >
+      </li>
+      <li><span>In Settings, copy the calendar link</span></li>
+      <li><span>Paste it here</span></li>
+    </ol>
+
+    <div class="link" [class.found]="store.timetable().link && !problem()">
+      <input
+        #box
+        type="url"
+        aria-label="Calendar link"
+        aria-describedby="link-answer"
+        placeholder="my-timetable.monash.edu/…"
+        autocomplete="off"
+        [readOnly]="reading()"
+        (input)="typed()"
+      />
+      <button type="button" [disabled]="reading()" (click)="paste()">
+        Paste
+      </button>
+    </div>
+    <p id="link-answer" class="answer" role="status">
+      @if (reading()) {
+        Looking for your classes…
+      } @else if (problem()) {
+        <span class="problem">{{ problem() }}</span>
+      } @else if (store.timetable().link) {
+        <i class="pi pi-check" aria-hidden="true"></i>{{ found() }}
+      }
+    </p>
+
+    @if (!started()) {
+      <p class="or">or</p>
+      <button type="button" class="by-hand" (click)="showWeek()">
+        Add my busy times by hand
+      </button>
+    }
+    <p class="locked">
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      <span>Saved encrypted, like your marks.</span>
+    </p>
+  </section>
+
+  <section class="own" [inert]="!started()">
+    <button type="button" class="back" (click)="started.set(false)">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i> Use another link
+    </button>
+    <h2 #week tabindex="-1">
+      {{ hasClasses() ? 'Is this your week?' : 'When are you busy?' }}
+    </h2>
+    <app-my-week />
+    <form (submit)="$event.preventDefault(); save(name.value)">
+      <label>
+        <span>Your name in the group</span>
+        <input
+          #name
+          required
+          pattern=".*\S.*"
+          autocomplete="given-name"
+          enterkeyhint="done"
+          [maxLength]="longest"
+          [value]="store.timetable().name"
+        />
+      </label>
+      <button [disabled]="busy()">{{ action() }}</button>
+    </form>
+  </section>
+</div>

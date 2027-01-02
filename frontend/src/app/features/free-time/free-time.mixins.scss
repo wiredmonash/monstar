@@ -1,0 +1,220 @@
+@import 'variables';
+
+$lilac: #e4c9ff;
+$lilac-deep: #d8baff;
+$yellow: #ffe59a;
+$peach: #ffcfbd;
+$mint: #b9e3d0;
+$ink: #1c1822;
+$quiet: #b3b0b8;
+$line: #77717f;
+$grid: #3b383f;
+$leave: #ffb3a0;
+$phone: 40em;
+$narrow: 62.5em;
+
+@mixin heading {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  word-spacing: 0.07em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+@mixin title {
+  @include heading;
+  font-size: 3.1rem;
+
+  @media (max-width: $phone) {
+    font-size: min(2.4rem, 9vw);
+  }
+}
+
+@mixin subtitle {
+  @include heading;
+  margin-bottom: 0.35rem;
+  font-size: 1.75rem;
+}
+
+@mixin says {
+  max-width: 29rem;
+  margin: 1.9rem 0 2rem;
+  color: $quiet;
+  font-size: 1.25rem;
+  text-wrap: balance;
+
+  @media (max-width: $phone) {
+    margin: 1.25rem 0 1.5rem;
+    font-size: 1.1rem;
+  }
+}
+
+@mixin answer-card {
+  border-radius: 24px;
+  background: $lilac;
+  color: $ink;
+  font-weight: 500;
+  text-decoration: none;
+  @include focus-ring;
+
+  &.now {
+    background: $yellow;
+  }
+
+  &.most,
+  &.none {
+    background: $fg-dark-color;
+    color: $quiet;
+
+    strong {
+      color: white;
+    }
+  }
+
+  strong {
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    word-spacing: 0.07em;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $primary-color;
+    outline-offset: 2px;
+  }
+}
+
+@mixin pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.5rem 1.75rem;
+  border: 0;
+  border-radius: 99px;
+  background: white;
+  color: $ink;
+  font: 600 1rem/1.3 $poppins;
+  text-decoration: none;
+  @include focus-ring;
+
+  &:hover:not(:disabled) {
+    background: $lilac;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@mixin outlined {
+  background: none;
+  color: white;
+  box-shadow: inset 0 0 0 1.5px $line;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+@mixin text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  @include focus-ring;
+}
+
+@mixin field {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 1.1rem;
+  border: 1.5px solid $line;
+  border-radius: 16px;
+  background: $fg-dark-color;
+  color: white;
+  font: 400 1rem $poppins;
+  @include focus-ring;
+
+  &::placeholder {
+    color: $quiet;
+    opacity: 1;
+  }
+}
+
+@mixin locked {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0;
+  color: $quiet;
+  font-size: 0.95rem;
+
+  .pi {
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+  }
+}
+
+@mixin hour-axis {
+  position: relative;
+  height: 1.4rem;
+  color: $quiet;
+  font-size: 0.8rem;
+  line-height: 1.3;
+
+  span {
+    position: absolute;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  span:first-child {
+    transform: none;
+  }
+
+  span:last-child {
+    left: 100%;
+    transform: translateX(-100%);
+  }
+
+  @container (max-width: 19rem) {
+    span:is(:nth-child(2), :nth-last-child(2)) {
+      display: none;
+    }
+  }
+}
+
+@mixin day-track($hours) {
+  position: relative;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--track, $fg-dark-color)
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(200% / #{$hours} - 1px),
+      $grid calc(200% / #{$hours} - 1px) calc(200% / #{$hours})
+    );
+}
+
+@mixin day-name {
+  font-weight: 600;
+
+  &.now {
+    margin-left: -0.6rem;
+    padding: 0.05rem 0.6rem;
+    border-radius: 99px;
+    background: $primary-color;
+    color: $ink;
+  }
+}
