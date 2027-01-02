@@ -1,6 +1,5 @@
 import { UnitRepository } from '@domains/academics/units';
 import type { IReview } from '@domains/academics/reviews';
-import { UserRepository } from '@domains/identity/users';
 import type { IUser } from '@domains/identity/users';
 import type { Id } from '@shared/types';
 import { Error403Forbidden, Error404NotFound } from '@shared/errors/errors';
@@ -16,10 +15,7 @@ class NotificationService {
   };
 
   static deleteMany = async (notificationIds: Id[], userId: Id) => {
-    await Promise.all([
-      NotificationRepository.deleteManyByUser(notificationIds, userId),
-      UserRepository.removeNotifications(userId, notificationIds),
-    ]);
+    await NotificationRepository.deleteManyByUser(notificationIds, userId);
   };
 
   /**
@@ -34,10 +30,7 @@ class NotificationService {
         'You are not authorized to delete this notification'
       );
 
-    await Promise.all([
-      NotificationRepository.deleteById(notification._id),
-      UserRepository.removeNotification(notification.user, notification._id),
-    ]);
+    await NotificationRepository.deleteById(notification._id);
   };
 
   /**
@@ -50,10 +43,7 @@ class NotificationService {
       review._id
     );
     if (!notification) return;
-    await Promise.all([
-      NotificationRepository.deleteById(notification._id),
-      UserRepository.removeNotification(review.author, notification._id),
-    ]);
+    await NotificationRepository.deleteById(notification._id);
   };
 
   /**
@@ -68,7 +58,7 @@ class NotificationService {
         'The unit that this review was written for does not exist'
       );
 
-    const newNotification = await NotificationRepository.create({
+    return await NotificationRepository.create({
       data: {
         message: `${liker.username} liked your review on ${unit.unitCode.toUpperCase()}`,
         user: { username: liker.username, profileImg: liker.profileImg },
@@ -78,8 +68,6 @@ class NotificationService {
       user: review.author,
       liker: liker._id,
     });
-    await UserRepository.addNotification(review.author, newNotification._id);
-    return newNotification;
   };
 }
 

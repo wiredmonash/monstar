@@ -1468,24 +1468,6 @@
                 }
               }
             },
-            "notifications": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "example": "array"
-                },
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "example": "schemaobjectid"
-                    }
-                  }
-                }
-              }
-            },
             "deletedAt": {
               "type": "object",
               "properties": {

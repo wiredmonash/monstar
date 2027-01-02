@@ -22,7 +22,6 @@ const author = {
   reviews: ['r1'],
   likedReviews: [],
   dislikedReviews: [],
-  notifications: [],
 };
 
 const review = {

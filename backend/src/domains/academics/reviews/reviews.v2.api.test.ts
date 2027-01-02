@@ -178,8 +178,7 @@ describe('PATCH /api/v2/reviews/toggle-reaction/:reviewId', () => {
 
     // The author's like notification is written in the background
     await vi.waitFor(async () => {
-      const notified = await User.findById(authorId);
-      expect(notified!.notifications).toHaveLength(1);
+      expect(await Notification.countDocuments({ user: authorId })).toBe(1);
     });
   });
 });
@@ -220,8 +219,6 @@ describe('un-liking a review', () => {
     expect(left.map((n) => n.data.message)).toEqual([
       'other liked your review on ACB2420',
     ]);
-    const author = await User.findById(authorId);
-    expect(author!.notifications.map(String)).toEqual([left[0].id]);
   });
 
   it("keeps other people's notifications when the author un-likes their own review", async () => {

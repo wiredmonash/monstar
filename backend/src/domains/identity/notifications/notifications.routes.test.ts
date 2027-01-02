@@ -9,6 +9,7 @@ import {
   seedReactionGraph,
 } from '@shared/testing/helpers';
 
+import Notification from './notification.model';
 import NotificationService from './notification.service';
 
 /**
@@ -114,12 +115,7 @@ describe('POST /api/v2/notifications/clear', () => {
       { length: 6 },
       () => new mongoose.Types.ObjectId()
     );
-    const users = mongoose.connection.collection('users');
     const notifications = mongoose.connection.collection('notifications');
-    await users.insertMany([
-      { _id: caller, username: 'a', notifications: [first, second, unseen] },
-      { _id: other, username: 'b', notifications: [foreign] },
-    ]);
     await notifications.insertMany(
       [first, second, unseen, foreign].map((_id) => ({
         _id,
@@ -134,12 +130,6 @@ describe('POST /api/v2/notifications/clear', () => {
     expect(res.status).toBe(200);
     const left = await notifications.find().sort({ _id: 1 }).toArray();
     expect(left.map((n) => n._id)).toEqual([unseen, foreign]);
-    expect((await users.findOne({ _id: caller }))?.notifications).toEqual([
-      unseen,
-    ]);
-    expect((await users.findOne({ _id: other }))?.notifications).toEqual([
-      foreign,
-    ]);
   });
 
   it.each([{}, { ids: 'all' }, { ids: ['nope'] }, { ids: [{ $ne: null }] }])(
@@ -178,6 +168,28 @@ describe('DELETE /api/v2/notifications/:notificationId', () => {
       .set('x-csrf-token', token);
 
     expect(res.status).toBe(401);
+  });
+
+  it("deletes your own notification, but not someone else's", async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const [mine, theirs] = await Notification.create(
+      [userId, new mongoose.Types.ObjectId()].map((user) => ({
+        data: { message: 'someone liked your review on ACB2420' },
+        navigateTo: '/unit/acb2420',
+        user,
+      }))
+    );
+    const { token, cookies } = await getCsrf(global.app);
+    const dismiss = (id: string) =>
+      request(global.app)
+        .delete(`/api/v2/notifications/${id}`)
+        .set('Cookie', [...cookies, accessTokenCookie(userId)].join('; '))
+        .set('x-csrf-token', token);
+
+    expect((await dismiss(mine.id)).status).toBe(200);
+    expect((await dismiss(theirs.id)).status).toBe(403);
+    const left = await Notification.find();
+    expect(left.map((n) => n.id)).toEqual([theirs.id]);
   });
 });
 

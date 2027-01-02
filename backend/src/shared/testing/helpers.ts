@@ -52,7 +52,6 @@ const insertUser = (
     reviews: [],
     likedReviews: [],
     dislikedReviews: [],
-    notifications: [],
     ...extra,
   });
 
@@ -105,8 +104,8 @@ const seedUserWithReview = async () => {
 
 /**
  * Seed the full graph the toggle-reaction handler needs: a review, its author,
- * and a separate reacting user (all with empty reaction/notification arrays so
- * the first reaction is deterministic). The unit is `acb2420` from fixtures.
+ * and a separate reacting user (all with empty reaction arrays so the first
+ * reaction is deterministic). The unit is `acb2420` from fixtures.
  */
 const seedReactionGraph = async () => {
   const authorId = new mongoose.Types.ObjectId();
