@@ -54,8 +54,11 @@ const reviewSchema = new Schema(
   },
   {
     timestamps: true,
+    autoIndex: false,
   }
 );
+
+reviewSchema.index({ author: 1, unit: 1 }, { unique: true });
 
 const Review = mongoose.model('Review', reviewSchema);
 export default Review;
