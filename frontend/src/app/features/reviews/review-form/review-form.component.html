@@ -174,8 +174,12 @@
               }
             </div>
           </div>
-          <div class="robot">
-            <img alt="" [src]="'emotes/emote-' + robot(question) + '.webp'" />
+          @let stars = litStars(question);
+          <div
+            [class]="stars === null ? 'robot' : 'reaction'"
+            [style.--stars]="stars"
+          >
+            <img alt="" [src]="question.picture" />
           </div>
         </div>
       }

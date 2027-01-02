@@ -86,10 +86,13 @@ export const routes: Routes = [
         ]
       ),
     resolve: {
-      robots: () =>
+      pictures: () =>
         loadPageAssets([
           'emotes/emote-default-640.webp',
           'emotes/emote-cool-448.webp',
+          'art/ice-cream.svg',
+          'art/kettlebell.svg',
+          'art/pocket-tool.svg',
         ]),
     },
     data: { hideFooter: true },
@@ -182,7 +185,7 @@ export const routes: Routes = [
       import('@features/info/changelog/changelog.component').then((m) => [
         { path: '', component: m.ChangelogComponent },
       ]),
-    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
+    resolve: { fonts: () => loadPageAssets([]) },
   },
 
   // 404 Not Found for all other routes
