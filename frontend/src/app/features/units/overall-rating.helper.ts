@@ -4,16 +4,34 @@ export const overallRatingOf = ({
   reviews,
   avgOverallRating,
   betterHandbookRatings = [],
+  quickRatings = [],
 }: Pick<
   IUnit | IUnitDeeplyPopulated,
-  'reviews' | 'avgOverallRating' | 'betterHandbookRatings'
+  'reviews' | 'avgOverallRating' | 'betterHandbookRatings' | 'quickRatings'
 >) => {
-  const count = reviews.length + betterHandbookRatings.length;
-  const sum = betterHandbookRatings.reduce(
+  const reviewCount = reviews.length + betterHandbookRatings.length;
+  const count = reviewCount + quickRatings.length;
+  const sum = [...betterHandbookRatings, ...quickRatings].reduce(
     (total, rating) => total + rating,
     avgOverallRating * reviews.length
   );
-  return { count, average: count && Number((sum / count).toFixed(6)) };
+  return {
+    count,
+    reviewCount,
+    average: count && Number((sum / count).toFixed(6)),
+  };
+};
+
+const amount = (count: number, what: string) =>
+  `${count} ${what}${count === 1 ? '' : 's'}`;
+
+export const countText = (ratings: number, reviews: number) => {
+  if (!ratings) return 'No reviews';
+  if (ratings === reviews) return amount(reviews, 'review');
+  return [
+    amount(ratings, 'rating'),
+    ...(reviews ? [amount(reviews, 'review')] : []),
+  ].join(', ');
 };
 
 export const starsOf = (average: number) =>

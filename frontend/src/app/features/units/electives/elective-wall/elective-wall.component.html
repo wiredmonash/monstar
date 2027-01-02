@@ -1,5 +1,5 @@
 @let unit = elective();
-<div class="top" [class.rated]="unit.reviewCount">
+<div class="top" [class.rated]="unit.ratingCount">
   <div class="about">
     <h3>
       <a [routerLink]="['/unit', unit.unitCode]">{{ unit.name }}</a
@@ -15,7 +15,7 @@
       }
     </p>
   </div>
-  @if (unit.reviewCount) {
+  @if (unit.ratingCount) {
     <p class="rating">
       <i class="pi pi-star-fill" aria-hidden="true"></i>
       <b>
@@ -23,7 +23,7 @@
         {{ unit.rating.toFixed(1) }}
         <span class="visually-hidden">out of 5,</span>
       </b>
-      {{ unit.reviewCount }} {{ unit.reviewCount === 1 ? 'review' : 'reviews' }}
+      {{ countText(unit.ratingCount, unit.reviewCount) }}
     </p>
   }
 </div>

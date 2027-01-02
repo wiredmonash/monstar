@@ -37,7 +37,9 @@ export interface Elective {
   tasks: Task[];
   has: LeftOut[];
   reviewCount: number;
+  ratingCount: number;
   rating: number;
+  score: number;
 }
 
 export interface Part {

@@ -16,11 +16,9 @@
                   <i class="bi bi-{{ star }}"></i>
                 }
               </span>
-              {{ overall.average | number: '1.1-1' }} from {{ overall.count }}
-              {{ overall.count === 1 ? 'review' : 'reviews' }}
-            } @else {
-              No reviews
+              {{ overall.average | number: '1.1-1' }} from
             }
+            {{ countText(overall.count, overall.reviewCount) }}
           </span>
         }
       </dd>

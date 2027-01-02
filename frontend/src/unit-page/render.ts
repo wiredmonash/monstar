@@ -12,7 +12,10 @@ import {
   electivesAt,
   partsOf,
 } from '@features/units/electives/engine/find-electives';
-import { overallRatingOf } from '@features/units/overall-rating.helper';
+import {
+  countText,
+  overallRatingOf,
+} from '@features/units/overall-rating.helper';
 import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 import { unitJsonLd } from '@features/units/unit-overview/unit-json-ld';
 import { getUnitPageMeta } from '@features/units/unit-overview/unit-overview.seo';
@@ -94,10 +97,11 @@ const fillIn = (
 };
 
 const ratingsText = (unit: IUnitDeeplyPopulated) => {
-  const { count, average } = overallRatingOf(unit);
+  const { count, reviewCount, average } = overallRatingOf(unit);
   if (!count) return 'No reviews yet.';
 
-  const overall = `Reviews: ${count}. Overall ${average.toFixed(1)} out of 5`;
+  const counts = countText(count, reviewCount);
+  const overall = `${counts}. Overall ${average.toFixed(1)} out of 5`;
   return unit.reviews.length
     ? `${overall}, ` +
         `enjoyment ${unit.avgContentRating.toFixed(1)}, ` +
@@ -121,11 +125,11 @@ const taskText = ({ name, weight, hurdle }: Task) =>
   `${name} ${weight}%${hurdle ? ', hurdle' : ''}`;
 
 const electiveText = (elective: Elective) => {
-  const { unitCode, name, reviewCount, rating, notes, tasks } = elective;
+  const { unitCode, name, ratingCount, reviewCount, rating, notes, tasks } =
+    elective;
+  const counts = countText(ratingCount, reviewCount);
   const facts = [
-    ...(reviewCount
-      ? [`Rated ${rating.toFixed(1)} out of 5, reviews: ${reviewCount}`]
-      : []),
+    ...(ratingCount ? [`Rated ${rating.toFixed(1)} out of 5, ${counts}`] : []),
     ...notes,
     ...(tasks.length ? tasks.map(taskText) : ['No marks in the handbook']),
   ];
@@ -136,7 +140,7 @@ const electiveText = (elective: Elective) => {
   );
 };
 
-const partText = ({ title = 'With reviews', note, electives }: Part) => [
+const partText = ({ title = 'With ratings', note, electives }: Part) => [
   element('h3', title),
   element('p', note),
   '<ul>',
