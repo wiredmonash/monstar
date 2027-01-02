@@ -16,6 +16,14 @@ contexts:
         definition: What a student has to meet before they can take an elective, in two to four words of our own.
         examples:
           - '"After 8 units" means that a student needs 48 credit points first.'
+      - name: new unit
+        definition: A unit that is taught this year and wasn't in any earlier handbook, neither under another code nor under the same name.
+        examples:
+          - LAW4575 Outer space law is new in 2027. FIT3234 isn't, because it is FIT2004 with another code.
+      - name: take two
+        definition: A unit with a new code that took over from an older unit, which is no longer in the handbook. It isn't a new unit.
+        examples:
+          - FIT3234 took over from FIT2004 in 2027.
       - name: course
         definition: A course offered at Monash University.
         examples:

@@ -50,6 +50,20 @@ const scrapedUnit = (overrides: Partial<ScrapedUnit> = {}): ScrapedUnit => ({
   ...overrides,
 });
 
+const newCode = (title: string, more: Partial<ScrapedUnit> = {}) =>
+  scrapedUnit({ title, new_code: true, requisites: null, ...more });
+
+const excludes = (...prohibitions: string[]) => ({
+  requisites: { ...scrapedUnit().requisites!, prohibitions },
+});
+
+const accepts = (...units: string[]) => ({
+  requisites: {
+    ...scrapedUnit().requisites!,
+    prerequisites: [{ NumReq: 1, units }],
+  },
+});
+
 /** A scrape holding every fixture unit, keyed the way the scraper keys them */
 const scrapeOfDatabase = async () => {
   const units = await Unit.find({}, 'unitCode').lean();
@@ -163,6 +177,156 @@ describe(UnitSyncService.name, () => {
       expect(listed.map((unit) => unit.unitCode)).not.toContain('fit1049');
     });
 
+    it('should mark units that are taught for the first time, until the next handbook', async () => {
+      // arrange
+      const { FIT1049: _gone, ...older } = await scrapeOfDatabase();
+      const scrape = {
+        ...older,
+        LAW4575: newCode('Outer space law'),
+        LAW5575: newCode('Outer space law', excludes('LAW4575')),
+        ATS2999: newCode('Ghost towns'),
+        FIT2115: newCode('Data structures & algorithms 1'),
+        FIT2173: newCode('IT Professional Practice'),
+        FIT3234: newCode('Algorithms', excludes('FIT2095 ')),
+        FIT3235: newCode('Quantum computing', { offerings: null }),
+      };
+      const marked = async () => {
+        const units = await Unit.find({ newIn: { $ne: null } })
+          .sort('unitCode')
+          .lean();
+        return units.map(({ unitCode, newIn }) => `${unitCode} ${newIn}`);
+      };
+      // act + assert
+      await UnitSyncService.sync(scrape, { write: true });
+      expect(await marked()).toEqual([
+        'ats2999 2027',
+        'law4575 2027',
+        'law5575 2027',
+      ]);
+
+      const { ATS2999: _dropped, ...refreshed } = scrape;
+      await UnitSyncService.sync(refreshed, { write: true });
+      expect(await marked()).toEqual(['law4575 2027', 'law5575 2027']);
+
+      const nextHandbook = Object.fromEntries(
+        Object.entries(refreshed).map(([code, { new_code: _old, ...unit }]) => [
+          code,
+          { ...unit, handbook_year: 2028 },
+        ])
+      );
+      await UnitSyncService.sync(
+        {
+          ...nextHandbook,
+          SCI1001: newCode('Dinosaurs', { handbook_year: 2028 }),
+          SCI1002: newCode('Outer space law', { handbook_year: 2028 }),
+        },
+        { write: true }
+      );
+      expect(await marked()).toEqual(['sci1001 2028']);
+    });
+
+    it('should link a unit with the older one it took over from, until that one is back', async () => {
+      // arrange
+      const {
+        FIT1049: _gone,
+        FIT2095: _gone2,
+        ...older
+      } = await scrapeOfDatabase();
+      const scrape = {
+        ...older,
+        FIT2173: newCode('IT Professional Practice'),
+        FIT3234: newCode('Web apps', excludes('FIT2095 ')),
+        FIT3155: scrapedUnit({
+          title: 'Large web apps',
+          ...accepts('FIT3234', 'FIT2095'),
+        }),
+      };
+      const links = async () => {
+        const units = await Unit.find().sort('unitCode').lean();
+        return units.flatMap(({ unitCode, tookOver, replacedBy }) => [
+          ...(tookOver
+            ? [`${unitCode} from ${tookOver.from} in ${tookOver.year}`]
+            : []),
+          ...(replacedBy?.length ? [`${unitCode} by ${replacedBy}`] : []),
+        ]);
+      };
+      const found = [
+        'fit1049 by fit2173',
+        'fit2095 by fit3234',
+        'fit2173 from fit1049 in 2027',
+        'fit3234 from fit2095 in 2027',
+      ];
+      // act + assert
+      await UnitSyncService.sync(scrape, { write: true });
+      expect(await links()).toEqual(found);
+      expect(await Unit.exists({ newIn: { $ne: null } })).toBeNull();
+
+      const { FIT3155: _proof, ...unproven } = scrape;
+      await UnitSyncService.sync(unproven, { write: true });
+      expect(await links()).toEqual([found[0], found[2]]);
+      await UnitSyncService.sync(scrape, { write: true });
+
+      const nextHandbook = Object.fromEntries(
+        Object.entries(scrape).map(([code, { new_code: _old, ...unit }]) => [
+          code,
+          { ...unit, handbook_year: 2028 },
+        ])
+      );
+      await UnitSyncService.sync(nextHandbook, { write: true });
+      expect(await links()).toEqual(found);
+
+      await UnitSyncService.sync(
+        { ...nextHandbook, FIT1049: scrapedUnit({ handbook_year: 2028 }) },
+        { write: true }
+      );
+      expect(await links()).toEqual([found[1], found[3]]);
+    });
+
+    it('should not link units unless the handbook proves it', async () => {
+      // arrange
+      const {
+        FIT1049: _gone,
+        FIT2095: _gone2,
+        ...older
+      } = await scrapeOfDatabase();
+      const alike = scrapedUnit({
+        title: 'Large web apps',
+        ...accepts('FIT3001', 'FIT3003', 'FIT2095'),
+      });
+      const linked = async (units: Record<string, ScrapedUnit>) => {
+        await UnitSyncService.sync({ ...older, ...units }, { write: true });
+        const found = await Unit.find({ tookOver: { $ne: null } }).lean();
+        return found.map(({ unitCode }) => unitCode);
+      };
+      // act + assert
+      expect(
+        await linked({
+          FIT3155: alike,
+          FIT3001: newCode('Web apps', excludes('FIT2095')),
+          FIT3002: newCode('Cloud apps', excludes('FIT2095')),
+          FIT3003: newCode('Phone apps', excludes('FIT2095', 'FIT5145')),
+          FIT3004: newCode('Full stack development', { offerings: null }),
+          FIT3005: scrapedUnit({ title: 'IT professional practice' }),
+        })
+      ).toEqual(['fit3001']);
+
+      const keepsOldCode = {
+        FIT3155: alike,
+        FIT3001: newCode('Web apps', excludes('FIT2095')),
+        FIT2095: scrapedUnit({ title: 'Full stack development' }),
+      };
+      const name = 'IT professional practice';
+      expect(await linked({ ...keepsOldCode, BTC2100: newCode(name) })).toEqual(
+        []
+      );
+      expect(
+        await linked({
+          ...keepsOldCode,
+          BTC2100: newCode(name, excludes('FIT1049')),
+        })
+      ).toEqual(['btc2100']);
+    });
+
     it('should refuse a scrape far smaller than the catalogue', async () => {
       // act + assert
       await expect(
@@ -206,14 +370,10 @@ describe(UnitSyncService.name, () => {
         FIT3175: old('Usability'),
       };
       const after = {
-        FIT2115: scrapedUnit({
-          requisites: {
-            ...scrapedUnit().requisites!,
-            prohibitions: ['FIT1008'],
-          },
-        }),
+        FIT2115: scrapedUnit({ new_code: true, ...excludes('FIT1008') }),
         FIT3175: scrapedUnit({
           title: 'Usability and design',
+          ...accepts('FIT1008', 'FIT2115'),
           assessments: [],
           elective: undefined,
         }),
@@ -232,6 +392,9 @@ describe(UnitSyncService.name, () => {
       expect(summary).toContain('- FIT1008 Fundamentals of algorithms');
       expect(summary).toContain('- FIT2081 Mobile application development');
       expect(summary).toContain('- FIT2115 Data structures and algorithms 1');
+      expect(summary).toContain(
+        '- FIT2115 Data structures and algorithms 1 took over from FIT1008 Fundamentals of algorithms'
+      );
       expect(summary).toContain(
         '- FIT3175: "Usability" is now "Usability and design"'
       );

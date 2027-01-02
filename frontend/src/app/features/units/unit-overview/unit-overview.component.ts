@@ -42,9 +42,11 @@ import {
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
 import { BetterHandbookReviewsComponent } from './better-handbook-reviews/better-handbook-reviews.component';
 import { ReviewCardComponent } from '@features/reviews/review-card/review-card.component';
+import { TakeTwoComponent } from './take-two/take-two.component';
 import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-header.component';
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
+import { isNewUnit } from '../new-unit.helper';
 import { overallRatingOf } from '../overall-rating.helper';
 
 const REVIEWS_PER_STEP = 5;
@@ -58,6 +60,7 @@ const REVIEW_MIN_HEIGHT = 320;
     UnitReviewHeaderComponent,
     AiOverviewComponent,
     BetterHandbookReviewsComponent,
+    TakeTwoComponent,
     ToastModule,
     SkeletonModule,
     CommonModule,
@@ -91,6 +94,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
   loadFailed = false;
 
   protected readonly overallRatingOf = overallRatingOf;
+  protected readonly isNewUnit = isNewUnit;
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');

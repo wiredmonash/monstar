@@ -178,6 +178,14 @@ class UnitRepository {
     ]);
   }
 
+  static async findNewUnits() {
+    const thisYear = { $gte: new Date().getFullYear() };
+    return await Unit.find(
+      { $or: [{ newIn: thisYear }, { 'tookOver.year': thisYear }] },
+      '-_id unitCode name level school newIn tookOver offerings.location offerings.period'
+    ).lean();
+  }
+
   static async findWithReviewTexts(unitCodes: string[]) {
     return await Unit.find({ unitCode: { $in: unitCodes } }, 'unitCode reviews')
       .populate<{
