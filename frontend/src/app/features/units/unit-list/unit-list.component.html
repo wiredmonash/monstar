@@ -41,6 +41,10 @@
 
   <!-- * Faculty tiles: tap to pick, tap again to drop -->
   <div class="tiles" role="group" aria-label="Faculty">
+    <a class="tile electives" routerLink="/electives">
+      <i aria-hidden="true"></i>
+      Electives
+    </a>
     @for (faculty of facultyTiles; track faculty.value) {
       <button
         type="button"

@@ -22,5 +22,7 @@ MonSTAR's architectural decisions, reconstructed from git history (September 202
 | [0016](0016-frontend-feature-folders.md) | 2026-12 | Organise the frontend by feature | accepted |
 | [0017](0017-unit-pages-in-html.md) | 2026-12 | Ship unit pages with their content in the HTML | accepted |
 | [0018](0018-own-dropdown.md) | 2026-12 | Own dropdown on the Angular CDK | accepted |
+| [0024](0024-electives-from-monash-enrich.md) | 2027-01 | Take the list of electives from Monash Enrich | accepted |
+| [0025](0025-share-busy-times-encrypted.md) | 2027-01 | Share busy times with friends, encrypted for the group | accepted |
 
 Adding a new ADR: copy the frontmatter of any file here, take the next number, and when a decision reverses an old one set `supersedes`/`superseded-by` on both files.

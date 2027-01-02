@@ -35,6 +35,13 @@ router.get(
 );
 
 router.get(
+  '/electives',
+  // #swagger.tags = ['Units V2']
+  // #swagger.summary = 'Get every elective that is taught this year'
+  UnitController.getElectives
+);
+
+router.get(
   '/:unitCode',
   // #swagger.tags = ['Units V2']
   // #swagger.summary = 'Get a unit by unit code'

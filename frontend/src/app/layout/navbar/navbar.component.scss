@@ -62,18 +62,18 @@ $picture-placeholder: #cdcdcd;
   .page-links {
     display: none;
     gap: 4px;
-    margin-left: -4px;
+    margin: 0 16px 0 -4px;
     font-size: 0.95rem;
     font-weight: 500;
 
-    @media (min-width: 57.5em) {
+    @media (min-width: 75em) {
       display: flex;
     }
 
     a {
       position: relative;
       z-index: 0;
-      padding: 0 18px;
+      padding: 0 14px;
       line-height: $navbar-height;
       white-space: nowrap;
 

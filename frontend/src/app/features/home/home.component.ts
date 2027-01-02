@@ -1,5 +1,14 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { first, fromEvent, map, startWith } from 'rxjs';
 
 // Constants
 import {
@@ -58,6 +67,14 @@ import { SeoService } from '@shared/seo.service';
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly narrow = matchMedia('(max-width: 440px)');
+  private readonly phone$ = fromEvent(this.narrow, 'change').pipe(
+    startWith(null),
+    map(() => this.narrow.matches)
+  );
+  protected readonly phone = toSignal(this.phone$, { requireSync: true });
+
   // Loading status of popular units fetching
   loading: boolean = true;
 
@@ -90,7 +107,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    this.getPopularUnits();
+    this.phone$
+      .pipe(
+        first((phone) => !phone),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.getPopularUnits());
   }
 
   ngOnDestroy(): void {

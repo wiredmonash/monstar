@@ -466,6 +466,20 @@ label {
   }
 }
 
+.reaction {
+  align-self: end;
+  width: min(378px, 30vw, 45vh);
+  margin: 0 -1.5rem -1px -5rem;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 42 / 47;
+    object-fit: cover;
+    object-position: calc(var(--stars) * 20%) 0;
+  }
+}
+
 .notice {
   position: absolute;
   inset: auto var(--side) 30%;
@@ -594,6 +608,25 @@ label {
       height: calc(100% + var(--under-the-edge));
       object-fit: contain;
       object-position: right top;
+
+      @container (max-height: 5.5rem) {
+        display: none;
+      }
+    }
+  }
+
+  .reaction {
+    flex: 0 1 17rem;
+    align-self: stretch;
+    min-height: 0;
+    width: auto;
+    margin: 0 0 -1px;
+    container-type: size;
+
+    img {
+      width: auto;
+      height: 100%;
+      margin-left: auto;
 
       @container (max-height: 5.5rem) {
         display: none;

@@ -7,4 +7,7 @@ type PageUnit = NonNullable<
 export interface UnitPages {
   indexHtml: string;
   renderUnitPage(unit: PageUnit): string;
+  renderElectivesPage(
+    units: Awaited<ReturnType<typeof UnitRepository.findElectives>>
+  ): string;
 }

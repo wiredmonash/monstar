@@ -15,7 +15,7 @@ export class JobStallsComponent {
   protected readonly pages = KIND_PAGES;
   protected readonly stalls = {
     paid: {
-      robot: 'emotes/emote-default-256.webp',
+      goods: 'art/till.svg',
       examples: 'Bar shifts, admin, internships',
       logos: [
         'places/monash.webp',
@@ -25,7 +25,7 @@ export class JobStallsComponent {
       ],
     },
     volunteering: {
-      robot: 'emotes/emote-nerd-256.webp',
+      goods: 'art/sausage.svg',
       examples: 'Workshops, tours, events',
       logos: [
         'places/robogals.webp',
@@ -35,7 +35,7 @@ export class JobStallsComponent {
       ],
     },
     'student-teams': {
-      robot: 'emotes/emote-study-256.webp',
+      goods: 'art/rocket.svg',
       examples: 'Rockets, rovers, race cars',
       logos: [
         'places/hpr.webp',

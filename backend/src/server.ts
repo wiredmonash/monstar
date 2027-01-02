@@ -13,9 +13,13 @@ import { setupSwagger } from '@docs/swagger';
 import errorMiddleware from '@shared/middleware/error.middleware';
 import { dbConnect } from '@infrastructure/database/mongodb';
 import { unitsV2Router } from '@domains/academics/units';
-import { getUnitPage } from '@domains/academics/units/unitPage.controller';
+import {
+  getElectivesPage,
+  getUnitPage,
+} from '@domains/academics/units/unitPage.controller';
 import { reviewsV2Router } from '@domains/academics/reviews';
 import { getBetterHandbookReviews } from '@domains/academics/reviews/betterHandbook.controller';
+import { freeTimeRouter, inviteRouter } from '@domains/freeTime';
 import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
@@ -50,6 +54,7 @@ app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(cookieParser());
 
 app.get('/unit/:unitcode', getUnitPage);
+app.get('/electives', getElectivesPage);
 app.get('/api/v2/reviews/better-handbook', getBetterHandbookReviews);
 
 /* ---------------------------------- CSRF ---------------------------------- */
@@ -92,6 +97,8 @@ app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);
 app.use('/api/v2/users', gradesRouter);
+app.use('/api/v2/users', freeTimeRouter);
+app.use('/api/v2/groups', inviteRouter);
 app.use('/api/v2/notifications', notificationsRouter);
 if (isDevelopment && !isProductionMachine) {
   app.use('/api/admin', adminV1Router);
