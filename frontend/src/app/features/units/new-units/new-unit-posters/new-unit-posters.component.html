@@ -1,0 +1,34 @@
+@let units = service.units();
+@if (units ? units.length : !service.loadFailed()) {
+  <section>
+    <header>
+      <h2>Premiering in {{ service.year() }}</h2>
+      <a routerLink="/new-units">
+        All {{ units?.length }} new units
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </header>
+    <div class="posters">
+      @for (poster of posters(); track poster.unitCode) {
+        <a
+          class="poster"
+          [class.picture-first]="$odd"
+          [routerLink]="['/unit', poster.unitCode]"
+          [style.--tone]="poster.faculty.tone"
+          [style.--shade]="poster.faculty.shade"
+        >
+          <app-faculty-art [code]="poster.faculty.code" />
+          <h3 [style.font-size.rem]="poster.size">{{ poster.name }}</h3>
+          <span class="credits">
+            <span>
+              <b>{{ poster.when }}</b>
+              {{ poster.where }}
+            </span>
+            <span>{{ poster.unitCode | uppercase }}</span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+  <p-divider [style]="{ 'margin-bottom': '3rem' }" />
+}

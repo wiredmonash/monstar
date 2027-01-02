@@ -1,0 +1,155 @@
+@import 'variables';
+
+$edge: 0.75rem;
+
+:host {
+  display: block;
+  container-type: inline-size;
+  max-width: 58rem;
+  margin: auto;
+  color: white;
+  font-family: $poppins;
+}
+
+section {
+  padding-top: 0.6rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1.4rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    border-bottom: 1px solid #9d9b9e;
+    color: inherit;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  i {
+    font-size: 0.9em;
+  }
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(2.05rem, 5cqi, 2.85rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+
+a {
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+  }
+}
+
+.posters {
+  display: flex;
+  gap: 1.15rem;
+  width: calc(50% + (100vw - #{$sidebar-rail-width}) / 2 + #{$edge});
+  min-height: 26.5rem;
+  margin-left: -$edge;
+  padding: 0.5rem $edge 1.6rem;
+  overflow-x: auto;
+  scroll-padding-left: $edge;
+  scroll-snap-type: x proximity;
+  scrollbar-color: #555 transparent;
+  scrollbar-width: thin;
+
+  @media (max-width: 768px) {
+    width: calc(50% + 50vw + #{$edge});
+  }
+}
+
+.poster {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 16.2rem;
+  height: 24.4rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--tone);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 45%);
+  color: #1c1822;
+  scroll-snap-align: start;
+  transition: translate 0.15s;
+
+  &:hover {
+    translate: 0 -5px;
+  }
+
+  app-faculty-art {
+    --colour: var(--shade);
+
+    flex: none;
+    height: 11.6rem;
+  }
+
+  h3 {
+    display: flex;
+    flex: 1;
+    order: -1;
+    min-height: 0;
+    margin: 0;
+    padding: 1.05rem 1.1rem 0;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 0.96;
+    text-wrap: balance;
+  }
+
+  &.picture-first h3 {
+    align-items: flex-end;
+    order: 0;
+    padding: 0 1.1rem 0.95rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.credits {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 1.1rem 0.75rem;
+  background: var(--shade);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+
+  span,
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span:last-child {
+    flex: none;
+  }
+
+  b {
+    display: block;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+}

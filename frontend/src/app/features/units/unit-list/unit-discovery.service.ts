@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PaginatorState } from 'primeng/paginator';
 import {
+  catchError,
   debounceTime,
   distinctUntilChanged,
   filter,
   map,
+  of,
   Subject,
   Subscription,
 } from 'rxjs';
@@ -42,6 +44,10 @@ export class UnitDiscoveryService {
   filteredUnits: UnitCardData[] = [];
   totalRecords: number = 0;
   loading: boolean = true;
+  loadFailed = false;
+  reviewedPerFaculty = toSignal(
+    this.unitService.getReviewedPerFaculty().pipe(catchError(() => of(null)))
+  );
 
   /** Emits each time units arrive, once the fields above hold them. */
   loaded$ = new Subject<void>();
@@ -136,8 +142,9 @@ export class UnitDiscoveryService {
     this.fetchPaginatedUnits();
   }
 
-  private fetchPaginatedUnits() {
+  fetchPaginatedUnits() {
     this.loading = true;
+    this.loadFailed = false;
 
     // Only the latest request may win
     this.request?.unsubscribe();
@@ -153,10 +160,9 @@ export class UnitDiscoveryService {
         },
         error: (error: HttpErrorResponse) => {
           // How the backend says that no unit matches
-          if (error.status === 404) {
-            this.filteredUnits = [];
-            this.totalRecords = 0;
-          }
+          this.loadFailed = error.status !== 404;
+          this.filteredUnits = [];
+          this.totalRecords = 0;
           this.loading = false;
         },
       });
@@ -168,24 +174,18 @@ export class UnitDiscoveryService {
 
   /** Saves the filters and fetches the first page of the new search or filters. */
   filterUnits() {
-    localStorage.removeItem('selectedFaculty');
-    localStorage.removeItem('selectedSemesters');
-    localStorage.removeItem('selectedCampuses');
-    if (this.filterData.selectedFaculties)
-      localStorage.setItem(
-        'selectedFaculty',
-        JSON.stringify(this.filterData.selectedFaculties)
-      );
-    if (this.filterData.selectedSemesters)
-      localStorage.setItem(
-        'selectedSemesters',
-        JSON.stringify(this.filterData.selectedSemesters)
-      );
-    if (this.filterData.selectedCampuses)
-      localStorage.setItem(
-        'selectedCampuses',
-        JSON.stringify(this.filterData.selectedCampuses)
-      );
+    localStorage.setItem(
+      'selectedFaculty',
+      JSON.stringify(this.filterData.selectedFaculties)
+    );
+    localStorage.setItem(
+      'selectedSemesters',
+      JSON.stringify(this.filterData.selectedSemesters)
+    );
+    localStorage.setItem(
+      'selectedCampuses',
+      JSON.stringify(this.filterData.selectedCampuses)
+    );
 
     this.filterData.offset = 0;
     this.syncUrl(this.filterData.search);

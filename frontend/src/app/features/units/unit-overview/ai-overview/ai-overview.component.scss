@@ -8,7 +8,6 @@
 
 .ai-overview-highlight {
   position: relative;
-  display: block;
   margin: 0 1rem;
   margin-bottom: 2rem;
   padding: 2px;
@@ -19,10 +18,11 @@
     rgba($primary-color, 0.18) 40%,
     rgba($primary-color, 0.65)
   );
-  background-size: 220% 220%;
-  animation: aiOverviewBorderShift 12s linear infinite;
-  transition: box-shadow 250ms ease;
   box-shadow: 0 0 12px rgba($primary-color, 0.18);
+
+  &::selection {
+    background-color: transparent;
+  }
 }
 
 .ai-overview-card {
@@ -113,14 +113,6 @@
   }
 }
 
-// Accessiblity for reduced motion users, reduce the gradient
-@media (prefers-reduced-motion: reduce) {
-  .ai-overview-highlight {
-    animation: none;
-    background-position: 50% 50%;
-  }
-}
-
 // Responsive design
 @media (max-width: 768px) {
   .ai-overview-card {
@@ -174,19 +166,5 @@
 @media (max-width: 336px) {
   .ai-model-badge {
     display: none;
-  }
-}
-
-@keyframes aiOverviewBorderShift {
-  0% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
   }
 }

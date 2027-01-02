@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, of, switchMap } from 'rxjs';
+import { forkJoin, map, Observable, of } from 'rxjs';
 import { environment } from 'environments/environment';
 import { FilterData, FilteredUnitsResponse } from './unit.model';
 import { UnitMap, UnitMapEdge, UnitMapNode } from './unit-map.model';
@@ -33,6 +33,12 @@ export class GetUnitService {
     return this.http.get<ListedUnit[]>(`${this.urlV2}/units/popular`);
   }
 
+  getReviewedPerFaculty() {
+    return this.http.get<Partial<Record<string, number>>>(
+      `${this.urlV2}/units/reviewed-per-faculty`
+    );
+  }
+
   getUnitsRequiringUnit(unitCode: string): Observable<IUnit[]> {
     return this.http.get<IUnit[]>(
       `${this.urlV2}/units/${unitCode}/required-by`
@@ -44,13 +50,10 @@ export class GetUnitService {
    * edges, and sidebar fields the unit map renders.
    */
   getUnitMap(unitCode: string): Observable<UnitMap> {
-    return this.getByUnitcode(unitCode, false, false).pipe(
-      switchMap((unit) =>
-        this.getUnitsRequiringUnit(unit.unitCode).pipe(
-          map((parents) => this.assembleUnitMap(unit, parents))
-        )
-      )
-    );
+    return forkJoin([
+      this.getByUnitcode(unitCode, false, false),
+      this.getUnitsRequiringUnit(unitCode),
+    ]).pipe(map(([unit, parents]) => this.assembleUnitMap(unit, parents)));
   }
 
   /**

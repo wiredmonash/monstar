@@ -1,8 +1,6 @@
 /node_modules
 /dist
 /coverage
-/scraper
-/scrapers
 package-lock.json
 
 # Generated / data files (not hand-authored)

@@ -1,18 +1,23 @@
-import { CommonModule, UpperCasePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
+  inject,
+  Injector,
   Input,
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
-import { CardModule } from 'primeng/card';
-import { ChipModule } from 'primeng/chip';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { firstSemesterOf, isNewUnit, isTakeTwo } from '../new-unit.helper';
+import { overallRatingOf, starsOf } from '../overall-rating.helper';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
 import { TruncatePipe } from './truncate.pipe';
@@ -20,26 +25,14 @@ import { TruncatePipe } from './truncate.pipe';
 @Component({
   selector: 'app-unit-card',
   standalone: true,
-  imports: [
-    CardModule,
-    UpperCasePipe,
-    TruncatePipe,
-    TooltipModule,
-    CommonModule,
-    ChipModule,
-    TagModule,
-  ],
+  imports: [TruncatePipe, TooltipModule, CommonModule, RouterLink, TagModule],
   templateUrl: './unit-card.component.html',
   styleUrls: ['./unit-card.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitCardComponent implements OnInit, AfterViewInit {
-  Math = Math;
-
   // The approximate height of a single row in the chips rows
   readonly SINGLE_ROW_HEIGHT = 30;
-
-  // Loading state of the card
-  loading: boolean = true;
 
   // This unit's offerings, locations, and teaching periods
   @Input() unit: UnitCardData | undefined;
@@ -77,7 +70,8 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     },
   };
 
-  constructor(private router: Router) {}
+  private cdr = inject(ChangeDetectorRef);
+  private injector = inject(Injector);
 
   /* ---------------------------- Life cycle hooks ---------------------------- */
 
@@ -86,10 +80,15 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Wait for the view to render before checking for overflow
-    requestAnimationFrame(() => {
-      this.checkOverflow();
-    });
+    afterNextRender(
+      {
+        earlyRead: () => this.overflows(),
+        write: (overflows) => {
+          if (overflows) this.hideOverflow();
+        },
+      },
+      { injector: this.injector }
+    );
   }
 
   /* -------------------------- Unit data processing -------------------------- */
@@ -144,42 +143,55 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
     return hiddenPeriods.sort().map(fullPeriodName).join('\n');
   }
 
-  /**
-   * Check Overflow
-   *
-   * Checks if the locations and periods rows are overflowing and sets the
-   * visible locations and periods accordingly.
-   */
-  private checkOverflow(): void {
-    // Check locations row
-    const locationsRowHeight = this.locationsRow.nativeElement.offsetHeight;
-    if (locationsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the shortest location name
-      this.visibleLocations = [this.locations[0]];
+  private overflows(): boolean {
+    const tooHigh = (row: ElementRef<HTMLElement>) =>
+      row.nativeElement.offsetHeight > this.SINGLE_ROW_HEIGHT;
+    this.locationChipsOverflow = tooHigh(this.locationsRow);
+    this.periodChipsOverflow = tooHigh(this.periodsRow);
+    return this.locationChipsOverflow || this.periodChipsOverflow;
+  }
 
-      this.locationChipsOverflow = true;
-    }
-
-    // Check periods row
-    const periodsRowHeight = this.periodsRow.nativeElement.offsetHeight;
-    if (periodsRowHeight > this.SINGLE_ROW_HEIGHT) {
-      // Only show the first two periods
-      this.visiblePeriods = this.teachingPeriods.slice(0, 2);
-
-      this.periodChipsOverflow = true;
-    }
+  private hideOverflow() {
+    this.visibleLocations = this.locations.slice(0, 1);
+    this.visiblePeriods = this.teachingPeriods.slice(0, 2);
+    this.cdr.detectChanges();
   }
 
   /* -------------------------- Basic helper methods -------------------------- */
 
-  onCardClick(): void {
-    this.router.navigate(['/unit', this.unit?.unitCode]);
+  get overall() {
+    return overallRatingOf(this.unit!);
+  }
+
+  get stars(): string[] {
+    return starsOf(this.overall.average);
+  }
+
+  get isNew() {
+    return isNewUnit(this.unit!);
+  }
+
+  get isTakeTwo() {
+    return isTakeTwo(this.unit!);
+  }
+
+  takeTwoText() {
+    const older = this.unit?.tookOver?.from ?? [];
+    const [first, second] = older.map((code) => code.toUpperCase());
+    const others = older.length > 2 ? `${older.length - 1} others` : second;
+    return `Took over from ${first}${others ? ` and ${others}` : ''}`;
+  }
+
+  newUnitText() {
+    const semester = firstSemesterOf(this.offerings);
+    return `New in ${semester ? `semester ${semester}, ` : ''}${this.unit?.newIn}`;
   }
 
   getReviewsText(): string {
-    return this.unit!.reviews.length > 1
-      ? this.unit!.reviews.length + ' reviews'
-      : this.unit!.reviews.length > 0
+    const { count } = this.overall;
+    return count > 1
+      ? count + ' reviews'
+      : count > 0
         ? '1 review'
         : 'No reviews';
   }

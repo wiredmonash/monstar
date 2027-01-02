@@ -1,9 +1,10 @@
 import type { PipelineStage, UpdateQuery } from 'mongoose';
 
+import type { IReview } from '@domains/academics/reviews';
 import type { Id } from '@shared/types';
 
 import Unit from './unit.model';
-import type { IUnit } from './unit.types';
+import type { IUnit, UnitQuery } from './unit.types';
 
 /**
  * Most of a unit's size, and nothing a unit card shows. Listed by what to leave
@@ -13,6 +14,9 @@ import type { IUnit } from './unit.types';
 const NOT_ON_CARDS = {
   description: 0,
   requisites: 0,
+  assessments: 0,
+  elective: 0,
+  conditions: 0,
   aiOverview: 0,
   school: 0,
   academicOrg: 0,
@@ -23,7 +27,30 @@ const NOT_ON_CARDS = {
   'offerings._id': 0,
   'offerings.mode': 0,
   'offerings.name': 0,
+  startsWithSearch: 0,
+  overallRating: 0,
 } as const;
+
+const OURS = { $size: '$reviews' };
+const THEIRS = '$betterHandbookRatings';
+const REVIEW_COUNT = {
+  $cond: [THEIRS, { $add: [OURS, { $size: THEIRS }] }, OURS],
+};
+
+const OVERALL_RATING = {
+  $cond: [
+    THEIRS,
+    {
+      $divide: [
+        {
+          $add: [{ $multiply: ['$avgOverallRating', OURS] }, { $sum: THEIRS }],
+        },
+        REVIEW_COUNT,
+      ],
+    },
+    '$avgOverallRating',
+  ],
+};
 
 class UnitRepository {
   static UNIT_CODE_PATTERN = /^[a-zA-Z]{3}\d{4}$/;
@@ -70,7 +97,8 @@ class UnitRepository {
     query: Record<string, unknown>,
     sortCriteria: Record<string, 1 | -1>,
     skip: number,
-    limit: number
+    limit: number,
+    search: string
   ) {
     const countPipeline: PipelineStage[] = [
       { $match: query },
@@ -81,8 +109,21 @@ class UnitRepository {
       { $match: query },
       {
         $addFields: {
-          reviewCount: { $size: '$reviews' },
-          hasReviews: { $cond: [{ $gt: [{ $size: '$reviews' }, 0] }, 1, 0] },
+          reviewCount: REVIEW_COUNT,
+          ...('overallRating' in sortCriteria && {
+            hasReviews: { $gt: [REVIEW_COUNT, 0] },
+            overallRating: OVERALL_RATING,
+          }),
+          ...(search && {
+            startsWithSearch: {
+              $eq: [
+                {
+                  $indexOfCP: ['$unitCode', { $literal: search.toLowerCase() }],
+                },
+                0,
+              ],
+            },
+          }),
         },
       },
       { $sort: { ...sortCriteria, _id: 1 } },
@@ -106,10 +147,57 @@ class UnitRepository {
    */
   static async findMostReviewedUnits(n: number) {
     return await Unit.aggregate([
-      { $addFields: { reviewCount: { $size: '$reviews' } } },
+      { $addFields: { reviewCount: REVIEW_COUNT } },
       { $sort: { reviewCount: -1 } },
       { $limit: n },
       { $project: NOT_ON_CARDS },
+    ]);
+  }
+
+  static async findElectives() {
+    return await Unit.aggregate([
+      { $match: { elective: { $ne: null }, offerings: { $ne: null } } },
+      {
+        $project: {
+          _id: 0,
+          unitCode: 1,
+          name: 1,
+          level: 1,
+          creditPoints: 1,
+          school: 1,
+          academicOrg: 1,
+          elective: 1,
+          conditions: 1,
+          assessments: 1,
+          'offerings.location': 1,
+          'offerings.period': 1,
+          reviewCount: REVIEW_COUNT,
+          overallRating: OVERALL_RATING,
+        },
+      },
+    ]);
+  }
+
+  static async findNewUnits() {
+    const thisYear = { $gte: new Date().getFullYear() };
+    return await Unit.find(
+      { $or: [{ newIn: thisYear }, { 'tookOver.year': thisYear }] },
+      '-_id unitCode name level school newIn tookOver offerings.location offerings.period'
+    ).lean();
+  }
+
+  static async findWithReviewTexts(unitCodes: string[]) {
+    return await Unit.find({ unitCode: { $in: unitCodes } }, 'unitCode reviews')
+      .populate<{
+        reviews: Pick<IReview, 'description'>[];
+      }>('reviews', 'description')
+      .lean();
+  }
+
+  static async countBySchool(query: UnitQuery) {
+    return await Unit.aggregate<{ _id: string; units: number }>([
+      { $match: query },
+      { $group: { _id: '$school', units: { $sum: 1 } } },
     ]);
   }
 
@@ -157,6 +245,27 @@ class UnitRepository {
       new: true,
       runValidators: true,
     });
+  }
+
+  static async saveBetterHandbookRatings(ratings: Map<string, number[]>) {
+    const { modifiedCount } = await Unit.bulkWrite([
+      {
+        updateMany: {
+          filter: {
+            unitCode: { $nin: [...ratings.keys()] },
+            betterHandbookRatings: { $exists: true },
+          },
+          update: { $unset: { betterHandbookRatings: 1 } },
+        },
+      },
+      ...[...ratings].map(([unitCode, betterHandbookRatings]) => ({
+        updateOne: {
+          filter: { unitCode },
+          update: { $set: { betterHandbookRatings } },
+        },
+      })),
+    ]);
+    return modifiedCount > 0;
   }
 }
 

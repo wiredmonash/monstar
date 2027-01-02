@@ -2,20 +2,18 @@
 <p-toast></p-toast>
 
 @let unit = unitData$ | async;
+@let shownCount = (shownCount$ | async) ?? 0;
 
-<div #unitOverviewContainer class="unit-overview-container">
+<div
+  #unitOverviewContainer
+  class="unit-overview-container"
+  [class.new]="unit && isNewUnit(unit)"
+>
   <div class="left-column">
-    <p-scrollPanel
-      styleClass="left-column-scroll"
-      [style]="{ width: '100%', height: '100%' }"
-    >
+    <div class="scroll-area">
       <!-- Unit review header -->
       @if (unit) {
-        <app-unit-review-header
-          [unit]="unit"
-          (sortBy)="setSort($event)"
-          (reviewAdded)="onAddReview($event)"
-        />
+        <app-unit-review-header [unit]="unit" (sortBy)="setSort($event)" />
       }
 
       <br /><br />
@@ -26,29 +24,27 @@
       }
 
       <br /><br />
-    </p-scrollPanel>
+    </div>
   </div>
   <div class="right-column">
-    <p-scrollPanel
-      styleClass="reviews-scroll"
-      [style]="{ width: '100%', height: '100%' }"
-    >
+    <div class="scroll-area">
       <!-- Show all the reviews  -->
       @if (unit) {
         <!-- Review cards -->
-        <div class="reviews-container">
-          @for (review of unit.reviews; track review._id) {
+        <div #reviews class="reviews-container" tabindex="-1">
+          @for (review of unit.reviews.slice(0, shownCount); track review._id) {
             <app-review-card
               [unit]="unit"
               [review]="review"
               (reviewDeleted)="onDeleteReview($event)"
-              (reviewEdited)="onEditReview($event)"
             />
           }
         </div>
 
+        <app-better-handbook-reviews [unitCode]="unit.unitCode" />
+
         <!-- Show end of reviews message  -->
-        @if (unit.reviews.length > 0) {
+        @if (overallRatingOf(unit).count > 0) {
           <h3
             class="text-center prevent-select"
             [style]="{ color: 'var(--text-color)', 'margin-top': '5rem' }"
@@ -61,6 +57,16 @@
           >
             Have you done this unit? You should write a review!
           </h4>
+        } @else if (isNewUnit(unit)) {
+          <div class="first-review">
+            <h2>The first review cuts the ribbon</h2>
+            <p>
+              This unit is new in {{ unit.newIn }}. Once you've taken it, tell
+              others how it was.
+            </p>
+          </div>
+        } @else if (unit.tookOver) {
+          <app-take-two [unit]="unit" [older]="unit.tookOver.from" />
         }
         <!-- Show no reviews message if there are no reviews -->
         @else {
@@ -91,30 +97,19 @@
       } @else {
         <!-- Show review card skeletons if reviews are still loading -->
         <div class="reviews-skeleton-container mt-5">
-          @if (!unit) {
-            @for (i of [1, 2, 3]; track $index) {
-              <p-skeleton
-                width="1057.52px"
-                height="204.4px"
-                borderRadius="20px"
-                [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
-              />
-            }
-          } @else {
-            @for (i of [].constructor(20); track $index) {
-              <p-skeleton
-                width="1057.52px"
-                height="204.4px"
-                borderRadius="20px"
-                [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
-              />
-            }
+          @for (i of [1, 2, 3]; track $index) {
+            <p-skeleton
+              width="1057.52px"
+              height="204.4px"
+              borderRadius="20px"
+              [style]="{ 'margin-top': '20px', 'margin-bottom': '20px' }"
+            />
           }
         </div>
       }
 
       <!-- Spacer at the bottom -->
       <div class="spacer" style="height: 3rem"></div>
-    </p-scrollPanel>
+    </div>
   </div>
 </div>

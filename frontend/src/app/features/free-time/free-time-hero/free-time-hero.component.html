@@ -1,0 +1,18 @@
+<div>
+  <h1>When are you <span>free?</span></h1>
+  <ng-content />
+  <p class="locked">
+    <i class="pi pi-lock" aria-hidden="true"></i>
+    <span
+      >{{ locked() ? 'They' : 'Your friends' }} only see when you're busy. Never
+      which class, never where.</span
+    >
+  </p>
+</div>
+
+<div class="picture" [class.shut]="locked()" aria-hidden="true">
+  <app-group-week [week]="week" [names]="names()" />
+  @if (locked()) {
+    <p>Opens when you've added yours</p>
+  }
+</div>
