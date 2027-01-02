@@ -57,6 +57,52 @@ describe('UnitCardComponent', () => {
     expect(card.textContent).toContain('4 reviews');
   });
 
+  it('ties a ribbon around a new unit until someone reviews it', () => {
+    const newIn = new Date().getFullYear();
+    const [fresh, reviewed, winter] = draw(
+      unit({ newIn, reviews: [], avgOverallRating: 0 }),
+      unit({ newIn }),
+      unit({
+        newIn,
+        reviews: [],
+        offerings: [{ location: 'Prato', period: 'Winter semester' }],
+      })
+    );
+    const text = (card: HTMLElement) =>
+      card.querySelector('.reviews')!.textContent!.trim();
+
+    expect(fresh.querySelector('.new')).not.toBeNull();
+    expect(fresh.querySelector('.stars')).toBeNull();
+    expect(text(fresh)).toBe(`New in semester 1, ${newIn}`);
+    expect(text(winter)).toBe(`New in ${newIn}`);
+
+    expect(reviewed.querySelector('.new')).toBeNull();
+    expect(text(reviewed)).toBe('2 reviews');
+  });
+
+  it('names the older units that a unit took over from', () => {
+    const year = new Date().getFullYear();
+    const takeTwo = (...from: string[]) =>
+      unit({ reviews: [], tookOver: { year, from } });
+    const [one, two, three, lastYear] = draw(
+      takeTwo('fit2004'),
+      takeTwo('fit2004', 'fit2085'),
+      takeTwo('fit1008', 'fit1054', 'fit2085'),
+      unit({ reviews: [], tookOver: { year: year - 1, from: ['fit2004'] } })
+    );
+    const text = (card: HTMLElement) =>
+      card.querySelector('.reviews')!.textContent!.trim();
+
+    expect(text(one)).toBe('Took over from FIT2004');
+    expect(text(two)).toBe('Took over from FIT2004 and FIT2085');
+    expect(text(three)).toBe('Took over from FIT1008 and 2 others');
+    expect(one.querySelector('.take-two')).not.toBeNull();
+    expect(one.querySelector('.stars')).toBeNull();
+
+    expect(text(lastYear)).toBe('No reviews');
+    expect(lastYear.querySelector('.take-two')).toBeNull();
+  });
+
   it('cuts only the rows that do not fit, before the card is seen', () => {
     const places = [
       'Clayton',

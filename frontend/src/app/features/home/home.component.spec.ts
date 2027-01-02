@@ -7,6 +7,7 @@ import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { PLACES } from '@features/jobs/places';
 import { GetUnitService } from '@features/units/get-unit.service';
+import { NewUnitPostersComponent } from '@features/units/new-units/new-unit-posters/new-unit-posters.component';
 import { UnitCardComponent } from '@features/units/unit-card/unit-card.component';
 import { IUnit } from '@features/units/unit.schema';
 import { defer, Observable, of, throwError } from 'rxjs';
@@ -38,6 +39,7 @@ describe('HomeComponent popular units', () => {
           FaqComponent,
           GradeStairsComponent,
           HeroComponent,
+          NewUnitPostersComponent,
           SponsorsComponent,
           UnitCardComponent,
         ],

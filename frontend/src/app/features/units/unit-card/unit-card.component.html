@@ -1,4 +1,8 @@
-<div class="card-container">
+<div
+  class="card-container"
+  [class.new]="unit && isNew"
+  [class.take-two]="unit && isTakeTwo"
+>
   @if (unit) {
     <!-- === Unit Card === -->
     <a class="hover-card" [routerLink]="['/unit', unit.unitCode]">
@@ -11,15 +15,19 @@
                   {{ unit.unitCode ? (unit.unitCode | uppercase) : 'N/A' }}
                 </p>
 
-                <div
-                  class="stars"
-                  role="img"
-                  [attr.aria-label]="overall.average.toFixed(1) + ' / 5'"
-                >
-                  @for (star of stars; track $index) {
-                    <i class="bi bi-{{ star }}"></i>
-                  }
-                </div>
+                @if (isTakeTwo) {
+                  <b class="take">Take 2</b>
+                } @else if (!isNew) {
+                  <div
+                    class="stars"
+                    role="img"
+                    [attr.aria-label]="overall.average.toFixed(1) + ' / 5'"
+                  >
+                    @for (star of stars; track $index) {
+                      <i class="bi bi-{{ star }}"></i>
+                    }
+                  </div>
+                }
               </div>
 
               <p
@@ -30,7 +38,15 @@
                 {{ unit.name || 'No Title' | truncate: 60 }}
               </p>
 
-              <p class="reviews">{{ getReviewsText() }}</p>
+              <p class="reviews">
+                {{
+                  isNew
+                    ? newUnitText()
+                    : isTakeTwo
+                      ? takeTwoText()
+                      : getReviewsText()
+                }}
+              </p>
             </div>
 
             <div class="chips-tags">

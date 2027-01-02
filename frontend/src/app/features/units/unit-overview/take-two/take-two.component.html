@@ -1,0 +1,56 @@
+@let isOne = older().length === 1;
+<dl>
+  <div>
+    <dt>Take 1</dt>
+    @for (take of takes(); track take.code) {
+      <dd [class.one-of-several]="!isOne">
+        <a [routerLink]="['/unit', take.code]">{{ take.code | uppercase }}</a>
+        @if (isOne) {
+          <p>{{ take.name }}</p>
+        }
+        @if (take.overall; as overall) {
+          <span>
+            @if (overall.count) {
+              <span class="stars" aria-hidden="true">
+                @for (star of starsOf(overall.average); track $index) {
+                  <i class="bi bi-{{ star }}"></i>
+                }
+              </span>
+              {{ overall.average | number: '1.1-1' }} from {{ overall.count }}
+              {{ overall.count === 1 ? 'review' : 'reviews' }}
+            } @else {
+              No reviews
+            }
+          </span>
+        }
+      </dd>
+    }
+  </div>
+  <div>
+    <dt>Take 2</dt>
+    <dd>
+      <b>{{ unit().unitCode | uppercase }}</b>
+      <p>{{ unit().name }}</p>
+      <span>No reviews yet</span>
+    </dd>
+  </div>
+</dl>
+
+<h2>{{ title() }}</h2>
+@if (olderUnits().length) {
+  @let reviews = reviewCount() === 1 ? 'review' : 'reviews';
+  <p>
+    @if (!reviewCount()) {
+      Nobody has reviewed {{ isOne ? 'either' : 'any' }} of them yet.
+    } @else {
+      Nobody has reviewed it yet, but
+      {{ isOne ? (older()[0] | uppercase) + ' has' : 'the older units have' }}
+      {{ reviewCount() }} {{ reviews }}.
+    }
+  </p>
+  @if (isOne && reviewCount()) {
+    <a class="read" [routerLink]="['/unit', older()[0]]">
+      Read the {{ reviews }} of {{ older()[0] | uppercase }}
+    </a>
+  }
+}

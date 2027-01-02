@@ -1,4 +1,5 @@
 @import 'variables';
+@import './first-review.mixins';
 
 :host {
   background-color: $bg-dark-color;
@@ -182,4 +183,25 @@
   align-items: center;
   height: 100%;
   margin-bottom: 40px;
+}
+
+.new {
+  position: relative;
+
+  @media (min-width: 1414px) {
+    height: auto;
+    min-height: calc(100vh - #{$navbar-height});
+  }
+}
+
+.first-review {
+  @include first-review;
+
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem 0 4rem;
+
+  @media (min-width: 1414px) {
+    padding-top: 21rem;
+  }
 }
