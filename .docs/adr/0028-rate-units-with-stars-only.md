@@ -13,7 +13,7 @@ Most units have few reviews or none. A review asks seven questions, and of the 1
 
 ## Decision
 
-A student taps their stars on the unit's page, half stars included, and MonSTAR saves them at once. We call that a quick rating.
+A student taps their stars on the unit's page or in the list on their own profile, half stars included, and MonSTAR saves them at once. We call that a quick rating. The list has the finished units from their grade calculator, and a search adds any other.
 
 - **One rating:** a review rates enjoyment, simplicity and usefulness, and we work out the overall rating from those. A quick rating is only the overall one, because three rows of stars aren't quick.
 - **It counts:** a unit's overall rating is the average of its reviews and quick ratings. The unit says "6 ratings, 2 reviews".
