@@ -1,13 +1,13 @@
 @import 'variables';
 
 $ink: #1c1822;
-$oldest-year: #7fd8ec;
+$colours: #7fd8ec, #cfa8ff, $primary-color, #ffd45c, #ffb199;
 $wide: 60rem;
 $star: 1.9rem;
 
 :host {
   display: block;
-  box-shadow: 0 8rem $oldest-year;
+  box-shadow: 0 10rem nth($colours, 1);
   font-family: $poppins;
 }
 
@@ -21,9 +21,10 @@ ul {
 }
 
 .year {
-  --colour: #{$oldest-year};
   --side: max(50px, 50% - 35.875rem);
 
+  position: relative;
+  z-index: 0;
   container-type: inline-size;
   padding: 2.4rem var(--side) 3.4rem;
   background: var(--colour);
@@ -35,20 +36,11 @@ ul {
     padding-block: 1.6rem 2.4rem;
   }
 
-  &:nth-last-of-type(5n + 2) {
-    --colour: #cfa8ff;
-  }
-
-  &:nth-last-of-type(5n + 3) {
-    --colour: #{$primary-color};
-  }
-
-  &:nth-last-of-type(5n + 4) {
-    --colour: #ffd45c;
-  }
-
-  &:nth-last-of-type(5n) {
-    --colour: #ffb199;
+  @for $place from 1 through length($colours) {
+    &:nth-last-of-type(#{length($colours)}n + #{$place}) {
+      --colour: #{nth($colours, $place)};
+      --next: #{nth($colours, $place % length($colours) + 1)};
+    }
   }
 }
 
@@ -88,15 +80,38 @@ h2 {
   }
 }
 
-img {
-  width: min(11.5rem, 29cqi);
-  height: auto;
-  margin: -4rem 0 -6rem auto;
-  transform: rotate(5deg);
+.roller {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: max(0.75rem, 50% - 42.875rem);
+  width: min(9.6rem, 33.5cqi);
+  height: min(18.6rem, 6.4rem + 29cqi);
+  fill: var(--next);
+  stroke: $ink;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 
   @container (min-width: #{$wide}) {
-    width: min(11.5rem, 16.4cqi);
+    height: auto;
   }
+
+  @media (min-width: 87.5em) {
+    width: 11.5rem;
+  }
+}
+
+.light {
+  fill: white;
+  stroke: none;
+  opacity: 0.5;
+}
+
+.shade {
+  stroke: none;
+  mix-blend-mode: multiply;
+  opacity: 0.65;
 }
 
 .month {
