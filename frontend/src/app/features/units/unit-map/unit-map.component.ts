@@ -18,7 +18,7 @@ import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
-import { Subject } from 'rxjs';
+import { delay, Subject } from 'rxjs';
 import { UnitMapEdge, UnitMapNode } from '../unit-map.model';
 import { IUnit } from '../unit.schema';
 import { GetUnitService } from '../get-unit.service';
@@ -99,11 +99,11 @@ export class UnitMapComponent implements OnInit, OnDestroy {
    */
   fetchAndBuildUnitGraph() {
     // Get the current unit's unitcode from the url
-    const unitCode = this.router.url.split('/')[2];
+    const unitCode = this.router.url.split(/[/?#]/)[2];
 
     this.getUnitService
       .getUnitMap(unitCode)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(delay(0), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (unitMap) => {
           this.unit = unitMap.unit;

@@ -1,0 +1,139 @@
+@import '../free-time.mixins';
+
+$day: 3.4rem;
+$names: 3.3rem;
+$narrow-day: 3rem;
+$narrow-names: 2.8rem;
+
+:host {
+  display: grid;
+  gap: 0.65rem;
+  container-type: inline-size;
+}
+
+.axis {
+  @include hour-axis;
+  margin: 0 0 -0.65rem ($day + $names);
+}
+
+section {
+  display: grid;
+  grid-template-columns: $day $names minmax(0, 1fr);
+}
+
+h3 {
+  align-self: center;
+  margin: 0;
+  font: 600 1rem/1.35 $poppins;
+}
+
+h3 small {
+  display: block;
+  color: $quiet;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.name {
+  @include day-name;
+  display: inline-block;
+}
+
+ul {
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin: 0;
+  padding: 0.3rem 0.4rem 0.3rem 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  align-self: center;
+  overflow: hidden;
+  color: $quiet;
+  font-size: 0.78rem;
+  line-height: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  @include day-track(10);
+  display: grid;
+  grid-auto-rows: 1fr;
+  min-height: 3.5rem;
+  padding: 0.3rem 0;
+}
+
+.lane {
+  position: relative;
+  min-height: 1.15rem;
+
+  i {
+    position: absolute;
+    top: calc(50% - 4.5px);
+    height: 9px;
+    border-radius: 5px;
+    background: #807a89;
+  }
+
+  span {
+    padding-left: 0.6rem;
+    color: $quiet;
+    font-size: 0.78rem;
+    line-height: 1.15rem;
+  }
+}
+
+.free,
+.most {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 11px;
+}
+
+.free {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: $yellow;
+  color: $ink;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  text-align: center;
+  container-type: inline-size;
+
+  > span {
+    font-size: clamp(0.72rem, 28cqw, 1.3rem);
+  }
+}
+
+.most {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba($yellow, 0.42) 0 2px,
+      transparent 2px 7px
+    ),
+    #2f2c2a;
+}
+
+.without {
+  grid-column: 3;
+  margin: 0.2rem 0 0;
+  color: $yellow;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@container (max-width: 30rem) {
+  section {
+    grid-template-columns: $narrow-day $narrow-names minmax(0, 1fr);
+  }
+
+  .axis {
+    margin-left: $narrow-day + $narrow-names;
+  }
+}

@@ -2,31 +2,29 @@ import mongoose from 'mongoose';
 
 import type { Id } from '@shared/types';
 
-import Grades from './grades.model';
+import type { SaveModel } from './save.types';
 
 const DUPLICATE_KEY = 11000;
 
-class GradesRepository {
-  static async find(userId: Id) {
-    const save = await Grades.findById(userId).lean();
+class SaveRepository {
+  constructor(private readonly Save: SaveModel) {}
+
+  async find(userId: Id) {
+    const save = await this.Save.findById(userId).lean();
     return save
       ? { version: save.version, data: save.data }
       : { version: 0, data: null };
   }
 
-  static async replace(
-    userId: Id,
-    version: number,
-    data: unknown
-  ): Promise<boolean> {
-    const next = new Grades({
+  async replace(userId: Id, version: number, data: unknown): Promise<boolean> {
+    const next = new this.Save({
       _id: userId,
       version: version + 1,
       data,
     });
     await next.validate();
     if (version > 0) {
-      const { matchedCount } = await Grades.replaceOne(
+      const { matchedCount } = await this.Save.replaceOne(
         { _id: userId, version },
         next.toObject()
       );
@@ -45,9 +43,9 @@ class GradesRepository {
     }
   }
 
-  static async remove(userId: Id) {
-    await Grades.deleteOne({ _id: userId });
+  async remove(userId: Id) {
+    await this.Save.deleteOne({ _id: userId });
   }
 }
 
-export default GradesRepository;
+export default SaveRepository;

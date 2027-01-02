@@ -85,7 +85,7 @@ describe('GetUnitService', () => {
   });
 
   describe('getUnitMap', () => {
-    // Reads a unit then its required-by units, and returns the assembled map.
+    // Reads a unit and its required-by units, and returns the assembled map.
     function buildMap(unit: IUnit, parents: Partial<IUnit>[]): UnitMap {
       let result: UnitMap | undefined;
       service.getUnitMap('fit2004').subscribe((res) => (result = res));
@@ -95,6 +95,16 @@ describe('GetUnitService', () => {
 
       return result!;
     }
+
+    it('asks for the unit and its required-by units at the same time', () => {
+      service.getUnitMap('fit2004').subscribe();
+
+      const asked = httpMock.match(() => true).map((r) => r.request.url);
+      expect(asked).toEqual([
+        `${apiV2}/units/fit2004`,
+        `${apiV2}/units/fit2004/required-by`,
+      ]);
+    });
 
     it('builds only the current node for a unit with no requisites and no parents', () => {
       const result = buildMap(makeUnit({ requisites: null as never }), []);

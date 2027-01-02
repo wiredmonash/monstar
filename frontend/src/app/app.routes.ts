@@ -86,10 +86,13 @@ export const routes: Routes = [
         ]
       ),
     resolve: {
-      robots: () =>
+      pictures: () =>
         loadPageAssets([
           'emotes/emote-default-640.webp',
           'emotes/emote-cool-448.webp',
+          'art/ice-cream.svg',
+          'art/kettlebell.svg',
+          'art/pocket-tool.svg',
         ]),
     },
     data: { hideFooter: true },
@@ -134,6 +137,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'free-time',
+    title: 'Free time | MonSTAR',
+    loadChildren: () =>
+      Promise.all([
+        import('@features/free-time/free-time.component'),
+        import('@features/free-time/my-groups/my-groups.component'),
+        import('@features/free-time/change-timetable/change-timetable.component'),
+        import('@features/free-time/group/group.component'),
+      ]).then(([page, groups, timetable, group]) => [
+        {
+          path: '',
+          component: page.FreeTimeComponent,
+          children: [
+            {
+              path: '',
+              component: groups.MyGroupsComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: 'timetable',
+              component: timetable.ChangeTimetableComponent,
+              canActivate: [authGuard],
+            },
+            {
+              path: ':groupId',
+              component: group.GroupComponent,
+              canActivate: [authGuard],
+              data: { openToVisitors: true },
+            },
+          ],
+        },
+      ]),
+  },
+  {
     path: 'about',
     title: 'Contributions | MonSTAR',
     loadComponent: () =>
@@ -148,7 +185,7 @@ export const routes: Routes = [
       import('@features/info/changelog/changelog.component').then((m) => [
         { path: '', component: m.ChangelogComponent },
       ]),
-    resolve: { robot: () => loadPageAssets(['emotes/emote-cool-256.webp']) },
+    resolve: { fonts: () => loadPageAssets([]) },
   },
 
   // 404 Not Found for all other routes

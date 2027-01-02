@@ -1,7 +1,7 @@
 @import 'variables';
 
 $night: #1f1638;
-$robots-height: calc(min(38rem, 92%) * 0.1875);
+$leftovers-height: calc(min(42rem, 96%) * 0.2336);
 
 :host {
   position: relative;
@@ -13,8 +13,8 @@ $robots-height: calc(min(38rem, 92%) * 0.1875);
   align-content: start;
   align-items: end;
   gap: 2rem 0.6rem;
-  margin-bottom: calc(-1 * #{$robots-height});
-  padding: 1.8rem 1rem calc(#{$robots-height} + 2rem);
+  margin-bottom: calc(-1 * #{$leftovers-height});
+  padding: 1.8rem 1rem calc(#{$leftovers-height} + 2rem);
   overflow: hidden;
   background: linear-gradient(#150f26, $night 62%, #3a2358 92%, #58306f);
   color: #cfc6e2;
