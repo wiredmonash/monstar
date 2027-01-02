@@ -159,7 +159,7 @@ export class GradesComponent implements DoCheck, OnDestroy {
   protected readonly profileToRate = computed(() => {
     const user = this.user();
     return user && isStudent(user) && this.split().done.length > 0
-      ? `/user/${user.username}`
+      ? ['/user', user.username]
       : null;
   });
   protected readonly wam = computed(() => wam(this.split().done));
