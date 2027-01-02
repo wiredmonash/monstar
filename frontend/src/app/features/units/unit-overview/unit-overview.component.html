@@ -13,7 +13,11 @@
     <div class="scroll-area">
       <!-- Unit review header -->
       @if (unit) {
-        <app-unit-review-header [unit]="unit" (sortBy)="setSort($event)" />
+        <app-unit-review-header
+          [unit]="unit"
+          (sortBy)="setSort($event)"
+          (rated)="quickRatings$.next($event)"
+        />
       }
 
       <br /><br />
@@ -44,7 +48,7 @@
         <app-better-handbook-reviews [unitCode]="unit.unitCode" />
 
         <!-- Show end of reviews message  -->
-        @if (overallRatingOf(unit).count > 0) {
+        @if (overallRatingOf(unit).reviewCount > 0) {
           <h3
             class="text-center prevent-select"
             [style]="{ color: 'var(--text-color)', 'margin-top': '5rem' }"

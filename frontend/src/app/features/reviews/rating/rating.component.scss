@@ -18,7 +18,7 @@ input {
 .stars {
   display: flex;
   border-radius: 14px;
-  font-size: min(15.5vw, 5.5rem);
+  font-size: var(--star-size, min(15.5vw, 5.5rem));
   line-height: 1;
   cursor: pointer;
   user-select: none;

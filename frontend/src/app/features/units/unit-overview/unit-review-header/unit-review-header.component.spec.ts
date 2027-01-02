@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
+import { ReviewService } from '@features/reviews/review.service';
 import { UserService } from '@features/users/user.service';
-import { of } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { BehaviorSubject, of } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
 import { IUnitDeeplyPopulated } from '../../unit.schema';
 import { UnitReviewHeaderComponent } from './unit-review-header.component';
@@ -11,6 +13,7 @@ const YEAR = new Date().getFullYear();
 
 describe('UnitReviewHeaderComponent', () => {
   let fixture: ComponentFixture<UnitReviewHeaderComponent>;
+  let user$: BehaviorSubject<{ _id: string; email: string } | null>;
   let sorts: string[];
 
   const settle = async () => {
@@ -42,11 +45,21 @@ describe('UnitReviewHeaderComponent', () => {
   };
 
   beforeEach(async () => {
+    user$ = new BehaviorSubject<{ _id: string; email: string } | null>(null);
     TestBed.configureTestingModule({
       imports: [UnitReviewHeaderComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { currentUser$: of(null) } },
+        {
+          provide: UserService,
+          useValue: {
+            currentUser$: user$,
+            sessionAnswered$: of(true),
+            confirmedAccount$: of(null),
+          },
+        },
+        { provide: ReviewService, useValue: {} },
+        MessageService,
         { provide: GetUnitService, useValue: { hasMapData: () => of(true) } },
       ],
     });
@@ -195,6 +208,28 @@ describe('UnitReviewHeaderComponent', () => {
 
     expect(await show({ tookOver, reviews: [] })).toEqual([]);
     expect(page.querySelector('.overall-rating, .detailed-ratings')).toBeNull();
+  });
+
+  it('asks for stars, but not staff or whoever reviewed the unit', async () => {
+    const asks = async (_id: string, email: string) => {
+      user$.next({ _id, email });
+      await settle();
+      return !!fixture.nativeElement.querySelector('app-quick-rating');
+    };
+    const unit = {
+      ...fixture.componentInstance.unit,
+      reviews: [{ author: { _id: 'u1' } }, { author: null }],
+    };
+    fixture.componentRef.setInput('unit', unit);
+
+    expect(await asks('u1', 'abcd0001@student.monash.edu')).toBeFalse();
+    expect(await asks('u2', 'abcd0002@student.monash.edu')).toBeTrue();
+    expect(await asks('u3', 'first.last@monash.edu')).toBeFalse();
+    user$.next(null);
+    await settle();
+    expect(
+      fixture.nativeElement.querySelector('app-quick-rating')
+    ).not.toBeNull();
   });
 
   it('keeps the order when the selected option is picked again', async () => {

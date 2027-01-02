@@ -22,7 +22,8 @@ import { GetUnitService } from '../../get-unit.service';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
 import { firstSemesterOf, isNewUnit } from '../../new-unit.helper';
-import { overallRatingOf } from '../../overall-rating.helper';
+import { countText, overallRatingOf } from '../../overall-rating.helper';
+import { QuickRatingComponent } from '../quick-rating/quick-rating.component';
 
 @Component({
   selector: 'app-unit-review-header',
@@ -36,12 +37,14 @@ import { overallRatingOf } from '../../overall-rating.helper';
     RippleModule,
     RouterLink,
     DropdownComponent,
+    QuickRatingComponent,
   ],
   templateUrl: './unit-review-header.component.html',
   styleUrls: ['./unit-review-header.component.scss'],
 })
 export class UnitReviewHeaderComponent implements OnChanges {
   Math = Math;
+  protected readonly countText = countText;
   protected readonly overallRatingOf = overallRatingOf;
   protected readonly isNewUnit = isNewUnit;
   protected readonly firstSemesterOf = firstSemesterOf;
@@ -58,6 +61,7 @@ export class UnitReviewHeaderComponent implements OnChanges {
   }
 
   @Output() sortBy = new EventEmitter<string>();
+  @Output() rated = new EventEmitter<number[]>();
 
   isUnitMapButtonEnabled: boolean = true;
 
@@ -88,13 +92,17 @@ export class UnitReviewHeaderComponent implements OnChanges {
       const state: {
         user: IUser | null;
         hasReviewed: boolean;
+        canRate: boolean;
       } = {
         user: null,
         hasReviewed: false,
+        canRate: true,
       };
       if (!user) return state;
 
       state.hasReviewed = unit.reviews.some((r) => r.author?._id === user._id);
+      state.canRate =
+        !state.hasReviewed && user.email.endsWith('@student.monash.edu');
       state.user = user;
 
       return state;
@@ -122,8 +130,7 @@ export class UnitReviewHeaderComponent implements OnChanges {
   }
 
   protected detailedRating(average: number) {
-    const { reviews, betterHandbookRatings } = this.unit;
-    return betterHandbookRatings?.length && !reviews.length
+    return overallRatingOf(this.unit).count && !this.unit.reviews.length
       ? '–'
       : average.toFixed(1);
   }

@@ -1,4 +1,11 @@
-import { Component, input, model, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 @Component({
   selector: 'app-rating',
@@ -8,9 +15,15 @@ import { Component, input, model, signal } from '@angular/core';
 })
 export class RatingComponent {
   label = input.required<string>();
+  hasText = input(true);
   rating = model(0);
 
   hovered = signal(0);
+  private range = viewChild.required<ElementRef<HTMLElement>>('range');
+
+  focus() {
+    this.range().nativeElement.focus({ preventScroll: true });
+  }
 
   starType(star: number) {
     const rating = this.hovered() || this.rating();

@@ -21,10 +21,12 @@
     <i class="bi {{ starType(star) }}"></i>
   }
 </span>
-<p aria-hidden="true">
-  @if (rating()) {
-    <b>{{ rating() }}</b> out of 5
-  } @else {
-    Half stars count too
-  }
-</p>
+@if (hasText()) {
+  <p aria-hidden="true">
+    @if (rating()) {
+      <b>{{ rating() }}</b> out of 5
+    } @else {
+      Half stars count too
+    }
+  </p>
+}

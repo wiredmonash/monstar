@@ -57,6 +57,18 @@ export class ReviewService {
     });
   }
 
+  saveQuickRating(unitCode: string, stars: number): Observable<number[]> {
+    return this.http
+      .put<{
+        quickRatings: number[];
+      }>(
+        `${this.url}/${unitCode}/quick-rating`,
+        { stars },
+        { withCredentials: true }
+      )
+      .pipe(map(({ quickRatings }) => quickRatings));
+  }
+
   toggleReaction(
     reviewId: string,
     reactionType: 'like' | 'dislike'

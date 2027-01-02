@@ -63,17 +63,15 @@
               </ng-container>
             </div>
             <p class="review-count">
-              <ng-container *ngIf="overall.count > 1; else oneOrNone">
-                {{ overall.count }} reviews
-              </ng-container>
-              <ng-template #oneOrNone>
-                <ng-container *ngIf="overall.count === 1; else noReviews">
-                  1 review
-                </ng-container>
-                <ng-template #noReviews>No reviews</ng-template>
-              </ng-template>
+              {{ countText(overall.count, overall.reviewCount) }}
             </p>
           </div>
+        }
+        @if (state.canRate) {
+          <app-quick-rating
+            [unitCode]="unit.unitCode"
+            (rated)="rated.emit($event)"
+          />
         }
       </div>
 

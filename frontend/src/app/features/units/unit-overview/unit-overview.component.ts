@@ -35,6 +35,7 @@ import {
   scan,
   shareReplay,
   startWith,
+  Subject,
   switchMap,
   takeWhile,
   tap,
@@ -98,6 +99,7 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private refreshReviews$ = new BehaviorSubject<void>(undefined);
   private sortCriteria$ = new BehaviorSubject<string>('most-likes');
+  protected quickRatings$ = new Subject<number[]>();
 
   private unitCode$: Observable<string | null> = this.route.paramMap.pipe(
     map((params) => params.get('unitcode'))
@@ -122,6 +124,12 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
             this.resetScrollPosition();
             this.updateContainerHeight();
           }),
+          switchMap((unit) =>
+            this.quickRatings$.pipe(
+              startWith(unit.quickRatings),
+              map((quickRatings) => ({ ...unit, quickRatings }))
+            )
+          ),
           catchError((error: HttpErrorResponse) => {
             if (error.status === 404) {
               // Shows the 404 page without changing the address

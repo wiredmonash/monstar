@@ -406,7 +406,10 @@ export class ReviewFormComponent implements OnInit {
     request.subscribe({
       next: (id) => {
         dropDraft(draftKey);
-        if (!reviewId) this.userService.addReview(id);
+        if (!reviewId) {
+          this.userService.addReview(id);
+          this.userService.setQuickRating(this.unitCode, 0);
+        }
         this.messageService.add(
           reviewId
             ? {
