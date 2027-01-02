@@ -1,0 +1,38 @@
+<div>
+  <h2>You're all free.<br />Bring snacks.</h2>
+  <p>
+    Make a group and send your friends one link. You all see when everyone's
+    free.
+  </p>
+  <a
+    pButton
+    routerLink="/free-time"
+    label="Make a group"
+    icon="pi pi-clock"
+    [rounded]="true"
+    [raised]="true"
+  ></a>
+  @if (!user()) {
+    <small>
+      <i class="pi pi-lock" aria-hidden="true"></i>
+      Needs a Monash sign-in.
+    </small>
+  }
+  <small>Friends see when you're busy, never which class or where.</small>
+</div>
+
+<picture>
+  <source
+    media="(max-width: 48em)"
+    srcset="art/picnic-rug-phone.svg"
+    width="372"
+    height="244"
+  />
+  <img
+    loading="lazy"
+    src="art/picnic-rug.svg"
+    width="716"
+    height="445"
+    alt="A week on a picnic rug. Everyone is free on Tuesday from 12 to 1, Wednesday from 2 to 4, Thursday from 10 to 12 and Friday from 1 to 6."
+  />
+</picture>

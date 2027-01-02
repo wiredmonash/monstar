@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { PicnicRugComponent } from '@features/free-time/picnic-rug/picnic-rug.component';
 import { GradeStairsComponent } from '@features/grades/grade-stairs/grade-stairs.component';
 import { KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { PLACES } from '@features/jobs/places';
@@ -33,6 +34,7 @@ describe('HomeComponent popular units', () => {
     TestBed.overrideComponent(HomeComponent, {
       remove: {
         imports: [
+          PicnicRugComponent,
           FaqComponent,
           GradeStairsComponent,
           HeroComponent,
