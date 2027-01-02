@@ -83,6 +83,9 @@ export class UserProfileComponent {
       )
     ),
     this.refreshReviews$,
+    this.userService.sessionAnswered$.pipe(
+      first((answered) => answered !== undefined)
+    ),
   ]).pipe(
     map(([params, currUser, _]) => [params, currUser] as const),
     switchMap(([params, currUser]) => {

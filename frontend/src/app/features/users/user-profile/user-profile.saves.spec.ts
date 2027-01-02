@@ -24,7 +24,11 @@ describe('UserProfileComponent and unsaved marks', () => {
         logout: of({ message: '' }),
         deleteAccount: of({ message: '' }),
       },
-      { currentUser$: of(null), currentUserValue: null }
+      {
+        currentUser$: of(null),
+        currentUserValue: null,
+        sessionAnswered$: of(true),
+      }
     );
     const messages = jasmine.createSpyObj('MessageService', ['add']);
     const navigate = jasmine.createSpy('navigate');
@@ -140,6 +144,7 @@ describe('UserProfileComponent logout button', () => {
           useValue: {
             currentUser$: of(ann),
             currentUserValue: ann,
+            sessionAnswered$: of(true),
             getId: () => ann._id,
             logout: () => loggedOut,
           },

@@ -13,7 +13,6 @@ import {
   withNavigationErrorHandler,
   withPreloading,
 } from '@angular/router';
-import { catchError, of } from 'rxjs';
 import { routes } from './app.routes';
 import { authInterceptor } from '@features/users/auth.interceptor';
 import { csrfInterceptor } from '@shared/csrf.interceptor';
@@ -21,10 +20,7 @@ import { navigationErrorHandler } from '@shared/navigation-error.handler';
 import { UserService } from '@features/users/user.service';
 
 function initializeAuth(userService: UserService) {
-  return () =>
-    userService.validateSession().pipe(
-      catchError(() => of(null)) // Silently fail if not logged in
-    );
+  return () => userService.checkSession();
 }
 
 export const appConfig: ApplicationConfig = {

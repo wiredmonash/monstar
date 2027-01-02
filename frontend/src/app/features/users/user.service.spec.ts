@@ -132,6 +132,76 @@ describe('UserService session state', () => {
     expect(service.currentUserValue).toEqual(user);
   });
 
+  describe('when someone signs in or out while a check is running', () => {
+    const validate = `${v2}/users/validate`;
+    const signIn = `${v2}/users/google/authenticate`;
+    const other = { ...user, _id: 'u2' };
+
+    beforeEach(() =>
+      spyOn(TestBed.inject(StudentKeyService), 'signedIn').and.resolveTo()
+    );
+
+    it('signs in only after the startup check found another account', async () => {
+      service.checkSession();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectNone(signIn);
+
+      httpMock.expectOne(validate).flush({ message: '', data: other });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('signs in only after the startup check failed', async () => {
+      service.checkSession();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectNone(signIn);
+
+      httpMock
+        .expectOne(validate)
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
+      httpMock.expectOne(signIn).flush({ message: '', data: user });
+      await signedIn;
+
+      expect(service.currentUserValue).toEqual(user);
+    });
+
+    it('ignores an answer that arrives after a logout', () => {
+      validateAs(user._id);
+      service.validateSession().subscribe();
+      service.logout().subscribe();
+      httpMock.expectOne(`${v2}/users/logout`).flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('ignores an answer that arrives after the account is deleted', () => {
+      validateAs(user._id);
+      service.validateSession().subscribe();
+      service.deleteAccount(user._id).subscribe();
+      httpMock
+        .expectOne(`${v2}/users/delete/${user._id}`)
+        .flush({ message: '' });
+      httpMock.expectOne(validate).flush({ message: '', data: user });
+
+      expect(service.currentUserValue).toBeNull();
+    });
+
+    it('does not give a new username to another account', async () => {
+      service.updateUsername(user._id, 'renamed').subscribe();
+      const signedIn = firstValueFrom(service.googleAuthenticate('token'));
+      httpMock.expectOne(signIn).flush({ message: '', data: other });
+      await signedIn;
+      httpMock
+        .expectOne(`${v2}/users/update/${user._id}`)
+        .flush({ message: '', username: 'renamed' });
+
+      expect(service.currentUserValue).toEqual(other);
+    });
+  });
+
   it('clears current user on logout', () => {
     service.validateSession().subscribe();
     httpMock

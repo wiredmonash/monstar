@@ -6,10 +6,15 @@ import { AuthState, IUser } from './user.schema';
 import { environment } from 'environments/environment';
 import {
   BehaviorSubject,
+  catchError,
+  defer,
   distinctUntilChanged,
   filter,
+  finalize,
   map,
   Observable,
+  of,
+  shareReplay,
   skip,
   switchMap,
   tap,
@@ -48,6 +53,9 @@ export class UserService {
   );
   sessionAnswered$ = this._sessionAnswered.asObservable();
 
+  private sessionCheck$: Observable<unknown> = of(null);
+  private sessionNumber = 0;
+  private refreshingSession: number | null = null;
   private sessionLost = false;
 
   constructor() {
@@ -83,17 +91,28 @@ export class UserService {
    * Used by the auth interceptor when a token refresh fails: the cookies are
    * already invalid, so there is no authenticated /logout call to make — we
    * just drop the in-memory user so every caller observes a logged-out state.
+   * Does nothing if someone signed in or out after that refresh was sent.
    */
   clearSession(): void {
+    const session = this.refreshingSession ?? this.sessionNumber;
+    if (session === this.sessionNumber) this.loseSession();
+  }
+
+  private loseSession(): void {
     this.sessionLost = true;
-    this._currentUser.next(null);
+    this.changeSession(null);
     this.sessionLost = false;
     this._authState.next('logged out');
     this._sessionAnswered.next(true);
   }
 
+  private changeSession(user: IUser | null): void {
+    this.sessionNumber++;
+    this._currentUser.next(user);
+  }
+
   accountDeleted(): void {
-    this._currentUser.next(null);
+    this.changeSession(null);
     this._sessionAnswered.next(true);
   }
 
@@ -205,33 +224,42 @@ export class UserService {
         map((res) => res.username),
         tap((newUsername) => {
           const user = this._currentUser.value;
-          if (user) this._currentUser.next({ ...user, username: newUsername });
+          if (user && user._id === userId)
+            this._currentUser.next({ ...user, username: newUsername });
         })
       );
   }
 
   googleAuthenticate(idToken: string): Observable<IUser> {
-    return this.http
-      .post<UserResponse>(
-        `${this.url}/google/authenticate`,
-        { idToken, secret: this.studentKey.secret },
-        { withCredentials: true }
-      )
-      .pipe(
-        map((response) => response.data),
-        switchMap(async (user) => {
-          await this.studentKey.signedIn({ userId: user._id, idToken });
-          return user;
-        }),
-        tap((user) => {
-          this.clearSession();
-          this._currentUser.next(user);
-        })
-      );
+    return this.sessionCheck$.pipe(
+      switchMap(() =>
+        this.http.post<UserResponse>(
+          `${this.url}/google/authenticate`,
+          { idToken, secret: this.studentKey.secret },
+          { withCredentials: true }
+        )
+      ),
+      map((response) => response.data),
+      switchMap(async (user) => {
+        await this.studentKey.signedIn({ userId: user._id, idToken });
+        return user;
+      }),
+      tap((user) => {
+        this.loseSession();
+        this.changeSession(user);
+      })
+    );
   }
 
   refreshToken() {
-    return this.http.post(`${this.url}/refresh`, {}, { withCredentials: true });
+    return defer(() => {
+      this.refreshingSession = this.sessionNumber;
+      return this.http.post(
+        `${this.url}/refresh`,
+        {},
+        { withCredentials: true }
+      );
+    }).pipe(finalize(() => (this.refreshingSession = null)));
   }
 
   /** Emits null for a visitor who is signed out. */
@@ -258,6 +286,14 @@ export class UserService {
       );
   }
 
+  checkSession(): void {
+    this.sessionCheck$ = this.validateSession().pipe(
+      catchError(() => of(null)),
+      shareReplay(1)
+    );
+    this.sessionCheck$.subscribe();
+  }
+
   deleteAccount(userId: string): Observable<{ message: string }> {
     return this.http
       .delete<{
@@ -266,7 +302,7 @@ export class UserService {
       .pipe(
         tap(() => {
           dropDraftsOf(userId);
-          this._currentUser.next(null);
+          this.changeSession(null);
         })
       );
   }
@@ -279,7 +315,7 @@ export class UserService {
       }>(`${this.url}/logout`, { everywhere }, { withCredentials: true })
       .pipe(
         tap({
-          next: () => this._currentUser.next(null),
+          next: () => this.changeSession(null),
           finalize: () => {
             if (userId && !this.getId()) dropDraftsOf(userId);
           },
