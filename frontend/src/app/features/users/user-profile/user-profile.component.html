@@ -36,8 +36,11 @@
       }}
     </h2>
     @if (state) {
-      @if (state.showFinishedUnits) {
-        <app-finished-units [reviews]="state.reviews" />
+      @if (state.canRate) {
+        <app-rate-units
+          [reviews]="state.reviews"
+          [showFinished]="!!state.showFinishedUnits"
+        />
       }
       @for (review of state.reviews; track review._id) {
         <div class="review-group">

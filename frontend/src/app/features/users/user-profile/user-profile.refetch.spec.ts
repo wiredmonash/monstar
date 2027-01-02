@@ -19,6 +19,7 @@ describe('UserProfileComponent review loading', () => {
   const user = {
     _id: 'u1',
     username: 'anika',
+    email: 'anika@student.monash.edu',
     likedReviews: [] as string[],
   } as IUser;
   const params = (username: string) => convertToParamMap({ username });
@@ -90,6 +91,16 @@ describe('UserProfileComponent review loading', () => {
     expect(state?.isCurrentUser).toBeFalse();
   });
 
+  it('lets students rate units on their own profile, but not staff', () => {
+    load();
+    expect(state?.canRate).toBeTrue();
+
+    currentUser$.next({ ...user, _id: 'u3', email: 'anika@monash.edu' });
+    fixture.detectChanges();
+    expect(state?.isCurrentUser).toBeTrue();
+    expect(state?.canRate).toBeFalse();
+  });
+
   it('shows the reviews and the finished units at once, when the marks are in', () => {
     marks.set('checking');
     load();
@@ -121,7 +132,7 @@ describe('UserProfileComponent review loading', () => {
     getReviewsByUser.and.returnValue(throwError(() => new Error('500')));
     load();
     expect(state?.username).toBe('anika');
-    expect(state?.showFinishedUnits).toBeFalsy();
+    expect(state?.canRate).toBeFalsy();
   });
 
   it('does not load marks for the profile of someone else', () => {
@@ -129,6 +140,7 @@ describe('UserProfileComponent review loading', () => {
     load();
     expect(state?.username).toBe('anika');
     expect(state?.showFinishedUnits).toBeFalse();
+    expect(state?.canRate).toBeFalse();
     expect(openMarks).not.toHaveBeenCalled();
   });
 });

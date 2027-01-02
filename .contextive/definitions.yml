@@ -125,7 +125,7 @@ contexts:
       - name: finished unit
         definition: A unit a student took to the end, passed or failed. Not a credit or exemption, and not one they withdrew from.
         examples:
-          - A student's own profile has a card for each finished unit, to write a review of it.
+          - A student's own profile lists their finished units, to rate them with stars.
       - name: reviewed unit
         definition: A unit a student has written a review of. Their grade calculator lists it with an empty mark until they type one or remove it.
         examples:

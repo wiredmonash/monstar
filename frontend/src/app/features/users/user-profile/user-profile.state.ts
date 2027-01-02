@@ -8,5 +8,6 @@ export interface State {
   profileImg: string;
   isCurrentUser: boolean;
   reviews: IReviewFullyPopulated[];
+  canRate?: boolean;
   showFinishedUnits?: boolean;
 }
