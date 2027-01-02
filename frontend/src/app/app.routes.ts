@@ -179,6 +179,20 @@ export const routes: Routes = [
       ]),
   },
   {
+    path: 'perks',
+    loadChildren: () =>
+      Promise.all([
+        import('@features/perks/perks.component'),
+        import('@features/perks/perks.resolver'),
+      ]).then(([page, { perksResolver }]) => [
+        {
+          path: '',
+          component: page.PerksComponent,
+          resolve: { pictures: perksResolver },
+        },
+      ]),
+  },
+  {
     path: 'about',
     title: 'Contributions | MonSTAR',
     loadComponent: () =>

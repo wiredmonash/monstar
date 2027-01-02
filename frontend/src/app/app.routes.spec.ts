@@ -16,6 +16,7 @@ import { ChangelogComponent } from '@features/info/changelog/changelog.component
 import { PrivacyComponent } from '@features/info/privacy/privacy.component';
 import { TermsAndCondsComponent } from '@features/info/terms-and-conds/terms-and-conds.component';
 import { JobsBoardComponent } from '@features/jobs/jobs-board.component';
+import { PerksComponent } from '@features/perks/perks.component';
 import { ElectivesComponent } from '@features/units/electives/electives.component';
 import { NewUnitsComponent } from '@features/units/new-units/new-units.component';
 import { UnitListComponent } from '@features/units/unit-list/unit-list.component';
@@ -48,6 +49,7 @@ describe('Canonical links of the pages', () => {
       { path: 'privacy', component: PrivacyComponent },
       { path: 'terms-and-conditions', component: TermsAndCondsComponent },
       { path: 'jobs', component: JobsBoardComponent },
+      { path: 'perks', component: PerksComponent },
       { path: 'electives', component: ElectivesComponent },
       { path: 'new-units', component: NewUnitsComponent },
       { path: 'map/:unitcode', component: UnitMapComponent },
@@ -69,6 +71,7 @@ describe('Canonical links of the pages', () => {
       ['/privacy', '/privacy'],
       ['/terms-and-conditions', '/terms-and-conditions'],
       ['/jobs', '/jobs'],
+      ['/perks', '/perks'],
       ['/electives?campus=Malaysia', '/electives'],
       ['/new-units', '/new-units'],
       ['/map/FIT1045', '/map/fit1045'],

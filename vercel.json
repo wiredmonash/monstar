@@ -40,7 +40,7 @@
       "dest": "/backend/index.js"
     },
     {
-      "src": "/(jobs|jobs/paid|jobs/volunteering|jobs/student-teams)/?",
+      "src": "/(jobs|jobs/paid|jobs/volunteering|jobs/student-teams|perks)/?",
       "caseSensitive": true,
       "dest": "/frontend/$1.html"
     },

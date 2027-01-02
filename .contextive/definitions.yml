@@ -150,6 +150,10 @@ contexts:
         definition: The link that lets someone join a group. It holds the group's key behind the `#`, which browsers don't send to a server.
         examples:
           - Someone who opens an invite sees the group's name and who made it, and has to sign in to join.
+      - name: perk
+        definition: Something Monash students get for free or for less, or money they can ask for. It lasts for years, unlike a sale or a code. Each one is a packet in the vending machine on the student perks page.
+        examples:
+          - Half-price Spotify is a perk. A code for 20% off shoes this week isn't.
       - name: session
         definition: A student's sign-in on one device. It ends when they log out there, or on all devices at once.
         examples:

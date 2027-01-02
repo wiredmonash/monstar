@@ -1,6 +1,9 @@
 import { getJobsPageMeta, KIND_PAGES } from '@features/jobs/jobs-board.seo';
 import { KindPage, Place, Role } from '@features/jobs/jobs.types';
 import { LAST_CHECKED, PLACES } from '@features/jobs/places';
+import { LAST_CHECKED as PERKS_CHECKED, PERKS } from '@features/perks/perks';
+import { META_PERKS } from '@features/perks/perks.seo';
+import { Perk } from '@features/perks/perks.types';
 import { META_ELECTIVES } from '@features/units/electives/electives.seo';
 import { Elective, Part } from '@features/units/electives/electives.types';
 import { CAMPUSES, TIMES } from '@features/units/electives/engine/choices';
@@ -58,6 +61,10 @@ export function renderJobsPages() {
     const meta = getJobsPageMeta(page);
     return { path: meta.path, html: fillIn(meta, jobsText(page)) };
   });
+}
+
+export function renderPerksPage() {
+  return { path: '/perks', html: fillIn(META_PERKS, perksText()) };
 }
 
 const fillIn = (
@@ -237,3 +244,19 @@ const jobsText = (page?: KindPage) => {
     element('p', `Last checked on ${dateText(LAST_CHECKED)}.`),
   ];
 };
+
+const perkText = ({ link, name, kind, price, about, who, where }: Perk) =>
+  linkItem(
+    link,
+    name,
+    [`${price ?? kind}.`, about, who ?? where].filter(Boolean).join(' ')
+  );
+
+const perksText = () => [
+  element('h1', META_PERKS.heading),
+  element('p', META_PERKS.tags.description),
+  '<ul>',
+  ...PERKS.map(perkText),
+  '</ul>',
+  element('p', `Last checked on ${dateText(PERKS_CHECKED)}.`),
+];

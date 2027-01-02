@@ -1,0 +1,28 @@
+@import 'variables';
+
+:host {
+  position: relative;
+  display: block;
+  width: 8em;
+  color: #1c1822;
+  font-family: $poppins;
+}
+
+img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 140 / 170;
+}
+
+b {
+  position: absolute;
+  top: 72%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: 1.05em;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-align: center;
+  white-space: pre;
+}

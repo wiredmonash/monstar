@@ -14,6 +14,7 @@ Ratings and reviews come from students. The Monash University handbook is the of
 - [Paid jobs](https://monstar.wired.org.au/jobs/paid): Who hires Monash students, on and off campus.
 - [Volunteering](https://monstar.wired.org.au/jobs/volunteering): Groups at Monash that take student volunteers.
 - [Student teams](https://monstar.wired.org.au/jobs/student-teams): Teams that build rockets, rovers, race cars and AI.
+- [Student perks](https://monstar.wired.org.au/perks): What Monash students get for free or for less, who gets it and where to sign up.
 - [About](https://monstar.wired.org.au/about): The project's contributors and a link to its source code.
 
 ## Unit pages

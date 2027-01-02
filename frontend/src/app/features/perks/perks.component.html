@@ -1,0 +1,101 @@
+<div class="night">
+  <div class="machine">
+    <header>
+      <h1>That’ll be nothing, thanks</h1>
+      <p>What Monash students get for free or for less.</p>
+    </header>
+
+    <div class="keys" role="group" aria-label="Show">
+      @for (option of keys; track option) {
+        <button
+          type="button"
+          [attr.aria-pressed]="option === key()"
+          (click)="key.set(option)"
+        >
+          {{ option }}
+        </button>
+      }
+    </div>
+
+    <ul class="glass">
+      @for (perk of stock(); track perk.id) {
+        <li>
+          <button
+            type="button"
+            [attr.aria-pressed]="perk === picked()"
+            (click)="pick(perk)"
+          >
+            <app-packet [perk]="perk" />
+            <span class="tag">
+              <span [class]="perk.kind"
+                >{{ perk.price ?? perk.kind }}{{ perk.who ? '*' : '' }}</span
+              >
+            </span>
+          </button>
+        </li>
+      }
+      <li class="free">
+        <p>
+          This slot is free.
+          <a href="mailto:monstarapp@gmail.com">Know a good one?</a>
+        </p>
+      </li>
+    </ul>
+
+    <div class="tray" aria-hidden="true">
+      @for (perk of [picked()]; track perk) {
+        @if (perk) {
+          <app-packet [perk]="perk" [style.--column]="column()" />
+        }
+      }
+      <span>Push</span>
+    </div>
+
+    <div class="display" [class.open]="picked()" aria-live="polite">
+      @if (picked(); as perk) {
+        <app-packet [perk]="perk" aria-hidden="true" />
+        <div>
+          <p class="price">
+            {{ perk.kind === 'Free' ? '$0.00' : (perk.price ?? perk.kind) }}
+          </p>
+          <h2>{{ perk.name }}</h2>
+          <p>
+            {{ perk.about }}
+            <b>{{ perk.who ?? perk.where }}</b>
+          </p>
+        </div>
+        <a [href]="perk.link" target="_blank">
+          See how to get it
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+        </a>
+        <button type="button" aria-label="Close" (click)="putBack()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <div>
+          <p class="price">$0.00</p>
+          <h2>Pick something</h2>
+          <p>It drops into the tray, and the details show up here.</p>
+        </div>
+      }
+    </div>
+
+    <button type="button" class="reader" (click)="pickAny()">
+      Can’t decide? Tap your card
+      <img src="art/student-card.svg" alt="" />
+    </button>
+
+    <img class="ibis" src="art/ibis.svg" alt="" />
+    <img class="bin" src="art/wheelie-bin.svg" alt="" />
+  </div>
+</div>
+
+<p class="note">
+  * Not for every student. Pick it to see who gets it. Last checked on
+  {{ lastChecked | date: 'd MMMM y' }}. Something wrong?
+  <a href="mailto:monstarapp@gmail.com">Tell us</a>
+  <br />
+  For deals that change every week, look at
+  <a href="https://www.myunidays.com/AU/en-AU/" target="_blank">UNiDAYS</a> and
+  <a href="https://studentedge.org/" target="_blank">Student Edge</a>.
+</p>

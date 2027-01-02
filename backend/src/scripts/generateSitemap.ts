@@ -39,6 +39,7 @@ const STATIC_URLS: SitemapUrl[] = [
     changefreq: 'weekly',
     priority: 0.8,
   },
+  { url: `${BASE_URL}/perks`, changefreq: 'weekly', priority: 0.8 },
   { url: `${BASE_URL}/about`, changefreq: 'monthly', priority: 0.6 },
   { url: `${BASE_URL}/changelog`, changefreq: 'monthly', priority: 0.5 },
   { url: `${BASE_URL}/privacy`, changefreq: 'monthly', priority: 0.5 },
