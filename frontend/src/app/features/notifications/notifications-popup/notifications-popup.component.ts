@@ -1,5 +1,18 @@
-import { Component, ElementRef, HostListener, Input } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MessageService } from 'primeng/api';
+import {
+  catchError,
+  distinctUntilChanged,
+  of,
+  Subscription,
+  throwError,
+} from 'rxjs';
 import { Notification } from '../notification.model';
 import { IUser } from '@features/users/user.schema';
 import { NotificationService } from '../notification.service';
@@ -14,27 +27,19 @@ import { NotificationCardComponent } from '../notification-card/notification-car
   styleUrl: './notifications-popup.component.scss',
 })
 export class NotificationsPopupComponent {
-  @Input()
-  profileColor!: string;
-
-  // & |==== User Data ====|
   user: IUser | null = null;
   notifications: Notification[] = [];
   open = false;
+  loadFailed = false;
 
-  // & |==== Subscriptions ====|
   private userSubscription: Subscription = new Subscription();
 
-  /**
-   * ! Constructor
-   *
-   * @param notificationService The Notification service
-   * @param userService The User service
-   */
   constructor(
     private notificationService: NotificationService,
     private userService: UserService,
-    private host: ElementRef<HTMLElement>
+    private messageService: MessageService,
+    private host: ElementRef<HTMLElement>,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
   // A click outside the bell and panel, or Escape, closes the panel
@@ -45,78 +50,100 @@ export class NotificationsPopupComponent {
 
   @HostListener('document:keydown.escape')
   onEscape() {
+    if (this.open && this.find('.panel')?.contains(document.activeElement))
+      this.find('.bell')?.focus();
     this.open = false;
   }
 
-  /**
-   * * Runs on Init
-   *
-   * Subscribes to the current user observable to get user notifications
-   */
-  ngOnInit(): void {
-    this.userSubscription = this.userService.currentUser$.subscribe({
-      next: (currentUser: IUser | null) => {
-        this.user = currentUser;
-
-        // Gets user notifications if user not null
-        if (this.user?._id) {
-          this.getUserNotifications(this.user._id);
-        }
-      },
-    });
+  private find(selector: string) {
+    return this.host.nativeElement.querySelector<HTMLElement>(selector);
   }
 
-  /**
-   * * Runs on destroy
-   */
+  private keepFocus(index = 0) {
+    this.changeDetector.detectChanges();
+    const left =
+      this.host.nativeElement.querySelectorAll<HTMLElement>('.dismiss');
+    const next = left[Math.min(index, left.length - 1)];
+    (next ?? this.find('.panel'))?.focus();
+  }
+
+  ngOnInit(): void {
+    this.userSubscription = this.userService.currentUser$
+      .pipe(
+        // Only reload for another user, or when this user's review count changes
+        distinctUntilChanged(
+          (a, b) => a?._id === b?._id && a?.reviews.length === b?.reviews.length
+        )
+      )
+      .subscribe({
+        next: (currentUser: IUser | null) => {
+          this.user = currentUser;
+          this.notifications = [];
+
+          // Gets user notifications if user not null
+          if (this.user?._id) {
+            this.getUserNotifications(this.user._id);
+          }
+        },
+      });
+  }
+
   ngOnDestroy(): void {
     if (this.userSubscription) {
       this.userSubscription.unsubscribe();
     }
   }
 
-  /**
-   *  ! |======================================================================|
-   *  ! | NOTIFICATION HANDLERS                                                     |
-   *  ! |======================================================================|
-   */
-
-  /**
-   * * Gets the user's notifications
-   *
-   * Called to get the user's notifications. Will call the backend API to get the user's
-   * notifications and store them in the notifications array.
-   *
-   * @subscribes notificationService.getByUser(userID)
-   */
-  getUserNotifications(userID: any) {
+  getUserNotifications(userID: string) {
     this.notificationService.getByUser(userID).subscribe(
       (notifications: Notification[]) => {
         this.notifications = notifications;
+        this.loadFailed = false;
       },
-      () => {}
+      () => (this.loadFailed = true)
     );
   }
 
   removeNotification(notification: Notification) {
-    // call the api service to mark the notification as read, and then remove it from notifications[]
-    this.notificationService.deleteById(notification._id).subscribe({
+    this.deleteById(notification._id).subscribe({
       next: () => {
+        const index = this.notifications.indexOf(notification);
         this.notifications = this.notifications.filter(
           (n) => n._id !== notification._id
         );
+        this.keepFocus(index);
       },
-      error: () => {},
+      error: () => this.onRemoveFailed(),
     });
   }
 
   clearAll() {
-    forkJoin(
-      this.notifications.map((n) => this.notificationService.deleteById(n._id))
-    ).subscribe({
-      // Reload on failure so the list shows what is really left
-      next: () => (this.notifications = []),
-      error: () => this.user?._id && this.getUserNotifications(this.user._id),
+    const ids = this.notifications.map((n) => n._id);
+    this.notificationService.clear(ids).subscribe({
+      next: () => {
+        this.notifications = [];
+        this.keepFocus();
+      },
+      error: () => this.onRemoveFailed(),
     });
+  }
+
+  private deleteById(id: string) {
+    return this.notificationService.deleteById(id).pipe(
+      // Already gone, such as after an un-like, is as good as deleted
+      catchError((error: HttpErrorResponse) =>
+        error.status === 404 ? of(null) : throwError(() => error)
+      )
+    );
+  }
+
+  private onRemoveFailed() {
+    this.messageService.add({
+      severity: 'error',
+      summary: 'Notifications not cleared',
+      detail: 'Something went wrong. Please try again',
+    });
+    // Reload so the list shows what is really left
+    if (this.user?._id) this.getUserNotifications(this.user._id);
   }
 }

@@ -64,6 +64,25 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
+## Read the Docs First
+
+- [.docs/coding-standards.md](.docs/coding-standards.md): where files go, what to call them, types, and no comments in new code.
+- [.docs/adr/](.docs/adr/): what was decided and why. If a change goes against one of these, say so before making it.
+- [.contextive/definitions.yml](.contextive/definitions.yml): the words to use in the code and on the screen.
+
+Work at ponytail ultra: before you write code, question whether it has to exist. Where ponytail and the coding standards differ, follow the standards.
+
+When a check fails, fix the code. Don't switch the rule off or cast the error away.
+
+## Keep Pull Requests Short
+
+Fill in the [pull request template](.github/pull_request_template.md). Read it first, because `gh pr create --body` skips it.
+
+- A pull request says what it does in one to three points, a sentence each. No headings or tables.
+- If someone has to do something before or after the merge, make that one of the points.
+- Screenshots go in a comment, because designs change.
+- Test results and other details go in your reply to the user.
+
 ## Agents Run Dev Servers on the Host, Not Docker
 
 The compose environment (compose.yaml) exists for human development. Agents run the app the host way:
@@ -72,6 +91,19 @@ The compose environment (compose.yaml) exists for human development. Agents run 
 - Worktrees: the preview-worktree scripts in `.agents/skills/preview-worktree/`, which allocate per-worktree port slots (4201-4209).
 
 compose.yaml hardcodes ports 4200/8080, so an agent-launched compose project collides with the developer's own running stack, and image builds burn minutes per worktree that the host method does not. Touch Docker only when the task is about the Docker setup itself or the user asks for it.
+
+## Vercel Previews Use the Development Database
+
+Vercel allows 100 deployments a day, skipped builds included, so only `main` and branches named `preview/<name>` deploy.
+
+- If someone will have to look at the change in a browser, name the branch `preview/<name>` from the start. Every push to it uses a deployment, so push when there is something new to look at, not after every commit.
+- Give any other branch a normal name. If it needs a preview after all, push a new commit with the same files, because Vercel ignores a commit it has already seen on another branch. Delete the extra branch after the merge.
+
+```
+git push -f origin "$(git commit-tree 'HEAD^{tree}' -p HEAD -m preview):refs/heads/preview/<name>"
+```
+
+Previews run on the shared `dev_test` database and have no production secrets, so when a change needs a new secret in Vercel, ask the user to add it for Production only.
 
 ## Frontend Is Angular 18
 

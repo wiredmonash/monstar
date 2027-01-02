@@ -1,4 +1,5 @@
 @import 'variables';
+@import '../../new-unit.mixins';
 
 .unit-review-header {
   max-width: 1200px;
@@ -26,14 +27,18 @@
     max-width: 14rem;
 
     .unit-info {
+      h1 {
+        margin: 0;
+      }
+
       .unit-code {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         font-weight: bold;
         font-size: 2.5rem;
-        margin: 0;
         color: white;
+        text-decoration: none;
 
         &:hover {
           color: $primary-color;
@@ -55,6 +60,16 @@
         font-size: 0.8rem;
         margin: 0.25rem 0 0;
         color: rgb(189, 189, 189);
+
+        &.related {
+          color: #f3b6f3;
+          font-weight: 600;
+
+          a {
+            color: inherit;
+            text-underline-offset: 3px;
+          }
+        }
       }
     }
 
@@ -84,7 +99,7 @@
       .review-count {
         font-size: 0.9rem;
         margin: 0;
-        color: #777;
+        color: #959595;
       }
     }
   }
@@ -95,7 +110,6 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: auto;
     max-width: 14rem;
 
     .rating-section {
@@ -118,21 +132,6 @@
       i {
         font-size: 0.9rem;
       }
-
-      .stars {
-        display: flex;
-        gap: 0.5rem;
-        i {
-          font-size: 1.4rem;
-          color: $primary-color;
-        }
-      }
-
-      .rating-value {
-        font-size: 1rem;
-        font-weight: bold;
-        color: white;
-      }
     }
   }
 
@@ -142,12 +141,10 @@
     flex-direction: column;
     gap: 1rem;
     align-items: center;
-    margin-top: 1rem;
     margin: 0 auto;
 
-    p-overlayPanel {
-      display: none;
-      position: absolute;
+    .sort {
+      width: 11.5rem;
     }
   }
 
@@ -159,7 +156,6 @@
     - Reduce the font sizes of the unit code, unit name, and external link icon
     - Reduce the font size of the overall rating and review count
     - Reduce the font size of the detailed ratings and stars
-    - Reduce the font size of the action buttons
   */
   @media (max-width: 400px) {
     padding-left: 0rem;
@@ -207,62 +203,39 @@
     }
 
     .detailed-ratings {
-      gap: 0.75rem;
-
       .rating-section {
-        padding: 1rem;
         min-width: 140px;
 
         p {
           font-size: 1rem !important;
         }
-
-        // :host ::ng-deep .p-knob {
-        //   width: 70px !important;
-        //   height: 70px !important;
-        // }
-
-        .stars i {
-          font-size: 1.2rem;
-        }
-
-        // .rating-value {
-        //   font-size: 0.9rem;
-        // }
-      }
-    }
-
-    .actions {
-      gap: 0.75rem;
-
-      ::ng-deep .p-button {
-        scale: 0.9;
       }
     }
   }
 
   /* 
-    ? --- When screen width is below 1110px ---
+    ? --- When screen width is below 1180px ---
     Force the actions to wrap to a new row while keeping the header-content 
     and detailed-ratings side by side (each roughly 45% width). 
   */
-  @media (max-width: 1110px) {
+  @media (max-width: 1180px) {
     flex-wrap: wrap;
 
     .header-content {
       flex: 1 1 45%;
-      min-width: 300px;
+      min-width: min(300px, 100%);
       margin: auto;
     }
     .detailed-ratings {
       flex: 1 1 45%;
-      min-width: 300px;
+      min-width: min(300px, 100%);
     }
     .actions {
       flex-basis: 100%;
       order: 2; // Make sure it drops below the two sections above
       margin-top: 1rem;
-      flex-direction: row;
+      flex-flow: row wrap;
+      justify-content: center;
     }
   }
 
@@ -333,6 +306,22 @@
     }
   }
 
+  // At full size the rating boxes and the buttons are wider than the card
+  @media (max-width: 430px) {
+    .detailed-ratings .rating-section {
+      min-width: 8.5rem;
+      padding-inline: 0.5rem;
+    }
+
+    .actions {
+      gap: 0.5rem;
+
+      ::ng-deep .p-button {
+        zoom: 0.9; // Unlike scale, also shrinks the space the button takes
+      }
+    }
+  }
+
   /* 
     ? --- When the screen width is below 1200px ---
     Add a small margin to the left and right of the header to prevent it from 
@@ -344,12 +333,12 @@
   }
 
   /*
-    ? --- When the screen width is between 976px and 1110px ---
+    ? --- When the screen width is between 976px and 1180px ---
     - We make the actions buttons centered and show them in a row format.
     - We also make sure that the detailed ratings have a smaller gap between 
     them.
   */
-  @media (min-width: 976px) and (max-width: 1110px) {
+  @media (min-width: 976px) and (max-width: 1180px) {
     // Make sure the detailed ratings have a smaller gap
     .detailed-ratings {
       gap: 2.5rem;
@@ -364,10 +353,113 @@
 
     // Make sure the action buttons are centered and shown in a row
     .actions {
-      flex-direction: row;
       justify-content: center;
-      align-items: center;
       margin: 0 auto;
+    }
+  }
+}
+
+.unit-review-header.compact {
+  flex-flow: column;
+
+  .header-content {
+    flex: none;
+    align-items: center;
+    max-width: none;
+    text-align: center;
+  }
+
+  .actions {
+    flex-direction: row;
+  }
+
+  .ribbon-space + .actions {
+    margin-top: 0;
+  }
+}
+
+.ribbon-space {
+  align-self: stretch;
+  height: 108px;
+  padding-top: 26px;
+
+  @media (min-width: 1414px) {
+    height: 118px;
+    padding-top: 18px;
+  }
+}
+
+.ribbon {
+  @include ribbon;
+
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 74px;
+  box-shadow: 0 10px 18px rgb(0 0 0 / 40%);
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+
+  p {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 34rem;
+    height: 100%;
+    margin: 0 auto;
+    padding-left: 1.15rem;
+
+    &::after {
+      @include bow;
+
+      content: '';
+      position: absolute;
+      top: -14px;
+      right: 0.35rem;
+      width: 148px;
+    }
+  }
+
+  @media (min-width: 1414px) {
+    height: 92px;
+    font-size: 2.2rem;
+
+    p {
+      position: static;
+      justify-content: center;
+      width: 40%;
+      margin: 0;
+      padding: 0;
+
+      &::after {
+        top: -62px;
+        right: auto;
+        left: calc(69.5% - 165px);
+        width: 330px;
+      }
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      right: 9.5%;
+    }
+
+    &::before {
+      top: -88px;
+      width: 52px;
+      height: 52px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' d='M3.5 3.5c-.614-.884-.074-1.962.858-2.5L8 7.226 11.642 1c.932.538 1.472 1.616.858 2.5L8.81 8.61l1.556 2.661a2.5 2.5 0 1 1-.794.637L8 9.73l-1.572 2.177a2.5 2.5 0 1 1-.794-.637L7.19 8.61zm2.5 10a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0m7 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0'/%3E%3C/svg%3E");
+      rotate: 180deg;
+      translate: 24px 0;
+    }
+
+    &::after {
+      inset-block: -34px;
+      border-left: 5px dashed white;
     }
   }
 }

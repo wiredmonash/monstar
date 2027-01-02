@@ -50,7 +50,7 @@ router.post(
   '/logout',
   userMiddleware,
   // #swagger.tags = ['User']
-  // #swagger.summary = 'Clear the token cookies and invalidate refresh token in database'
+  // #swagger.summary = 'Log out this device, or every device with everywhere: true in the body'
   UserController.logout
 );
 
@@ -77,6 +77,13 @@ router.delete(
   // #swagger.tags = ['User']
   // #swagger.summary = 'Delete a user account (only admins or the user themselves)'
   UserController.deleteUser
+);
+
+router.get(
+  '/purge-deleted',
+  // #swagger.tags = ['User']
+  // #swagger.summary = 'Hard-delete accounts deleted over 7 days ago (Vercel cron, needs CRON_SECRET)'
+  UserController.purgeDeletedUsers
 );
 
 router.get(

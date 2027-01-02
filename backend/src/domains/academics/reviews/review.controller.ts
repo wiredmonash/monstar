@@ -66,7 +66,6 @@ class ReviewController {
     const review = await ReviewService.createReview(unitCode, {
       title: requestBody.title,
       semester: requestBody.semester,
-      grade: requestBody.grade,
       year: requestBody.year,
       overallRating: requestBody.overallRating,
       relevancyRating: requestBody.relevancyRating,

@@ -8,7 +8,12 @@ Ratings and reviews come from students. The Monash University handbook is the of
 
 - [Home](https://monstar.wired.org.au/): Introduction to MonSTAR and a selection of popular units.
 - [Unit list](https://monstar.wired.org.au/list): Search and filter all units. Each unit card shows its teaching periods and locations.
-- [Jobs](https://monstar.wired.org.au/jobs): Roles for student teams, clubs and societies at Monash University.
+- [Electives](https://monstar.wired.org.au/electives): Every elective taught at Clayton, Caulfield, Malaysia and Peninsula this year, with what each task counts for. Exams, tests and hurdles can be left out.
+- [New units](https://monstar.wired.org.au/new-units): Every unit that Monash teaches for the first time this year, by semester, campus, level and faculty.
+- [Jobs and teams](https://monstar.wired.org.au/jobs): Where Monash students can work, volunteer or join a team, with each place's roles and when it takes people.
+- [Paid jobs](https://monstar.wired.org.au/jobs/paid): Who hires Monash students, on and off campus.
+- [Volunteering](https://monstar.wired.org.au/jobs/volunteering): Groups at Monash that take student volunteers.
+- [Student teams](https://monstar.wired.org.au/jobs/student-teams): Teams that build rockets, rovers, race cars and AI.
 - [About](https://monstar.wired.org.au/about): The project's contributors and a link to its source code.
 
 ## Unit pages

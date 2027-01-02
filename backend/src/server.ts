@@ -12,12 +12,18 @@ import express, { type RequestHandler } from 'express';
 import { setupSwagger } from '@docs/swagger';
 import errorMiddleware from '@shared/middleware/error.middleware';
 import { dbConnect } from '@infrastructure/database/mongodb';
-import { TagManager, unitsV2Router } from '@domains/academics/units';
+import { unitsV2Router } from '@domains/academics/units';
+import {
+  getElectivesPage,
+  getUnitPage,
+} from '@domains/academics/units/unitPage.controller';
 import { reviewsV2Router } from '@domains/academics/reviews';
+import { getBetterHandbookReviews } from '@domains/academics/reviews/betterHandbook.controller';
+import { freeTimeRouter, inviteRouter } from '@domains/freeTime';
+import { gradesRouter } from '@domains/grades';
 import { usersRouter } from '@domains/identity/users';
 import { notificationsRouter } from '@domains/identity/notifications';
 import { adminV1Router } from '@domains/platform/admin';
-import { jobsV2Router } from '@domains/recruitment/jobs';
 
 /* --------------------------- Initialize Express --------------------------- */
 const __filename = fileURLToPath(import.meta.url);
@@ -47,19 +53,29 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(cookieParser());
 
+app.get('/unit/:unitcode', getUnitPage);
+app.get('/electives', getElectivesPage);
+app.get('/api/v2/reviews/better-handbook', getBetterHandbookReviews);
+
 /* ---------------------------------- CSRF ---------------------------------- */
-app.use(
-  csrf({
-    cookie: {
-      httpOnly: true,
-      secure: !isDevelopment && isProductionMachine,
-      sameSite: 'strict',
-    },
-  }) as unknown as RequestHandler
+const csrfProtection = csrf({
+  cookie: {
+    httpOnly: true,
+    secure: !isDevelopment && isProductionMachine,
+    sameSite: 'strict',
+  },
+}) as unknown as RequestHandler;
+
+// Reads skip it. On a first visit it sets a new secret on every response, so
+// parallel reads would replace the secret that a token was just made from.
+app.use((req, res, next) =>
+  ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+    ? next()
+    : csrfProtection(req, res, next)
 );
 
 /* --------------------------- CSRF Token endpoint -------------------------- */
-app.get('/api/v1/csrf-token', (req, res) => {
+app.get('/api/v1/csrf-token', csrfProtection, (req, res) => {
   // #swagger.tags = ['CSRF']
   // #swagger.summary = 'Get CSRF token'
   res.json({ csrfToken: req.csrfToken() });
@@ -80,8 +96,10 @@ app.use(async (req, res, next) => {
 app.use('/api/v2/units', unitsV2Router);
 app.use('/api/v2/reviews', reviewsV2Router);
 app.use('/api/v2/users', usersRouter);
+app.use('/api/v2/users', gradesRouter);
+app.use('/api/v2/users', freeTimeRouter);
+app.use('/api/v2/groups', inviteRouter);
 app.use('/api/v2/notifications', notificationsRouter);
-app.use('/api/v2/jobs', jobsV2Router);
 if (isDevelopment && !isProductionMachine) {
   app.use('/api/admin', adminV1Router);
 }
@@ -92,9 +110,6 @@ setupSwagger(app).catch(console.error);
 /* ------------------------ Error handling middleware ----------------------- */
 app.use(errorMiddleware);
 
-/* -------------------------------- Services -------------------------------- */
-// TODO: Use vercel-cron for jobs, node-cron doesn't work on vercel.
-
 /* ---------------------------- Export for vercel --------------------------- */
 export default app;
 
@@ -103,15 +118,7 @@ if (process.argv[1] === __filename) {
   const PORT = Number(process.env.PORT) || 8080;
 
   dbConnect()
-    .then(async () => {
-      if (!isDevelopment && isProductionMachine) {
-        try {
-          await TagManager.updateMostReviewsTag(1);
-        } catch (e) {
-          console.error('Initial tag update failed', e);
-        }
-      }
-
+    .then(() => {
       app.listen(PORT, (err?: Error) => {
         if (err) console.error(err);
         console.log(`Server running on port ${PORT}`);

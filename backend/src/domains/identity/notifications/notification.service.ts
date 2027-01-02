@@ -9,10 +9,17 @@ import NotificationRepository from './notification.repository';
 
 class NotificationService {
   /**
-   * List all notifications belonging to a user (populated, newest first)
+   * List all notifications belonging to a user (newest first)
    */
   static getForUser = async (userId: Id) => {
     return await NotificationRepository.findByUserId(userId);
+  };
+
+  static deleteMany = async (notificationIds: Id[], userId: Id) => {
+    await Promise.all([
+      NotificationRepository.deleteManyByUser(notificationIds, userId),
+      UserRepository.removeNotifications(userId, notificationIds),
+    ]);
   };
 
   /**
@@ -34,17 +41,18 @@ class NotificationService {
   };
 
   /**
-   * Delete a notification
+   * Delete the notification about this person's like, if there is one. There is
+   * none when the author liked their own review or already dismissed it.
    */
-  static delete = async (authorId: Id, reviewId: Id) => {
-    const notification = await NotificationRepository.findByUserAndReview(
-      authorId,
-      reviewId
+  static delete = async (liker: IUser, review: IReview) => {
+    const notification = await NotificationRepository.findByLikerAndReview(
+      liker,
+      review._id
     );
-    if (!notification) throw new Error404NotFound('Notification not found');
+    if (!notification) return;
     await Promise.all([
       NotificationRepository.deleteById(notification._id),
-      UserRepository.removeNotification(authorId, notification._id),
+      UserRepository.removeNotification(review.author, notification._id),
     ]);
   };
 
@@ -68,6 +76,7 @@ class NotificationService {
       navigateTo: `/unit/${unit.unitCode}`,
       review: review._id,
       user: review.author,
+      liker: liker._id,
     });
     await UserRepository.addNotification(review.author, newNotification._id);
     return newNotification;

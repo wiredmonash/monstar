@@ -25,11 +25,13 @@ import { State } from '../user-profile.state';
 })
 export class ProfilePanelComponent {
   @Input({ required: true }) state!: State;
+  @Input() logoutStep: string | null = null;
   @Output() usernameSaved = new EventEmitter<string>();
   @Output() logoutPressed = new EventEmitter<void>();
+  @Output() logoutEverywherePressed = new EventEmitter<void>();
   @Output() deleteAccountPressed = new EventEmitter<void>();
 
-  @ViewChild('usernameSpan') usernameSpan?: ElementRef<HTMLElement>;
+  @ViewChild('usernameButton') usernameButton?: ElementRef<HTMLElement>;
   @ViewChild('usernameInput') usernameInput?: ElementRef<HTMLInputElement>;
 
   private userService = inject(UserService);
@@ -41,9 +43,13 @@ export class ProfilePanelComponent {
   saving = signal(false);
   editWidth = signal(0);
 
+  protected ignoreHeldEnter(event: KeyboardEvent) {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  }
+
   startEdit() {
     if (!this.state.isCurrentUser || this.saving()) return;
-    this.editWidth.set(this.usernameSpan?.nativeElement.offsetWidth ?? 0);
+    this.editWidth.set(this.usernameButton?.nativeElement.offsetWidth ?? 0);
     this.draft.set(this.state.username ?? '');
     this.error.set(null);
     this.editing.set(true);
@@ -61,7 +67,17 @@ export class ProfilePanelComponent {
   cancel() {
     this.draft.set(this.state.username ?? '');
     this.error.set(null);
+    this.stopEditing();
+  }
+
+  private stopEditing() {
+    const hadFocus =
+      document.activeElement === this.usernameInput?.nativeElement;
     this.editing.set(false);
+    if (hadFocus)
+      afterNextRender(() => this.usernameButton?.nativeElement.focus(), {
+        injector: this.injector,
+      });
   }
 
   save() {
@@ -80,7 +96,7 @@ export class ProfilePanelComponent {
     this.userService.updateUsername(userId, next).subscribe({
       next: (newUsername) => {
         this.saving.set(false);
-        this.editing.set(false);
+        this.stopEditing();
         this.usernameSaved.emit(newUsername);
       },
       error: (err: HttpErrorResponse) => {

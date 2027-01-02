@@ -1,10 +1,37 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { UserService } from './user.service';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  Observable,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 
-// Flag to prevent multiple token refresh requests
-let isRefreshing = false;
+let refresh$: Observable<unknown> | null = null;
+let refreshCount = 0;
+
+/**
+ * Refresh tokens rotate, so a second refresh with the same cookie is rejected.
+ * Unsubscribing must not abort it: that could lose the new cookies.
+ */
+function refreshOnce(userService: UserService): Observable<unknown> {
+  refresh$ ??= userService.refreshToken().pipe(
+    tap(() => refreshCount++),
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401 || error.status === 403) {
+        userService.clearSession();
+      }
+      return throwError(() => error);
+    }),
+    finalize(() => (refresh$ = null)),
+    shareReplay(1)
+  );
+  return refresh$;
+}
 
 /**
  * ! HTTP Interceptor for automatic access token refresh
@@ -13,7 +40,7 @@ let isRefreshing = false;
  * 1. Detecting 401 (Unauthorized) errors from expired access tokens
  * 2. Automatically calling the /users/refresh endpoint using the long-lived refresh token
  * 3. Retrying the original failed request with the new access token
- * 4. Clearing the session if the refresh token is also expired (403 from /refresh)
+ * 4. Clearing the session if the refresh token is rejected (401 or 403 from /refresh)
  *
  * @param req - The outgoing HTTP request
  * @param next - The next handler in the interceptor chain
@@ -25,14 +52,19 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   /**
    * Skip interceptor logic for authentication endpoints to prevent infinite loops.
    * These endpoints manage tokens themselves and should not trigger refresh attempts.
+   * Logout is not one of them: it needs a valid access token.
+   * A refresh waits for the CSRF token, so that fetch must never wait for a refresh.
    */
   const isAuthEndpoint =
     req.url.includes('/users/google/authenticate') ||
     req.url.includes('/users/refresh') ||
-    req.url.includes('/users/logout');
+    req.url.endsWith('/csrf-token');
   if (isAuthEndpoint) {
     return next(req);
   }
+
+  const sentAs = userService.getId();
+  const countWhenSent = refreshCount;
 
   // Process the request and handle authentication errors
   return next(req).pipe(
@@ -41,30 +73,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
        * Handle 401 Unauthorized - Access token expired
        * Attempt to refresh the token and retry the request once.
        */
-      if (error.status === 401 && !isRefreshing) {
-        isRefreshing = true;
-
-        return userService.refreshToken().pipe(
-          switchMap(() => {
-            // Refresh successful - reset flag and retry original request
-            isRefreshing = false;
-            return next(req);
-          }),
-          catchError((refreshError) => {
-            // Refresh failed - clear the session and re-throw
-            isRefreshing = false;
-            userService.clearSession();
-            return throwError(() => refreshError);
-          })
-        );
-      }
-
-      /**
-       * Handle 403 Forbidden from /users/refresh - Refresh token expired
-       * Clear the session immediately as the user needs to re-authenticate.
-       */
-      if (error.status === 403 && req.url.includes('/users/refresh')) {
-        userService.clearSession();
+      if (error.status === 401) {
+        const retry = () => {
+          const accountChanged =
+            !!sentAs && sentAs !== userService.latestAccount();
+          return accountChanged && req.method !== 'GET'
+            ? throwError(() => error)
+            : next(req);
+        };
+        // Cookies are already new: a second refresh could undo a logout
+        if (refreshCount !== countWhenSent) return retry();
+        return refreshOnce(userService).pipe(switchMap(retry));
       }
 
       // Re-throw all other errors for normal error handling

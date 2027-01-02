@@ -10,6 +10,8 @@
 
   .content-wrapper {
     max-width: 1200px;
+    width: 100%;
+    overflow-wrap: anywhere;
     margin: 0 auto;
     padding: 2rem;
     background-color: $fg-dark-color;
@@ -40,13 +42,6 @@
   margin-bottom: 1rem;
 }
 
-.text-body {
-  color: white;
-  font-size: 1rem;
-  line-height: 1.6;
-  margin-bottom: 1rem;
-}
-
 .list-items {
   color: white;
   list-style-type: disc;
@@ -59,7 +54,7 @@
 
 // Responsive adjustments
 @media (max-width: 768px) {
-  .content-wrapper {
+  .terms-container .content-wrapper {
     padding: 1.5rem;
   }
 

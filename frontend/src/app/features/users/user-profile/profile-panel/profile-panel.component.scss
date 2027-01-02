@@ -1,3 +1,4 @@
+@import 'mixins';
 @import 'variables';
 
 :host {
@@ -35,6 +36,7 @@
 
     .name-block {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 0.5rem;
     }
@@ -47,6 +49,8 @@
       line-height: 1.4;
 
       &.editable {
+        background: none;
+        color: inherit;
         cursor: text;
 
         &:hover {
@@ -58,16 +62,16 @@
 
     .username-input {
       color: inherit;
-      font: inherit;
+      font-family: inherit;
       background-color: $bg-dark-color;
       border-radius: 4px;
       outline: 2px solid $primary-color;
-      box-sizing: border-box;
+      box-sizing: content-box;
       padding: 0 6px;
     }
 
     .authcate {
-      color: grey;
+      color: #959595;
       font-size: 0.9rem;
       flex-shrink: 0;
       user-select: none;
@@ -84,7 +88,31 @@
   }
 
   .edit-hint {
-    color: grey;
+    color: #959595;
+  }
+
+  .logout-row {
+    display: flex;
+    gap: 0.5rem;
+
+    app-logout-button {
+      flex: 1;
+    }
+  }
+
+  .logout-everywhere {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 0;
+    border-radius: 1rem;
+    padding: 1rem;
+    color: inherit;
+    background-color: $bg-dark-color;
+
+    &:hover {
+      @include button-hover;
+    }
   }
 
   .field {

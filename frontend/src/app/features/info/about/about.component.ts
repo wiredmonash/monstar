@@ -1,63 +1,35 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { GitHubContributor, GitHubService } from './github.service';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { useCanonical } from '@shared/seo.service';
+import { CONTRIBUTORS } from './contributors';
+import { drawStars } from './engine/night-sky';
+import { GitHubService } from './github.service';
 
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [CommonModule],
+  imports: [DecimalPipe],
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
 })
-export class AboutComponent implements OnInit {
-  contributors: GitHubContributor[] = [];
-  loading: boolean = false;
-  error: string = '';
-  totalContributions: number = 0;
+export class AboutComponent {
+  private readonly contributors = toSignal(
+    inject(GitHubService).getContributors(),
+    { initialValue: CONTRIBUTORS }
+  );
 
-  constructor(private githubService: GitHubService) {}
+  protected readonly total = computed(() =>
+    this.contributors().reduce((sum, person) => sum + person.contributions, 0)
+  );
+  protected readonly sky = computed(() =>
+    this.contributors().map((person, rank) => ({
+      ...person,
+      ...drawStars(person, rank),
+    }))
+  );
 
-  ngOnInit(): void {
-    this.loadContributors();
-  }
-
-  loadContributors(): void {
-    this.loading = true;
-    this.error = '';
-
-    this.githubService.getMonstarContributors().subscribe({
-      next: (contributors) => {
-        this.contributors = contributors;
-        this.calculateTotalContributions();
-        this.loading = false;
-      },
-      error: (error) => {
-        console.error('Error loading contributors:', error);
-        this.error = 'Failed to load contributor data. Please try again later.';
-        this.loading = false;
-      },
-    });
-  }
-
-  calculateTotalContributions(): void {
-    this.totalContributions = this.contributors.reduce((total, contributor) => {
-      return total + contributor.contributions;
-    }, 0);
-  }
-
-  getContributionPercentage(contributions: number): number {
-    if (this.totalContributions === 0) return 0;
-    return (contributions / this.totalContributions) * 100;
-  }
-
-  getProgressBarColor(percentage: number): string {
-    if (percentage >= 40) return '#28a745'; // Green for high contributors
-    if (percentage >= 20) return '#17a2b8'; // Blue for medium contributors
-    if (percentage >= 10) return '#ffc107'; // Yellow for low-medium contributors
-    return '#6c757d'; // Gray for low contributors
-  }
-
-  trackByUsername(index: number, contributor: GitHubContributor): string {
-    return contributor.username;
+  constructor() {
+    useCanonical('/about');
   }
 }
