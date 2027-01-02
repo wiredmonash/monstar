@@ -22,14 +22,21 @@ import { MessageService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import {
+  animationFrames,
   BehaviorSubject,
   catchError,
   combineLatest,
+  delay,
+  distinctUntilChanged,
+  endWith,
   map,
   Observable,
   of,
+  scan,
   shareReplay,
+  startWith,
   switchMap,
+  takeWhile,
   tap,
 } from 'rxjs';
 import { AiOverviewComponent } from './ai-overview/ai-overview.component';
@@ -39,6 +46,9 @@ import { UnitReviewHeaderComponent } from './unit-review-header/unit-review-head
 import { getUnitPageMeta } from './unit-overview.seo';
 import { unitJsonLd } from './unit-json-ld';
 import { overallRatingOf } from '../overall-rating.helper';
+
+const REVIEWS_PER_STEP = 5;
+const REVIEW_MIN_HEIGHT = 320;
 
 @Component({
   selector: 'app-unit-overview',
@@ -136,6 +146,24 @@ export class UnitOverviewComponent implements OnInit, AfterViewInit, OnDestroy {
         ...unit,
         reviews: this.sortReviews(unit.reviews, criteria),
       };
+    })
+  );
+
+  shownCount$: Observable<number> = this.rawUnit$.pipe(
+    distinctUntilChanged((before, now) => before?.unitCode === now?.unitCode),
+    switchMap((unit) => {
+      const fitting = Math.ceil(window.innerHeight / REVIEW_MIN_HEIGHT);
+      const first = Math.max(REVIEWS_PER_STEP, fitting);
+      return animationFrames().pipe(
+        delay(0),
+        scan((shown) => shown + REVIEWS_PER_STEP, first),
+        startWith(first),
+        takeWhile(
+          (shown) =>
+            !this.reviewService.savedId && shown < (unit?.reviews.length ?? 0)
+        ),
+        endWith(Infinity)
+      );
     })
   );
 
