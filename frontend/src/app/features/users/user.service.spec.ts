@@ -54,12 +54,10 @@ describe('UserService session state', () => {
     expect(account()).toBe('');
   });
 
-  it('keeps a session it lost to itself: another tab may still have it', () => {
+  it('tells other tabs that it lost its session, so that they ask the server', () => {
     validateAs('u1');
     service.clearSession();
-    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u1');
-    validateAs('u2');
-    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('u2');
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBe('');
   });
 
   it('leaves no old account behind when the browser will not save', () => {
