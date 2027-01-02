@@ -164,6 +164,20 @@
         }
       }
     },
+    "/api/v2/units/new": {
+      "get": {
+        "tags": [
+          "Units V2"
+        ],
+        "summary": "Get every unit that Monash teaches for the first time this year",
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v2/units/{unitCode}": {
       "get": {
         "tags": [
@@ -2065,6 +2079,15 @@
                 "type": {
                   "type": "string",
                   "example": "boolean"
+                }
+              }
+            },
+            "newIn": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "number"
                 }
               }
             },

@@ -61,6 +61,14 @@ export const routes: Routes = [
       ]).then(([m]) => m.ElectivesComponent),
   },
   {
+    path: 'new-units',
+    loadComponent: () =>
+      Promise.all([
+        import('@features/units/new-units/new-units.component'),
+        loadPageAssets([]),
+      ]).then(([m]) => m.NewUnitsComponent),
+  },
+  {
     path: 'user/:username',
     title: 'Profile | MonSTAR',
     loadComponent: () =>

@@ -351,6 +351,34 @@ describe('GET /api/v2/units/electives', () => {
   });
 });
 
+describe('GET /api/v2/units/new', () => {
+  it("sends this year's new units, and last year's no longer", async () => {
+    const year = new Date().getFullYear();
+    await Unit.collection.updateOne(
+      { unitCode: 'fit2095' },
+      { $set: { newIn: year } }
+    );
+    await Unit.collection.updateOne(
+      { unitCode: 'fit1049' },
+      { $set: { newIn: year - 1 } }
+    );
+
+    const res = await request(global.app).get('/api/v2/units/new');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      {
+        unitCode: 'fit2095',
+        name: 'Full stack development',
+        level: 2,
+        school: 'Faculty of Information Technology',
+        newIn: year,
+        offerings: [{ location: 'Clayton', period: 'Second semester' }],
+      },
+    ]);
+  });
+});
+
 describe('GET /api/v2/units/:unitCode', () => {
   it('returns a single unit by code', async () => {
     const res = await request(global.app).get('/api/v2/units/acb2420');

@@ -4,7 +4,11 @@
 @let unit = unitData$ | async;
 @let shownCount = (shownCount$ | async) ?? 0;
 
-<div #unitOverviewContainer class="unit-overview-container">
+<div
+  #unitOverviewContainer
+  class="unit-overview-container"
+  [class.new]="unit && isNewUnit(unit)"
+>
   <div class="left-column">
     <div class="scroll-area">
       <!-- Unit review header -->
@@ -53,6 +57,14 @@
           >
             Have you done this unit? You should write a review!
           </h4>
+        } @else if (isNewUnit(unit)) {
+          <div class="first-review">
+            <h2>The first review cuts the ribbon</h2>
+            <p>
+              This unit is new in {{ unit.newIn }}. Once you've taken it, tell
+              others how it was.
+            </p>
+          </div>
         }
         <!-- Show no reviews message if there are no reviews -->
         @else {

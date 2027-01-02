@@ -98,3 +98,29 @@ func TestEnrolmentRules(t *testing.T) {
 		t.Errorf("enrolmentRules() = %q, want %q", got, want)
 	}
 }
+
+func TestFormatUnitsMarksNewCodes(t *testing.T) {
+	var raw []map[string]interface{}
+	if err := json.Unmarshal([]byte(`[
+		{"code": "LAW4575", "yearSwitcher": [{"value": "2028"}]},
+		{"code": "FIT3175", "yearSwitcher": [{"value": "2028"}, {"value": "2021"}]},
+		{"code": "FIT3176"}
+	]`), &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, unit := range raw {
+		unit["implementation_year"] = "2028"
+		unit["academic_org"] = map[string]interface{}{}
+		unit["school"] = map[string]interface{}{}
+		unit["unit_offering"] = []interface{}{}
+		unit["assessments"] = []interface{}{}
+	}
+
+	formatted := FormatUnits(raw)
+
+	for code, want := range map[string]interface{}{"LAW4575": true, "FIT3175": nil, "FIT3176": nil} {
+		if got := formatted[code].(map[string]interface{})["new_code"]; got != want {
+			t.Errorf("%s: new_code = %v, want %v", code, got, want)
+		}
+	}
+}

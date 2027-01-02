@@ -71,6 +71,7 @@ const UnitSchema = new Schema({
   handbookYear: { type: Number },
   // No longer in the current handbook
   discontinued: { type: Boolean, default: false },
+  newIn: { type: Number },
 
   tags: {
     type: [{ type: String, enum: Object.values(UnitTags) }],

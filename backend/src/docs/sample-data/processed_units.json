@@ -2970,6 +2970,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -7969,6 +7970,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Mildura",
@@ -8044,6 +8046,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Bairnsdale",
@@ -8133,6 +8136,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Wonthaggi",
@@ -8397,6 +8401,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -10672,6 +10677,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -10720,6 +10726,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -10768,6 +10775,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -10816,6 +10824,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -10864,6 +10873,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -13048,6 +13058,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -13484,6 +13495,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -13532,6 +13544,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -13974,6 +13987,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -15567,6 +15581,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -18651,6 +18666,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -18705,6 +18721,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -18760,6 +18777,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -18808,6 +18826,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -18849,6 +18868,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -18897,6 +18917,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -19182,6 +19203,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -21035,6 +21057,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -21718,6 +21741,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -29776,6 +29800,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -31918,6 +31943,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Indonesia",
@@ -31966,6 +31992,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Indonesia",
@@ -32021,6 +32048,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Indonesia",
@@ -34402,6 +34430,7 @@
         "elective": "open",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -54122,6 +54151,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -54322,6 +54352,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -54390,6 +54421,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -54438,6 +54470,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -54817,6 +54850,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -54865,6 +54899,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -57317,6 +57352,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -59177,6 +59213,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -59769,6 +59806,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -59817,6 +59855,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -60021,6 +60060,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -60069,6 +60109,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -60124,6 +60165,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -60650,6 +60692,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -61393,6 +61436,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -64310,6 +64354,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -65110,6 +65155,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -65815,6 +65861,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -68559,6 +68606,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -69081,6 +69129,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -74684,6 +74733,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -75513,6 +75563,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -76380,6 +76431,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -76729,6 +76781,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -76843,6 +76896,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -77084,6 +77138,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -77591,6 +77646,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -77647,6 +77703,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -77787,6 +77844,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -78985,6 +79043,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -79039,6 +79098,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -79093,6 +79153,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -79830,6 +79891,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -79886,6 +79948,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -79943,6 +80006,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -79994,6 +80058,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -80050,6 +80115,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -80161,6 +80227,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -80408,6 +80475,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -84557,6 +84625,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84616,6 +84685,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84671,6 +84741,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84729,6 +84800,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84785,6 +84857,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84840,6 +84913,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -84894,6 +84968,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -85187,6 +85262,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -85337,6 +85413,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -85378,6 +85455,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -85427,6 +85505,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -85482,6 +85561,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -87065,6 +87145,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -90401,6 +90482,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -90466,6 +90548,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -90528,6 +90611,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -90586,6 +90670,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92341,6 +92426,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92389,6 +92475,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92437,6 +92524,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92488,6 +92576,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92529,6 +92618,7 @@
         "credit_points": "24",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92584,6 +92674,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92632,6 +92723,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -92749,6 +92841,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -99987,6 +100080,7 @@
         "elective": "open",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -100166,6 +100260,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -100281,6 +100376,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -100339,6 +100435,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -100765,6 +100862,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -100813,6 +100911,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -100873,6 +100972,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -106080,6 +106180,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -106128,6 +106229,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -106176,6 +106278,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -106224,6 +106327,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -114218,6 +114322,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -115025,6 +115130,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -122842,6 +122948,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -126059,6 +126166,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -126330,6 +126438,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -126402,6 +126511,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -133350,6 +133460,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134097,6 +134208,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134133,6 +134245,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134177,6 +134290,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134218,6 +134332,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134266,6 +134381,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -134819,6 +134935,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -145583,6 +145700,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Australia (Other)",
@@ -145624,6 +145742,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -145665,6 +145784,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -145699,6 +145819,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -148753,6 +148874,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -148904,6 +149026,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -148945,6 +149068,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -148987,6 +149111,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -153183,6 +153308,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -156292,6 +156418,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -159271,6 +159398,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -159694,6 +159822,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -172537,6 +172666,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -172588,6 +172718,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -172628,6 +172759,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174232,6 +174364,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174288,6 +174421,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174314,6 +174448,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174349,6 +174484,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174368,6 +174504,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174402,6 +174539,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174436,6 +174574,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174462,6 +174601,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174481,6 +174621,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174508,6 +174649,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174527,6 +174669,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174553,6 +174696,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174587,6 +174731,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174621,6 +174766,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174662,6 +174808,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174711,6 +174858,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -174758,6 +174906,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174785,6 +174934,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174811,6 +174961,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -174847,6 +174998,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -178471,6 +178623,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178765,6 +178918,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178791,6 +178945,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178825,6 +178980,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178859,6 +179015,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178896,6 +179053,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178922,6 +179080,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178949,6 +179108,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -178976,6 +179136,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179010,6 +179171,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179049,6 +179211,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179075,6 +179238,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179102,6 +179266,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179129,6 +179294,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179155,6 +179321,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179189,6 +179356,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179225,6 +179393,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179259,6 +179428,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -179317,6 +179487,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -179356,6 +179527,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179390,6 +179562,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179416,6 +179589,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179451,6 +179625,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179485,6 +179660,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179511,6 +179687,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179545,6 +179722,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -179609,6 +179787,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -179647,6 +179826,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179673,6 +179853,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179708,6 +179889,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -179771,6 +179953,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -179798,6 +179981,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180217,6 +180401,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180243,6 +180428,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180262,6 +180448,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180288,6 +180475,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180329,6 +180517,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -180377,6 +180566,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180403,6 +180593,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -180430,6 +180621,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -184900,6 +185092,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -184956,6 +185149,7 @@
         "credit_points": "18",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -187444,6 +187638,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "University of the Philippines",
@@ -187499,6 +187694,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "University of the Philippines",
@@ -188921,6 +189117,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -189332,6 +189529,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -189538,6 +189736,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -189742,6 +189941,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -189803,6 +190003,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -192034,6 +192235,7 @@
         "credit_points": "24",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Parkville",
@@ -200738,6 +200940,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -200799,6 +201002,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -200999,6 +201203,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -201190,6 +201395,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -201401,6 +201607,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205280,6 +205487,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205329,6 +205537,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205363,6 +205572,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205411,6 +205621,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205459,6 +205670,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205516,6 +205728,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205573,6 +205786,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205621,6 +205835,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205664,6 +205879,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205705,6 +205921,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205767,6 +205984,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205817,6 +206035,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -205867,6 +206086,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -205924,6 +206144,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -205980,6 +206201,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -206035,6 +206257,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -206094,6 +206317,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -207413,6 +207637,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -208852,6 +209077,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Monash Law Chambers",
@@ -208919,6 +209145,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Monash Law Chambers",
@@ -208978,6 +209205,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Monash Law Chambers",
@@ -209043,6 +209271,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -214726,6 +214955,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -214767,6 +214997,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -214808,6 +215039,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -214849,6 +215081,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -214904,6 +215137,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -214970,6 +215204,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Monash Law Chambers",
@@ -217161,6 +217396,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Monash Online",
@@ -217895,6 +218131,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -218555,6 +218792,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -218880,6 +219118,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 6,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -218928,6 +219167,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -219450,6 +219690,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -219484,6 +219725,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -219518,6 +219760,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -219552,6 +219795,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -219579,6 +219823,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -219606,6 +219851,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -219633,6 +219879,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -219660,6 +219907,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -229774,6 +230022,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -230728,6 +230977,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -230872,6 +231122,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -232278,6 +232529,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -234609,6 +234861,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -234659,6 +234912,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -236012,6 +236266,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -237523,6 +237778,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -238697,6 +238953,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -238755,6 +239012,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -238817,6 +239075,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -238878,6 +239137,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -238935,6 +239195,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -239688,6 +239949,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -239797,6 +240059,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -239952,6 +240215,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -240007,6 +240271,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -240055,6 +240320,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -241094,6 +241360,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -241511,6 +241778,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -242250,6 +242518,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -243139,6 +243408,7 @@
         "elective": "open",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -243196,6 +243466,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -243406,6 +243677,7 @@
         "elective": "open",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -243463,6 +243735,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -248092,6 +248365,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Parkville",
@@ -259768,6 +260042,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Indonesia",
@@ -261231,6 +261506,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -262952,6 +263228,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -267362,6 +267639,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -270900,6 +271178,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -271567,6 +271846,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -271630,6 +271910,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -271727,6 +272008,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -273176,6 +273458,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -274719,6 +275002,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Prato",
@@ -275827,6 +276111,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Mildura",
@@ -275912,6 +276197,7 @@
         "credit_points": "18",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Bairnsdale",
@@ -278154,6 +278440,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -278206,6 +278493,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -279583,6 +279871,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -279800,6 +280089,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -279855,6 +280145,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -280145,6 +280436,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -280186,6 +280478,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -281675,6 +281968,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -281707,6 +282001,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -281803,6 +282098,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -281835,6 +282131,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Overseas",
@@ -289338,6 +289635,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Wonthaggi",
@@ -289400,6 +289698,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Mildura",
@@ -289476,6 +289775,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Bairnsdale",
@@ -289530,6 +289830,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Mildura",
@@ -291342,6 +291643,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -292504,6 +292806,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 3,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -296312,6 +296615,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -296367,6 +296671,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -296423,6 +296728,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -296591,6 +296897,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -296646,6 +296953,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -298250,6 +298558,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Wonthaggi",
@@ -298339,6 +298648,7 @@
         "credit_points": "18",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Wonthaggi",
@@ -301354,6 +301664,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -301414,6 +301725,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -304700,6 +305012,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 4,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -304764,6 +305077,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -308082,6 +308396,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Caulfield",
@@ -310039,6 +310354,7 @@
         "credit_points": "0",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -310394,6 +310710,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310435,6 +310752,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310484,6 +310802,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310532,6 +310851,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310580,6 +310900,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310628,6 +310949,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -310676,6 +310998,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 2,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Peninsula",
@@ -313607,6 +313930,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -313672,6 +313996,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -313740,6 +314065,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -313804,6 +314130,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -313847,6 +314174,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -313904,6 +314232,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -313968,6 +314297,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Malaysia",
@@ -314028,6 +314358,7 @@
         "elective": "ask",
         "handbook_year": 2027,
         "level": 1,
+        "new_code": true,
         "offerings": null,
         "requisites": {
             "permission": false,
@@ -317014,6 +317345,7 @@
         "credit_points": "6",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",
@@ -317061,6 +317393,7 @@
         "credit_points": "12",
         "handbook_year": 2027,
         "level": 5,
+        "new_code": true,
         "offerings": [
             {
                 "location": "Clayton",

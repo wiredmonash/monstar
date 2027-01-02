@@ -15,6 +15,7 @@ export interface ScrapedUnit {
   academic_org: string;
   sca_band: string | number;
   handbook_year?: number;
+  new_code?: boolean;
   offerings:
     | { location: string; mode: string; name: string; period: string }[]
     | null;
@@ -47,6 +48,13 @@ const MIN_SCRAPE_RATIO = 0.8;
 // GitHub caps a pull request body at 65,536 characters
 const MAX_LISTED = 200;
 
+const plainName = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll('&', 'and')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
 class UnitSyncService {
   /**
    * The fields the handbook owns, in Unit model shape. Reviews, ratings, tags
@@ -77,6 +85,33 @@ class UnitSyncService {
     conditions: unit.conditions ?? [],
   });
 
+  private static findNewUnits = (
+    scraped: Record<string, ScrapedUnit>,
+    gone: { name: string }[]
+  ) => {
+    const isOld = (code: string) =>
+      !scraped[code.trim().toUpperCase()]?.new_code;
+    const oldNames = new Set(
+      [
+        ...Object.entries(scraped)
+          .filter(([code]) => isOld(code))
+          .map(([, { title }]) => title),
+        ...gone.map(({ name }) => name),
+      ].map(plainName)
+    );
+    return new Set(
+      Object.entries(scraped)
+        .filter(
+          ([code, { title, offerings, requisites }]) =>
+            !isOld(code) &&
+            offerings !== null &&
+            !requisites?.prohibitions.some(isOld) &&
+            !oldNames.has(plainName(title))
+        )
+        .map(([code]) => code.toLowerCase())
+    );
+  };
+
   /**
    * Bring the units collection in line with a handbook scrape, keyed by unit
    * code. Scraped units are updated or added. Units missing from the scrape
@@ -95,7 +130,9 @@ class UnitSyncService {
     }));
     const inHandbook = new Set(units.map(({ code }) => code));
 
-    const existing = await Unit.find({}, 'unitCode discontinued').lean().exec();
+    const existing = await Unit.find({}, 'unitCode name discontinued')
+      .lean()
+      .exec();
     const current = existing.filter((unit) => !unit.discontinued);
     if (units.length < current.length * MIN_SCRAPE_RATIO) {
       throw new Error(
@@ -105,6 +142,7 @@ class UnitSyncService {
     }
     const known = new Set(existing.map((unit) => unit.unitCode));
     const gone = existing.filter((unit) => !inHandbook.has(unit.unitCode));
+    const newUnits = this.findNewUnits(scraped, gone);
 
     const operations: AnyBulkWriteOperation[] = [
       ...units.map(({ code, unit }) => ({
@@ -113,6 +151,7 @@ class UnitSyncService {
           update: {
             $set: {
               ...this.toHandbookFields(unit),
+              newIn: newUnits.has(code) ? unit.handbook_year : null,
               discontinued: false,
             },
           },
@@ -122,7 +161,9 @@ class UnitSyncService {
       ...gone.map(({ unitCode }) => ({
         updateOne: {
           filter: { unitCode },
-          update: { $set: { offerings: null, discontinued: true } },
+          update: {
+            $set: { offerings: null, newIn: null, discontinued: true },
+          },
         },
       })),
     ];

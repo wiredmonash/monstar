@@ -21,6 +21,7 @@ import { combineLatest, map, ReplaySubject } from 'rxjs';
 import { GetUnitService } from '../../get-unit.service';
 import { DropdownComponent } from '@shared/dropdown/dropdown.component';
 import { ViewportService } from '@shared/viewport.service';
+import { firstSemesterOf, isNewUnit } from '../../new-unit.helper';
 import { overallRatingOf } from '../../overall-rating.helper';
 
 @Component({
@@ -41,6 +42,8 @@ import { overallRatingOf } from '../../overall-rating.helper';
 export class UnitReviewHeaderComponent implements OnChanges {
   Math = Math;
   protected readonly overallRatingOf = overallRatingOf;
+  protected readonly isNewUnit = isNewUnit;
+  protected readonly firstSemesterOf = firstSemesterOf;
 
   readonly unit$ = new ReplaySubject<IUnitDeeplyPopulated>(1);
   private _unit!: IUnitDeeplyPopulated;

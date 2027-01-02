@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { IUnitCardEnum } from '../enums';
 import { Tag, TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { firstSemesterOf, isNewUnit } from '../new-unit.helper';
 import { overallRatingOf } from '../overall-rating.helper';
 import { UnitCardData } from '../unit.schema';
 import { fullPeriodName, shortPeriodNames } from './teaching-periods';
@@ -171,6 +172,15 @@ export class UnitCardComponent implements OnInit, AfterViewInit {
           ? 'star-half'
           : 'star'
     );
+  }
+
+  get isNew() {
+    return isNewUnit(this.unit!);
+  }
+
+  newUnitText() {
+    const semester = firstSemesterOf(this.offerings);
+    return `New in ${semester ? `semester ${semester}, ` : ''}${this.unit?.newIn}`;
   }
 
   getReviewsText(): string {
