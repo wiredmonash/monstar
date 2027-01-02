@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { PLACES } from '@features/jobs/places';
+import { PERKS } from '@features/perks/perks';
 import { IElective, IUnitDeeplyPopulated } from '@features/units/unit.schema';
 
 Object.assign(globalThis, {
@@ -350,5 +351,41 @@ describe('renderJobsPages', () => {
         }
       }
     }
+  });
+});
+
+describe('renderPerksPage', () => {
+  const render = async () => {
+    const { renderPerksPage } = await import('./render');
+    return new DOMParser().parseFromString(renderPerksPage().html, 'text/html');
+  };
+
+  it('has its own title, tags and canonical link', async () => {
+    const page = await render();
+
+    expect(page.title).toBe(
+      'Monash Student Discounts and Free Stuff | MonSTAR'
+    );
+    expect(
+      page.querySelector('[property="og:title"]')?.getAttribute('content')
+    ).toBe(page.title);
+    expect(
+      page.querySelector('link[rel="canonical"]')?.getAttribute('href')
+    ).toBe('https://monstar.wired.org.au/perks');
+  });
+
+  it('lists every perk with its link and who gets it', async () => {
+    const lines = Array.from(
+      (await render()).querySelectorAll('app-root main li')
+    );
+
+    expect(lines.length).toBe(PERKS.length);
+    lines.forEach((line, i) => {
+      const { name, link, about, who = '' } = PERKS[i];
+      expect(line.querySelector('a')?.getAttribute('href')).toBe(link);
+      expect(line.textContent).toContain(name);
+      expect(line.textContent).toContain(about);
+      expect(line.textContent).toContain(who);
+    });
   });
 });

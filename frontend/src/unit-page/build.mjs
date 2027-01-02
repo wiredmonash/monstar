@@ -18,9 +18,9 @@ buildSync({
 });
 
 const require = createRequire(import.meta.url);
-const { renderJobsPages } = require('../../dist/unit-page.js');
+const { renderJobsPages, renderPerksPage } = require('../../dist/unit-page.js');
 
 mkdirSync(`${site}/jobs`, { recursive: true });
-for (const { path, html } of renderJobsPages()) {
+for (const { path, html } of [...renderJobsPages(), renderPerksPage()]) {
   writeFileSync(`${site}${path}.html`, html);
 }
